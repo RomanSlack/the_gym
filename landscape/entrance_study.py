@@ -95,7 +95,7 @@ def terrain(x, y, raw=False):
 
 tick("ground sampled")
 CAMS = {
-    "arrive": ((52.6, 13.4), 1.65, (31.0, 11.3, 2.2), 24),
+    "arrive": ((52.6, 12.48), 1.65, (31.75, 11.3, 2.2), 24),   # on the walk's axis
     "corner": ((45.2, 22.6), 1.7, (33.0, 9.8, 1.0), 22),
     "door": ((33.7, 16.6), 1.62, (48.0, 8.5, 0.9), 20),
     "aerial": ((63.5, -5.0), 21.0, (46.0, 11.0, 0.0), 22),
@@ -103,6 +103,7 @@ CAMS = {
     "bikes": ((45.6, 7.8), 1.7, (41.0, -3.4, 1.0), 24),
     "overview": ((92.0, -34.0), 46.0, (52.0, 8.0, 0.0), 24),
     "approach": ((104.0, 12.4), 1.55, (60.0, 12.0, 2.4), 30),
+    "island": ((80.0, 12.6), 1.6, (60.0, 12.6, 7.0), 18),           # from the road across the loop: the whole spruce, the building behind
 }
 CAM_XY = np.array(CAMS[SHOT][0]) if SHOT in CAMS else np.array([44.6, 16.6])
 NEAR_R = 1e9 if SHOT == "aerial" else 0.0 if SHOT == "overview" else 32.0          # 3D heath only within this of the camera (all of it ran the GPU out)
@@ -249,7 +250,7 @@ def resample(pts, step):
 
 
 PATHS = {  # name: (polyline, width)
-    "to_dropoff": ([(40.5, 11.3), (45.5, 11.7), (49.5, 12.6), (52.2, 13.1)], 2.5),
+    "to_dropoff": ([(40.5, 11.79), (52.2, 12.45)], 2.5),   # dead straight on the axis from the doors (31.75, 11.3) to the spruce (62, 13)
     "to_bays": ([(39.6, 18.5), (43.5, 19.4), (47.0, 20.6), (49.8, 22.2)], 1.8),
     "to_bikes": ([(36.4, 4.0), (37.2, 1.6), (38.6, -0.6)], 1.8),
 }
@@ -272,7 +273,7 @@ D.add((VEST[1] + 0.15, (VEST[2] + VEST[3]) / 2), (0, 1), VEST[3] - VEST[2], 0.03
 D.obj("slot_drains", slot)
 # flush steel edges where the carpet meets the heath (gaps where the paths leave)
 E = Boxes()
-for (p0, p1) in (((CX1, CY0), (CX1, 10.05)), ((CX1, 12.55), (CX1, 17.6)), ((CX0 + 0.3, CY1), (39.0, CY1)),
+for (p0, p1) in (((CX1, CY0), (CX1, 10.54)), ((CX1, 13.04), (CX1, 17.6)), ((CX0 + 0.3, CY1), (39.0, CY1)),
                  ((CX0 + 0.3, CY0), (35.5, CY0)), ((37.3, CY0), (CX1, CY0))):
     p0, p1 = np.array(p0), np.array(p1); d = p1 - p0
     E.add((p0 + p1) / 2, d, np.linalg.norm(d), 0.008, float(fall((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)) + 0.002, 0.15, 0.5)
@@ -423,11 +424,27 @@ for rad, up in ((LOOP[2], 0.12), (LOOP[3], 0.01)):
     for i in range(n_):
         a0 = 2 * math.pi * i / n_; a1 = 2 * math.pi * (i + 1) / n_; am_ = (a0 + a1) / 2
         c_ = np.array([LOOP[0] + math.cos(am_) * rad, LOOP[1] + math.sin(am_) * rad])
-        if rad == LOOP[3] and np.hypot(c_[0] - 52.0, c_[1] - 13.1) < 1.4:
+        if rad == LOOP[3] and np.hypot(c_[0] - 51.6, c_[1] - 12.45) < 1.4:
             continue                                                       # (the path meets the loop here: no kerb)
         top = float(ground_smooth(c_[0], c_[1])) + 0.03 + up
         K.add(c_, (-math.sin(am_), math.cos(am_)), 2 * math.pi * rad / n_ - 0.006, 0.15, top, 0.3)
 K.obj("kerbs", granite)
+# the accessible bays (Roman: "more intentional", the dark pad read tacked on): a flush granite edge on their free sides
+# (gap where the walk arrives) and granite sett lines between the two 3.6 m bays and their shared 0.8 m access strip
+BK = Boxes()
+def _edge(p0, p1, w=0.15):
+    p0, p1 = np.array(p0, float), np.array(p1, float); d = p1 - p0; n_ = max(1, int(np.linalg.norm(d) / 1.0))
+    for i in range(n_):
+        a, b = p0 + d * i / n_, p0 + d * (i + 1) / n_; c_ = (a + b) / 2
+        BK.add(c_, d, np.linalg.norm(b - a) - 0.006, w, float(ground_smooth(c_[0], c_[1])) + 0.04, 0.3)
+ye = LOOP[1] + math.sqrt(LOOP[3] ** 2 - (BAYS[2] - LOOP[0]) ** 2)                 # where the loop leaves the bays' east side
+xs_ = LOOP[0] - math.sqrt(LOOP[3] ** 2 - (BAYS[1] - LOOP[1]) ** 2)                # and their south side
+for seg in (((BAYS[0], BAYS[1]), (xs_, BAYS[1])), ((BAYS[0], BAYS[3]), (BAYS[2], BAYS[3])), ((BAYS[2], ye), (BAYS[2], BAYS[3])),
+            ((BAYS[0], 23.2), (BAYS[0], BAYS[3]))):                              # west: open where the walk comes in (y 21.5-23.2)
+    _edge(*seg)
+for xl in (BAYS[0] + 3.6, BAYS[0] + 4.4):
+    _edge((xl, BAYS[3] - 5.0), (xl, BAYS[3] - 0.1), 0.1)
+BK.obj("bay_edges", granite)
 # the planting lives on the faces clear of the paving (a copy 1 mm down carries the scatter)
 cell_free = ~(pv[:-1, :-1] | pv[:-1, 1:] | pv[1:, 1:] | pv[1:, :-1]).ravel()
 
