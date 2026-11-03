@@ -277,6 +277,12 @@ for (p0, p1) in (((CX1, CY0), (CX1, 10.05)), ((CX1, 12.55), (CX1, 17.6)), ((CX0 
     p0, p1 = np.array(p0), np.array(p1); d = p1 - p0
     E.add((p0 + p1) / 2, d, np.linalg.norm(d), 0.008, float(fall((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)) + 0.002, 0.15, 0.5)
 E.obj("steel_edges", steel)
+# a waiting bench (Roman: "more intentional"): one granite monolith on the carpet's edge, north of where the drop-off path
+# leaves, facing the island so people waiting for a lift see the car come round; the seat floats on a recessed plinth
+BN = Boxes()
+BN.add((39.55, 15.2), (0, 1), 3.2, 0.36, float(fall(39.55)) + 0.08, 0.1)
+BN.add((39.55, 15.2), (0, 1), 3.6, 0.5, float(fall(39.55)) + 0.45, 0.37)
+BN.obj("waiting_bench", granite)
 
 
 # ---------------------------------------------------------------- the heath (the ground), with the grove mound and the swale
@@ -352,6 +358,7 @@ if tb:
     co[lower, 2] -= (wco[lower, 2] - (pt[lower] - 0.06))
     ri_ = np.hypot(wco[:, 0] - 62.0, wco[:, 1] - 13.0); isl = ri_ < 4.9
     co[isl, 2] -= np.clip(wco[isl, 2] - (ISLAND_TOP(ri_[isl]) - 0.05), 0, None)
+    sw_ = bump(wco[:, 0], wco[:, 1], *SWALE); co[:, 2] -= np.where(sw_ > 0, 0.38 * sw_ + 0.08, 0)   # and under the swale (it lay over the bed: a brown oval from the air)
     tb.data.vertices.foreach_set("co", co.ravel().astype(np.float32)); tb.data.update()
     print("terrain_building: lowered", int(lower.sum()), "vertices under the paving")
 
@@ -554,15 +561,19 @@ def proto(name, kind, seed):
 heath_protos = [proto(f"heather_{i}", "heather", i) for i in range(3)] + [proto(f"lingon_{i}", "lingonberry", 10 + i) for i in range(3)] + \
                [proto(f"blueb_{i}", "blueberry", 20 + i) for i in range(2)]
 swale_protos = [ground.grass_proto("tuft_meadow_e", "meadow", coll)] + heath_protos[3:8]     # sedge + lingonberry + blueberry (the dry hair grass read as straw)
-bedg = mesh_obj("stream_bed", V + np.array([0, 0, 0.004]), F[in_bed], bc.pbr_material("river_gravel", "river_small_rocks", 1.0, piece_var=0.0, val=0.5, sat=0.7))
+bedg = mesh_obj("stream_bed", V + np.array([0, 0, 0.004]), F[in_bed], bc.pbr_material("river_gravel_grey", "river_small_rocks", 1.0, piece_var=0.0, val=0.72, sat=0.2))
 core = ((cxs < 52.0) & (cys > -10.0) & (cys < 25.0))
+# the island: one low lingonberry carpet under the spruce, inside a band of granite setts (no mixed heath: "more intentional")
+r_isl = np.hypot(cxs - LOOP[0], cys - LOOP[1])
+in_isl = r_isl < 3.97
+cell_free &= ~(r_isl < LOOP[2] + 0.1) | in_isl
 dcam = np.hypot(cxs - CAM_XY[0], cys - CAM_XY[1])
 near_cam = dcam < NEAR_R
 cell_free &= near_cam
 if SHOT == "aerial":
     core &= False                                     # (from the air: one lighter density everywhere)
-for nm, sel, protos, dens in (("heath_plants", cell_free & ~in_swale & core, heath_protos, 34), ("heath_outer", cell_free & ~in_swale & ~core, heath_protos, 16), ("heath_grass", cell_free & ~in_swale, [ground.grass_proto("tuft_dry_e", "dry", coll)], 3),
-                              ("swale_plants", cell_free & in_swale, swale_protos, 75)):
+for nm, sel, protos, dens in (("heath_plants", cell_free & ~in_swale & ~in_isl & core, heath_protos, 34), ("heath_outer", cell_free & ~in_swale & ~in_isl & ~core, heath_protos, 16), ("heath_grass", cell_free & ~in_swale & ~in_isl, [ground.grass_proto("tuft_dry_e", "dry", coll)], 3),
+                              ("swale_plants", cell_free & in_swale, swale_protos, 75), ("island_carpet", cell_free & in_isl, heath_protos[3:6], 95)):
     o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm))
 
@@ -648,7 +659,8 @@ def stone_mesh(name, r, aspect, seed, cuts, smooth_it=3, noise=0.035, sub=5):
 
 def place_stone(name, me, x, y, sink, mat, yaw):
     zs = me.vertices; zmin = min(v.co.z for v in zs); zmax = max(v.co.z for v in zs)
-    zb = float(terrain(x, y)) + 0.45 * float(bump(x, y, *GROVE)) + 0.4 * float(bump(x, y, *GROVE_S)) - 0.38 * float(bump(x, y, *SWALE)) + 0.02
+    zb = float(terrain(x, y)) + 0.45 * float(bump(x, y, *GROVE)) + 0.4 * float(bump(x, y, *GROVE_S)) - 0.38 * float(bump(x, y, *SWALE)) + 0.02 \
+        + 0.03 * math.sin(x * 1.3) * math.cos(y * 1.7)          # (the ground's own ripple: without it the cobbles sank under the bed)
     me.transform(__import__("mathutils").Matrix.Translation((0, 0, -(zmin + (zmax - zmin) * sink))))
     o = bpy.data.objects.new(name, me); coll.objects.link(o); me.materials.append(mat)
     o.location = (x, y, zb); o.rotation_euler[2] = yaw
@@ -656,7 +668,7 @@ def place_stone(name, me, x, y, sink, mat, yaw):
 
 
 # boulders: glacial erratics in small clusters (one big one with smaller ones leaning on it), half buried in the heath
-CLUSTERS = [((44.9, 16.4), 1.15, 3), ((42.3, 7.6), 0.8, 2), ((34.8, 1.4), 0.95, 2), ((50.4, 4.7), 0.55, 1), ((33.6, 22.0), 0.6, 1), ((51.4, 9.2), 0.45, 1)]
+CLUSTERS = [((44.9, 16.4), 1.15, 3), ((42.3, 7.6), 0.8, 2), ((34.8, 1.4), 0.95, 2)]   # three groups: between the paths, the swale's head, the bike path (the lone stones read as scattered)
 k_ = 0
 for (cx, cy), R, n in CLUSTERS:
     for j in range(n):
@@ -665,7 +677,7 @@ for (cx, cy), R, n in CLUSTERS:
         me = stone_mesh(f"boulder_{k_}", r, (1.0, rng.uniform(0.7, 0.9), rng.uniform(0.5, 0.68)), 200 + k_, cuts=int(rng.integers(9, 14)), smooth_it=1, noise=0.045)
         place_stone(f"boulder_{k_}", me, cx + math.cos(a) * dd, cy + math.sin(a) * dd, rng.uniform(0.3, 0.42), boulder_m, rng.uniform(0, 6.3)); k_ += 1
 # river stones: a dry stream bed down the middle of the swale, packed, bigger ones at the bends, smaller ones in between
-for i in range(420):
+for i in range(900):
     t = rng.uniform(-1, 1); x = SWALE[0] + t * SWALE[2] * 0.82; y = SWALE[1] + 0.35 * math.sin(t * 2.4) + float(np.clip(rng.normal(0, 0.17), -0.36, 0.36))
     r = float(rng.choice([rng.uniform(0.03, 0.08), rng.uniform(0.08, 0.16), rng.uniform(0.16, 0.3)], p=[0.6, 0.3, 0.1]))
     me = stone_mesh(f"cobble_{i}", r, (1.0, rng.uniform(0.55, 0.85), rng.uniform(0.3, 0.5)), 500 + i, cuts=int(rng.integers(1, 5)), smooth_it=3, noise=0.04, sub=3)
@@ -809,9 +821,18 @@ else:
         coll.objects.link(o)
     if SHOT not in ("stones", "build_only"):
         bpy.data.libraries.write(str(GRAND_LIB), set(grand), compress=True)
-# boulders on the island round the pine
-for i, (a_, r_) in enumerate(((0.6, 0.75), (2.4, 0.5), (4.1, 0.6))):
-    q = (LOOP[0] + math.cos(a_) * 2.3, LOOP[1] + math.sin(a_) * 2.3)
+# the island's edge: two rows of granite setts inside the kerb
+ST = Boxes()
+for rr in (4.06, 4.28):
+    n_ = int(2 * math.pi * rr / 0.22)
+    for i in range(n_):
+        am_ = 2 * math.pi * (i + 0.5 * (rr > 4.1)) / n_
+        c_ = (LOOP[0] + math.cos(am_) * rr, LOOP[1] + math.sin(am_) * rr)
+        ST.add(c_, (-math.sin(am_), math.cos(am_)), 2 * math.pi * rr / n_ - 0.012, 0.2, float(ISLAND_TOP(rr)) + 0.01, 0.12)
+ST.obj("island_setts", granite)
+# one group of erratics on the island's arrival (east) side, a big one with two leaning on it
+for i, (a_, r_, d_) in enumerate(((0.12, 0.85, 2.7), (-0.3, 0.42, 3.3), (0.55, 0.36, 3.2))):
+    q = (LOOP[0] + math.cos(a_) * d_, LOOP[1] + math.sin(a_) * d_)
     me = stone_mesh(f"island_boulder_{i}", r_, (1.0, 0.8, 0.6), 950 + i, cuts=11, smooth_it=1, noise=0.045)
     place_stone(f"island_boulder_{i}", me, q[0], q[1], 0.35, boulder_m, a_ * 2)
 
@@ -965,7 +986,7 @@ if SHOT == "stones":
     out = ROOT / "landscape" / "work"; out.mkdir(exist_ok=True)
     for i_, (c_, t_, l_) in enumerate((((47.6, 13.6, 1.3), (44.6, 16.6, 0.3), 30), ((47.0, 3.4, 1.4), (44.8, 6.6, 0.0), 30))):
         bc.camera(scene, f"cam_st{i_}", c_, t_, l_); scene.camera = bpy.data.objects[f"cam_st{i_}"]
-        scene.render.filepath = str(out / f"stones_{i_}.png"); bpy.ops.render.render(write_still=True); print("wrote", scene.render.filepath)
+        scene.render.filepath = str(out / f"stones_{i_}_v{len(list(out.glob(f'stones_{i_}_v*.png'))) + 2:03d}.png")   # (never overwrite); bpy.ops.render.render(write_still=True); print("wrote", scene.render.filepath)
     raise SystemExit
 (cx, cy), h, tgt, lens = CAMS[SHOT]
 loc = (cx, cy, (float(terrain(cx, cy)) if cx < X1 - 1 else ground_far(cx, cy)) + h)
