@@ -589,7 +589,13 @@ near_cam = dcam < NEAR_R
 cell_free &= near_cam
 if SHOT == "aerial":
     core &= False                                     # (from the air: one lighter density everywhere)
-for nm, sel, protos, dens in (("heath_plants", cell_free & ~in_swale & ~in_isl & core, heath_protos, 34), ("heath_outer", cell_free & ~in_swale & ~in_isl & ~core, heath_protos, 16), ("heath_grass", cell_free & ~in_swale & ~in_isl, [ground.grass_proto("tuft_dry_e", "dry", coll)], 3),
+# drifts (round 2, "more intentional"): the forecourt heath in broad sweeps, not one even mix: low lingonberry carpets,
+# heather drifts, the mixed heath between (a slow noise field, ~6-10 m across)
+drift = np.sin(cxs * 0.55 + 1.3) * np.cos(cys * 0.48 - 0.7) + 0.6 * np.sin(cxs * 0.23 - cys * 0.31 + 2.0)
+d_lin, d_hea = drift < -0.4, drift > 0.5
+base_sel = cell_free & ~in_swale & ~in_isl & core
+for nm, sel, protos, dens in (("heath_lingon", base_sel & d_lin, heath_protos[3:6], 70), ("heath_heather", base_sel & d_hea, heath_protos[0:3] + heath_protos[3:4] + heath_protos[6:7], 42),
+                              ("heath_plants", base_sel & ~d_lin & ~d_hea, heath_protos, 34), ("heath_outer", cell_free & ~in_swale & ~in_isl & ~core, heath_protos, 16), ("heath_grass", cell_free & ~in_swale & ~in_isl, [ground.grass_proto("tuft_dry_e", "dry", coll)], 3),
                               ("swale_plants", cell_free & in_swale, swale_protos, 75), ("island_carpet", cell_free & in_isl, heath_protos[3:6], 95)):
     o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm))
