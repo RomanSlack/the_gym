@@ -986,7 +986,7 @@ if SHOT == "stones":
     out = ROOT / "landscape" / "work"; out.mkdir(exist_ok=True)
     for i_, (c_, t_, l_) in enumerate((((47.6, 13.6, 1.3), (44.6, 16.6, 0.3), 30), ((47.0, 3.4, 1.4), (44.8, 6.6, 0.0), 30))):
         bc.camera(scene, f"cam_st{i_}", c_, t_, l_); scene.camera = bpy.data.objects[f"cam_st{i_}"]
-        scene.render.filepath = str(out / f"stones_{i_}_v{len(list(out.glob(f'stones_{i_}_v*.png'))) + 2:03d}.png")   # (never overwrite); bpy.ops.render.render(write_still=True); print("wrote", scene.render.filepath)
+        scene.render.filepath = str(out / f"stones_{i_}_v{len(list(out.glob(f'stones_{i_}_v*.png'))) + 2:03d}.png"); bpy.ops.render.render(write_still=True); print("wrote", scene.render.filepath)   # (versioned: never overwrite)
     raise SystemExit
 (cx, cy), h, tgt, lens = CAMS[SHOT]
 loc = (cx, cy, (float(terrain(cx, cy)) if cx < X1 - 1 else ground_far(cx, cy)) + h)
