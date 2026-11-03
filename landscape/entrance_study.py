@@ -820,6 +820,26 @@ for i in range(16):                                                    # boulder
     me.transform(__import__("mathutils").Matrix.Translation((0, 0, -(zmin + (zmax - zmin) * 0.35))))
     ob = bpy.data.objects.new(f"bank_boulder_{i}", me); coll.objects.link(ob); me.materials.append(boulder_m)
     ob.location = (q[0], q[1], ground_far(q[0], q[1])); ob.rotation_euler[2] = rng.uniform(0, 6.3)
+# bedrock ledges (round 4: the banks read as an engineered berm): long low slabs of the granite the cut went through, half
+# buried along the slope, their long axis with the road, in two runs per side
+def road_at(x):
+    """the road's centre + unit tangent at x (the stretch the views see: x 75-104)"""
+    y = float(np.interp(x, RD[:, 0], RD[:, 1])); y2 = float(np.interp(x + 0.5, RD[:, 0], RD[:, 1]))
+    tg = np.array([0.5, y2 - y]); return np.array([x, y]), tg / np.linalg.norm(tg)
+
+
+for i, (x_, side, off, R_) in enumerate(((80.0, 1, 5.6, 1.9), (83.5, 1, 6.4, 1.3), (95.0, 1, 5.2, 2.2), (86.0, -1, 5.8, 1.7),
+                                          (89.0, -1, 6.6, 1.2), (97.5, -1, 5.4, 2.0), (100.5, -1, 6.2, 1.4), (101.0, 1, 6.0, 1.6))):
+    c, tg = road_at(x_)
+    q = c + np.array([-tg[1], tg[0]]) * side * off
+    if q[0] < 74:
+        continue
+    me = stone_mesh(f"bank_ledge_{i}", R_, (1.0, 0.42, 0.24), 960 + i, cuts=12, smooth_it=1, noise=0.05)
+    zs_ = me.vertices; zmin = min(v.co.z for v in zs_); zmax = max(v.co.z for v in zs_)
+    me.transform(__import__("mathutils").Matrix.Translation((0, 0, -(zmin + (zmax - zmin) * 0.5))))
+    ob = bpy.data.objects.new(f"bank_ledge_{i}", me); coll.objects.link(ob); me.materials.append(boulder_m)
+    ob.location = (q[0], q[1], ground_far(q[0], q[1])); ob.rotation_euler[2] = math.atan2(tg[1], tg[0]) + rng.uniform(-0.15, 0.15)
+    ob.rotation_euler[0] = -side * 0.35                                   # leaning with the slope
 print("road + ramp: done")
 
 tick("road banks")
@@ -1038,6 +1058,14 @@ PINES = [  # (x, y, library variant, height m)
     (83.5, 21.0, 8, 14.5), (95.0, 21.6, 6, 16.0), (106.5, 19.8, 9, 12.5),          # the road's north bank
     (91.5, -6.5, 7, 13.5), (108.0, -4.2, 8, 15.0)]                                 # beyond the ramp, south
 YOUNG = []                                                                       # (the library's young trees are spruces: wrong in an open heath)
+# ... but right on the road cut's banks (round 4): young spruce seeding in at the forest edge, in loose groups on the tops,
+# echoing the island spruce
+for x_, side, off, v, h in ((81.0, 1, 11.0, 12, 4.2), (83.0, 1, 12.5, 10, 2.8), (87.0, -1, 10.5, 12, 4.6), (89.0, -1, 12.0, 11, 2.4),
+                            (93.0, 1, 10.8, 10, 3.2), (96.0, -1, 11.4, 12, 3.9), (99.0, 1, 11.6, 12, 4.4), (100.5, 1, 13.0, 11, 2.6)):
+    c, tg = road_at(x_)
+    q = c + np.array([-tg[1], tg[0]]) * side * off
+    if q[0] > 75:
+        YOUNG.append((float(q[0]), float(q[1]), v, h))
 VH = {6: 14, 7: 13, 8: 15, 9: 12, 10: 3.0, 11: 2.2, 12: 3.8}                    # tools/forest_scatter.py VAR heights
 for k, (x, y, v, h) in enumerate(PINES + YOUNG):
     near_ = math.hypot(x - loc[0], y - loc[1]) < 18 if SHOT != "stones" else True
