@@ -343,7 +343,9 @@ def scots_pine(seed, H=None):
     return H, wood, dead, shoots
 
 
-def norway_spruce(seed, H=None, dead_frac=0.3):
+def norway_spruce(seed, H=None, dead_frac=0.3, z0=1.5, max_L=None):
+    """max_L narrows the cone to that bottom branch length (a solitary spruce on the drop-off island, Roman: "a normal almost christmas tree
+    looking one": live to the bottom whorl at z0, the skirt kept inside the kerb)."""
     rng = random.Random(seed)
     H = H or rng.uniform(21, 28)
     wood, shoots, dead = Wood(), Shoots(), Wood()
@@ -351,7 +353,7 @@ def norway_spruce(seed, H=None, dead_frac=0.3):
     trunk = curve_path(Vector((0, 0, -0.3)), Vector((rng.gauss(0, 0.01), rng.gauss(0, 0.01), 1)), H, 0.5, rng, wander=0.005)
     tr = [r0 * (1 - 0.95 * (i / (len(trunk) - 1))) + 0.003 for i in range(len(trunk))]
     wood.tube(trunk, tr, 12, H)
-    z = 1.5
+    z = z0
     while z < H - 0.4:
         h = z / H
         k = min(int(h * (len(trunk) - 1)), len(trunk) - 2)
@@ -361,6 +363,8 @@ def norway_spruce(seed, H=None, dead_frac=0.3):
         for w in range(n_w):
             az = az0 + 2 * math.pi * w / n_w + rng.gauss(0, 0.25)
             L = (0.36 * H * (1 - h) ** 0.95 + 0.25) * rng.uniform(0.8, 1.15) if live else rng.uniform(0.4, 1.2)
+            if max_L:  # the whole cone narrowed so its bottom whorl reaches max_L: a clean taper, not a capped column
+                L *= max_L / (0.36 * H * (1 - z0 / H) + 0.25)
             elev = 0.6 * (h - 0.55) + rng.gauss(0, 0.08)  # rising at the top, dropping low down
             d = Vector((math.cos(az), math.sin(az), elev))
             br = curve_path(trunk[k], d, L, 0.2, rng, wander=0.05, droop=0.12 * (1 - h) if live else 0.05, end_up=0.25 if live else 0.0)
@@ -444,7 +448,7 @@ def needle_material(name, rgb):
     return m
 
 
-def make_tree(kind, seed, coll, at=(0, 0, 0), H=None, wind=True, lod=0):
+def make_tree(kind, seed, coll, at=(0, 0, 0), H=None, wind=True, lod=0, **spruce):
     """Builds one tree (wood, dead wood, foliage instances) parented to an empty at `at`. Returns the empty.
     lod 0 = every needle; lod 1 = same skeleton and silhouette, a fraction of the geometry (for 40 m+)."""
     Wood.lod = lod
@@ -454,7 +458,7 @@ def make_tree(kind, seed, coll, at=(0, 0, 0), H=None, wind=True, lod=0):
         bark = mats.get("bark_pine") or tex_material("bark_pine", "pine_bark", scale=1.0, orange_above=0.62)
         needles = mats.get("needles_pine") or needle_material("needles_pine", (0.075, 0.12, 0.035))
     else:
-        H, wood, dead, shoots = norway_spruce(seed, H)
+        H, wood, dead, shoots = norway_spruce(seed, H, **spruce)
         bark = mats.get("bark_spruce") or tex_material("bark_spruce", "tree_bark_03", tint=(0.8, 0.72, 0.65))
         needles = mats.get("needles_spruce") or needle_material("needles_spruce", (0.03, 0.065, 0.035))
     deadm = mats.get("dead_wood") or tex_material("dead_wood", "knotted_pine_bark", tint=(0.6, 0.6, 0.6))

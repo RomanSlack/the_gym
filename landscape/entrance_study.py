@@ -788,19 +788,23 @@ if fo:
         ix_ = np.zeros(n_, np.int32); me_.attributes["idx"].data.foreach_get("value", ix_); ix_[k_i] = 6
         me_.attributes["idx"].data.foreach_set("value", ix_); me_.update()
         print("island pine: replaced")
-GRAND_LIB = ROOT / "landscape" / "out" / "grand_pine_v3.blend"
-import gen_pine  # noqa: E402
+# the island's big tree: a Norway spruce, 18 m (Roman: "a very big pine tree like 50ft tall ... native to that area", "a normal
+# almost christmas tree looking one"; the crooked old Scots pine read as a bonsai): the forest's own norway_spruce, live to
+# the bottom whorl at 2 m, the cone narrowed so the skirt stays inside the 4.5 m kerb (cars pass under nothing). Seed 12 from
+# the studio check (landscape/test_gran.py).
+GRAND_LIB = ROOT / "landscape" / "out" / "grand_spruce_v1.blend"
+import trees  # noqa: E402
 if GRAND_LIB.exists():
     with bpy.data.libraries.load(str(GRAND_LIB), link=False) as (src, dst):
-        dst.objects = [n for n in src.objects if n.startswith("grand_")]
+        dst.objects = [n for n in src.objects if n.startswith("spruce_12")]
     for o in dst.objects:
         coll.objects.link(o)
 else:
     gb = set(bpy.data.objects)
-    gen_pine.build_natural(72, (62.0, 13.0, ISLAND_BASE + 0.3), height=13.0, density=2600, lod=3.6, name="grand")   # (Roman: "a big thick natural pine, not some bonsai")
+    trees.make_tree("spruce", 12, coll, at=(LOOP[0], LOOP[1], ISLAND_BASE + 0.3), H=18.0, dead_frac=0.0, z0=2.0, max_L=4.2)
     grand = [o for o in set(bpy.data.objects) - gb]
     for o in grand:
-        for c in o.users_collection:
+        for c in list(o.users_collection):
             c.objects.unlink(o)
         coll.objects.link(o)
     if SHOT not in ("stones", "build_only"):
