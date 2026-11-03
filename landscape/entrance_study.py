@@ -284,6 +284,18 @@ BN = Boxes()
 BN.add((39.55, 15.2), (0, 1), 3.2, 0.36, float(fall(39.55)) + 0.08, 0.1)
 BN.add((39.55, 15.2), (0, 1), 3.6, 0.5, float(fall(39.55)) + 0.45, 0.37)
 BN.obj("waiting_bench", granite)
+# bollards (round 3): the walk's axis framed by four pairs of low blackened-steel bollards, 0.8 m, a warm 2700 K slot facing the
+# walk at 0.6 m (Elverum's winter afternoons are dark); 0.45 m off the walk's edges, every 3 m
+glow = bc.material("bollard_glow", (1.0, 0.8, 0.55), 0.4, emit=((1.0, 0.72, 0.45), 6.0))
+BO, BG = Boxes(), Boxes()
+_wp = np.array(PATHS["to_dropoff"][0]); _wd = _wp[1] - _wp[0]; _wl = np.linalg.norm(_wd); _wd /= _wl; _wn = np.array([-_wd[1], _wd[0]])
+for s_ in (1.6, 4.6, 7.6, 10.6):
+    for sg in (-1, 1):
+        c_ = _wp[0] + _wd * s_ + _wn * sg * (PATHS["to_dropoff"][1] / 2 + 0.45)
+        z0 = float(PATH_Z["to_dropoff"](s_)) - 0.02
+        BO.add(c_, _wd, 0.12, 0.12, z0 + 0.8, 0.9)
+        BG.add(c_ - _wn * sg * 0.061, _wd, 0.08, 0.004, z0 + 0.64, 0.05)
+BO.obj("walk_bollards", steel); BG.obj("walk_bollard_slots", glow)
 
 
 # ---------------------------------------------------------------- the heath (the ground), with the grove mound and the swale
