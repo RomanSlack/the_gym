@@ -3,5 +3,12 @@
  "002": "BlenderKit New asphalt, texture x2",
  "003": "BlenderKit New asphalt, texture x3",
  "004": "BlenderKit New asphalt, texture x5, boost 0",
- "005": "BlenderKit New asphalt, texture x3, boost 1"
+ "005": "BlenderKit New asphalt, texture x3, boost 1",
+ "006": "BlenderKit New asphalt x5 + black spots (specks, mottling, tar)",
+ "007": "New asphalt x5 + black spots: bigger specks, stronger mottling, warmer",
+ "008": "New asphalt x5 + black spots, warmer + darker (neutral like v4)",
+ "009": "New asphalt x5, matte (its specular mirrored the sky), black spots, warm-neutral",
+ "010": "New asphalt x5, matte, black spots, toned to v4's brightness",
+ "011": "New asphalt x5, matte, black spots, brighter (v4 level)",
+ "012": "New asphalt x5, matte, black spots, v4 brightness"
 }

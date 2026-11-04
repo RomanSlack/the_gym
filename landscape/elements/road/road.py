@@ -112,7 +112,61 @@ def bk_material():
         if lk:
             bc_ = N.new("ShaderNodeBrightContrast"); bc_.inputs["Contrast"].default_value = 0.35 * boost
             L.new(lk[0].from_socket, bc_.inputs["Color"]); L.new(bc_.outputs[0], bsdf.inputs["Base Color"])
+    if os.environ.get("ROAD_SPOTS") == "1":
+        _spots(m)
     return m, size
+
+
+def _spots(m):
+    """Roman on x5: "some of the blacker spots too ... to break it up, give it that asphalt feel": near-black specks (dark
+    chips, bitumen-rich pores), broad darker mottling, and the odd black tar splotch (smoother, a little glossy)."""
+    N, L = m.node_tree.nodes, m.node_tree.links
+    bsdf = next(n_ for n_ in N if n_.bl_idname == "ShaderNodeBsdfPrincipled")
+    gm = N.new("ShaderNodeNewGeometry")
+
+    def mrange(x, a, b_, c, d):
+        n_ = N.new("ShaderNodeMapRange"); L.new(x, n_.inputs[0]); n_.inputs[1].default_value, n_.inputs[2].default_value = a, b_
+        n_.inputs[3].default_value, n_.inputs[4].default_value = c, d; return n_.outputs[0]
+
+    def noise(scale, detail=4, rough=0.5):
+        n_ = N.new("ShaderNodeTexNoise"); n_.inputs["Scale"].default_value = scale; n_.inputs["Detail"].default_value = detail
+        n_.inputs["Roughness"].default_value = rough; L.new(gm.outputs["Position"], n_.inputs["Vector"]); return n_.outputs["Fac"]
+
+    def mul(a, b_):
+        n_ = N.new("ShaderNodeMath"); n_.operation = "MULTIPLY"; L.new(a, n_.inputs[0]); L.new(b_, n_.inputs[1]); return n_.outputs[0]
+    vo = N.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 16.0   # (v006 45: ~3 mm specks, sub-pixel from the road); vo.inputs["Randomness"].default_value = 1.0
+    L.new(gm.outputs["Position"], vo.inputs["Vector"])
+    speck = mul(mrange(vo.outputs["Distance"], 0.1, 0.2, 1.0, 0.0), mrange(noise(12.0, 2), 0.5, 0.62, 0.0, 1.0))   # small dark specks, some cells
+    mottle = mrange(noise(1.2, 5, 0.6), 0.42, 0.62, 0.0, 1.0)                                                       # broad darker patches
+    tar = mrange(noise(0.35, 8, 0.7), 0.66, 0.7, 0.0, 1.0)                                                          # rare black splotches, crisp edges
+    lk = bsdf.inputs["Base Color"].links; src = lk[0].from_socket if lk else None
+    c = src
+    warm = N.new("ShaderNodeValue"); warm.outputs[0].default_value = 1.0
+    for fac, col in ((warm.outputs[0], (2.6, 2.45, 2.2)), (mottle, (0.75, 0.75, 0.73)), (speck, (0.2, 0.2, 0.19)), (tar, (0.18, 0.18, 0.17))):   # (v006 read blue: warmed)
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; L.new(fac, mx.inputs["Factor"])
+        if c is None:
+            mx.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
+        else:
+            L.new(c, mx.inputs["A"])
+        mx.inputs["B"].default_value = (*col, 1); c = mx.outputs["Result"]
+    L.new(c, bsdf.inputs["Base Color"])
+    # matte it (v006-8: the colour layers did nothing: at the road's grazing view the shipped specular map mirrored the pale
+    # sky, so the road read sky-blue whatever its colour; v4's asphalt is matte)
+    sl = bsdf.inputs["Specular IOR Level"].links
+    if sl:
+        sm = N.new("ShaderNodeMath"); sm.operation = "MULTIPLY"; sm.inputs[1].default_value = 0.35
+        L.new(sl[0].from_socket, sm.inputs[0]); L.new(sm.outputs[0], bsdf.inputs["Specular IOR Level"])
+    rl0 = bsdf.inputs["Roughness"].links
+    if rl0:
+        rm = N.new("ShaderNodeMath"); rm.operation = "MAXIMUM"; rm.inputs[1].default_value = 0.75
+        L.new(rl0[0].from_socket, rm.inputs[0]); L.new(rm.outputs[0], bsdf.inputs["Roughness"])
+    rl = bsdf.inputs["Roughness"].links                                                                              # the tar a little glossier
+    rr = N.new("ShaderNodeMix"); rr.data_type = "FLOAT"; L.new(tar, rr.inputs["Factor"]); rr.inputs["B"].default_value = 0.45
+    if rl:
+        L.new(rl[0].from_socket, rr.inputs["A"])
+    else:
+        rr.inputs["A"].default_value = bsdf.inputs["Roughness"].default_value
+    L.new(rr.outputs["Result"], bsdf.inputs["Roughness"])
 
 
 def surface(coll, x0, x1, yc, w, edge_y=()):
