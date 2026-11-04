@@ -1,0 +1,11 @@
+{
+  "prompt": "a wild bilberry bush (Vaccinium myrtillus, Norwegian blabaer) from a Norwegian spruce forest floor, about 30 cm tall, many thin angular green stems with small oval finely toothed leaves, a few dark blue berries, dense and natural, some leaves slightly darker or yellowed. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, muted natural colours, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "blueberrybush_0.png",
+  "generated_at": "2026-11-03T21:48:08"
+}

@@ -1,0 +1,11 @@
+{
+  "prompt": "a low dense mound of crowberry (Empetrum nigrum, Norwegian krekling) about 15 cm tall and 45 cm wide, creeping reddish-brown stems densely packed with tiny dark green needle-like leaves, a few black berries, natural and irregular. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, muted natural colours, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "crowberrymound_0.png",
+  "generated_at": "2026-11-03T21:48:09"
+}

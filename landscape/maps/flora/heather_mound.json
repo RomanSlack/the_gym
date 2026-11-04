@@ -1,0 +1,11 @@
+{
+  "prompt": "a dense wild mound of common heather not in flower (Calluna vulgaris, Norwegian roesslyng) as it grows on a Norwegian forest road bank, about 35 cm tall and 45 cm wide, hundreds of fine wiry woody twigs packed with tiny dark olive-green scale leaves, a few greyish dead twigs inside, dark shadowed interior. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, muted natural colours, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "heathermound_0.png",
+  "generated_at": "2026-11-03T21:48:12"
+}

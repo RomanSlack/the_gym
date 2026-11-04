@@ -1,0 +1,11 @@
+{
+  "prompt": "a low wild clump of lingonberry (Vaccinium vitis-idaea, Norwegian tyttebaer), about 15 cm tall and 35 cm wide, many short upright stems densely covered in small glossy dark green oval leaves, a few clusters of red berries. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, muted natural colours, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "lingonberryclump_0.png",
+  "generated_at": "2026-11-03T21:48:07"
+}

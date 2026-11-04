@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-11-03T21:48:12",
+  "count": 4,
+  "succeeded": 4,
+  "failed": 0,
+  "total_cost_usd": 0.532,
+  "results": [
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a dense wild mound of common heather not in flower (Calluna vulgaris, Norwegian roesslyng) as it grows on a Norwegian forest road bank, about 35 cm tall and 45 cm wide, hundreds of fine wiry woody twigs packed with tiny dark olive-green scale leaves, a few greyish dead twigs inside, dark shadowed interior. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, muted natural colours, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/heathermound_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a wild bilberry bush (Vaccinium myrtillus, Norwegian blabaer) from a Norwegian spruce forest floor, about 30 cm tall, many thin angular green stems with small oval finely toothed leaves, a few dark blue berries, dense and natural, some leaves slightly darker or yellowed. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, muted natural colours, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/blueberrybush_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a low wild clump of lingonberry (Vaccinium vitis-idaea, Norwegian tyttebaer), about 15 cm tall and 35 cm wide, many short upright stems densely covered in small glossy dark green oval leaves, a few clusters of red berries. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, muted natural colours, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/lingonberryclump_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a low dense mound of crowberry (Empetrum nigrum, Norwegian krekling) about 15 cm tall and 45 cm wide, creeping reddish-brown stems densely packed with tiny dark green needle-like leaves, a few black berries, natural and irregular. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, muted natural colours, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/crowberrymound_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    }
+  ]
+}
