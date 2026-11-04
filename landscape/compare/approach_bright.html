@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>approach_bright vs reference</title>
+<style>body{margin:0;background:#111;color:#ddd;font:14px system-ui;height:100vh;display:flex;flex-direction:column}
+#bar{padding:8px 14px;display:flex;gap:14px;align-items:center}#bar b{font-size:20px;color:#fff}
+.row{flex:1;display:flex;gap:8px;padding:0 8px 8px;min-height:0}.pane{flex:1;display:flex;flex-direction:column;min-width:0}
+.pane img{width:100%;height:100%;object-fit:contain;min-height:0}.lab{padding:4px 0;color:#aaa}
+button{background:#333;color:#fff;border:0;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:14px}</style></head><body>
+<div id="bar"><button onclick="go(-1)">&larr; newer</button><b id="num"></b><button onclick="go(1)">older &rarr;</button>
+<span style="margin-left:auto;color:#777">arrow keys flip</span></div>
+<div class="row"><div class="pane"><div class="lab">Blender</div><img id="a"></div>
+<div class="pane"><div class="lab">Reference</div><img src="../imagegen/entrance_v1/v4grandspruce_0.png"></div></div>
+<script>const it=[["../../construction/renders/stage_5_ent_approach_bright_v005.jpg", "approach_bright_v005"], ["../../construction/renders/stage_5_ent_approach_bright_v004.jpg", "approach_bright_v004"], ["../../construction/renders/stage_5_ent_approach_bright_v003.jpg", "approach_bright_v003"], ["../../construction/renders/stage_5_ent_approach_bright_v002.jpg", "approach_bright_v002"], ["../../construction/renders/stage_5_ent_approach_bright_v001.jpg", "approach_bright_v001"]];let i=0;function show(){a.src=it[i][0];num.textContent=it[i][1]+'  ('+(i+1)+'/'+it.length+')';}
+function go(d){i=(i+d+it.length)%it.length;show();}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);});show();</script></body></html>

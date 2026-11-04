@@ -156,7 +156,11 @@ def aerial_haze(scene, length=2000.0, amount=0.15, far=20000.0):   # (0.3 -> 0.1
     vgs = N.new("ShaderNodeVectorMath"); vgs.operation = "SCALE"; L.new(hsn.outputs[0], vgs.inputs[0]); L.new(vg.outputs[0], vgs.inputs["Scale"])
     shp_ = N.new("CompositorNodeFilter"); shp_.inputs["Type"].default_value = "Diamond Sharpen"; shp_.inputs["Factor"].default_value = float(os.environ.get("ENT_SHARP", 0.2))
     L.new(vgs.outputs[0], shp_.inputs["Image"])                # (REALISM_RULES 7: edge strength half a photo's: everything sharp)
-    sa = N.new("CompositorNodeSetAlpha"); L.new(shp_.outputs[0], sa.inputs["Image"]); sa.inputs["Alpha"].default_value = 1.0
+    # Roman picked grade 02 (landscape/grades/approach_v1, by eye against v4): warm white balance + saturation x1.3 (our shade
+    # read blue-green, hue 113 vs v4's 75; saturation 0.34 vs 0.43)
+    wb_ = N.new("ShaderNodeVectorMath"); wb_.operation = "MULTIPLY"; L.new(shp_.outputs[0], wb_.inputs[0]); wb_.inputs[1].default_value = (1.08, 1.0, 0.82)
+    hs2_ = N.new("CompositorNodeHueSat"); L.new(wb_.outputs[0], hs2_.inputs["Image"]); hs2_.inputs["Saturation"].default_value = 1.3
+    sa = N.new("CompositorNodeSetAlpha"); L.new(hs2_.outputs[0], sa.inputs["Image"]); sa.inputs["Alpha"].default_value = 1.0
     L.new(sa.outputs[0], out.inputs[0])
     print("haze colour", [round(c_, 3) for c_ in col])
 
@@ -1240,6 +1244,12 @@ if WALLS:                                # the stones: 24 split-granite shapes, 
                 VS_.append(v_); FS_ += [[i_ + nv_ for i_ in f_] for f_ in WPF_[k_]]; nv_ += len(v_)
         mesh_obj(f"road_walls_{b_}", np.concatenate(VS_), FS_, wall_m, smooth=True)   # (v4: weathered grey granite, moss in the top joints)
     print("road walls:", len(WV_), "stones")
+# REALISM_RULES 9 (Roman: "you don't have enough ferns ... just make it look like the actual AI generated reference"): ferns
+# all over the banks and thick along the wall, the 3D fronds + the lady-fern photo cards (tall and airy: cards work)
+FERNS = [proto(f"fern_bank_{i}", "fern", 40 + i) for i in range(3)]
+for n_ in bpy.data.materials["flora_ladyfern"].node_tree.nodes:   # (the card read lime and swamped the banks: v4's ferns are a deeper green)
+    if n_.bl_idname == "ShaderNodeHueSaturation":
+        n_.inputs["Value"].default_value = 0.5; n_.inputs["Saturation"].default_value = 0.7
 bank = mesh_obj("road_banks", VB_, keep_, heath.data.materials[0], smooth=True)
 d_ = np.hypot(VB_[:, 0] - CAM_XY[0], VB_[:, 1] - CAM_XY[1])
 near_f = [f for f, cn in zip(FB_, FCOL_) if VB_[f[0], 0] > 73.5 and d_[f[0]] < max(NEAR_R, 0) and NEAR_R > 0 and not (WALLS and cn <= 1)]   # (walls: the cap is bare moss)
@@ -1249,7 +1259,7 @@ if far_f:                     # (round 11: beyond the near radius the banks were
     md = bpf.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks_far", heath_protos, 14, seed=8, up_only=False)
 if near_f:
     bp = mesh_obj("road_banks_plants", VB_ - np.array([0, 0, 0.001]), near_f, heath.data.materials[0])
-    md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos[0:3] * 2 + heath_protos[3:8] + [ground.grass_proto("tuft_dry_b", "dry", coll)], 46, seed=7, up_only=False)   # (steep banks too; round 10 tried lichen sand + leaner: Roman "the plants look dead"; round 12: heather-weighted, the references' dense dark mass)
+    md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos[0:3] * 2 + heath_protos[3:8] * 2 + FERNS * 3 + FL["ladyfern"][:1] + [ground.grass_proto("tuft_dry_b", "dry", coll)] * 2, 46, seed=7, up_only=False)   # (steep banks too; round 10 tried lichen sand + leaner: Roman "the plants look dead"; round 12: heather-weighted, the references' dense dark mass)
     # (round 9 put fireweed, goldenrod + hair-grass cards here; removed in round 14: Roman "the wildflowers or that pink look so off")
 for i in range(16):                                                    # boulders along the banks, as the cut would have turned up
     t = rng.uniform(0.1, 0.95); seg_i = min(int(t * (len(RD) - 1)), len(RD) - 2)
@@ -1334,7 +1344,7 @@ if cap_f:                                  # the wall's moss cap: low lingonberr
     md = o.modifiers.new("plants", "NODES"); md.node_group = _no_base(ground.grass_nodes("GN_wall_cap", heath_protos[3:8] * 2 + heath_protos[0:1], 50, seed=43, up_only=False))
 if foot_f:
     o = mesh_obj("road_banks_foot", VB_ - np.array([0, 0, 0.001]), foot_f, heath.data.materials[0])
-    md = o.modifiers.new("plants", "NODES"); md.node_group = _no_base(ground.grass_nodes("GN_banks_foot", heath_protos[0:3] * 2 + heath_protos[3:5] + heath_protos[6:7], 45, seed=41, up_only=False))
+    md = o.modifiers.new("plants", "NODES"); md.node_group = _no_base(ground.grass_nodes("GN_banks_foot", heath_protos[3:5] * 2 + heath_protos[6:7] * 2 + FERNS * 2 + FL["ladyfern"][:1], 40, seed=41, up_only=False))   # (v4: ferns spilling over the wall)
 tick("road banks")
 # the island's old pine (a forest point, 21 m, crown out of every frame: read as a telephone pole) -> 13 m, a fuller variant
 fo = bpy.data.objects.get("forest")
@@ -1368,7 +1378,7 @@ if GRAND_LIB.exists():
             pb_ = next(n_ for n_ in Ng_ if n_.bl_idname == "ShaderNodeBsdfPrincipled")   # darker bark (the forest's untouched)
             if pb_.inputs["Base Color"].is_linked:
                 src_ = pb_.inputs["Base Color"].links[0].from_socket
-                hs_ = Ng_.new("ShaderNodeHueSaturation"); hs_.inputs["Value"].default_value = 0.4; hs_.inputs["Saturation"].default_value = 0.6
+                hs_ = Ng_.new("ShaderNodeHueSaturation"); hs_.inputs["Value"].default_value = 0.75; hs_.inputs["Saturation"].default_value = 0.8
                 Lg_.new(src_, hs_.inputs["Color"]); Lg_.new(hs_.outputs[0], pb_.inputs["Base Color"])
             o.data.materials[0] = gm_
 else:
@@ -1655,7 +1665,9 @@ if os.environ.get("ENT_PIX"):                          # debug: what is at pixel
 # down some to be a more warmer color": every lamp and glowing fitting to a warm 2700 K-ish white, 60 % of the power
 # REALISM_RULES 3/8 (Roman: "the colour of the trees is not the right shade of green compared to the reference"): the spruce
 # needles were a dark blue-green and glossy (roughness 0.45: they mirrored the blue sky): warmer, more matte, like v4's
-for nm_, rgb_ in (("needles_spruce", (0.042, 0.08, 0.026)), ("needles_pine", (0.08, 0.12, 0.032))):
+# (colour-picked against v4: our crowns val 0.14 vs 0.20-0.28, the island spruce hue 119 sat 0.17 (a dark blue-grey, the odd one
+# out): one cohesive warm green family, ~1.7x brighter)
+for nm_, rgb_ in (("needles_spruce", (0.07, 0.115, 0.034)), ("needles_pine", (0.1, 0.14, 0.036))):
     m_ = bpy.data.materials.get(nm_)
     if m_:
         for n_ in m_.node_tree.nodes:
@@ -1663,7 +1675,15 @@ for nm_, rgb_ in (("needles_spruce", (0.042, 0.08, 0.026)), ("needles_pine", (0.
                 n_.color_ramp.elements[0].color = (*[c * 0.75 for c in rgb_], 1); n_.color_ramp.elements[1].color = (*[min(1, c * 1.25) for c in rgb_], 1)
             if n_.bl_idname == "ShaderNodeBsdfPrincipled":
                 n_.inputs["Roughness"].default_value = 0.62
-WARM_ = (1.0, 0.76, 0.52)
+for nm_ in ("bark_spruce", "bark_pine"):                 # (bark val 0.20 vs v4's 0.31: "the bark isn't shining enough")
+    m_ = bpy.data.materials.get(nm_)
+    if m_:
+        b_ = next(n_ for n_ in m_.node_tree.nodes if n_.bl_idname == "ShaderNodeBsdfPrincipled")
+        if b_.inputs["Base Color"].is_linked:
+            src_ = b_.inputs["Base Color"].links[0].from_socket
+            hb_ = m_.node_tree.nodes.new("ShaderNodeHueSaturation"); hb_.inputs["Value"].default_value = 1.55
+            m_.node_tree.links.new(src_, hb_.inputs["Color"]); m_.node_tree.links.new(hb_.outputs[0], b_.inputs["Base Color"])
+WARM_ = (1.0, 0.86, 0.7)            # (with grade 02's warm balance 0.76/0.52 read orange)
 for l_ in bpy.data.lights:
     if l_.type != "SUN":
         l_.color = WARM_; l_.energy *= 0.6
