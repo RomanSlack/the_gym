@@ -81,7 +81,9 @@ if SKY:
     scene.view_settings.exposure = float(os.environ.get("ENT_EXPO", ex_))
     print("sky:", SKY, "sun elevation", scene.get("sun_elevation_deg"), "exposure", scene.view_settings.exposure)
 EXPO = scene.view_settings.exposure
-scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - Medium High Contrast"   # (round 6, "look real": the base look read hazy + flat next to a photo)
+scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - High Contrast"   # (round 6 Medium High; REALISM_RULES 7: High, with the shadow lift in aerial_haze, -0.2 EV; tuned on the EXR with landscape/grade_test.py)
+EXPO -= 0.2
+scene.cycles.samples = int(os.environ.get("ENT_SAMPLES", 512)); scene.cycles.adaptive_threshold = 0.004   # (REALISM_RULES 7: 128 + the denoiser smeared detail: edge strength half a photo's)
 
 
 def aerial_haze(scene, length=2000.0, amount=0.3, far=20000.0):   # (0.75 / 1200 m washed the far treeline milky: Roman "the sky looks bad"; "no fog ... a sunny slightly cloudy day")
@@ -131,7 +133,12 @@ def aerial_haze(scene, length=2000.0, amount=0.3, far=20000.0):   # (0.75 / 1200
     # the grade (round 11): a soft vignette (corners -20 %), and the greens calmed toward real Innlandet photos (Roman: "too
     # unnaturally green"; Commons photos of forest roads at Lindsjøen measured green saturation 0.38, hue 86-100 deg; ours
     # 0.61 and 77 deg, yellow-lime): saturation x0.88 (x0.8 hit 0.37: a touch dull), the hue a hair away from yellow
-    hsn = N.new("CompositorNodeHueSat"); L.new(dn.outputs[0], hsn.inputs["Image"]); hsn.inputs["Saturation"].default_value = 0.88
+    # REALISM_RULES 7 (Roman: "the shadows look so dark ... everything looks washed out"; 19 % of pixels near black vs 9 % in
+    # the photo): a photographer's shadow fill, x * (1 + 5 t / (x + t)), t = 0.006: the deep darks up to 6x, the lights untouched
+    lt_ = N.new("ShaderNodeVectorMath"); lt_.operation = "ADD"; L.new(dn.outputs[0], lt_.inputs[0]); lt_.inputs[1].default_value = (0.006, 0.006, 0.006)
+    lr_ = N.new("ShaderNodeVectorMath"); lr_.operation = "DIVIDE"; lr_.inputs[0].default_value = (0.03, 0.03, 0.03); L.new(lt_.outputs[0], lr_.inputs[1])
+    lm_ = N.new("ShaderNodeVectorMath"); lm_.operation = "MULTIPLY_ADD"; L.new(dn.outputs[0], lm_.inputs[0]); L.new(lr_.outputs[0], lm_.inputs[1]); L.new(dn.outputs[0], lm_.inputs[2])
+    hsn = N.new("CompositorNodeHueSat"); L.new(lm_.outputs[0], hsn.inputs["Image"]); hsn.inputs["Saturation"].default_value = 1.05   # (0.88 x 1.2: the fill + High Contrast desaturate)
     hsn.inputs["Hue"].default_value = 0.51
     ic = N.new("CompositorNodeImageCoordinates"); L.new(dn.outputs[0], ic.inputs["Image"])
     cv = N.new("ShaderNodeVectorMath"); cv.operation = "MULTIPLY_ADD"; L.new(ic.outputs["Normalized"], cv.inputs[0])
@@ -140,7 +147,9 @@ def aerial_haze(scene, length=2000.0, amount=0.3, far=20000.0):   # (0.75 / 1200
     vg = N.new("ShaderNodeMapRange"); vg.interpolation_type = "SMOOTHSTEP"; L.new(r2.outputs["Value"], vg.inputs[0])
     vg.inputs[1].default_value, vg.inputs[2].default_value, vg.inputs[3].default_value, vg.inputs[4].default_value = 0.5, 2.0, 1.0, 0.8
     vgs = N.new("ShaderNodeVectorMath"); vgs.operation = "SCALE"; L.new(hsn.outputs[0], vgs.inputs[0]); L.new(vg.outputs[0], vgs.inputs["Scale"])
-    sa = N.new("CompositorNodeSetAlpha"); L.new(vgs.outputs[0], sa.inputs["Image"]); sa.inputs["Alpha"].default_value = 1.0
+    shp_ = N.new("CompositorNodeFilter"); shp_.inputs["Type"].default_value = "Diamond Sharpen"; shp_.inputs["Factor"].default_value = float(os.environ.get("ENT_SHARP", 0.2))
+    L.new(vgs.outputs[0], shp_.inputs["Image"])                # (REALISM_RULES 7: edge strength half a photo's: everything sharp)
+    sa = N.new("CompositorNodeSetAlpha"); L.new(shp_.outputs[0], sa.inputs["Image"]); sa.inputs["Alpha"].default_value = 1.0
     L.new(sa.outputs[0], out.inputs[0])
     print("haze colour", [round(c_, 3) for c_ in col])
 
@@ -1574,4 +1583,8 @@ if os.environ.get("ENT_PIX"):                          # debug: what is at pixel
         print("PIX", uv_, h_, ob_.name if ob_ else None, tuple(round(c_, 1) for c_ in l_), ob_ and [ms_.material.name for ms_ in ob_.material_slots if ms_.material][:3])
     sys.exit(0)
 shoot.shoot(scene, name, name, EXPO, 5, lod)
+rr_ = bpy.data.images.get("Render Result")                # the linear picture, for tuning the grade offline (landscape/grade_test.py)
+if rr_:
+    isf_ = scene.render.image_settings; ff_ = isf_.file_format; isf_.file_format = "OPEN_EXR"; isf_.color_depth = "16"
+    rr_.save_render(str(ROOT / "landscape" / "work" / f"{name}_linear.exr"), scene=scene); isf_.file_format = ff_
 tick("rendered")
