@@ -47,6 +47,16 @@ if SHOT in ("stones", "build_only"):
     scene.render.engine = "CYCLES"; scene.cycles.device = "GPU"; scene.cycles.samples = 64; scene.cycles.use_denoising = True
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 1600, 900, 100
 bc.gpu_or_stop()
+# the sky (round 7, "look real": the midday HDRI gave soft, nearly shadowless light): ENT_SKY=late (low late-afternoon sun from
+# the south-east, raking across the facade + the walk: long crisp shadows) or dusk (the lit glass + bollards); none = midday
+SKY = os.environ.get("ENT_SKY", "late")                  # (late is the default: Roman "we want it to look real"; ENT_SKY=noon for the old midday)
+SKY = "" if SKY == "noon" else SKY
+SKIES = {"late": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7), "dusk": ("qwantani_dusk_2_puresky_4k.hdr", 250.0, 2.6)}
+if SKY:
+    fn_, az_, ex_ = SKIES[SKY]
+    assert bc.hdri_world(scene, fn_, sun_azimuth_deg=az_), "run tools/assets.py: " + fn_
+    scene.view_settings.exposure = float(os.environ.get("ENT_EXPO", ex_))
+    print("sky:", SKY, "sun elevation", scene.get("sun_elevation_deg"), "exposure", scene.view_settings.exposure)
 EXPO = scene.view_settings.exposure
 scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - Medium High Contrast"   # (round 6, "look real": the base look read hazy + flat next to a photo)
 rng = np.random.default_rng(11)
@@ -1162,7 +1172,7 @@ if os.environ.get("ENT_PROBE"):
     ra = bpy.data.objects.get("road_asphalt"); print("PROBE road verts", len(ra.data.vertices) if ra else None, ra and [tuple(round(c, 2) for c in ra.data.vertices[i].co) for i in (0, 1, len(ra.data.vertices) // 2)])
     raise SystemExit
 tick("pines + forest settings")
-name = f"ent_{SHOT}"
+name = f"ent_{SHOT}" + (f"_{SKY}" if SKY else "")
 bc.camera(scene, f"cam_{name}", loc, tgt, lens)
 # the gym floors' equipment (west wing, F2-F4) is not visible from the entrance: out of these renders (the GPU ran out)
 for c_ in bpy.data.collections:
