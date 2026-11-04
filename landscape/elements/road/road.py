@@ -25,7 +25,7 @@ import os
 SRC = os.environ.get("ROAD_SRC", "gen")    # gen = our generated photo; or a Poly Haven CC0 scan for comparison (Roman: "a free
                                             # material might be best for asphalt to compare at the least"): asphalt_01, asphalt_track
 PH = {"asphalt_01": 2.08, "asphalt_track": 2.0}   # their real-world tile sizes (m)
-TONE = float(os.environ.get("ROAD_TONE", {"gen": 0.38}.get(SRC, 0.55)))   # albedo multiplier (v034 at 1.0: 0.64 vs v4's 0.32)
+TONE = float(os.environ.get("ROAD_TONE", {"gen": 0.3}.get(SRC, 1.0)))   # albedo multiplier, ours only (v034 1.0: 0.64; v035 0.38: sunlit 0.53 vs v4's sunlit 0.45)
 
 
 def asphalt_mat(edge_y=()):

@@ -19,7 +19,9 @@ import studio_common as S  # noqa: E402
 import wall  # noqa: E402
 import road  # noqa: E402
 
-sc = S.setup(res=(3200, 1800), samples=256)
+import os  # noqa: E402
+DRAFT = os.environ.get("STUDIO_DRAFT") == "1"                    # a quick look to /tmp, not a version
+sc = S.setup(res=(1200, 675) if DRAFT else (3200, 1800), samples=32 if DRAFT else 256)
 coll = sc.collection
 rng = np.random.default_rng(int(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv else 4)
 ROAD_C, WALL_FACE, WALL_H = 12.2, 2.95, 0.6        # the road's centre line (y), the wall face off it, its height
@@ -61,6 +63,29 @@ for side in (1, -1):
 road.surface(coll, 66.0, 108.0, ROAD_C, 2 * WALL_FACE + 1.0, edge_y=(ROAD_C + WALL_FACE, ROAD_C - WALL_FACE))
 for side in (1, -1):
     road.debris(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, WALL_FACE)
+# v4's road lies mostly in dappled tree shade (its sunlit patches ~0.45, the shade ~0.25; ours was all sun): crowns of the
+# forest toward the sun as shadow-casters only (unseen by the camera and in reflections), their shade on the road and the
+# left bank; the right bank, its ferns and walls stay in the sun as approved
+def canopy_shade(rng_):
+    el = math.radians(sc.get("sun_elevation_deg", 48.0)); az = math.radians(210.0)
+    to_sun = np.array([math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)])
+    bm_ = bmesh.new()
+    for cx_ in np.arange(64.0, 110.0, 4.2):
+        for cy_ in (ROAD_C - 2.6, ROAD_C + 0.4):
+            if rng_.random() < 0.25:
+                continue                                                  # gaps between the crowns: sun patches
+            h_ = rng_.uniform(14, 20); base = np.array([cx_ + rng_.normal(0, 1.2), cy_ + rng_.normal(0, 0.6), 0.0]) + to_sun * h_ / math.sin(el)
+            for _ in range(70):                                           # a crown of branch clumps, light through the gaps
+                o_ = base + rng_.normal(0, [1.6, 1.3, 1.2]); r_ = rng_.uniform(0.25, 0.6)
+                g_ = bmesh.ops.create_icosphere(bm_, subdivisions=1, radius=r_)
+                bmesh.ops.translate(bm_, verts=g_["verts"], vec=tuple(o_))
+    me_ = bpy.data.meshes.new("canopy_shade"); bm_.to_mesh(me_); bm_.free()
+    o_ = bpy.data.objects.new("canopy_shade", me_); coll.objects.link(o_)
+    for k_ in ("visible_camera", "visible_diffuse", "visible_glossy", "visible_transmission", "visible_volume_scatter"):
+        setattr(o_, k_, False)
+
+
+canopy_shade(np.random.default_rng(77))
 
 fern.load()
 import understory  # noqa: E402
@@ -130,4 +155,4 @@ for side in (1, -1):
     moss.fuzz(rng, f"edge_moss_{side}", coll, np.column_stack([xy, Z]), Nr, h=(0.01, 0.04))
 S.bc.camera(sc, "approach", S.CAM["loc"], S.CAM["tgt"], S.CAM["lens"])
 out = HERE / "renders"; v = S.next_version(out, "ferns_full")
-S.render(sc, "approach", out / f"ferns_full_v{v:03d}.jpg")
+S.render(sc, "approach", Path("/tmp/studio_draft.jpg") if DRAFT else out / f"ferns_full_v{v:03d}.jpg")
