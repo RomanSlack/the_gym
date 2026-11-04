@@ -502,18 +502,44 @@ def asphalt_material(lanes=False):
     tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("MULTIPLY", patch, 0.25)))
     vo = N.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 0.45
     L.new(tc.outputs["Object"], vo.inputs["Vector"])
-    crack = math_("MULTIPLY", math_("LESS_THAN", vo.outputs["Distance"], 0.007), ramp(noise(0.3), 0.62, 0.66))   # tar-sealed cracks, here and there
-    rough = math_("SUBTRACT", 0.92, math_("MULTIPLY", crack, 0.35))
+    crack = math_("MULTIPLY", math_("LESS_THAN", vo.outputs["Distance"], 0.007), ramp(noise(0.3), 0.55, 0.6))    # tar-sealed cracks, here and there
     if lanes:
         uv = N.new("ShaderNodeUVMap"); uv.uv_map = "lane"; sep = N.new("ShaderNodeSeparateXYZ"); L.new(uv.outputs[0], sep.inputs[0])
-        v_ = sep.outputs["Y"]
+        u_, v_ = sep.outputs["X"], sep.outputs["Y"]
         def bell(c_, w_):
             return math_("EXPONENT", math_("MULTIPLY", math_("POWER", math_("DIVIDE", math_("SUBTRACT", v_, c_), w_), 2.0), -1.0))
         tracks = math_("MINIMUM", math_("ADD", bell(0.3, 0.07), bell(0.7, 0.07)), 1.0)
         tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("MULTIPLY", tracks, 0.18)))
-        rough = math_("SUBTRACT", rough, math_("MULTIPLY", tracks, 0.12))
-        edge = math_("MAXIMUM", ramp(math_("SUBTRACT", 1.0, v_), 0.94, 0.995), ramp(v_, 0.94, 0.995))   # dust + grit at the edges
-        edge = math_("MULTIPLY", edge, math_("ADD", 0.15, math_("MULTIPLY", noise(1.5), 0.5)))
+        # cut-and-fill repairs (Roman: more wear, "yes good idea"): rectangles, one in ~4 of the 7 m road cells, a random
+        # length and lane each, fresher + darker asphalt with a dark tar seam round the cut
+        CELL = 7.0
+        cid = math_("FLOOR", math_("DIVIDE", u_, CELL)); fu = math_("FRACT", math_("DIVIDE", u_, CELL))
+        def rnd(seed_):
+            w = N.new("ShaderNodeTexWhiteNoise"); w.noise_dimensions = "2D"; cx = N.new("ShaderNodeCombineXYZ")
+            L.new(cid, cx.inputs[0]); cx.inputs[1].default_value = seed_; L.new(cx.outputs[0], w.inputs["Vector"]); return w.outputs["Value"]
+        on = math_("GREATER_THAN", rnd(1.0), 0.6)
+        u0 = math_("MULTIPLY", rnd(2.0), 0.35); u1 = math_("ADD", u0, math_("ADD", 0.2, math_("MULTIPLY", rnd(3.0), 0.4)))
+        v0 = math_("ADD", 0.04, math_("MULTIPLY", math_("ROUND", rnd(4.0)), 0.44)); v1 = math_("ADD", v0, math_("ADD", 0.38, math_("MULTIPLY", rnd(5.0), 0.12)))   # one lane
+        def inside(x_, a_, b_, pad):
+            return math_("MULTIPLY", math_("GREATER_THAN", x_, math_("SUBTRACT", a_, pad)), math_("LESS_THAN", x_, math_("ADD", b_, pad)))
+        jit = math_("MULTIPLY", math_("SUBTRACT", noise(6.0, 2.0), 0.5), 0.012)        # hand-cut edges, not ruler-straight
+        fj, vj = math_("ADD", fu, math_("MULTIPLY", jit, 0.4)), math_("ADD", v_, jit)
+        rep = math_("MULTIPLY", on, math_("MULTIPLY", inside(fj, u0, u1, 0.0), inside(vj, v0, v1, 0.0)))
+        seam = math_("MULTIPLY", math_("SUBTRACT", math_("MULTIPLY", on, math_("MULTIPLY", inside(fj, u0, u1, 0.002), inside(vj, v0, v1, 0.006))), rep), 0.5)
+        tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("MULTIPLY", rep, math_("ADD", 0.18, math_("MULTIPLY", rnd(6.0), 0.24)))))   # older ones paler
+        # a wandering crack down the old centre joint, broken in places, and crazing in the wheel tracks
+        wob = math_("ADD", 0.5, math_("MULTIPLY", math_("SUBTRACT", noise(0.4, 1.0), 0.5), 0.025))
+        centre = math_("MULTIPLY", math_("LESS_THAN", math_("ABSOLUTE", math_("SUBTRACT", v_, wob)), 0.0018), math_("MULTIPLY", ramp(noise(0.35), 0.5, 0.55), 0.75))
+        vz = N.new("ShaderNodeTexVoronoi"); vz.feature = "DISTANCE_TO_EDGE"; vz.inputs["Scale"].default_value = 5.0
+        L.new(tc.outputs["Object"], vz.inputs["Vector"])
+        craze = math_("MULTIPLY", math_("LESS_THAN", vz.outputs["Distance"], 0.012), math_("MULTIPLY", tracks, ramp(noise(0.4), 0.6, 0.66)))
+        crack = math_("MINIMUM", math_("ADD", math_("ADD", crack, seam), math_("ADD", centre, math_("MULTIPLY", craze, 0.7))), 1.0)
+        crack = math_("MULTIPLY", crack, math_("SUBTRACT", 1.0, rep))          # the repairs are new: no cracks in them
+        edge = math_("MAXIMUM", ramp(math_("SUBTRACT", 1.0, v_), 0.86, 0.99), ramp(v_, 0.86, 0.99))   # dust, sand + needles at the edges
+        edge = math_("MULTIPLY", edge, math_("ADD", 0.25, math_("MULTIPLY", noise(1.5), 0.6)))
+    rough = math_("SUBTRACT", 0.92, math_("MULTIPLY", crack, 0.35))
+    if lanes:
+        rough = math_("SUBTRACT", rough, math_("ADD", math_("MULTIPLY", tracks, 0.12), math_("MULTIPLY", rep, 0.1)))
     col = N.new("ShaderNodeMix"); col.data_type = "RGBA"; col.blend_type = "MULTIPLY"; col.inputs["Factor"].default_value = 1.0
     L.new(hs.outputs[0], col.inputs["A"]); cmb = N.new("ShaderNodeCombineXYZ")
     for k_ in range(3):
@@ -523,7 +549,9 @@ def asphalt_material(lanes=False):
     cr = N.new("ShaderNodeMix"); cr.data_type = "RGBA"; L.new(crack, cr.inputs["Factor"]); L.new(out, cr.inputs["A"]); cr.inputs["B"].default_value = (0.012, 0.012, 0.013, 1)
     out = cr.outputs["Result"]
     if lanes:
-        du = N.new("ShaderNodeMix"); du.data_type = "RGBA"; L.new(edge, du.inputs["Factor"]); L.new(out, du.inputs["A"]); du.inputs["B"].default_value = (0.07, 0.065, 0.055, 1)
+        nd = N.new("ShaderNodeMix"); nd.data_type = "RGBA"; L.new(ramp(noise(22.0, 1.0), 0.55, 0.62), nd.inputs["Factor"])
+        nd.inputs["A"].default_value = (0.07, 0.065, 0.055, 1); nd.inputs["B"].default_value = (0.11, 0.06, 0.03, 1)   # grit, flecked with needles
+        du = N.new("ShaderNodeMix"); du.data_type = "RGBA"; L.new(edge, du.inputs["Factor"]); L.new(out, du.inputs["A"]); L.new(nd.outputs["Result"], du.inputs["B"])
         out = du.outputs["Result"]
     L.new(out, b.inputs["Base Color"]); L.new(rough, b.inputs["Roughness"])
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.5; bp.inputs["Distance"].default_value = 0.004
