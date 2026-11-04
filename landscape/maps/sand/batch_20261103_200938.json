@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-11-03T20:09:38",
+  "count": 3,
+  "succeeded": 3,
+  "failed": 0,
+  "total_cost_usd": 0.417,
+  "results": [
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Top-down orthographic photograph of the floor of a dry Scots pine forest on glacial sand in Elverum, eastern Norway (lichen pine heath), looking straight down from 1.5 m, filling the whole frame evenly: a thick carpet of pale grey-white and cream reindeer lichen (Cladonia stellaris and Cladonia rangiferina) cushions covering about half the ground, between them low dark-green crowberry mats, a little lingonberry, sparse wiry heather, small patches of bare pale grey-beige sand, scattered brown pine needles and a few small pine twigs and bark flakes. Soft overcast daylight, no shadows of trees, no sky, no horizon, uniform density, no single focal point, sharp detail, natural muted colours, photoreal texture reference.",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/sand/sandheathsrc_0.webp"
+      ],
+      "cost_usd": 0.151,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "top-down orthographic photograph, looking straight down, of one rounded natural cushion of pale grey-white reindeer lichen (Cladonia stellaris), finely branched coral-like texture, slightly irregular outline about 30 cm across, a couple of brown pine needles on it. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no soil",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/sand/lichencushion_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "top-down orthographic photograph, looking straight down, of a low irregular mat of crowberry (Empetrum nigrum): dense small dark green needle-like leaves on creeping reddish-brown stems, a few black berries, a few dry brown shoots, about 40 cm across. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no soil",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/sand/crowberrymat_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    }
+  ]
+}

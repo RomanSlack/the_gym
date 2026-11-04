@@ -1,0 +1,11 @@
+{
+  "prompt": "top-down orthographic photograph, looking straight down, of one rounded natural cushion of pale grey-white reindeer lichen (Cladonia stellaris), finely branched coral-like texture, slightly irregular outline about 30 cm across, a couple of brown pine needles on it. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no soil",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "lichencushion_0.png",
+  "generated_at": "2026-11-03T20:09:37"
+}

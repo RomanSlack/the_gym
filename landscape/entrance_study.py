@@ -59,6 +59,60 @@ if SKY:
     print("sky:", SKY, "sun elevation", scene.get("sun_elevation_deg"), "exposure", scene.view_settings.exposure)
 EXPO = scene.view_settings.exposure
 scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - Medium High Contrast"   # (round 6, "look real": the base look read hazy + flat next to a photo)
+
+
+def aerial_haze(scene, length=1200.0, amount=0.75, far=20000.0):
+    """Aerial perspective (round 10, the guides' first tell: the far forest was black cut-outs as crisp as the foreground).
+    The scenery is rendered over a transparent film (the sky comes back from the Environment pass), so tree edges against
+    the sky are unmixed: per pixel the scenery's own distance d = (mist - (1 - a)) / a (mist linear 0..`far` m), its
+    colour mixed toward the sky's horizon colour (the HDRI's median radiance 0-4 deg up) by amount * (1 - exp(-d / length)),
+    as real air does, then laid back over the sky"""
+    env = next((n_ for n_ in scene.world.node_tree.nodes if n_.bl_idname == "ShaderNodeTexEnvironment"), None)
+    col = (0.6, 0.68, 0.78)
+    if env:
+        w_, h_ = env.image.size; px = np.empty(w_ * h_ * 4, np.float32); env.image.pixels.foreach_get(px)
+        band = px.reshape(h_, w_, 4)[h_ // 2: h_ // 2 + max(1, h_ * 4 // 180), :, :3].reshape(-1, 3)
+        col = tuple(float(c_) for c_ in np.median(band, 0))
+    scene.render.film_transparent = True
+    vl = scene.view_layers[0]; vl.use_pass_mist = True; vl.use_pass_environment = True
+    scene.cycles.use_denoising = False; vl.cycles.denoising_store_passes = True                 # (denoised below, after the haze)
+    ms = scene.world.mist_settings; ms.start, ms.depth, ms.falloff = 0.0, far, "LINEAR"
+    ng = bpy.data.node_groups.new("aerial_haze", "CompositorNodeTree"); scene.compositing_node_group = ng
+    N, L = ng.nodes, ng.links
+    ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    rl = N.new("CompositorNodeRLayers"); out = N.new("NodeGroupOutput")
+
+    def m(op, a, b=None):
+        n_ = N.new("ShaderNodeMath"); n_.operation = op
+        for k_, x_ in enumerate((a, b)):
+            if x_ is None:
+                continue
+            if isinstance(x_, (int, float)):
+                n_.inputs[k_].default_value = x_
+            else:
+                L.new(x_, n_.inputs[k_])
+        return n_.outputs[0]
+
+    a = rl.outputs["Alpha"]; a_ = m("MAXIMUM", a, 1e-3)
+    d = m("DIVIDE", m("SUBTRACT", rl.outputs["Mist"], m("SUBTRACT", 1.0, a)), a_)          # the scenery's own mist (0..1)
+    f = m("MULTIPLY", m("SUBTRACT", 1.0, m("EXPONENT", m("MULTIPLY", m("MAXIMUM", d, 0.0), -far / length))), amount)
+    # premultiplied, so no division by the (noisy, undenoised) alpha: Image * (1 - f) + a * f * haze
+    keep = N.new("ShaderNodeVectorMath"); keep.operation = "SCALE"; L.new(rl.outputs["Image"], keep.inputs[0]); L.new(m("SUBTRACT", 1.0, f), keep.inputs["Scale"])
+    hzc = N.new("ShaderNodeVectorMath"); hzc.operation = "SCALE"; hzc.inputs[0].default_value = col; L.new(m("MULTIPLY", f, a), hzc.inputs["Scale"])
+    pre = N.new("ShaderNodeVectorMath"); pre.operation = "ADD"; L.new(keep.outputs[0], pre.inputs[0]); L.new(hzc.outputs[0], pre.inputs[1])
+    sk = N.new("ShaderNodeVectorMath"); sk.operation = "SCALE"; L.new(rl.outputs["Environment"], sk.inputs[0]); L.new(m("SUBTRACT", 1.0, a), sk.inputs["Scale"])
+    tot = N.new("ShaderNodeVectorMath"); tot.operation = "ADD"; L.new(pre.outputs[0], tot.inputs[0]); L.new(sk.outputs[0], tot.inputs[1])
+    # one denoise over the final picture (the render's own denoise left the alpha noisy: white speckle where leaves met the sky)
+    dn = N.new("CompositorNodeDenoise"); L.new(tot.outputs[0], dn.inputs["Image"])
+    L.new(rl.outputs["Denoising Albedo"], dn.inputs["Albedo"]); L.new(rl.outputs["Denoising Normal"], dn.inputs["Normal"])
+    sa = N.new("CompositorNodeSetAlpha"); L.new(dn.outputs[0], sa.inputs["Image"]); sa.inputs["Alpha"].default_value = 1.0
+    L.new(sa.outputs[0], out.inputs[0])
+    print("haze colour", [round(c_, 3) for c_ in col])
+
+
+scene.cycles.transparent_max_bounces = 64      # (round 10: the far forest's stacked alpha cards ran out at 8 and rendered black)
+if SKY:
+    aerial_haze(scene)
 rng = np.random.default_rng(11)
 coll = bpy.data.collections.new("7 · entrance landscape"); scene.collection.children.link(coll)
 
@@ -173,6 +227,47 @@ def weather(m, ao_dist=0.06, grime=0.45, patch=0.12):
 weather(granite)
 steel = bpy.data.materials.get("blackened_steel_d") or bc.material("blackened_steel", (0.03, 0.029, 0.028), 0.62, metal=0.7)
 slot = bc.material("drain_slot", (0.004, 0.004, 0.004), 0.5)
+
+
+def sandheath_material(tile=1.6):
+    """Elverum's own ground (round 10: the Glomma's sand terraces carry lichen pine heath, Norway's richest: reindeer lichen
+    cushions, crowberry, a little lingonberry + heather, bare grey sand, pine needles): a generated top-down photo
+    (landscape/maps/sand, made tileable by landscape/make_tile.py), sampled three times rotated + rescaled and blended by
+    noise so the tile never repeats"""
+    m = bpy.data.materials.get("sand_heath")
+    if m:
+        return m
+    m = bpy.data.materials.new("sand_heath"); m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]; b.inputs["Roughness"].default_value = 0.88
+    tc = N.new("ShaderNodeTexCoord")
+    ci = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "sandheath_col.jpg"))
+    hi = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "sandheath_h.png")); hi.colorspace_settings.name = "Non-Color"
+    samples = []
+    for sc_, rot, off in ((1.0, 0.0, 0.0), (1.27, 1.1, 0.41), (0.83, 2.4, 0.77)):
+        mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / (tile * sc_),) * 3
+        mp.inputs["Rotation"].default_value = (0, 0, rot); mp.inputs["Location"].default_value = (off, off * 1.3, 0)
+        L.new(tc.outputs["Object"], mp.inputs["Vector"]); pair = []
+        for img in (ci, hi):
+            t = N.new("ShaderNodeTexImage"); t.image = img; L.new(mp.outputs[0], t.inputs["Vector"]); pair.append(t.outputs["Color"])
+        samples.append(pair)
+    masks = []
+    for scale in (0.27, 0.45):
+        nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = scale; nz.inputs["Detail"].default_value = 2.0
+        L.new(tc.outputs["Object"], nz.inputs["Vector"])
+        mr = N.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"; mr.inputs[1].default_value = 0.42; mr.inputs[2].default_value = 0.58
+        L.new(nz.outputs["Fac"], mr.inputs[0]); masks.append(mr.outputs[0])
+    out = []
+    for ch in (0, 1):
+        cur = samples[0][ch]
+        for k_ in (1, 2):
+            mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(masks[k_ - 1], mx.inputs["Factor"])
+            L.new(cur, mx.inputs["A"]); L.new(samples[k_][ch], mx.inputs["B"]); cur = mx.outputs["Result"]
+        out.append(cur)
+    hs = N.new("ShaderNodeHueSaturation"); hs.inputs["Value"].default_value = 0.8; hs.inputs["Saturation"].default_value = 0.9
+    L.new(out[0], hs.inputs["Color"]); L.new(hs.outputs[0], b.inputs["Base Color"])
+    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.6; bp.inputs["Distance"].default_value = 0.02
+    L.new(out[1], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
+    return m
 
 
 def heath_material():
@@ -780,6 +875,7 @@ for nm, sel, protos, dens in (("litter_island", lit_sel & in_isl, lit_spruce, 5.
     md = o.modifiers.new("litter", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm) + 40)
 # strays on the paving where the planting meets it: a leaf drift, needles (small cards, few)
 lit_stray = [litter_card("lit_birch_s", "birch_litter.png", 0.28), litter_card("lit_spruce_s", "spruce_litter.png", 0.3)]
+
 gf = bpy.data.objects.get("granite_forecourt")
 if gf:
     o = bpy.data.objects.new("litter_paving", gf.data); coll.objects.link(o)            # its own object: only the strays render from it
@@ -1006,7 +1102,7 @@ def zroad(x, y, t, tg):
     return float(np.mean([ground_far(x + tg[0] * d, y + tg[1] * d) for d in (-1.6, -0.8, 0, 0.8, 1.6)]))   # along the road only
 
 
-gravel_m = bc.pbr_material("road_shoulder_grey", "gravel_ground_01", 2.0, piece_var=0.0, val=0.3, sat=0.25)   # grey crushed rock (it read as a beige ribbon)
+gravel_m = bc.pbr_material("road_shoulder_grey_v3", "gravel_ground_01", 2.0, piece_var=0.0, val=0.68, sat=0.5)   # (round 10: val 0.3 read as a black rubber strip, 0.5 still blue-dark)   # grey crushed rock (it read as a beige ribbon)
 ribbon("road_shoulders", RD, 5.6, gravel_m, 0.02, zroad)
 ra_ = ribbon("road_asphalt", RD, 4.5, asphalt_material(lanes=True), 0.045, zroad)
 _uvl = ra_.data.uv_layers.new(name="lane"); _lv = np.array([l_.vertex_index for l_ in ra_.data.loops])   # u along (m), v across (0..1)
@@ -1061,12 +1157,12 @@ for side in (-1, 1):
             FB_.append([o0 + a_ * no + b_, o0 + a_ * no + b_ + 1, o0 + (a_ + 1) * no + b_ + 1, o0 + (a_ + 1) * no + b_])
 VB_ = np.array(VB_)
 keep_ = [f for f in FB_ if VB_[f[0], 0] > 73.5]                       # (the loop's own heath covers the rest)
-bank = mesh_obj("road_banks", VB_, keep_, heath.data.materials[0], smooth=True)
+bank = mesh_obj("road_banks", VB_, keep_, sandheath_material(), smooth=True)   # (round 10: Elverum lichen sand, was the lush forecourt heath)
 d_ = np.hypot(VB_[:, 0] - CAM_XY[0], VB_[:, 1] - CAM_XY[1])
 near_f = [f for f in keep_ if d_[f[0]] < max(NEAR_R, 0) and NEAR_R > 0]
 if near_f:
     bp = mesh_obj("road_banks_plants", VB_ - np.array([0, 0, 0.001]), near_f, heath.data.materials[0])
-    md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos + [ground.grass_proto("tuft_dry_b", "dry", coll)], 40, seed=7, up_only=False)   # (steep banks too)
+    md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos[0:6] + [ground.grass_proto("tuft_dry_b", "dry", coll)], 16, seed=7, up_only=False)   # (steep banks too; round 10: leaner, no blueberry: the lush green read as a wet meadow)
     # the road cut's wildflowers (round 9): fireweed drifts (every Norwegian road cut), goldenrod, hair-grass
     fc_ = np.array([VB_[f_].mean(0) for f_ in near_f]); nf_ = np.array(near_f)
     cl_ = np.sin(fc_[:, 0] * 0.4 + 1.0) * np.cos(fc_[:, 1] * 0.55) + 0.35 * np.sin(fc_[:, 0] * 1.1 - fc_[:, 1] * 0.8)
@@ -1108,6 +1204,36 @@ for i, (x_, side, off, R_) in enumerate(((80.0, 1, 5.6, 1.9), (83.5, 1, 6.4, 1.3
     ob.rotation_euler[0] = -side * 0.35                                   # leaning with the slope
 print("road + ramp: done")
 
+# the verge (round 10: a hard dark line where the bank met the gravel): the lichen sand creeps over the shoulder's outer
+# edge, ragged, with dry grass tufts, lingonberry growing out into the gravel
+VV_, FV_ = [], []
+for side in (-1, 1):
+    P = RD; seg = np.diff(P, axis=0); Lr = np.hypot(*seg.T); cum = np.r_[0, np.cumsum(Lr)]
+    for k, t in enumerate(np.arange(0, cum[-1], 0.5)):
+        i = min(np.searchsorted(cum, t, side="right") - 1, len(seg) - 1); c = P[i] + seg[i] * (t - cum[i]) / Lr[i]
+        tg = seg[i] / Lr[i]; n = np.array([-tg[1], tg[0]]) * side; zc_ = zroad(c[0], c[1], t, tg) + 0.024
+        for o_ in (2.3, 3.0):
+            q = c + n * o_; VV_.append((q[0], q[1], zc_))
+        if k:
+            o = len(VV_) - 4; FV_.append([o, o + 1, o + 3, o + 2] if side > 0 else [o, o + 2, o + 3, o + 1])
+VV_ = np.array(VV_); FV_ = [f for f in FV_ if VV_[f[0], 0] > 73.5]
+vm = sandheath_material().copy(); vm.name = "sand_heath_verge"
+N_, L_ = vm.node_tree.nodes, vm.node_tree.links
+uvn = N_.new("ShaderNodeUVMap"); uvn.uv_map = "across"; sp_ = N_.new("ShaderNodeSeparateXYZ"); L_.new(uvn.outputs[0], sp_.inputs[0])
+nz_ = N_.new("ShaderNodeTexNoise"); nz_.inputs["Scale"].default_value = 1.8; nz_.inputs["Detail"].default_value = 4.0
+L_.new(N_["Texture Coordinate"].outputs["Object"], nz_.inputs["Vector"])
+ad_ = N_.new("ShaderNodeMath"); ad_.operation = "MULTIPLY_ADD"; L_.new(nz_.outputs["Fac"], ad_.inputs[0]); ad_.inputs[1].default_value = 1.6
+L_.new(sp_.outputs["Y"], ad_.inputs[2])
+mr_ = N_.new("ShaderNodeMapRange"); mr_.interpolation_type = "SMOOTHSTEP"; mr_.inputs[1].default_value = 1.25; mr_.inputs[2].default_value = 1.35   # (the edge wanders ~2.45-2.85 m out)
+L_.new(ad_.outputs[0], mr_.inputs[0]); L_.new(mr_.outputs[0], N_["Principled BSDF"].inputs["Alpha"])
+verge = mesh_obj("road_verge", VV_, FV_, vm, smooth=True)
+uvv_ = verge.data.uv_layers.new(name="across"); lvv = np.array([l_.vertex_index for l_ in verge.data.loops])
+uvv_.data.foreach_set("uv", np.stack([np.zeros(len(lvv)), (lvv % 2).astype(float)], 1).astype(np.float32).ravel())
+dv_ = np.hypot(VV_[:, 0] - CAM_XY[0], VV_[:, 1] - CAM_XY[1])
+nv_ = [f for f in FV_ if dv_[f[0]] < NEAR_R]
+if nv_:
+    o = mesh_obj("road_verge_plants", VV_, nv_, heath.data.materials[0])
+    md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_verge", [ground.grass_proto("tuft_dry_v", "dry", coll)] + heath_protos[3:6], 14, seed=23)
 tick("road banks")
 # the island's old pine (a forest point, 21 m, crown out of every frame: read as a telephone pole) -> 13 m, a fuller variant
 fo = bpy.data.objects.get("forest")
