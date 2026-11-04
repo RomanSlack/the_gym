@@ -1111,7 +1111,7 @@ def zroad(x, y, t, tg):
     return float(np.mean([ground_far(x + tg[0] * d, y + tg[1] * d) for d in (-1.6, -0.8, 0, 0.8, 1.6)]))   # along the road only
 
 
-gravel_m = bc.pbr_material("road_shoulder_grey_v3", "gravel_ground_01", 2.0, piece_var=0.0, val=0.68, sat=0.5)   # (round 10: val 0.3 read as a black rubber strip, 0.5 still blue-dark)   # grey crushed rock (it read as a beige ribbon)
+gravel_m = bc.pbr_material("road_shoulder_grey_v4", "gravel_ground_01", 2.0, piece_var=0.0, val=0.56, sat=0.6)   # (round 10: val 0.3 read as a black rubber strip, 0.5 still blue-dark; round 14: 0.68 read pale)   # grey crushed rock (it read as a beige ribbon)
 ribbon("road_shoulders", RD, 5.6, gravel_m, 0.02, zroad)
 ra_ = ribbon("road_asphalt", RD, 4.5, asphalt_material(lanes=True), 0.045, zroad)
 _uvl = ra_.data.uv_layers.new(name="lane"); _lv = np.array([l_.vertex_index for l_ in ra_.data.loops])   # u along (m), v across (0..1)
@@ -1240,7 +1240,7 @@ nv_ = [f for f in FV_ if dv_[f[0]] < NEAR_R]
 if nv_:
     o = mesh_obj("road_verge_plants", VV_, nv_, heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES")
-    md.node_group = _no_base(ground.grass_nodes("GN_verge", [ground.grass_proto("tuft_dry_v", "dry", coll)] * 2 + heath_protos[3:5], 5, seed=23, up_only=False))   # (up_only off: the strip faces wind down on one side)
+    md.node_group = _no_base(ground.grass_nodes("GN_verge", [ground.grass_proto("tuft_dry_v", "dry", coll)] + heath_protos[3:6] * 2, 3, seed=23, up_only=False))   # (up_only off: the strip faces wind down on one side)
     # pebbles + small stones on the gravel (the references' shoulders are visibly stony; the gravel photo alone read smooth)
     PEB = []
     for i_ in range(5):
@@ -1283,9 +1283,12 @@ if GRAND_LIB.exists():
         coll.objects.link(o)
         if o.name.startswith("spruce_12_wood") and o.data.materials:   # round 14 (Roman: "the giant tree make actually
             gm_ = o.data.materials[0].copy(); gm_.name = "bark_spruce_grand"    # exceptional"): the branches inside the crown
-            for n_ in gm_.node_tree.nodes:                                      # caught the sun as golden streaks: its own,
-                if n_.bl_idname == "ShaderNodeHueSaturation":                   # darker bark (the forest's untouched)
-                    n_.inputs["Value"].default_value *= 0.45; n_.inputs["Saturation"].default_value *= 0.7
+            Ng_, Lg_ = gm_.node_tree.nodes, gm_.node_tree.links                 # caught the sun as golden streaks: its own,
+            pb_ = next(n_ for n_ in Ng_ if n_.bl_idname == "ShaderNodeBsdfPrincipled")   # darker bark (the forest's untouched)
+            if pb_.inputs["Base Color"].is_linked:
+                src_ = pb_.inputs["Base Color"].links[0].from_socket
+                hs_ = Ng_.new("ShaderNodeHueSaturation"); hs_.inputs["Value"].default_value = 0.4; hs_.inputs["Saturation"].default_value = 0.6
+                Lg_.new(src_, hs_.inputs["Color"]); Lg_.new(hs_.outputs[0], pb_.inputs["Base Color"])
             o.data.materials[0] = gm_
 else:
     gb = set(bpy.data.objects)
