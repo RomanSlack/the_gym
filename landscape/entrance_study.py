@@ -48,6 +48,7 @@ if SHOT in ("stones", "build_only"):
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 1600, 900, 100
 bc.gpu_or_stop()
 EXPO = scene.view_settings.exposure
+scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - Medium High Contrast"   # (round 6, "look real": the base look read hazy + flat next to a photo)
 rng = np.random.default_rng(11)
 coll = bpy.data.collections.new("7 · entrance landscape"); scene.collection.children.link(coll)
 
@@ -136,7 +137,30 @@ if tmat:
 
 # ---------------------------------------------------------------- materials
 granite = bc.pbr_material("granite_iddefjord_flamed", "granite_flamed_gridless", 1.2, box=True, tint=(1.0, 0.99, 0.97), sat=0.3, val=1.2,
-                          rough_mul=0.9, rough_add=0.25, piece_var=0.07)
+                          rough_mul=0.9, rough_add=0.25, piece_var=0.13)   # (0.07 read machine-uniform)
+
+
+def weather(m, ao_dist=0.06, grime=0.45, patch=0.12):
+    """outdoor stone weathering (round 6, "look real"): grime in the joints + where planting meets the edge (ambient occlusion
+    over a few cm) and faint broad patches, multiplied into the base colour"""
+    N, L = m.node_tree.nodes, m.node_tree.links
+    b = N["Principled BSDF"]; src = b.inputs["Base Color"].links[0].from_socket
+    ao = N.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = ao_dist; ao.samples = 8
+    gm = N.new("ShaderNodeMapRange"); gm.inputs[3].default_value = 1 - grime; gm.inputs[4].default_value = 1.0
+    L.new(ao.outputs["AO"], gm.inputs[0])
+    tc = N.new("ShaderNodeTexCoord"); nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 0.35; nz.inputs["Detail"].default_value = 3.0
+    L.new(tc.outputs["Object"], nz.inputs["Vector"])
+    pm = N.new("ShaderNodeMapRange"); pm.inputs[1].default_value = 0.35; pm.inputs[2].default_value = 0.7; pm.inputs[3].default_value = 1 - patch; pm.inputs[4].default_value = 1.0
+    L.new(nz.outputs["Fac"], pm.inputs[0])
+    mt = N.new("ShaderNodeMath"); mt.operation = "MULTIPLY"; L.new(gm.outputs[0], mt.inputs[0]); L.new(pm.outputs[0], mt.inputs[1])
+    mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs["Factor"].default_value = 1.0
+    L.new(src, mx.inputs["A"]); cb = N.new("ShaderNodeCombineXYZ")
+    for k_ in range(3):
+        L.new(mt.outputs[0], cb.inputs[k_])
+    L.new(cb.outputs[0], mx.inputs["B"]); L.new(mx.outputs["Result"], b.inputs["Base Color"])
+
+
+weather(granite)
 steel = bpy.data.materials.get("blackened_steel_d") or bc.material("blackened_steel", (0.03, 0.029, 0.028), 0.62, metal=0.7)
 slot = bc.material("drain_slot", (0.004, 0.004, 0.004), 0.5)
 
@@ -371,6 +395,8 @@ if tb:
     co[lower, 2] -= (wco[lower, 2] - (pt[lower] - 0.06))
     ri_ = np.hypot(wco[:, 0] - 62.0, wco[:, 1] - 13.0); isl = ri_ < 4.9
     co[isl, 2] -= np.clip(wco[isl, 2] - (ISLAND_TOP(ri_[isl]) - 0.05), 0, None)
+    ing_ = (wco[:, 0] > 30.9) & (wco[:, 0] < 75.7) & (wco[:, 1] > -13.7) & (wco[:, 1] < 29.7)   # the heath grid (HX0.. below)
+    co[ing_, 2] -= 0.1                          # (round 6: it poked through the heath wherever that dipped: tan patches)
     sw_ = bump(wco[:, 0], wco[:, 1], *SWALE); co[:, 2] -= np.where(sw_ > 0, 0.38 * sw_ + 0.08, 0)   # and under the swale (it lay over the bed: a brown oval from the air)
     tb.data.vertices.foreach_set("co", co.ravel().astype(np.float32)); tb.data.update()
     print("terrain_building: lowered", int(lower.sum()), "vertices under the paving")
