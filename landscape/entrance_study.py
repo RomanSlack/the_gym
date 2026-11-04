@@ -1539,7 +1539,7 @@ if ngf:
         if n_.bl_idname == "ShaderNodeMath" and n_.operation == "GREATER_THAN" and abs(n_.inputs[1].default_value - 90.0) < 1e-3 \
                 and SHOT not in ("aerial", "overview"):
             # round 14 (the impostors behind the building read as stacked blobs, Roman "ruining the whole vibe"; a 170 m circle
-            # hit the 26 GB cap): real trees to 220 m, but only in the camera's view (+ margin); impostors stay outside it
+            # hit the 26 GB cap): real trees to 320 m, but only in the camera's view (+ margin); impostors stay outside it
             Ng, Lg = ngf.nodes, ngf.links
             dn_ = next(x_ for x_ in Ng if x_.bl_idname == "ShaderNodeVectorMath" and x_.operation == "DISTANCE")
             sub_ = Ng.new("ShaderNodeVectorMath"); sub_.operation = "SUBTRACT"
@@ -1549,7 +1549,7 @@ if ngf:
             dot_ = Ng.new("ShaderNodeVectorMath"); dot_.operation = "DOT_PRODUCT"; Lg.new(nrm_.outputs[0], dot_.inputs[0]); dot_.inputs[1].default_value = tuple(float(x_) for x_ in fw_)
             inv_ = Ng.new("ShaderNodeMath"); inv_.operation = "GREATER_THAN"; Lg.new(dot_.outputs["Value"], inv_.inputs[0])
             inv_.inputs[1].default_value = math.cos(math.radians(math.degrees(2 * math.atan(18.0 / lens)) * 0.5 + 10.0))   # half the horizontal view + 10 deg
-            d2_ = Ng.new("ShaderNodeMath"); d2_.operation = "MULTIPLY_ADD"; Lg.new(inv_.outputs[0], d2_.inputs[0]); d2_.inputs[1].default_value = 130.0; d2_.inputs[2].default_value = 90.0
+            d2_ = Ng.new("ShaderNodeMath"); d2_.operation = "MULTIPLY_ADD"; Lg.new(inv_.outputs[0], d2_.inputs[0]); d2_.inputs[1].default_value = 230.0; d2_.inputs[2].default_value = 90.0
             Lg.new(d2_.outputs[0], n_.inputs[1])
 lod = bpy.data.objects.get("lod_eye")
 if SHOT in ("aerial", "overview") and lod:      # from the air the forest needs no needles: its LOD eye 60 m up (the GPU ran out with 7 birches)
