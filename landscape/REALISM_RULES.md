@@ -79,3 +79,22 @@ Measured (v021 vs v4):
 - **Darkness is depth, not black**: shadows carry colour and shape.
 - **Groomed means cared for, not perfect**: the feature tree and the walls look maintained; the forest is allowed to be
   wild right up to them.
+
+## 9. Round 2 notes (Roman, v027 next to v4)
+
+- **Light:** still washed out; the sun direction matters most. Our approach had the sun behind the camera (flat front
+  light). Light the scene from the side or ahead, high enough to clear the forest by the road (a 19 deg sun left the
+  whole cut in shade; the 48 deg kloofendal sun, `ENT_SKY=bright`, lights it).
+- **Walls right at the asphalt:** no gravel shoulder. Stones of mixed sizes, weathered, not uniform blocks.
+- **No divot behind the wall:** the bank must not dip behind the wall top.
+- **The cap over the wall: rounded, mossy, "weed-whacked"**, low and soft, not a clipped hedge and not a flat strip.
+- **Debris on the asphalt edges:** small brown leaves, dirt, sticks.
+- **Mossy rocks: much more moss on the tops, rounded**, catching the light.
+- **Many more ferns on the banks**: bend the truth for beauty.
+- **Tree greens** match v4's warm green (ours read dark blue-grey).
+- **Sky:** bright and glowing is good.
+- **Living roof:** rounded hill shapes rising over the building.
+- **Interior lights warmer and softer** (they read like harsh surgical light, cafe and daycare too).
+- **Background trees** still read badly (style or colour): fix them.
+- **Replace the birch by reception** with a smaller, rounded broadleaf tree (oak-like), not reaching the roof, no bright white spots.
+- Study the reference closely for each change, and never use overlays to compare: put images side by side.

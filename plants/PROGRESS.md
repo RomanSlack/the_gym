@@ -261,3 +261,8 @@ Goal and done criteria: GOAL.md. Images: out/index.html.
 - 2026-11-04 10:11 `out/entrance_approach_v053.jpg` Entrance: approach
 - 2026-11-04 10:14 `out/entrance_approach_v054.jpg` Entrance: approach
 - 2026-11-04 10:31 `out/entrance_approach_v055.jpg` Entrance: approach
+- 2026-11-04 10:41 `out/entrance_approach_v056.jpg` Entrance: approach
+- 2026-11-04 10:44 `out/entrance_approach_v057.jpg` Entrance: approach
+- 2026-11-04 10:47 `out/entrance_approach_v058.jpg` Entrance: approach
+- 2026-11-04 10:49 `out/entrance_approach_v059.jpg` Entrance: approach
+- 2026-11-04 10:52 `out/entrance_approach_v060.jpg` Entrance: approach

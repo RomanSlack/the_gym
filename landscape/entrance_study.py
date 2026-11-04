@@ -49,15 +49,21 @@ if SHOT in ("stones", "build_only"):
 bc.gpu_or_stop()
 # the sky (round 7, "look real": the midday HDRI gave soft, nearly shadowless light): ENT_SKY=late (low late-afternoon sun from
 # the south-east, raking across the facade + the walk: long crisp shadows) or dusk (the lit glass + bollards); none = midday
+WALLS = os.environ.get("ENT_WALLS", "1") == "1"            # the road walls (REALISM_RULES 2), see the road's banks
 SKY = os.environ.get("ENT_SKY", "golden")                  # (late is the default: Roman "we want it to look real"; ENT_SKY=noon for the old midday)
 SKY = "" if SKY == "noon" else SKY
 SKIES = {"late": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7), "dusk": ("qwantani_dusk_2_puresky_4k.hdr", 250.0, 2.6),
-         "golden": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7, "kloofendal_48d_partly_cloudy_puresky_4k.hdr")}   # (round 14: crisper cumulus, was kloppenheim_06)
+         "golden": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7, "kloofendal_48d_partly_cloudy_puresky_4k.hdr"),
+         "bright": ("kloofendal_48d_partly_cloudy_puresky_4k.hdr", 210.0, 1.2)}   # (REALISM_RULES 7: a 48 deg sun clears the 25 m forest by the road; the 19 deg one left the cut in shade)   # (round 14: crisper cumulus, was kloppenheim_06)
 # (round 11, "golden": the late light as before, but the camera sees a blue sky with white cumulus (the plain gradient read
 # bland; a cloudy HDRI as the light itself put the scene in grey shade): Light Path "is camera ray" picks the sky plate, its
 # sun turned to the same azimuth, its brightness matched to the light sky's)
 if SKY:
     fn_, az_, ex_, *plate_ = SKIES[SKY]
+    # REALISM_RULES 7 (Roman on v027 vs v4: "the lighting ... looks super different and bad ... the direction of the sun"): the
+    # approach looks west with the sun behind it (105, ESE): flat front light. v4: low, ahead-left (SW) behind the left trees:
+    # the banks rim-lit, tree shadows across the road, the facade in shade with the glass glowing. Per shot, like choosing the hour.
+    az_ = float(os.environ.get("ENT_SUN", {"approach": 195.0}.get(SHOT, az_)))
     if plate_:
         assert bc.hdri_world(scene, plate_[0], sun_azimuth_deg=az_), "run tools/assets.py: " + plate_[0]
         wp_ = scene.world; ep_ = next(n_ for n_ in wp_.node_tree.nodes if n_.bl_idname == "ShaderNodeTexEnvironment")
@@ -86,7 +92,8 @@ EXPO -= 0.2
 scene.cycles.samples = int(os.environ.get("ENT_SAMPLES", 512)); scene.cycles.adaptive_threshold = 0.004   # (REALISM_RULES 7: 128 + the denoiser smeared detail: edge strength half a photo's)
 
 
-def aerial_haze(scene, length=2000.0, amount=0.3, far=20000.0):   # (0.75 / 1200 m washed the far treeline milky: Roman "the sky looks bad"; "no fog ... a sunny slightly cloudy day")
+def aerial_haze(scene, length=2000.0, amount=0.15, far=20000.0):   # (0.3 -> 0.15, REALISM_RULES 7: "still looks super washed out")
+      # (0.75 / 1200 m washed the far treeline milky: Roman "the sky looks bad"; "no fog ... a sunny slightly cloudy day")
     """Aerial perspective (round 10, the guides' first tell: the far forest was black cut-outs as crisp as the foreground).
     The scenery is rendered over a transparent film (the sky comes back from the Environment pass), so tree edges against
     the sky are unmixed: per pixel the scenery's own distance d = (mist - (1 - a)) / a (mist linear 0..`far` m), its
@@ -139,7 +146,7 @@ def aerial_haze(scene, length=2000.0, amount=0.3, far=20000.0):   # (0.75 / 1200
     lr_ = N.new("ShaderNodeVectorMath"); lr_.operation = "DIVIDE"; lr_.inputs[0].default_value = (0.03, 0.03, 0.03); L.new(lt_.outputs[0], lr_.inputs[1])
     lm_ = N.new("ShaderNodeVectorMath"); lm_.operation = "MULTIPLY_ADD"; L.new(dn.outputs[0], lm_.inputs[0]); L.new(lr_.outputs[0], lm_.inputs[1]); L.new(dn.outputs[0], lm_.inputs[2])
     hsn = N.new("CompositorNodeHueSat"); L.new(lm_.outputs[0], hsn.inputs["Image"]); hsn.inputs["Saturation"].default_value = 1.05   # (0.88 x 1.2: the fill + High Contrast desaturate)
-    hsn.inputs["Hue"].default_value = 0.51
+    hsn.inputs["Hue"].default_value = 0.5   # (0.51 pushed the conifers blue-grey: v4's are warm green)
     ic = N.new("CompositorNodeImageCoordinates"); L.new(dn.outputs[0], ic.inputs["Image"])
     cv = N.new("ShaderNodeVectorMath"); cv.operation = "MULTIPLY_ADD"; L.new(ic.outputs["Normalized"], cv.inputs[0])
     cv.inputs[1].default_value = (2.0, 2.0, 0.0); cv.inputs[2].default_value = (-1.0, -1.0, 0.0)
@@ -582,7 +589,7 @@ def asphalt_material(lanes=False):
             mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(masks[k_ - 1], mx.inputs["Factor"])
             L.new(cur, mx.inputs["A"]); L.new(samples[k_][ch], mx.inputs["B"]); cur = mx.outputs["Result"]
         blended.append(cur)
-    hs = N.new("ShaderNodeHueSaturation"); hs.inputs["Value"].default_value = 0.75; L.new(blended[0], hs.inputs["Color"])
+    hs = N.new("ShaderNodeHueSaturation"); hs.inputs["Value"].default_value = 0.58; L.new(blended[0], hs.inputs["Color"])   # (0.75 read pale grey in the high sun; v4's is dark)
     def math_(op, a, b_=None, v=None):
         n_ = N.new("ShaderNodeMath"); n_.operation = op
         for k_, x_ in enumerate((a, b_)):
@@ -1121,7 +1128,7 @@ def zroad(x, y, t, tg):
 
 
 gravel_m = bc.pbr_material("road_shoulder_grey_v4", "gravel_ground_01", 2.0, piece_var=0.0, val=0.56, sat=0.6)   # (round 10: val 0.3 read as a black rubber strip, 0.5 still blue-dark; round 14: 0.68 read pale)   # grey crushed rock (it read as a beige ribbon)
-ribbon("road_shoulders", RD, 5.6, gravel_m, 0.02, zroad)
+ribbon("road_shoulders", RD, 4.6 if WALLS else 5.6, gravel_m, 0.02, zroad)   # (walls: no gravel shoulder)
 ra_ = ribbon("road_asphalt", RD, 4.5, asphalt_material(lanes=True), 0.045, zroad)
 _uvl = ra_.data.uv_layers.new(name="lane"); _lv = np.array([l_.vertex_index for l_ in ra_.data.loops])   # u along (m), v across (0..1)
 _uvv = np.stack([(_lv // 2) * 0.8, (_lv % 2).astype(float)], 1).astype(np.float32); _uvl.data.foreach_set("uv", _uvv.ravel())
@@ -1157,9 +1164,8 @@ for n_ in ("FDN-ramp-wall-2L", "FDN-ramp-wall-2R", "FDN-ramp-tunnel-roof"):
 # the road's banks (the cut + its clearance read as bare slopes): heath grown back over them, stones, pines on the tops
 # REALISM_RULES 2 (Roman, picking imagegen v4: "those nice cobblestone things, which I think we should definitely add ... the
 # side walls of the road"): low dry-stacked granite walls hold the banks back, the face 2.95 m off the centre, leaning back
-WALLS = os.environ.get("ENT_WALLS", "1") == "1"
 WALL_RUN = []
-WALL_FACE = 2.95
+WALL_FACE = 2.27                         # (Roman: "no gravel ... it literally is right up to the road": the asphalt edge is 2.25)
 
 
 def wall_h(wr):
@@ -1183,8 +1189,11 @@ for side in (-1, 1):
         wh_ = wall_h(wr_)
         for q, o_ in zip(r_, offs):
             g_ = ground_far(q[0], q[1]) + 0.012
+            if WALLS and o_ >= 3.6:         # (behind the cap the bank never dips below it: the trench read as a divot, Roman)
+                VB_.append((q[0], q[1], max(g_, zc_ + wh_ + 0.09 - 0.3 * (o_ - 3.2)))); continue
             if WALLS and o_ < 3.6:          # (the bank sits on the wall's top, from behind its face: the plants spill over it)
-                q = wr_[0] + wr_[1] * max(o_, WALL_FACE + 0.3); VB_.append((q[0], q[1], max(g_, zc_ + wh_ - 0.05))); continue
+                q = wr_[0] + wr_[1] * (WALL_FACE + 0.15 if o_ < 3.0 else o_)   # a rounded moss cushion over the top ("weed-whacked",
+                VB_.append((q[0], q[1], max(g_ + 0.06, zc_ + wh_ + (-0.08 if o_ < 3.0 else 0.09)))); continue   # Roman), its lip tucked into the top course
             VB_.append((q[0], q[1], max(g_, zc_) if o_ < 3.6 else g_))   # (the bank starts level with the shoulder: a shadowed step showed)
     nr, no = rows.shape[0], rows.shape[1]
     for a_ in range(nr - 1):
@@ -1200,35 +1209,40 @@ if WALLS:                                # the stones: 24 split-granite shapes, 
         me_ = stone_mesh(f"_wst_{k_}", 1.0, (1.0, 0.75, 0.55), 1300 + k_, cuts=12, smooth_it=1, noise=0.03, sub=3)
         pv_ = np.array([v.co for v in me_.vertices]); lo_, hi_ = pv_.min(0), pv_.max(0)
         u_ = 2 * (pv_ - (lo_ + hi_) / 2) / (hi_ - lo_)
-        u_ = np.sign(u_) * np.abs(u_) ** 0.3 * (1 + rw_.normal(0, 0.02, u_.shape))   # squared up: split faces, worn corners (round read as sandbags)
+        u_ = np.sign(u_) * np.abs(u_) ** rw_.uniform(0.32, 0.55) * (1 + rw_.normal(0, 0.035, u_.shape))   # squared up but worn (round read as sandbags, 0.3 as new blocks)
         PROTO_W.append((u_ / 2, [list(p_.vertices) for p_ in me_.polygons])); bpy.data.meshes.remove(me_)
-    WV_, WF_ = [], []; nv_ = 0
+    WV_, WPF_, WB_ = [], [], []
     for side in (-1, 1):
         run_ = [w for w in WALL_RUN if w[5] == side and w[0][0] > 75.0]
         tt_ = np.array([w[4] for w in run_])
         for course_ in range(6):
             pos_ = rw_.uniform(0, 0.3)
             while pos_ < tt_[-1]:
-                ln_ = rw_.uniform(0.3, 0.62); j_ = min(int(np.searchsorted(tt_, pos_)), len(run_) - 1)
+                ln_ = rw_.choice([rw_.uniform(0.16, 0.3), rw_.uniform(0.3, 0.55), rw_.uniform(0.5, 0.8)], p=[0.35, 0.45, 0.2]); j_ = min(int(np.searchsorted(tt_, pos_)), len(run_) - 1)
                 c, n, tg, zc, t, _s = run_[j_]; wh_ = wall_h(run_[j_])
                 hc_ = wh_ / max(3, int(round(wh_ / 0.19)))                     # course height: 3-5 courses to the top
                 z0_ = -0.06 + course_ * hc_
                 if z0_ + hc_ * 0.5 > wh_:
                     pos_ += ln_; continue
-                hs_ = hc_ * rw_.uniform(0.85, 1.1); dp_ = rw_.uniform(0.38, 0.5)
+                hs_ = hc_ * rw_.uniform(0.7, 1.15); dp_ = rw_.uniform(0.34, 0.5)   # (uneven courses: v4's rubble, not blocks)
                 lean_ = 0.14 * (z0_ + hs_ / 2)                                  # the batter: 14 % back
-                ctr_ = c + tg * (pos_ - t) + n * (WALL_FACE + lean_ + dp_ / 2 + rw_.normal(0, 0.012))
-                pv_, pf_ = PROTO_W[int(rw_.integers(24))]
+                ctr_ = c + tg * (pos_ - t) + n * (WALL_FACE + lean_ + dp_ / 2 + rw_.normal(0, 0.02))
+                pv_, pf_ = PROTO_W[int(rw_.integers(24))]; WPF_.append(pf_)
                 sc_ = np.array([ln_ - 0.025, dp_, hs_ - 0.012])
-                R_ = np.array(_mu.Euler((rw_.normal(0, 0.04), rw_.normal(0, 0.04), math.atan2(tg[1], tg[0]) + rw_.normal(0, 0.04))).to_matrix())
-                v_ = (pv_ * sc_) @ R_.T + np.array([ctr_[0], ctr_[1], zc + z0_ + hs_ / 2])
-                WV_.append(v_); WF_ += [[i_ + nv_ for i_ in f_] for f_ in pf_]; nv_ += len(v_)
+                R_ = np.array(_mu.Euler((rw_.normal(0, 0.04), rw_.normal(0, 0.04), math.atan2(tg[1], tg[0]) + rw_.normal(0, 0.07))).to_matrix())
+                v_ = (pv_ * sc_) @ R_.T + np.array([ctr_[0], ctr_[1], zc + z0_ + hs_ / 2 + rw_.normal(0, 0.012)])
+                WV_.append(v_); WB_.append(int(rw_.integers(8)))
                 pos_ += ln_
-    wo_ = mesh_obj("road_walls", np.concatenate(WV_), WF_, wall_m, smooth=True)   # (v4: light grey granite, moss in the top joints)
-    print("road walls:", nv_, "vertices,", len(WV_), "stones")
+    for b_ in range(8):                  # 8 objects: the material's per-object random gives each its own tone (v4: no two alike)
+        VS_, FS_, nv_ = [], [], 0
+        for k_, (v_, bb_) in enumerate(zip(WV_, WB_)):
+            if bb_ == b_:
+                VS_.append(v_); FS_ += [[i_ + nv_ for i_ in f_] for f_ in WPF_[k_]]; nv_ += len(v_)
+        mesh_obj(f"road_walls_{b_}", np.concatenate(VS_), FS_, wall_m, smooth=True)   # (v4: weathered grey granite, moss in the top joints)
+    print("road walls:", len(WV_), "stones")
 bank = mesh_obj("road_banks", VB_, keep_, heath.data.materials[0], smooth=True)
 d_ = np.hypot(VB_[:, 0] - CAM_XY[0], VB_[:, 1] - CAM_XY[1])
-near_f = [f for f in keep_ if d_[f[0]] < max(NEAR_R, 0) and NEAR_R > 0]
+near_f = [f for f, cn in zip(FB_, FCOL_) if VB_[f[0], 0] > 73.5 and d_[f[0]] < max(NEAR_R, 0) and NEAR_R > 0 and not (WALLS and cn <= 1)]   # (walls: the cap is bare moss)
 far_f = [f for f in keep_ if NEAR_R <= d_[f[0]] < 130.0]
 if far_f:                     # (round 11: beyond the near radius the banks were bare and caught the low sun like snow (door view))
     bpf = mesh_obj("road_banks_plants_far", VB_ - np.array([0, 0, 0.001]), far_f, heath.data.materials[0])
@@ -1297,7 +1311,7 @@ for side in (-1, 1):
 VV_ = np.array(VV_); FV_ = [f for f in FV_ if VV_[f[0], 0] > 73.5]
 dv_ = np.hypot(VV_[:, 0] - CAM_XY[0], VV_[:, 1] - CAM_XY[1])
 nv_ = [f for f in FV_ if dv_[f[0]] < NEAR_R]
-if nv_:
+if nv_ and not WALLS:
     o = mesh_obj("road_verge_plants", VV_, nv_, heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES")
     md.node_group = _no_base(ground.grass_nodes("GN_verge", [ground.grass_proto("tuft_dry_v", "dry", coll)] + heath_protos[3:6] * 2, 3, seed=23, up_only=False))   # (up_only off: the strip faces wind down on one side)
@@ -1313,7 +1327,11 @@ if nv_:
     o = mesh_obj("road_verge_pebbles", VP_, nv_, heath.data.materials[0])
     md = o.modifiers.new("pebbles", "NODES"); md.node_group = _no_base(ground.grass_nodes("GN_verge_pebbles", PEB[:4] * 6 + PEB[4:], 160, seed=37, up_only=False))
 # the bank foot: its first 1.5 m a dense heather band (the reference's hard vegetated edge onto the gravel; hides the seam)
-foot_f = [f for f, cn in zip(FB_, FCOL_) if cn <= 2 and VB_[f[0], 0] > 73.5 and d_[f[0]] < NEAR_R]
+foot_f = [f for f, cn in zip(FB_, FCOL_) if (2 <= cn <= 3 if WALLS else cn <= 2) and VB_[f[0], 0] > 73.5 and d_[f[0]] < NEAR_R]
+cap_f = [f for f, cn in zip(FB_, FCOL_) if cn <= 1 and VB_[f[0], 0] > 73.5 and d_[f[0]] < NEAR_R] if WALLS else []
+if cap_f:                                  # the wall's moss cap: low lingonberry cushions in the moss, nothing tall
+    o = mesh_obj("road_wall_cap", VB_ - np.array([0, 0, 0.001]), cap_f, heath.data.materials[0])
+    md = o.modifiers.new("plants", "NODES"); md.node_group = _no_base(ground.grass_nodes("GN_wall_cap", heath_protos[3:8] * 2 + heath_protos[0:1], 50, seed=43, up_only=False))
 if foot_f:
     o = mesh_obj("road_banks_foot", VB_ - np.array([0, 0, 0.001]), foot_f, heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES"); md.node_group = _no_base(ground.grass_nodes("GN_banks_foot", heath_protos[0:3] * 2 + heath_protos[3:5] + heath_protos[6:7], 45, seed=41, up_only=False))
@@ -1633,6 +1651,29 @@ if os.environ.get("ENT_PIX"):                          # debug: what is at pixel
         o_ = cam_.matrix_world.translation; h_, l_, n_, i_, ob_, m_ = scene.ray_cast(dg_, o_, (tgt_ - o_).normalized())
         print("PIX", uv_, h_, ob_.name if ob_ else None, tuple(round(c_, 1) for c_ in l_), ob_ and [ms_.material.name for ms_ in ob_.material_slots if ms_.material][:3])
     sys.exit(0)
+# Roman (v027): "the interior lights are like super harsh surgical lights ... in the cafe area even in the daycare ... toned
+# down some to be a more warmer color": every lamp and glowing fitting to a warm 2700 K-ish white, 60 % of the power
+# REALISM_RULES 3/8 (Roman: "the colour of the trees is not the right shade of green compared to the reference"): the spruce
+# needles were a dark blue-green and glossy (roughness 0.45: they mirrored the blue sky): warmer, more matte, like v4's
+for nm_, rgb_ in (("needles_spruce", (0.042, 0.08, 0.026)), ("needles_pine", (0.08, 0.12, 0.032))):
+    m_ = bpy.data.materials.get(nm_)
+    if m_:
+        for n_ in m_.node_tree.nodes:
+            if n_.bl_idname == "ShaderNodeValToRGB":
+                n_.color_ramp.elements[0].color = (*[c * 0.75 for c in rgb_], 1); n_.color_ramp.elements[1].color = (*[min(1, c * 1.25) for c in rgb_], 1)
+            if n_.bl_idname == "ShaderNodeBsdfPrincipled":
+                n_.inputs["Roughness"].default_value = 0.62
+WARM_ = (1.0, 0.76, 0.52)
+for l_ in bpy.data.lights:
+    if l_.type != "SUN":
+        l_.color = WARM_; l_.energy *= 0.6
+for m_ in bpy.data.materials:
+    if m_.node_tree and not m_.name.startswith(("sky", "glass")):
+        for n_ in m_.node_tree.nodes:
+            if n_.bl_idname == "ShaderNodeBsdfPrincipled" and n_.inputs["Emission Strength"].default_value > 0 and not n_.inputs["Emission Color"].is_linked:
+                n_.inputs["Emission Color"].default_value = (*WARM_, 1); n_.inputs["Emission Strength"].default_value *= 0.6
+            elif n_.bl_idname == "ShaderNodeEmission" and not n_.inputs["Color"].is_linked:
+                n_.inputs["Color"].default_value = (*WARM_, 1); n_.inputs["Strength"].default_value *= 0.6
 shoot.shoot(scene, name, name, EXPO, 5, lod)
 rr_ = bpy.data.images.get("Render Result")                # the linear picture, for tuning the grade offline (landscape/grade_test.py)
 if rr_:
