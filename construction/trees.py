@@ -401,6 +401,59 @@ def norway_spruce(seed, H=None, dead_frac=0.3, z0=1.5, max_L=None):
     return H, wood, dead, shoots
 
 
+def specimen_spruce(seed, H=18.0, z0=1.0, R=4.1):
+    """The island's Norway spruce kept as a groomed specimen (Roman: "more groomed almost and like very intentionally well
+    maintained, but still grand and natural"): a dead-straight leader with a clean point, whorls close and evenly spun (the
+    golden angle between whorls, so no stacked gaps), branch lengths on one smooth slightly full cone (no ragged limbs), each
+    sweeping down and turning its tip up, a short tidy curtain and a dense outer shell of shoots; the skirt sweeps down to
+    just above the bed, R its radius (inside the kerb)."""
+    rng = random.Random(seed)
+    wood, shoots, dead = Wood(), Shoots(), Wood()
+    r0 = 0.014 * H + 0.03
+    trunk = curve_path(Vector((0, 0, -0.3)), Vector((0, 0, 1)), H, 0.4, rng, wander=0.0)
+    tr = [r0 * (1 - 0.95 * (i / (len(trunk) - 1))) + 0.003 for i in range(len(trunk))]
+    wood.tube(trunk, tr, 12, H)
+    z, az0 = z0, rng.random() * 2 * math.pi
+    while z < H - 0.35:
+        h = z / H
+        k = min(int(h * (len(trunk) - 1)), len(trunk) - 2)
+        n_w = 7 if h < 0.75 else 5
+        az0 += 2.39996                                          # golden angle: each whorl fills the last one's gaps
+        u = (H - z) / (H - z0)
+        Lc = R * u ** 0.92 * (1.0 + 0.08 * math.sin(math.pi * u)) + 0.12   # one smooth, slightly full cone
+        for w in range(n_w):
+            az = az0 + 2 * math.pi * w / n_w + rng.gauss(0, 0.07)
+            L = Lc * rng.uniform(0.95, 1.04)
+            elev = 0.55 * (h - 0.6) + rng.gauss(0, 0.03)
+            d = Vector((math.cos(az), math.sin(az), elev))
+            br = curve_path(trunk[k], d, L, 0.18, rng, wander=0.015, droop=0.12 * (1 - h), end_up=0.3)
+            brad = [tr[k] * 0.26 * (1 - 0.85 * i / (len(br) - 1)) + 0.003 for i in range(len(br))]
+            wood.tube(br, brad, 6, H, 0.0, 1.0)
+            for i in range(1, len(br)):
+                f = i / (len(br) - 1)
+                dl = (br[i] - br[i - 1]).normalized()
+                side = dl.cross(Vector((0, 0, 1))).normalized()
+                for sgn in (-1, -1, 1, 1):                      # an even curtain under each layer (the tiers read), no wild hangers
+                    d2 = (side * sgn * 0.8 + dl * 0.4 + Vector((0, 0, -0.6 * (1 - h) - 0.1))).normalized()
+                    L2 = (0.2 + 0.42 * f * (1 - h) ** 0.5) * rng.uniform(0.9, 1.08)
+                    tw = curve_path(br[i] + (br[i - 1] - br[i]) * rng.random() * 0.5, d2, L2, 0.08, rng, wander=0.05, droop=0.1, end_up=0.1)
+                    wood.tube(tw, [0.005 * (1 - 0.6 * q / (len(tw) - 1)) + 0.002 for q in range(len(tw))], 3, H, f, min(1.0, f + 0.25))
+                    for q in range(1, len(tw)):
+                        dd = ((tw[q] - tw[q - 1]).normalized() + Vector((rng.gauss(0, 0.25), rng.gauss(0, 0.25), rng.gauss(0, 0.12) + 0.1))).normalized()
+                        for _ in range(3):
+                            shoots.add(tw[q] + Vector((rng.gauss(0, 0.045), rng.gauss(0, 0.045), rng.gauss(0, 0.03))), dd, rng.uniform(0.9, 1.15), H, min(1.0, f + 0.25), rng)
+                for _ in range(3 if f > 0.5 else 1):            # the layer's top: dense and even, lying flat along the branch
+                    dd = (dl + Vector((rng.gauss(0, 0.35), rng.gauss(0, 0.35), 0.15))).normalized()
+                    shoots.add(br[i] + Vector((rng.gauss(0, 0.07), rng.gauss(0, 0.07), rng.gauss(0, 0.03))), dd, 1.15, H, f, rng)
+            for _ in range(3):                                  # the tip: a fresh upturned leader on every branch
+                shoots.add(br[-1], (dl + Vector((0, 0, 0.6))).normalized(), 1.25, H, 1.0, rng)
+        z += rng.uniform(0.46, 0.52) * (1 - 0.35 * h)            # closer whorls up top: the point stays dense
+    for q in range(int(len(trunk) * 0.93), len(trunk)):          # the clean point
+        for _ in range(5):
+            shoots.add(trunk[q], (Vector((0, 0, 1)) + Vector((rng.gauss(0, 0.25), rng.gauss(0, 0.25), 0))).normalized(), 1.0, H, 0.5, rng)
+    return H, wood, dead, shoots
+
+
 # ------------------------------------------------------------------ materials
 def tex_material(name, tid, tint=None, scale=1.0, orange_above=None):
     """Scanned CC0 PBR (diffuse, normal, roughness) on the mesh UVs (metres / texture size)."""
@@ -457,6 +510,11 @@ def make_tree(kind, seed, coll, at=(0, 0, 0), H=None, wind=True, lod=0, **spruce
         H, wood, dead, shoots = scots_pine(seed, H)
         bark = mats.get("bark_pine") or tex_material("bark_pine", "pine_bark", scale=1.0, orange_above=0.62)
         needles = mats.get("needles_pine") or needle_material("needles_pine", (0.075, 0.12, 0.035))
+    elif kind == "specimen":
+        H, wood, dead, shoots = specimen_spruce(seed, H, **spruce)
+        kind = "spruce"
+        bark = mats.get("bark_spruce") or tex_material("bark_spruce", "tree_bark_03", tint=(0.8, 0.72, 0.65))
+        needles = mats.get("needles_spruce") or needle_material("needles_spruce", (0.03, 0.065, 0.035))
     else:
         H, wood, dead, shoots = norway_spruce(seed, H, **spruce)
         bark = mats.get("bark_spruce") or tex_material("bark_spruce", "tree_bark_03", tint=(0.8, 0.72, 0.65))

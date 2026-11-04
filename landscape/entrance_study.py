@@ -1274,7 +1274,10 @@ if fo:
 # almost christmas tree looking one"; the crooked old Scots pine read as a bonsai): the forest's own norway_spruce, live to
 # the bottom whorl at 2 m, the cone narrowed so the skirt stays inside the 4.5 m kerb (cars pass under nothing). Seed 12 from
 # the studio check (landscape/test_gran.py).
-GRAND_LIB = ROOT / "landscape" / "out" / "grand_spruce_v1.blend"
+# Round 15 (Roman: "the big tree in the middle needs to be more groomed almost and like very intentionally well maintained,
+# but still grand and natural"): trees.specimen_spruce, an even full cone, tiers spun on the golden angle, the skirt held
+# clean just off the bed (v1, the wild forest spruce, kept on disk)
+GRAND_LIB = ROOT / "landscape" / "out" / "grand_spruce_v2.blend"
 import trees  # noqa: E402
 if GRAND_LIB.exists():
     with bpy.data.libraries.load(str(GRAND_LIB), link=False) as (src, dst):
@@ -1292,7 +1295,7 @@ if GRAND_LIB.exists():
             o.data.materials[0] = gm_
 else:
     gb = set(bpy.data.objects)
-    trees.make_tree("spruce", 12, coll, at=(LOOP[0], LOOP[1], ISLAND_BASE + 0.3), H=18.0, dead_frac=0.0, z0=2.0, max_L=4.2)
+    trees.make_tree("specimen", 12, coll, at=(LOOP[0], LOOP[1], ISLAND_BASE + 0.3), H=18.0)
     grand = [o for o in set(bpy.data.objects) - gb]
     for o in grand:
         for c in list(o.users_collection):
@@ -1552,7 +1555,7 @@ if ngf:
             dot_ = Ng.new("ShaderNodeVectorMath"); dot_.operation = "DOT_PRODUCT"; Lg.new(nrm_.outputs[0], dot_.inputs[0]); dot_.inputs[1].default_value = tuple(float(x_) for x_ in fw_)
             inv_ = Ng.new("ShaderNodeMath"); inv_.operation = "GREATER_THAN"; Lg.new(dot_.outputs["Value"], inv_.inputs[0])
             inv_.inputs[1].default_value = math.cos(math.radians(math.degrees(2 * math.atan(18.0 / lens)) * 0.5 + 10.0))   # half the horizontal view + 10 deg
-            d2_ = Ng.new("ShaderNodeMath"); d2_.operation = "MULTIPLY_ADD"; Lg.new(inv_.outputs[0], d2_.inputs[0]); d2_.inputs[1].default_value = 230.0; d2_.inputs[2].default_value = 90.0
+            d2_ = Ng.new("ShaderNodeMath"); d2_.operation = "MULTIPLY_ADD"; Lg.new(inv_.outputs[0], d2_.inputs[0]); d2_.inputs[1].default_value = float(os.environ.get("ENT_FAR", 320)) - 90.0; d2_.inputs[2].default_value = 90.0   # ENT_FAR: lighter while Roman is on the machine
             Lg.new(d2_.outputs[0], n_.inputs[1])
 lod = bpy.data.objects.get("lod_eye")
 if SHOT in ("aerial", "overview") and lod:      # from the air the forest needs no needles: its LOD eye 60 m up (the GPU ran out with 7 birches)
