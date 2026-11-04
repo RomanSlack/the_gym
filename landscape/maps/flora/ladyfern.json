@@ -1,0 +1,11 @@
+{
+  "prompt": "a wild lady fern (Athyrium filix-femina, Norwegian skogburkne) about 80 cm tall, a vase-shaped crown of finely divided light green fronds arching out from the centre, one or two fronds yellowing at the edge, as it grows at a Nordic forest edge. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "ladyfern_0.png",
+  "generated_at": "2026-11-03T18:18:18"
+}

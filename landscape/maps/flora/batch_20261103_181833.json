@@ -1,0 +1,75 @@
+{
+  "generated_at": "2026-11-03T18:18:33",
+  "count": 6,
+  "succeeded": 6,
+  "failed": 0,
+  "total_cost_usd": 1.066,
+  "results": [
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a natural clump of wild fireweed (Chamaenerion angustifolium, Norwegian geitrams) about 1.2 m tall, five or six upright stems with narrow willow-like leaves and tall spires of magenta-pink flowers, top buds still closed, a few lower flowers gone to seed, as it grows on a Norwegian roadside. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/fireweed_0.png"
+      ],
+      "cost_usd": 0.2,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a small wild clump of harebells (Campanula rotundifolia, Norwegian blaaklokke) about 30 cm tall, thin wiry stems with several nodding pale violet-blue bell flowers, fine narrow leaves, a few grass blades mixed in. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/harebell_0.png"
+      ],
+      "cost_usd": 0.2,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a low wild clump of common heather in full bloom (Calluna vulgaris, Norwegian roesslyng), about 35 cm tall and wide, woody twigs covered in tiny scale leaves and dense small lilac-purple flowers along the upper shoots. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/heatherbloom_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a tuft of wild wavy hair-grass (Avenella flexuosa, Norwegian smyle) about 50 cm tall, a dense base of very fine thread-like green leaves and many airy flowering stems with fine silvery-purple and straw coloured seed heads catching the light. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/hairgrass_0.png"
+      ],
+      "cost_usd": 0.2,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a wild lady fern (Athyrium filix-femina, Norwegian skogburkne) about 80 cm tall, a vase-shaped crown of finely divided light green fronds arching out from the centre, one or two fronds yellowing at the edge, as it grows at a Nordic forest edge. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/ladyfern_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "a wild clump of European goldenrod (Solidago virgaurea, Norwegian gullris) about 60 cm tall, three or four upright stems with lance-shaped leaves and loose spikes of small bright yellow flowers, as it grows in a Norwegian heath. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/flora/goldenrod_0.png"
+      ],
+      "cost_usd": 0.2,
+      "error": null
+    }
+  ]
+}

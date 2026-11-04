@@ -1,0 +1,11 @@
+{
+  "prompt": "a low wild clump of common heather in full bloom (Calluna vulgaris, Norwegian roesslyng), about 35 cm tall and wide, woody twigs covered in tiny scale leaves and dense small lilac-purple flowers along the upper shoots. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "heatherbloom_0.png",
+  "generated_at": "2026-11-03T18:18:21"
+}

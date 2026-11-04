@@ -1,0 +1,11 @@
+{
+  "prompt": "a wild clump of European goldenrod (Solidago virgaurea, Norwegian gullris) about 60 cm tall, three or four upright stems with lance-shaped leaves and loose spikes of small bright yellow flowers, as it grows in a Norwegian heath. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1536",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "goldenrod_0.png",
+  "generated_at": "2026-11-03T18:18:28"
+}

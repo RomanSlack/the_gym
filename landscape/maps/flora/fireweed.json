@@ -1,0 +1,11 @@
+{
+  "prompt": "a natural clump of wild fireweed (Chamaenerion angustifolium, Norwegian geitrams) about 1.2 m tall, five or six upright stems with narrow willow-like leaves and tall spires of magenta-pink flowers, top buds still closed, a few lower flowers gone to seed, as it grows on a Norwegian roadside. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1536",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "fireweed_0.png",
+  "generated_at": "2026-11-03T18:18:32"
+}

@@ -744,6 +744,81 @@ for i, (bx, by, yaw) in enumerate(((47.5, 18.2, 0.4), (35.2, 24.5, 2.1), (54.5, 
     br_ = litter_card(f"branch_{i}", "dead_branch.png", rng.uniform(1.3, 1.8), lift=0.02)
     br_.location = (bx, by, float(terrain(bx, by)) + 0.45 * float(bump(bx, by, *GROVE)) + 0.4 * float(bump(bx, by, *GROVE_S)) + 0.02)
     br_.rotation_euler[2] = yaw
+# ---------------------------------------------------------------- wildflowers + ferns (round 9, Roman: "go for it" on native colour):
+# generated side-view photos cut out (landscape/maps/flora, gpt-image-1.5 transparent) as three crossed upright cards, a little
+# translucent so the low sun glows through; each species where it grows here
+FLO = ROOT / "landscape" / "maps" / "flora"
+FLORA = {  # name: (file, height m, alpha bbox in px: x0, x1, y0 (top), y1 (base), image w, h)
+    "fireweed": ("fireweed.png", 0.95, (176, 814, 75, 1440, 1024, 1536)),
+    "harebell": ("harebell.png", 0.24, (222, 763, 228, 1282, 1024, 1536)),
+    "heather_bloom": ("heather_bloom.png", 0.26, (25, 998, 199, 870, 1024, 1024)),
+    "hairgrass": ("hairgrass.png", 0.4, (102, 915, 105, 1329, 1024, 1536)),
+    "ladyfern": ("ladyfern.png", 0.7, (18, 1004, 155, 920, 1024, 1024)),
+    "goldenrod": ("goldenrod.png", 0.45, (213, 799, 144, 1389, 1024, 1536)),
+}
+
+
+def flora_card(kind, var=0):
+    """var 0 the whole clump, 1 mirrored, 2 a narrow slice of it (a stem or two), shorter (Roman: "why do they all look so
+    uniform and so large")"""
+    fname, H, (x0, x1, y0, y1, iw, ih) = FLORA[kind]
+    if var == 2:
+        w_ = x1 - x0; x0, x1 = x0 + 0.3 * w_, x0 + 0.68 * w_; H *= 0.8
+    W = H * (x1 - x0) / (y1 - y0); u0, u1, v0, v1 = x0 / iw, x1 / iw, 1 - y1 / ih, 1 - y0 / ih
+    if var == 1:
+        u0, u1 = u1, u0
+    V_, F_, UV_ = [], [], []
+    for k_ in range(3):                                                   # three crossed planes, 60 degrees apart
+        a_ = math.pi * k_ / 3; dx, dy = math.cos(a_) * W / 2, math.sin(a_) * W / 2; o_ = len(V_)
+        V_ += [(-dx, -dy, -0.03), (dx, dy, -0.03), (dx, dy, H - 0.03), (-dx, -dy, H - 0.03)]
+        F_.append((o_, o_ + 1, o_ + 2, o_ + 3)); UV_ += [u0, v0, u1, v0, u1, v1, u0, v1]
+    me = bpy.data.meshes.new(f"flora_{kind}_{var}"); me.from_pydata(V_, [], F_)
+    uvl = me.uv_layers.new(name="UVMap"); uvl.data.foreach_set("uv", UV_)
+    m = bpy.data.materials.get("flora_" + kind)
+    if not m:
+        m = bpy.data.materials.new("flora_" + kind); m.use_nodes = True
+        N, L = m.node_tree.nodes, m.node_tree.links; bsdf = N["Principled BSDF"]; out = N["Material Output"]
+        t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(str(FLO / fname), check_existing=True)
+        hs = N.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 0.85; hs.inputs["Value"].default_value = {"hairgrass": 0.45, "fireweed": 0.7}.get(kind, 0.8)   # (the hair-grass heads read as white pom-poms)
+        L.new(t.outputs["Color"], hs.inputs["Color"]); L.new(hs.outputs[0], bsdf.inputs["Base Color"]); bsdf.inputs["Roughness"].default_value = 0.6
+        tr = N.new("ShaderNodeBsdfTranslucent"); L.new(hs.outputs[0], tr.inputs["Color"])
+        mx = N.new("ShaderNodeMixShader"); mx.inputs[0].default_value = 0.3; L.new(bsdf.outputs[0], mx.inputs[1]); L.new(tr.outputs[0], mx.inputs[2])
+        tp = N.new("ShaderNodeBsdfTransparent"); mx2 = N.new("ShaderNodeMixShader")
+        L.new(t.outputs["Alpha"], mx2.inputs[0]); L.new(tp.outputs[0], mx2.inputs[1]); L.new(mx.outputs[0], mx2.inputs[2])
+        L.new(mx2.outputs[0], out.inputs["Surface"])
+    me.materials.append(m)
+    o = bpy.data.objects.new(f"flora_{kind}_{var}", me); coll.objects.link(o); o.location = (0, 0, -2000)
+    return o
+
+
+FL = {k: [flora_card(k, v) for v in (0, 1, 2, 2)] for k in FLORA}     # (the slice twice: most plants are small ones)
+
+
+def flora_nodes(name, protos, dens, seed, up_only=True):
+    """the scatter, with a wide size spread (0.45-1.1, was 0.7-1.3)"""
+    ng = ground.grass_nodes(name, protos, dens, seed=seed, up_only=up_only)
+    for n_ in ng.nodes:
+        if n_.bl_idname == "FunctionNodeRandomValue" and n_.data_type == "FLOAT" and abs(n_.inputs["Min"].default_value - 0.7) < 1e-6:
+            n_.inputs["Min"].default_value, n_.inputs["Max"].default_value = 0.45, 1.1
+    return ng
+
+
+def clumps(fx, sd):
+    """-1..1, patches ~1/fx m across: wildflowers come in drifts, not evenly"""
+    return np.sin(cxs * fx + sd) * np.cos(cys * fx * 1.3 - sd * 0.7) + 0.35 * np.sin(cxs * fx * 2.7 - cys * fx * 1.9 + sd)
+
+
+heath_all = cell_free & ~in_swale & ~in_isl & ~in_bed
+for nm, sel, protos, dens in (("fl_heather", base_sel & d_hea, FL["heather_bloom"], 2.5),
+                              ("fl_harebell", heath_all & ~in_grove & (clumps(0.9, 1.0) > 0.45), FL["harebell"], 1.2),
+                              ("fl_hairgrass", heath_all & (clumps(0.6, 2.0) > 0.3), FL["hairgrass"], 0.6),
+                              ("fl_hairgrass_swale", cell_free & in_swale & ~in_bed, FL["hairgrass"], 0.9),
+                              ("fl_fern", cell_free & in_grove, FL["ladyfern"], 1.2),
+                              ("fl_goldenrod", heath_all & ~core & (clumps(0.5, 3.0) > 0.55), FL["goldenrod"], 0.7),
+                              ("fl_fireweed", heath_all & ~core & (clumps(0.35, 4.0) > 0.75), FL["fireweed"], 0.5)):
+    if sel.any():
+        o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
+        md = o.modifiers.new("plants", "NODES"); md.node_group = flora_nodes("GN_" + nm, protos, dens, seed=len(nm) + 70)
 if SHOT == "build_only":
     print("protos", [(o.name, len(o.data.polygons), len(o.data.materials)) for o in heath_protos]); raise SystemExit
 # ---------------------------------------------------------------- stones (Roman: "the stones look way too weird and bad": they were smooth eggs)
@@ -943,6 +1018,14 @@ near_f = [f for f in keep_ if d_[f[0]] < max(NEAR_R, 0) and NEAR_R > 0]
 if near_f:
     bp = mesh_obj("road_banks_plants", VB_ - np.array([0, 0, 0.001]), near_f, heath.data.materials[0])
     md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos + [ground.grass_proto("tuft_dry_b", "dry", coll)], 40, seed=7, up_only=False)   # (steep banks too)
+    # the road cut's wildflowers (round 9): fireweed drifts (every Norwegian road cut), goldenrod, hair-grass
+    fc_ = np.array([VB_[f_].mean(0) for f_ in near_f]); nf_ = np.array(near_f)
+    cl_ = np.sin(fc_[:, 0] * 0.4 + 1.0) * np.cos(fc_[:, 1] * 0.55) + 0.35 * np.sin(fc_[:, 0] * 1.1 - fc_[:, 1] * 0.8)
+    for nm, msk, kinds, dens in (("bank_fireweed", cl_ > 0.75, ["fireweed"], 0.6), ("bank_goldenrod", (cl_ > 0.05) & (cl_ < 0.2), ["goldenrod"], 0.3),
+                                 ("bank_hairgrass", cl_ < 0.1, ["hairgrass"], 0.4)):
+        if msk.any():
+            o = mesh_obj(nm, VB_ - np.array([0, 0, 0.001]), nf_[msk].tolist(), heath.data.materials[0])
+            md = o.modifiers.new("plants", "NODES"); md.node_group = flora_nodes("GN_" + nm, sum((FL[k] for k in kinds), []), dens, seed=len(nm) + 80, up_only=False)
 for i in range(16):                                                    # boulders along the banks, as the cut would have turned up
     t = rng.uniform(0.1, 0.95); seg_i = min(int(t * (len(RD) - 1)), len(RD) - 2)
     c = RD[seg_i] + (RD[seg_i + 1] - RD[seg_i]) * rng.uniform(0, 1); tg = (RD[seg_i + 1] - RD[seg_i]); tg = tg / np.linalg.norm(tg)

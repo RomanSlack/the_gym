@@ -1,0 +1,11 @@
+{
+  "prompt": "a small wild clump of harebells (Campanula rotundifolia, Norwegian blaaklokke) about 30 cm tall, thin wiry stems with several nodding pale violet-blue bell flowers, fine narrow leaves, a few grass blades mixed in. side view photograph at ground level, the whole plant from the base of the stems to the top, real photo, natural soft daylight, high detail, isolated on a transparent background, no soil, no pot, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1536",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "harebell_0.png",
+  "generated_at": "2026-11-03T18:18:30"
+}
