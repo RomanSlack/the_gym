@@ -1147,7 +1147,7 @@ for n_ in ("FDN-ramp-wall-2L", "FDN-ramp-wall-2R", "FDN-ramp-tunnel-roof"):
     if n_ in bpy.data.objects:
         bpy.data.objects[n_].hide_render = True
 # the road's banks (the cut + its clearance read as bare slopes): heath grown back over them, stones, pines on the tops
-VB_, FB_ = [], []
+VB_, FB_, FCOL_ = [], [], []
 for side in (-1, 1):
     P = RD; seg = np.diff(P, axis=0); Lr = np.hypot(*seg.T); cum = np.r_[0, np.cumsum(Lr)]
     offs = np.arange(2.7, 15.0, 0.5); rz = []                                  # (from the shoulder's edge: a dark gap showed)
@@ -1164,7 +1164,7 @@ for side in (-1, 1):
     nr, no = rows.shape[0], rows.shape[1]
     for a_ in range(nr - 1):
         for b_ in range(no - 1):
-            FB_.append([o0 + a_ * no + b_, o0 + a_ * no + b_ + 1, o0 + (a_ + 1) * no + b_ + 1, o0 + (a_ + 1) * no + b_])
+            FB_.append([o0 + a_ * no + b_, o0 + a_ * no + b_ + 1, o0 + (a_ + 1) * no + b_ + 1, o0 + (a_ + 1) * no + b_]); FCOL_.append(b_)
 VB_ = np.array(VB_)
 keep_ = [f for f in FB_ if VB_[f[0], 0] > 73.5]                       # (the loop's own heath covers the rest)
 bank = mesh_obj("road_banks", VB_, keep_, heath.data.materials[0], smooth=True)
@@ -1176,7 +1176,7 @@ if far_f:                     # (round 11: beyond the near radius the banks were
     md = bpf.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks_far", heath_protos, 14, seed=8, up_only=False)
 if near_f:
     bp = mesh_obj("road_banks_plants", VB_ - np.array([0, 0, 0.001]), near_f, heath.data.materials[0])
-    md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos + [ground.grass_proto("tuft_dry_b", "dry", coll)], 40, seed=7, up_only=False)   # (steep banks too; round 10 tried lichen sand + leaner: Roman "the plants look dead")
+    md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos[0:3] * 2 + heath_protos[3:8] + [ground.grass_proto("tuft_dry_b", "dry", coll)], 46, seed=7, up_only=False)   # (steep banks too; round 10 tried lichen sand + leaner: Roman "the plants look dead"; round 12: heather-weighted, the references' dense dark mass)
     # the road cut's wildflowers (round 9): fireweed drifts (every Norwegian road cut), goldenrod, hair-grass
     fc_ = np.array([VB_[f_].mean(0) for f_ in near_f]); nf_ = np.array(near_f)
     cl_ = np.sin(fc_[:, 0] * 0.4 + 1.0) * np.cos(fc_[:, 1] * 0.55) + 0.35 * np.sin(fc_[:, 0] * 1.1 - fc_[:, 1] * 0.8)
@@ -1218,36 +1218,51 @@ for i, (x_, side, off, R_) in enumerate(((80.0, 1, 5.6, 1.9), (83.5, 1, 6.4, 1.3
     ob.rotation_euler[0] = -side * 0.35                                   # leaning with the slope
 print("road + ramp: done")
 
-# the verge (round 10: a hard dark line where the bank met the gravel): the heath creeps over the shoulder's outer
-# edge, ragged, with lingonberry + blueberry growing out into the gravel
+# the verge (round 12, Roman: "the grass ... around the entrance road looks flat"; Commons photos of Innlandet forest roads:
+# the gravel stays gravel, single grass tufts + the odd lingonberry on it, then a dense knee-high heather mass): round 10's
+# flat moss strip is gone (the scatter's own strip rendered as an opaque moss band over the whole shoulder)
+def _no_base(ng_):
+    """a scatter that renders only its instances, not the mesh it scatters on"""
+    jo_ = [n_ for n_ in ng_.nodes if n_.bl_idname == "GeometryNodeJoinGeometry"][0]
+    for l_ in list(ng_.links):
+        if l_.to_node == jo_ and l_.from_node.bl_idname == "NodeGroupInput":
+            ng_.links.remove(l_)
+    return ng_
+
+
 VV_, FV_ = [], []
 for side in (-1, 1):
     P = RD; seg = np.diff(P, axis=0); Lr = np.hypot(*seg.T); cum = np.r_[0, np.cumsum(Lr)]
     for k, t in enumerate(np.arange(0, cum[-1], 0.5)):
         i = min(np.searchsorted(cum, t, side="right") - 1, len(seg) - 1); c = P[i] + seg[i] * (t - cum[i]) / Lr[i]
-        tg = seg[i] / Lr[i]; n = np.array([-tg[1], tg[0]]) * side; zc_ = zroad(c[0], c[1], t, tg) + 0.024
-        for o_ in (2.3, 3.0):
+        tg = seg[i] / Lr[i]; n = np.array([-tg[1], tg[0]]) * side; zc_ = zroad(c[0], c[1], t, tg) + 0.02
+        for o_ in (2.4, 2.85):
             q = c + n * o_; VV_.append((q[0], q[1], zc_))
         if k:
             o = len(VV_) - 4; FV_.append([o, o + 1, o + 3, o + 2] if side > 0 else [o, o + 2, o + 3, o + 1])
 VV_ = np.array(VV_); FV_ = [f for f in FV_ if VV_[f[0], 0] > 73.5]
-vm = heath.data.materials[0].copy(); vm.name = "heath_verge"
-N_, L_ = vm.node_tree.nodes, vm.node_tree.links
-uvn = N_.new("ShaderNodeUVMap"); uvn.uv_map = "across"; sp_ = N_.new("ShaderNodeSeparateXYZ"); L_.new(uvn.outputs[0], sp_.inputs[0])
-nz_ = N_.new("ShaderNodeTexNoise"); nz_.inputs["Scale"].default_value = 1.8; nz_.inputs["Detail"].default_value = 4.0
-L_.new(N_["Texture Coordinate"].outputs["Object"], nz_.inputs["Vector"])
-ad_ = N_.new("ShaderNodeMath"); ad_.operation = "MULTIPLY_ADD"; L_.new(nz_.outputs["Fac"], ad_.inputs[0]); ad_.inputs[1].default_value = 1.6
-L_.new(sp_.outputs["Y"], ad_.inputs[2])
-mr_ = N_.new("ShaderNodeMapRange"); mr_.interpolation_type = "SMOOTHSTEP"; mr_.inputs[1].default_value = 1.5; mr_.inputs[2].default_value = 1.6   # (the edge wanders ~2.4-2.95 m out: the outer half of the shoulder)
-L_.new(ad_.outputs[0], mr_.inputs[0]); L_.new(mr_.outputs[0], N_["Principled BSDF"].inputs["Alpha"])
-verge = mesh_obj("road_verge", VV_, FV_, vm, smooth=True)
-uvv_ = verge.data.uv_layers.new(name="across"); lvv = np.array([l_.vertex_index for l_ in verge.data.loops])
-uvv_.data.foreach_set("uv", np.stack([np.zeros(len(lvv)), (lvv % 2).astype(float)], 1).astype(np.float32).ravel())
 dv_ = np.hypot(VV_[:, 0] - CAM_XY[0], VV_[:, 1] - CAM_XY[1])
 nv_ = [f for f in FV_ if dv_[f[0]] < NEAR_R]
 if nv_:
     o = mesh_obj("road_verge_plants", VV_, nv_, heath.data.materials[0])
-    md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_verge", heath_protos[3:8], 18, seed=23)
+    md = o.modifiers.new("plants", "NODES")
+    md.node_group = _no_base(ground.grass_nodes("GN_verge", [ground.grass_proto("tuft_dry_v", "dry", coll)] * 2 + heath_protos[3:5], 5, seed=23, up_only=False))   # (up_only off: the strip faces wind down on one side)
+    # pebbles + small stones on the gravel (the references' shoulders are visibly stony; the gravel photo alone read smooth)
+    PEB = []
+    for i_ in range(5):
+        me_ = stone_mesh(f"pebble_{i_}", (0.008, 0.011, 0.014, 0.018, 0.04)[i_], (1.0, 0.75, 0.5), 1300 + i_, cuts=4, smooth_it=2, noise=0.04, sub=2)   # (mostly small, one bigger)
+        zs_ = [v_.co.z for v_ in me_.vertices]; me_.transform(__import__("mathutils").Matrix.Translation((0, 0, -min(zs_) - 0.4 * (max(zs_) - min(zs_)))))
+        po_ = bpy.data.objects.new(f"pebble_{i_}", me_); coll.objects.link(po_); me_.materials.append(cobble_m); po_.location = (0, 0, -2000); PEB.append(po_)
+    VP_ = VV_.copy()
+    for k_r in range(0, len(VP_), 2):                   # the pebble strip: the whole shoulder width (asphalt edge 2.25 -> 2.85)
+        VP_[k_r, :2] = VV_[k_r, :2] + (VV_[k_r, :2] - VV_[k_r + 1, :2]) / 0.45 * 0.15
+    o = mesh_obj("road_verge_pebbles", VP_, nv_, heath.data.materials[0])
+    md = o.modifiers.new("pebbles", "NODES"); md.node_group = _no_base(ground.grass_nodes("GN_verge_pebbles", PEB[:4] * 6 + PEB[4:], 160, seed=37, up_only=False))
+# the bank foot: its first 1.5 m a dense heather band (the reference's hard vegetated edge onto the gravel; hides the seam)
+foot_f = [f for f, cn in zip(FB_, FCOL_) if cn <= 2 and VB_[f[0], 0] > 73.5 and d_[f[0]] < NEAR_R]
+if foot_f:
+    o = mesh_obj("road_banks_foot", VB_ - np.array([0, 0, 0.001]), foot_f, heath.data.materials[0])
+    md = o.modifiers.new("plants", "NODES"); md.node_group = _no_base(ground.grass_nodes("GN_banks_foot", heath_protos[0:3] * 2 + heath_protos[3:5] + heath_protos[6:7], 45, seed=41, up_only=False))
 tick("road banks")
 # the island's old pine (a forest point, 21 m, crown out of every frame: read as a telephone pole) -> 13 m, a fuller variant
 fo = bpy.data.objects.get("forest")
