@@ -49,7 +49,7 @@ if SHOT in ("stones", "build_only"):
 bc.gpu_or_stop()
 # the sky (round 7, "look real": the midday HDRI gave soft, nearly shadowless light): ENT_SKY=late (low late-afternoon sun from
 # the south-east, raking across the facade + the walk: long crisp shadows) or dusk (the lit glass + bollards); none = midday
-SKY = os.environ.get("ENT_SKY", "late")                  # (late is the default: Roman "we want it to look real"; ENT_SKY=noon for the old midday)
+SKY = os.environ.get("ENT_SKY", "golden")                  # (late is the default: Roman "we want it to look real"; ENT_SKY=noon for the old midday)
 SKY = "" if SKY == "noon" else SKY
 SKIES = {"late": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7), "dusk": ("qwantani_dusk_2_puresky_4k.hdr", 250.0, 2.6),
          "golden": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7, "kloppenheim_06_puresky_4k.hdr")}
@@ -84,7 +84,7 @@ EXPO = scene.view_settings.exposure
 scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - Medium High Contrast"   # (round 6, "look real": the base look read hazy + flat next to a photo)
 
 
-def aerial_haze(scene, length=1500.0, amount=0.4, far=20000.0):   # (0.75 / 1200 m washed the far treeline milky: Roman "the sky looks bad")
+def aerial_haze(scene, length=2000.0, amount=0.3, far=20000.0):   # (0.75 / 1200 m washed the far treeline milky: Roman "the sky looks bad"; "no fog ... a sunny slightly cloudy day")
     """Aerial perspective (round 10, the guides' first tell: the far forest was black cut-outs as crisp as the foreground).
     The scenery is rendered over a transparent film (the sky comes back from the Environment pass), so tree edges against
     the sky are unmixed: per pixel the scenery's own distance d = (mist - (1 - a)) / a (mist linear 0..`far` m), its
@@ -128,7 +128,19 @@ def aerial_haze(scene, length=1500.0, amount=0.4, far=20000.0):   # (0.75 / 1200
     # one denoise over the final picture (the render's own denoise left the alpha noisy: white speckle where leaves met the sky)
     dn = N.new("CompositorNodeDenoise"); L.new(tot.outputs[0], dn.inputs["Image"])
     L.new(rl.outputs["Denoising Albedo"], dn.inputs["Albedo"]); L.new(rl.outputs["Denoising Normal"], dn.inputs["Normal"])
-    sa = N.new("CompositorNodeSetAlpha"); L.new(dn.outputs[0], sa.inputs["Image"]); sa.inputs["Alpha"].default_value = 1.0
+    # the grade (round 11): a soft vignette (corners -20 %), and the greens calmed toward real Innlandet photos (Roman: "too
+    # unnaturally green"; Commons photos of forest roads at Lindsjøen measured green saturation 0.38, hue 86-100 deg; ours
+    # 0.61 and 77 deg, yellow-lime): saturation x0.88 (x0.8 hit 0.37: a touch dull), the hue a hair away from yellow
+    hsn = N.new("CompositorNodeHueSat"); L.new(dn.outputs[0], hsn.inputs["Image"]); hsn.inputs["Saturation"].default_value = 0.88
+    hsn.inputs["Hue"].default_value = 0.51
+    ic = N.new("CompositorNodeImageCoordinates"); L.new(dn.outputs[0], ic.inputs["Image"])
+    cv = N.new("ShaderNodeVectorMath"); cv.operation = "MULTIPLY_ADD"; L.new(ic.outputs["Normalized"], cv.inputs[0])
+    cv.inputs[1].default_value = (2.0, 2.0, 0.0); cv.inputs[2].default_value = (-1.0, -1.0, 0.0)
+    r2 = N.new("ShaderNodeVectorMath"); r2.operation = "DOT_PRODUCT"; L.new(cv.outputs[0], r2.inputs[0]); L.new(cv.outputs[0], r2.inputs[1])
+    vg = N.new("ShaderNodeMapRange"); vg.interpolation_type = "SMOOTHSTEP"; L.new(r2.outputs["Value"], vg.inputs[0])
+    vg.inputs[1].default_value, vg.inputs[2].default_value, vg.inputs[3].default_value, vg.inputs[4].default_value = 0.5, 2.0, 1.0, 0.8
+    vgs = N.new("ShaderNodeVectorMath"); vgs.operation = "SCALE"; L.new(hsn.outputs[0], vgs.inputs[0]); L.new(vg.outputs[0], vgs.inputs["Scale"])
+    sa = N.new("CompositorNodeSetAlpha"); L.new(vgs.outputs[0], sa.inputs["Image"]); sa.inputs["Alpha"].default_value = 1.0
     L.new(sa.outputs[0], out.inputs[0])
     print("haze colour", [round(c_, 3) for c_ in col])
 
@@ -208,7 +220,7 @@ if lg:
 # crowberry, lingonberry and needles, the clearings heath. Swapped for two generated photos (landscape/maps/pinefloor, heath).
 tmat = bpy.data.materials.get("terrain_finished")
 if tmat:
-    SWAP = {"forest_leaves_04": "moss", "withered_grass": "heath", "forest_floor": "moss"}   # (round 11, "green ... mystical ... evergreen": a feather-moss carpet, was the grey lichen pinefloor)
+    SWAP = {"forest_leaves_04": "moss", "withered_grass": "moss", "forest_floor": "moss"}   # (round 11, "green ... mystical ... evergreen": a feather-moss carpet everywhere, was grey lichen pinefloor + the pale heath that lit up like snow)
     for n_ in tmat.node_tree.nodes:
         if n_.bl_idname == "ShaderNodeTexImage" and n_.image:
             for old, new in SWAP.items():
@@ -220,7 +232,10 @@ if tmat:
             b_ = tuple(n_.inputs["B"].default_value)[:3]
             if (abs(b_[0] - 0.45) < 1e-3 and abs(b_[1] - 0.55) < 1e-3) or b_ in ((0.75, 0.72, 0.55), (0.7, 0.68, 0.5)) or (abs(b_[0] - 0.75) < 1e-3 and abs(b_[1] - 0.72) < 1e-3) or (abs(b_[0] - 0.7) < 1e-3 and abs(b_[1] - 0.68) < 1e-3):
                 n_.inputs["B"].default_value = (0.92, 0.95, 0.9, 1)     # the old browning tints off
-    print("terrain: forest floor swapped to lichen/heath")
+    for n_ in tmat.node_tree.nodes:
+        if n_.bl_idname == "ShaderNodeBsdfPrincipled":
+            n_.inputs["Specular IOR Level"].default_value = 0.15  # (round 11: the snow-like glare against the low sun)
+    print("terrain: forest floor swapped to moss/heath")
 
 # ---------------------------------------------------------------- materials
 granite = bc.pbr_material("granite_iddefjord_flamed", "granite_flamed_gridless", 1.2, box=True, tint=(1.0, 0.99, 0.97), sat=0.3, val=1.2,
@@ -258,11 +273,13 @@ def heath_material():
     b = N["Principled BSDF"]
     tc = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / 1.7,) * 3
     L.new(tc.outputs["Object"], mp.inputs["Vector"])
-    ci = N.new("ShaderNodeTexImage"); ci.image = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "heath_col.jpg"))
-    hi = N.new("ShaderNodeTexImage"); hi.image = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "heath_h.png")); hi.image.colorspace_settings.name = "Non-Color"
+    ci = N.new("ShaderNodeTexImage"); ci.image = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "moss_col.jpg"), check_existing=True)   # (round 11: moss, was the pale heath photo that lit up like snow)
+    hi = N.new("ShaderNodeTexImage"); hi.image = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "moss_h.png"), check_existing=True); hi.image.colorspace_settings.name = "Non-Color"
     for t in (ci, hi):
         L.new(mp.outputs[0], t.inputs["Vector"])
-    L.new(ci.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.85
+    mhs_ = N.new("ShaderNodeHueSaturation"); mhs_.inputs["Saturation"].default_value = 0.75; mhs_.inputs["Value"].default_value = 0.58   # (in full sun the moss read lime)
+    L.new(ci.outputs["Color"], mhs_.inputs["Color"]); L.new(mhs_.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.85
+    b.inputs["Specular IOR Level"].default_value = 0.15     # (round 11: against the low sun the bare ground glared white like snow)
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.6; bp.inputs["Distance"].default_value = 0.02
     L.new(hi.outputs["Color"], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     return m
@@ -807,6 +824,7 @@ in_isl = r_isl < 3.97
 cell_free &= ~(r_isl < LOOP[2] + 0.1) | in_isl
 dcam = np.hypot(cxs - CAM_XY[0], cys - CAM_XY[1])
 near_cam = dcam < NEAR_R
+cell_free_all = cell_free.copy()
 cell_free &= near_cam
 if SHOT == "aerial":
     core &= False                                     # (from the air: one lighter density everywhere)
@@ -820,6 +838,11 @@ for nm, sel, protos, dens in (("heath_lingon", base_sel & d_lin, heath_protos[3:
                               ("swale_plants", cell_free & in_swale, swale_protos, 75), ("island_carpet", cell_free & in_isl, heath_protos[3:6], 95)):
     o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm))
+# beyond the near radius (round 11: the bare heath caught the low sun like snow in the door view): the same heath, lighter
+far_sel = cell_free_all & ~near_cam & ~in_swale & ~in_isl & (dcam < 90.0)
+if far_sel.any():
+    o = mesh_obj("heath_far", V2, F[far_sel], heath.data.materials[0])
+    md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_heath_far", heath_protos, 16, seed=31)
 
 # ---------------------------------------------------------------- litter (round 8, Roman: "we need more foliage on the ground like
 # debris ... to make it feel alive, it is way too dead"): generated top-down photos cut out (landscape/maps/litter, gpt-image-1.5
@@ -1147,6 +1170,10 @@ keep_ = [f for f in FB_ if VB_[f[0], 0] > 73.5]                       # (the loo
 bank = mesh_obj("road_banks", VB_, keep_, heath.data.materials[0], smooth=True)
 d_ = np.hypot(VB_[:, 0] - CAM_XY[0], VB_[:, 1] - CAM_XY[1])
 near_f = [f for f in keep_ if d_[f[0]] < max(NEAR_R, 0) and NEAR_R > 0]
+far_f = [f for f in keep_ if NEAR_R <= d_[f[0]] < 130.0]
+if far_f:                     # (round 11: beyond the near radius the banks were bare and caught the low sun like snow (door view))
+    bpf = mesh_obj("road_banks_plants_far", VB_ - np.array([0, 0, 0.001]), far_f, heath.data.materials[0])
+    md = bpf.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks_far", heath_protos, 14, seed=8, up_only=False)
 if near_f:
     bp = mesh_obj("road_banks_plants", VB_ - np.array([0, 0, 0.001]), near_f, heath.data.materials[0])
     md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos + [ground.grass_proto("tuft_dry_b", "dry", coll)], 40, seed=7, up_only=False)   # (steep banks too; round 10 tried lichen sand + leaner: Roman "the plants look dead")
@@ -1211,7 +1238,7 @@ nz_ = N_.new("ShaderNodeTexNoise"); nz_.inputs["Scale"].default_value = 1.8; nz_
 L_.new(N_["Texture Coordinate"].outputs["Object"], nz_.inputs["Vector"])
 ad_ = N_.new("ShaderNodeMath"); ad_.operation = "MULTIPLY_ADD"; L_.new(nz_.outputs["Fac"], ad_.inputs[0]); ad_.inputs[1].default_value = 1.6
 L_.new(sp_.outputs["Y"], ad_.inputs[2])
-mr_ = N_.new("ShaderNodeMapRange"); mr_.interpolation_type = "SMOOTHSTEP"; mr_.inputs[1].default_value = 1.25; mr_.inputs[2].default_value = 1.35   # (the edge wanders ~2.45-2.85 m out)
+mr_ = N_.new("ShaderNodeMapRange"); mr_.interpolation_type = "SMOOTHSTEP"; mr_.inputs[1].default_value = 1.5; mr_.inputs[2].default_value = 1.6   # (the edge wanders ~2.4-2.95 m out: the outer half of the shoulder)
 L_.new(ad_.outputs[0], mr_.inputs[0]); L_.new(mr_.outputs[0], N_["Principled BSDF"].inputs["Alpha"])
 verge = mesh_obj("road_verge", VV_, FV_, vm, smooth=True)
 uvv_ = verge.data.uv_layers.new(name="across"); lvv = np.array([l_.vertex_index for l_ in verge.data.loops])
@@ -1483,5 +1510,14 @@ lod = bpy.data.objects.get("lod_eye")
 if SHOT in ("aerial", "overview") and lod:      # from the air the forest needs no needles: its LOD eye 60 m up (the GPU ran out with 7 birches)
     lod.location = (loc[0], loc[1], loc[2] + 60); bpy.context.view_layer.update(); lod = None
 tick("before render")
+if os.environ.get("ENT_PIX"):                          # debug: what is at pixel u,v (0..1 from the top left)? then quit
+    cam_ = bpy.data.objects[f"cam_{name}"]; bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get()
+    fr_ = [cam_.matrix_world @ v_ for v_ in cam_.data.view_frame(scene=scene)]          # tr, br, bl, tl
+    for uv_ in os.environ["ENT_PIX"].split(";"):
+        u_, v_ = map(float, uv_.split(","))
+        top_ = fr_[3].lerp(fr_[0], u_); bot_ = fr_[2].lerp(fr_[1], u_); tgt_ = top_.lerp(bot_, v_)
+        o_ = cam_.matrix_world.translation; h_, l_, n_, i_, ob_, m_ = scene.ray_cast(dg_, o_, (tgt_ - o_).normalized())
+        print("PIX", uv_, h_, ob_.name if ob_ else None, tuple(round(c_, 1) for c_ in l_), ob_ and [ms_.material.name for ms_ in ob_.material_slots if ms_.material][:3])
+    sys.exit(0)
 shoot.shoot(scene, name, name, EXPO, 5, lod)
 tick("rendered")
