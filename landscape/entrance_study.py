@@ -721,27 +721,53 @@ ATLAS_DIR = {"lingonberry": "lingon", "blueberry": "blueberry"}
 ATLAS = {k: json.loads((ROOT / "plants" / "maps" / d / "atlas.json").read_text()) for k, d in ATLAS_DIR.items()}
 
 
+_PAL = {}
+
+
+def photo_palette(fname, n=4000, seed=0):
+    """linear RGB colours sampled from the opaque pixels of a cut-out plant photo (landscape/maps/flora): the real plant's
+    own colour spread (olive, dark, the odd grey dead twig) for per-leaf vertex colours"""
+    if fname not in _PAL:
+        im = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "flora" / fname), check_existing=True)
+        w_, h_ = im.size; px = np.empty(w_ * h_ * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)
+        px = px[px[:, 3] > 0.9, :3]
+        px = px[np.random.default_rng(seed).integers(0, len(px), n)]
+        _PAL[fname] = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
+    return _PAL[fname]
+
+
 def proto(name, kind, seed):
     """a dwarf-shrub clump along +Z: stems with leaves. heather: dense fine sprigs, mauve tips; lingonberry: low, small glossy
     dark leaves; blueberry: taller, bright green; fern: a few arching fronds (the swale)"""
     r = np.random.default_rng(seed)
     V, F, C, LF, UVmap = [], [], [], [], {}
     leaf_img = "leaf1" if kind == "blueberry" else f"leaf{1 + seed % 2}"      # (the second blueberry leaf read yellow)
-    spec = {"heather": (16, (0.12, 0.26), 0.005, 0, (0.07, 0.09, 0.04)), "lingonberry": (26, (0.06, 0.15), 0.0, 12, (0.025, 0.07, 0.018)),
-            "blueberry": (16, (0.2, 0.36), 0.0, 11, (0.07, 0.15, 0.03)), "fern": (8, (0.35, 0.6), 0.0, 14, (0.06, 0.14, 0.03))}[kind]
+    # (round 12, Roman: the bank plants vs the Lindsjøen photos: heather a fine dense olive mound, not 16 bare sprigs;
+    # bilberry bushier: more stems, twice the leaves)
+    spec = {"heather": (34, (0.1, 0.28), 0.005, 0, (0.07, 0.09, 0.04)), "lingonberry": (26, (0.06, 0.15), 0.0, 12, (0.025, 0.07, 0.018)),
+            "blueberry": (26, (0.16, 0.32), 0.0, 20, (0.07, 0.15, 0.03)), "fern": (8, (0.35, 0.6), 0.0, 14, (0.06, 0.14, 0.03))}[kind]
     n, (h0, h1), sprig_w, leaves, col = spec
     col = np.array(col)
+    pal = photo_palette("heather_mound.png", seed=seed) * np.array([0.62, 0.95, 0.7]) if kind == "heather" else None   # (the photo is olive-brown: R > G; nudged green, its spread kept)
     for _ in range(n):
         az = r.uniform(0, 2 * math.pi); lean = r.uniform(0.1, 0.5) if kind != "fern" else r.uniform(0.6, 1.1); h = r.uniform(h0, h1)
         base = np.array([r.normal(0, 0.03), r.normal(0, 0.03), 0]); d = np.array([math.cos(az), math.sin(az), 0]); side = np.array([-d[1], d[0], 0])
+        if kind == "heather":                                          # a mound: wider base, the outer sprigs shorter + leaning out
+            base = np.array([r.normal(0, 0.07), r.normal(0, 0.07), 0]); rr_ = min(1.0, np.hypot(*base[:2]) / 0.14)
+            h *= 1.0 - 0.45 * rr_; lean = 0.15 + 0.6 * rr_ + r.uniform(0, 0.15)
+            d = np.array([base[0], base[1], 0]) / (np.hypot(*base[:2]) + 1e-6) if rr_ > 0.2 else d; side = np.array([-d[1], d[0], 0])
         pts = [base + d * lean * h * t * t + np.array([0, 0, h * (t - (0.5 if kind == "fern" else 0.2) * lean * t * t)]) for t in np.linspace(0, 1, 5)]
         if kind == "heather":                                          # Calluna: a wiry twig + side shoots, clothed in tiny scale leaves
             twigs = [pts]
-            for _ in range(int(r.integers(2, 4))):                     # side shoots from the lower half
-                k0 = int(r.integers(1, 3)); a2 = az + r.normal(0, 0.9); d2 = np.array([math.cos(a2), math.sin(a2), 0]); h2 = h * r.uniform(0.4, 0.7)
+            for _ in range(int(r.integers(3, 7))):                     # side shoots from the lower 60 %, some branching again
+                k0 = int(r.integers(1, 4)); a2 = az + r.normal(0, 0.9); d2 = np.array([math.cos(a2), math.sin(a2), 0]); h2 = h * r.uniform(0.35, 0.7)
                 b0 = pts[k0]
-                twigs.append([b0 + d2 * 0.35 * h2 * t * t + np.array([0, 0, h2 * t * 0.9]) for t in np.linspace(0, 1, 4)])
-            flower = r.random() < 0.3
+                sh_ = [b0 + d2 * 0.35 * h2 * t * t + np.array([0, 0, h2 * t * 0.9]) for t in np.linspace(0, 1, 4)]
+                twigs.append(sh_)
+                if r.random() < 0.5:
+                    a3_ = a2 + r.normal(0, 0.8); d3 = np.array([math.cos(a3_), math.sin(a3_), 0]); h3 = h2 * r.uniform(0.4, 0.7)
+                    twigs.append([sh_[1] + d3 * 0.3 * h3 * t * t + np.array([0, 0, h3 * t * 0.9]) for t in np.linspace(0, 1, 3)])
+            flower = r.random() < 0.1                                  # (0.3: the mauve tips are what you see from above: read purple)
             for tw in twigs:
                 tw = np.array(tw)
                 for k in range(len(tw) - 1):                           # the wood
@@ -755,7 +781,7 @@ def proto(name, kind, seed):
                     nr = np.cross(ld, np.array([0, 0, 1.0])); nr /= (np.linalg.norm(nr) + 1e-9)
                     ll_ = 0.006; lw_ = 0.0016
                     o = len(V); V += [pp, pp + ld * ll_ * 0.5 + nr * lw_, pp + ld * ll_, pp + ld * ll_ * 0.5 - nr * lw_]; F.append([o, o + 1, o + 2, o + 3])
-                    c = col * r.uniform(0.75, 1.2)
+                    c = pal[int(r.integers(0, len(pal)))] if pal is not None else col * r.uniform(0.75, 1.2)
                     if flower and t > 0.7:
                         c = np.array([0.36, 0.2, 0.32]) * r.uniform(0.7, 1.1)
                     C += [c] * 4
