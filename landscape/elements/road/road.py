@@ -102,12 +102,23 @@ def bk_material():
         dst.materials = list(src.materials)[:1]
     man = json.loads((ROOT / "assets" / "manifest.json").read_text())
     size = next(a_ for a_ in man["blenderkit"] if a_["id"].startswith(bid))["size_m"] or 1.0
-    return dst.materials[0], size
+    m = dst.materials[0]; boost = float(os.environ.get("ROAD_BOOST", 0))
+    if boost:                                            # more relief + colour contrast, so the grain reads from the road
+        N, L = m.node_tree.nodes, m.node_tree.links
+        for n_ in N:
+            if n_.bl_idname in ("ShaderNodeNormalMap", "ShaderNodeBump"):
+                n_.inputs["Strength"].default_value *= 1 + boost
+        bsdf = next(n_ for n_ in N if n_.bl_idname == "ShaderNodeBsdfPrincipled"); lk = bsdf.inputs["Base Color"].links
+        if lk:
+            bc_ = N.new("ShaderNodeBrightContrast"); bc_.inputs["Contrast"].default_value = 0.35 * boost
+            L.new(lk[0].from_socket, bc_.inputs["Color"]); L.new(bc_.outputs[0], bsdf.inputs["Base Color"])
+    return m, size
 
 
 def surface(coll, x0, x1, yc, w, edge_y=()):
     bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap")
     mat, size = bk_material() if SRC.startswith("bk:") else (asphalt_mat(edge_y), 1.0)
+    size *= float(os.environ.get("ROAD_SCALE", 1.0))       # (Roman on v037: "if it was scaled up a little so you could see the texture more")
     vs = [bm.verts.new(v) for v in ((x0, yc - w / 2, 0), (x1, yc - w / 2, 0), (x1, yc + w / 2, 0), (x0, yc + w / 2, 0))]
     f = bm.faces.new(vs)
     for lp in f.loops:                                   # UVs in tiles of the material's real-world size (as BlenderKit maps it)
