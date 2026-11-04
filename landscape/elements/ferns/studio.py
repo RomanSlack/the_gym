@@ -1,5 +1,5 @@
 """Fern studio: the approach camera's view of the right bank, lit and graded like the approach shot, ferns only on a plain
-moss bank; the dry-stone walls (landscape/elements/wall, from v019; the road is still a placeholder). Writes renders/ferns_full_vNNN.jpg (3200x1800, so the
+moss bank; the dry-stone walls (landscape/elements/wall, from v019); the road (landscape/elements/road, from v034). Writes renders/ferns_full_vNNN.jpg (3200x1800, so the
 v4 crops compare at full detail); landscape/elements/element_page.py ferns then cuts the crops and the flip page.
     systemd-run --user --scope -p MemoryMax=12G nice -n 19 /snap/blender/current/blender -b --factory-startup -t 12 \
         --python landscape/elements/ferns/studio.py
@@ -13,10 +13,11 @@ import bpy
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent / "wall")]
+sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent / "wall"), str(HERE.parent / "road")]
 import fern  # noqa: E402
 import studio_common as S  # noqa: E402
 import wall  # noqa: E402
+import road  # noqa: E402
 
 sc = S.setup(res=(3200, 1800), samples=256)
 coll = sc.collection
@@ -56,8 +57,10 @@ moss = S.image_mat("moss", MAPS / "moss_col.jpg", MAPS / "moss_h.png", scale=1.5
 for side in (1, -1):
     _, TOPF[side] = wall.build(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, top=WALL_H)
     grid(f"bank_{side}", side, moss)
-bpy.ops.mesh.primitive_plane_add(size=1, location=(88, ROAD_C, 0)); r = bpy.context.object; r.scale = (40, 2 * WALL_FACE + 1.0, 1)   # (under the wall foot: v019 showed the void)
-r.data.materials.append(S.bc.material("road_placeholder", (0.035, 0.035, 0.035), 0.8))
+# the road (landscape/elements/road, from v034), wider than the walls' feet so nothing shows under them
+road.surface(coll, 66.0, 108.0, ROAD_C, 2 * WALL_FACE + 1.0, edge_y=(ROAD_C + WALL_FACE, ROAD_C - WALL_FACE))
+for side in (1, -1):
+    road.debris(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, WALL_FACE)
 
 fern.load()
 import understory  # noqa: E402
