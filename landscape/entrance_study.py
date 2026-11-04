@@ -453,13 +453,34 @@ def asphalt_material(lanes=False):
     m = bpy.data.materials.new("asphalt_photo" + ("_road" if lanes else "")); m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links
     b = N["Principled BSDF"]; b.inputs["Roughness"].default_value = 0.9
-    tc = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / 0.9,) * 3
-    L.new(tc.outputs["Object"], mp.inputs["Vector"])
-    ci = N.new("ShaderNodeTexImage"); ci.image = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "asphalt_col.jpg"))
-    hi = N.new("ShaderNodeTexImage"); hi.image = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "asphalt_h.png")); hi.image.colorspace_settings.name = "Non-Color"
-    for t in (ci, hi):
-        L.new(mp.outputs[0], t.inputs["Vector"])
-    hs = N.new("ShaderNodeHueSaturation"); hs.inputs["Value"].default_value = 0.75; L.new(ci.outputs["Color"], hs.inputs["Color"])
+    tc = N.new("ShaderNodeTexCoord")
+    # anti-tiling (Roman: "road is just like a repeating texture"): the photo sampled three times (rotated, rescaled, offset),
+    # blended by two low-frequency noises, so no 0.9 m repeat lines up along the road
+    col_img = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "asphalt_col.jpg"))
+    h_img = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "asphalt_h.png")); h_img.colorspace_settings.name = "Non-Color"
+    samples = []
+    for tile, rot, off in ((0.9, 0.0, 0.0), (1.13, 0.83, 0.37), (0.77, 2.1, 0.71)):
+        mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / tile,) * 3
+        mp.inputs["Rotation"].default_value = (0, 0, rot); mp.inputs["Location"].default_value = (off, off * 1.7, 0)
+        L.new(tc.outputs["Object"], mp.inputs["Vector"])
+        pair = []
+        for img in (col_img, h_img):
+            t = N.new("ShaderNodeTexImage"); t.image = img; L.new(mp.outputs[0], t.inputs["Vector"]); pair.append(t.outputs["Color"])
+        samples.append(pair)
+    def _mixmask(scale, w):
+        nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = scale; nz.inputs["Detail"].default_value = 2.0
+        nz.inputs["Vector"].default_value = (0, 0, 0); L.new(tc.outputs["Object"], nz.inputs["Vector"])
+        mr = N.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"; mr.inputs[1].default_value = 0.5 - w; mr.inputs[2].default_value = 0.5 + w
+        L.new(nz.outputs["Fac"], mr.inputs[0]); return mr.outputs[0]
+    masks = (_mixmask(0.31, 0.08), _mixmask(0.53, 0.08))
+    blended = []
+    for ch in (0, 1):
+        cur = samples[0][ch]
+        for k_ in (1, 2):
+            mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(masks[k_ - 1], mx.inputs["Factor"])
+            L.new(cur, mx.inputs["A"]); L.new(samples[k_][ch], mx.inputs["B"]); cur = mx.outputs["Result"]
+        blended.append(cur)
+    hs = N.new("ShaderNodeHueSaturation"); hs.inputs["Value"].default_value = 0.75; L.new(blended[0], hs.inputs["Color"])
     def math_(op, a, b_=None, v=None):
         n_ = N.new("ShaderNodeMath"); n_.operation = op
         for k_, x_ in enumerate((a, b_)):
@@ -506,7 +527,7 @@ def asphalt_material(lanes=False):
         out = du.outputs["Result"]
     L.new(out, b.inputs["Base Color"]); L.new(rough, b.inputs["Roughness"])
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.5; bp.inputs["Distance"].default_value = 0.004
-    L.new(hi.outputs["Color"], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
+    L.new(blended[1], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     return m
 
 
