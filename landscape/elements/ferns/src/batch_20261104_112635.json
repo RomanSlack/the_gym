@@ -1,0 +1,130 @@
+{
+  "generated_at": "2026-11-04T11:26:35",
+  "count": 11,
+  "succeeded": 11,
+  "failed": 0,
+  "total_cost_usd": 1.111,
+  "results": [
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single whole frond of male fern (Dryopteris filix-mas), about 90 cm, a broad lance-shaped blade widest a little below the middle, many narrow pinnae cut into rounded toothed segments, deep natural forest green, a few pinnae slightly nibbled at the edges, short scaly brown stipe, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/malefernb_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single whole frond of male fern (Dryopteris filix-mas), about 70 cm, a narrow blade, the tip bending gently to one side, pinnae slightly uneven in length, natural mid green, short scaly brown stipe, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/malefernc_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single whole frond of male fern (Dryopteris filix-mas) late in summer, about 85 cm, a darker olive green, a few lower pinnae turning yellow-brown at their tips, some small holes, short scaly brown stipe, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/malefernd_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single small young frond of male fern (Dryopteris filix-mas), about 40 cm, fresh bright but natural green, soft pinnae, short scaly stipe, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/maleferne_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single whole frond of lady fern (Athyrium filix-femina), about 80 cm, a delicate lacy finely divided blade tapering at both ends, widest in the middle, thin pale green rachis, natural fresh green, a long slender stipe, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/ladyferna_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single whole frond of lady fern (Athyrium filix-femina), about 70 cm, very lacy and feathery, the pinnae closely set and finely cut, natural soft green, the tip curving slightly, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/ladyfernb_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single whole frond of lady fern (Athyrium filix-femina) in late summer, about 75 cm, lacy, a slightly duller yellow-green with a few browned segment tips, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/ladyfernc_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single whole frond of broad buckler fern (Dryopteris dilatata), about 70 cm, a broad triangular blade, three times divided, dark glossy-free green, long brown scaly stipe, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/bucklera_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single whole frond of broad buckler fern (Dryopteris dilatata), about 55 cm, triangular, finely divided, dark natural green, a few segments slightly damaged, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/bucklerb_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single young fern frond (male fern) halfway unfurling, about 35 cm, the lower half open with small pinnae, the top still rolled into a tight brown-scaly fiddlehead coil, fresh green, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/uncurling_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "one single old fern frond (male fern) at the end of summer, about 75 cm, mostly yellow-ochre and tan, some pinnae still dull green near the rachis, a few curled dry pinnae, brittle, real botanical specimen photograph, flat-lay from directly above on a pure white background, tip pointing up, stipe at the bottom, the frond fills the frame top to bottom, even soft diffuse studio light, no shadow, sharp detail",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/ferns/src/oldfrond_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    }
+  ]
+}
