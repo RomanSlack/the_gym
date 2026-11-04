@@ -1155,6 +1155,19 @@ for n_ in ("FDN-ramp-wall-2L", "FDN-ramp-wall-2R", "FDN-ramp-tunnel-roof"):
     if n_ in bpy.data.objects:
         bpy.data.objects[n_].hide_render = True
 # the road's banks (the cut + its clearance read as bare slopes): heath grown back over them, stones, pines on the tops
+# REALISM_RULES 2 (Roman, picking imagegen v4: "those nice cobblestone things, which I think we should definitely add ... the
+# side walls of the road"): low dry-stacked granite walls hold the banks back, the face 2.95 m off the centre, leaning back
+WALLS = os.environ.get("ENT_WALLS", "1") == "1"
+WALL_RUN = []
+WALL_FACE = 2.95
+
+
+def wall_h(wr):
+    c, n, tg, zc, t, side = wr
+    g_ = ground_far(*(c + n * 3.6))
+    return float(np.clip(g_ - zc + 0.25, 0.45, 0.85) + 0.06 * math.sin(t * 0.37 + side))   # (the cut's height, a slow wander)
+
+
 VB_, FB_, FCOL_ = [], [], []
 for side in (-1, 1):
     P = RD; seg = np.diff(P, axis=0); Lr = np.hypot(*seg.T); cum = np.r_[0, np.cumsum(Lr)]
@@ -1164,10 +1177,14 @@ for side in (-1, 1):
         i = min(np.searchsorted(cum, t, side="right") - 1, len(seg) - 1); c = P[i] + seg[i] * (t - cum[i]) / Lr[i]
         tg = seg[i] / Lr[i]; n = np.array([-tg[1], tg[0]]) * side
         rows.append([(c + n * o_) for o_ in offs]); rz.append(zroad(c[0], c[1], t, tg) + 0.008)   # (just under the shoulder: no seam)
+        WALL_RUN.append((c, n, tg, rz[-1], t, side))
     rows = np.array(rows); o0 = len(VB_)
-    for r_, zc_ in zip(rows, rz):
+    for r_, zc_, wr_ in zip(rows, rz, WALL_RUN[-len(rz):]):
+        wh_ = wall_h(wr_)
         for q, o_ in zip(r_, offs):
             g_ = ground_far(q[0], q[1]) + 0.012
+            if WALLS and o_ < 3.6:          # (the bank sits on the wall's top, from behind its face: the plants spill over it)
+                q = wr_[0] + wr_[1] * max(o_, WALL_FACE + 0.3); VB_.append((q[0], q[1], max(g_, zc_ + wh_ - 0.05))); continue
             VB_.append((q[0], q[1], max(g_, zc_) if o_ < 3.6 else g_))   # (the bank starts level with the shoulder: a shadowed step showed)
     nr, no = rows.shape[0], rows.shape[1]
     for a_ in range(nr - 1):
@@ -1175,6 +1192,40 @@ for side in (-1, 1):
             FB_.append([o0 + a_ * no + b_, o0 + a_ * no + b_ + 1, o0 + (a_ + 1) * no + b_ + 1, o0 + (a_ + 1) * no + b_]); FCOL_.append(b_)
 VB_ = np.array(VB_)
 keep_ = [f for f in FB_ if VB_[f[0], 0] > 73.5]                       # (the loop's own heath covers the rest)
+wall_m = stone_material("wall_granite", "boulder", 0.8, (0.7, 0.95), moss=0.45)
+if WALLS:                                # the stones: 24 split-granite shapes, laid in courses, merged into one mesh
+    import mathutils as _mu
+    rw_ = np.random.default_rng(77); PROTO_W = []
+    for k_ in range(24):
+        me_ = stone_mesh(f"_wst_{k_}", 1.0, (1.0, 0.75, 0.55), 1300 + k_, cuts=12, smooth_it=1, noise=0.03, sub=3)
+        pv_ = np.array([v.co for v in me_.vertices]); lo_, hi_ = pv_.min(0), pv_.max(0)
+        u_ = 2 * (pv_ - (lo_ + hi_) / 2) / (hi_ - lo_)
+        u_ = np.sign(u_) * np.abs(u_) ** 0.3 * (1 + rw_.normal(0, 0.02, u_.shape))   # squared up: split faces, worn corners (round read as sandbags)
+        PROTO_W.append((u_ / 2, [list(p_.vertices) for p_ in me_.polygons])); bpy.data.meshes.remove(me_)
+    WV_, WF_ = [], []; nv_ = 0
+    for side in (-1, 1):
+        run_ = [w for w in WALL_RUN if w[5] == side and w[0][0] > 75.0]
+        tt_ = np.array([w[4] for w in run_])
+        for course_ in range(6):
+            pos_ = rw_.uniform(0, 0.3)
+            while pos_ < tt_[-1]:
+                ln_ = rw_.uniform(0.3, 0.62); j_ = min(int(np.searchsorted(tt_, pos_)), len(run_) - 1)
+                c, n, tg, zc, t, _s = run_[j_]; wh_ = wall_h(run_[j_])
+                hc_ = wh_ / max(3, int(round(wh_ / 0.19)))                     # course height: 3-5 courses to the top
+                z0_ = -0.06 + course_ * hc_
+                if z0_ + hc_ * 0.5 > wh_:
+                    pos_ += ln_; continue
+                hs_ = hc_ * rw_.uniform(0.85, 1.1); dp_ = rw_.uniform(0.38, 0.5)
+                lean_ = 0.14 * (z0_ + hs_ / 2)                                  # the batter: 14 % back
+                ctr_ = c + tg * (pos_ - t) + n * (WALL_FACE + lean_ + dp_ / 2 + rw_.normal(0, 0.012))
+                pv_, pf_ = PROTO_W[int(rw_.integers(24))]
+                sc_ = np.array([ln_ - 0.025, dp_, hs_ - 0.012])
+                R_ = np.array(_mu.Euler((rw_.normal(0, 0.04), rw_.normal(0, 0.04), math.atan2(tg[1], tg[0]) + rw_.normal(0, 0.04))).to_matrix())
+                v_ = (pv_ * sc_) @ R_.T + np.array([ctr_[0], ctr_[1], zc + z0_ + hs_ / 2])
+                WV_.append(v_); WF_ += [[i_ + nv_ for i_ in f_] for f_ in pf_]; nv_ += len(v_)
+                pos_ += ln_
+    wo_ = mesh_obj("road_walls", np.concatenate(WV_), WF_, wall_m, smooth=True)   # (v4: light grey granite, moss in the top joints)
+    print("road walls:", nv_, "vertices,", len(WV_), "stones")
 bank = mesh_obj("road_banks", VB_, keep_, heath.data.materials[0], smooth=True)
 d_ = np.hypot(VB_[:, 0] - CAM_XY[0], VB_[:, 1] - CAM_XY[1])
 near_f = [f for f in keep_ if d_[f[0]] < max(NEAR_R, 0) and NEAR_R > 0]
