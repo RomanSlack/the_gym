@@ -52,7 +52,7 @@ bc.gpu_or_stop()
 SKY = os.environ.get("ENT_SKY", "golden")                  # (late is the default: Roman "we want it to look real"; ENT_SKY=noon for the old midday)
 SKY = "" if SKY == "noon" else SKY
 SKIES = {"late": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7), "dusk": ("qwantani_dusk_2_puresky_4k.hdr", 250.0, 2.6),
-         "golden": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7, "kloppenheim_06_puresky_4k.hdr")}
+         "golden": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7, "kloofendal_48d_partly_cloudy_puresky_4k.hdr")}   # (round 14: crisper cumulus, was kloppenheim_06)
 # (round 11, "golden": the late light as before, but the camera sees a blue sky with white cumulus (the plain gradient read
 # bland; a cloudy HDRI as the light itself put the scene in grey shade): Light Path "is camera ray" picks the sky plate, its
 # sun turned to the same azimuth, its brightness matched to the light sky's)
@@ -541,9 +541,8 @@ ib = np.arange(bx.size).reshape(bx.shape)
 FB = np.stack([ib[:-1, :-1].ravel(), ib[:-1, 1:].ravel(), ib[1:, 1:].ravel(), ib[1:, :-1].ravel()], 1) + len(VA)
 def asphalt_material(lanes=False):
     """a generated photo of dark Norwegian asphalt (landscape/maps/asphalt), 0.9 m a tile, rough, the aggregate in the bump.
-    Real-road wear (Roman: "we want it to look real"; the photo averaged to flat CG grey at distance): patchy tone + repairs,
-    tar-sealed cracks (dark, a little glossy); lanes=True (the road ribbon, its 'lane' UV: u along, v across) adds two darker
-    polished wheel tracks and dusty edges"""
+    A new road after one season (round 14): a faint tone drift; lanes=True (the road ribbon, its 'lane' UV: u along, v
+    across) adds two slightly polished wheel tracks with fine tyre streaks and a little dust at the edges"""
     m = bpy.data.materials.new("asphalt_photo" + ("_road" if lanes else "")); m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links
     b = N["Principled BSDF"]; b.inputs["Roughness"].default_value = 0.9
@@ -591,63 +590,40 @@ def asphalt_material(lanes=False):
     def ramp(fac, a, b_):  # smoothstep of fac from a to b_
         mr = N.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"; mr.inputs[1].default_value = a; mr.inputs[2].default_value = b_
         L.new(fac, mr.inputs[0]); return mr.outputs[0]
-    tone = math_("ADD", math_("MULTIPLY", ramp(noise(0.12, 2.0), 0.3, 0.7), 0.3), 0.82)          # broad patches 0.82-1.12
-    patch = ramp(noise(0.05, 0.0), 0.6, 0.62)                                                      # the odd sharp-edged repair, darker
-    tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("MULTIPLY", patch, 0.25)))
-    vo = N.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 0.45
-    L.new(tc.outputs["Object"], vo.inputs["Vector"])
-    crack = math_("MULTIPLY", math_("LESS_THAN", vo.outputs["Distance"], 0.007), ramp(noise(0.3), 0.55, 0.6))    # tar-sealed cracks, here and there
+    # round 14 (Roman: "make the road like recently built but worn from a season ... tire treads"): no repairs, no cracks;
+    # only a faint broad tone drift, and on the road two slightly polished wheel tracks with fine dark tyre streaks along
+    # them, a little dust + needles at the edges (the round 5-8 wear: repairs, sealed cracks, centre crack: an old road)
+    tone = math_("ADD", math_("MULTIPLY", ramp(noise(0.12, 2.0), 0.3, 0.7), 0.1), 0.95)          # 0.95-1.05
     if lanes:
         uv = N.new("ShaderNodeUVMap"); uv.uv_map = "lane"; sep = N.new("ShaderNodeSeparateXYZ"); L.new(uv.outputs[0], sep.inputs[0])
         u_, v_ = sep.outputs["X"], sep.outputs["Y"]
         def bell(c_, w_):
             return math_("EXPONENT", math_("MULTIPLY", math_("POWER", math_("DIVIDE", math_("SUBTRACT", v_, c_), w_), 2.0), -1.0))
-        tracks = math_("MINIMUM", math_("ADD", bell(0.3, 0.07), bell(0.7, 0.07)), 1.0)
-        tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("MULTIPLY", tracks, 0.18)))
-        # cut-and-fill repairs (Roman: more wear, "yes good idea"): rectangles, one in ~4 of the 7 m road cells, a random
-        # length and lane each, fresher + darker asphalt with a dark tar seam round the cut
-        CELL = 7.0
-        cid = math_("FLOOR", math_("DIVIDE", u_, CELL)); fu = math_("FRACT", math_("DIVIDE", u_, CELL))
-        def rnd(seed_):
-            w = N.new("ShaderNodeTexWhiteNoise"); w.noise_dimensions = "2D"; cx = N.new("ShaderNodeCombineXYZ")
-            L.new(cid, cx.inputs[0]); cx.inputs[1].default_value = seed_; L.new(cx.outputs[0], w.inputs["Vector"]); return w.outputs["Value"]
-        on = math_("GREATER_THAN", rnd(1.0), 0.6)
-        u0 = math_("MULTIPLY", rnd(2.0), 0.35); u1 = math_("ADD", u0, math_("ADD", 0.2, math_("MULTIPLY", rnd(3.0), 0.4)))
-        v0 = math_("ADD", 0.04, math_("MULTIPLY", math_("ROUND", rnd(4.0)), 0.44)); v1 = math_("ADD", v0, math_("ADD", 0.38, math_("MULTIPLY", rnd(5.0), 0.12)))   # one lane
-        def inside(x_, a_, b_, pad):
-            return math_("MULTIPLY", math_("GREATER_THAN", x_, math_("SUBTRACT", a_, pad)), math_("LESS_THAN", x_, math_("ADD", b_, pad)))
-        jit = math_("MULTIPLY", math_("SUBTRACT", noise(6.0, 2.0), 0.5), 0.012)        # hand-cut edges, not ruler-straight
-        fj, vj = math_("ADD", fu, math_("MULTIPLY", jit, 0.4)), math_("ADD", v_, jit)
-        rep = math_("MULTIPLY", on, math_("MULTIPLY", inside(fj, u0, u1, 0.0), inside(vj, v0, v1, 0.0)))
-        seam = math_("MULTIPLY", math_("SUBTRACT", math_("MULTIPLY", on, math_("MULTIPLY", inside(fj, u0, u1, 0.002), inside(vj, v0, v1, 0.006))), rep), 0.5)
-        tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("MULTIPLY", rep, math_("ADD", 0.18, math_("MULTIPLY", rnd(6.0), 0.24)))))   # older ones paler
-        # a wandering crack down the old centre joint, broken in places, and crazing in the wheel tracks
-        wob = math_("ADD", 0.5, math_("MULTIPLY", math_("SUBTRACT", noise(0.4, 1.0), 0.5), 0.025))
-        centre = math_("MULTIPLY", math_("LESS_THAN", math_("ABSOLUTE", math_("SUBTRACT", v_, wob)), 0.0018), math_("MULTIPLY", ramp(noise(0.35), 0.5, 0.55), 0.75))
-        vz = N.new("ShaderNodeTexVoronoi"); vz.feature = "DISTANCE_TO_EDGE"; vz.inputs["Scale"].default_value = 5.0
-        L.new(tc.outputs["Object"], vz.inputs["Vector"])
-        craze = math_("MULTIPLY", math_("LESS_THAN", vz.outputs["Distance"], 0.012), math_("MULTIPLY", tracks, ramp(noise(0.4), 0.6, 0.66)))
-        crack = math_("MINIMUM", math_("ADD", math_("ADD", crack, seam), math_("ADD", centre, math_("MULTIPLY", craze, 0.7))), 1.0)
-        crack = math_("MULTIPLY", crack, math_("SUBTRACT", 1.0, rep))          # the repairs are new: no cracks in them
-        edge = math_("MAXIMUM", ramp(math_("SUBTRACT", 1.0, v_), 0.86, 0.99), ramp(v_, 0.86, 0.99))   # dust, sand + needles at the edges
-        edge = math_("MULTIPLY", edge, math_("ADD", 0.25, math_("MULTIPLY", noise(1.5), 0.6)))
-    rough = math_("SUBTRACT", 0.92, math_("MULTIPLY", crack, 0.35))
+        tracks = math_("MINIMUM", math_("ADD", bell(0.27, 0.06), bell(0.73, 0.06)), 1.0)
+        st = N.new("ShaderNodeTexNoise"); st.inputs["Scale"].default_value = 1.0; st.inputs["Detail"].default_value = 3.0
+        sv = N.new("ShaderNodeCombineXYZ"); L.new(math_("MULTIPLY", u_, 0.08), sv.inputs[0]); L.new(math_("MULTIPLY", v_, 55.0), sv.inputs[1])
+        L.new(sv.outputs[0], st.inputs["Vector"])                                       # streaks: long along the road, fine across
+        streak = math_("MULTIPLY", ramp(st.outputs["Fac"], 0.52, 0.62), tracks)
+        tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("ADD", math_("MULTIPLY", tracks, 0.06), math_("MULTIPLY", streak, 0.12))))
+        edge = math_("MAXIMUM", ramp(math_("SUBTRACT", 1.0, v_), 0.93, 0.995), ramp(v_, 0.93, 0.995))   # a little dust at the edges
+        edge = math_("MULTIPLY", edge, math_("ADD", 0.1, math_("MULTIPLY", noise(1.5), 0.35)))
+    rough = None
     if lanes:
-        rough = math_("SUBTRACT", rough, math_("ADD", math_("MULTIPLY", tracks, 0.12), math_("MULTIPLY", rep, 0.1)))
+        rough = math_("SUBTRACT", 0.9, math_("ADD", math_("MULTIPLY", tracks, 0.1), math_("MULTIPLY", streak, 0.08)))
     col = N.new("ShaderNodeMix"); col.data_type = "RGBA"; col.blend_type = "MULTIPLY"; col.inputs["Factor"].default_value = 1.0
     L.new(hs.outputs[0], col.inputs["A"]); cmb = N.new("ShaderNodeCombineXYZ")
     for k_ in range(3):
         L.new(tone, cmb.inputs[k_])
     L.new(cmb.outputs[0], col.inputs["B"])
     out = col.outputs["Result"]
-    cr = N.new("ShaderNodeMix"); cr.data_type = "RGBA"; L.new(crack, cr.inputs["Factor"]); L.new(out, cr.inputs["A"]); cr.inputs["B"].default_value = (0.012, 0.012, 0.013, 1)
-    out = cr.outputs["Result"]
     if lanes:
         nd = N.new("ShaderNodeMix"); nd.data_type = "RGBA"; L.new(ramp(noise(22.0, 1.0), 0.55, 0.62), nd.inputs["Factor"])
         nd.inputs["A"].default_value = (0.07, 0.065, 0.055, 1); nd.inputs["B"].default_value = (0.11, 0.06, 0.03, 1)   # grit, flecked with needles
         du = N.new("ShaderNodeMix"); du.data_type = "RGBA"; L.new(edge, du.inputs["Factor"]); L.new(out, du.inputs["A"]); L.new(nd.outputs["Result"], du.inputs["B"])
         out = du.outputs["Result"]
-    L.new(out, b.inputs["Base Color"]); L.new(rough, b.inputs["Roughness"])
+    L.new(out, b.inputs["Base Color"])
+    if rough is not None:
+        L.new(rough, b.inputs["Roughness"])
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.5; bp.inputs["Distance"].default_value = 0.004
     L.new(blended[1], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     return m
@@ -925,12 +901,10 @@ for i, (bx, by, yaw) in enumerate(((47.5, 18.2, 0.4), (35.2, 24.5, 2.1), (54.5, 
 # translucent so the low sun glows through; each species where it grows here
 FLO = ROOT / "landscape" / "maps" / "flora"
 FLORA = {  # name: (file, height m, alpha bbox in px: x0, x1, y0 (top), y1 (base), image w, h)
-    "fireweed": ("fireweed.png", 0.95, (176, 814, 75, 1440, 1024, 1536)),
     "harebell": ("harebell.png", 0.24, (222, 763, 228, 1282, 1024, 1536)),
     "heather_bloom": ("heather_bloom.png", 0.26, (25, 998, 199, 870, 1024, 1024)),
     "hairgrass": ("hairgrass.png", 0.4, (102, 915, 105, 1329, 1024, 1536)),
     "ladyfern": ("ladyfern.png", 0.7, (18, 1004, 155, 920, 1024, 1024)),
-    "goldenrod": ("goldenrod.png", 0.45, (213, 799, 144, 1389, 1024, 1536)),
 }
 
 
@@ -990,8 +964,7 @@ for nm, sel, protos, dens in (("fl_heather", base_sel & d_hea, FL["heather_bloom
                               ("fl_hairgrass", heath_all & (clumps(0.6, 2.0) > 0.3), FL["hairgrass"], 0.6),
                               ("fl_hairgrass_swale", cell_free & in_swale & ~in_bed, FL["hairgrass"], 0.9),
                               ("fl_fern", cell_free & in_grove, FL["ladyfern"], 1.2),
-                              ("fl_goldenrod", heath_all & ~core & (clumps(0.5, 3.0) > 0.55), FL["goldenrod"], 0.7),
-                              ("fl_fireweed", heath_all & ~core & (clumps(0.35, 4.0) > 0.75), FL["fireweed"], 0.5)):
+                              ):          # (round 14: fireweed + goldenrod off: Roman "the wildflowers or that pink look so off")
     if sel.any():
         o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
         md = o.modifiers.new("plants", "NODES"); md.node_group = flora_nodes("GN_" + nm, protos, dens, seed=len(nm) + 70)
@@ -1203,14 +1176,7 @@ if far_f:                     # (round 11: beyond the near radius the banks were
 if near_f:
     bp = mesh_obj("road_banks_plants", VB_ - np.array([0, 0, 0.001]), near_f, heath.data.materials[0])
     md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos[0:3] * 2 + heath_protos[3:8] + [ground.grass_proto("tuft_dry_b", "dry", coll)], 46, seed=7, up_only=False)   # (steep banks too; round 10 tried lichen sand + leaner: Roman "the plants look dead"; round 12: heather-weighted, the references' dense dark mass)
-    # the road cut's wildflowers (round 9): fireweed drifts (every Norwegian road cut), goldenrod, hair-grass
-    fc_ = np.array([VB_[f_].mean(0) for f_ in near_f]); nf_ = np.array(near_f)
-    cl_ = np.sin(fc_[:, 0] * 0.4 + 1.0) * np.cos(fc_[:, 1] * 0.55) + 0.35 * np.sin(fc_[:, 0] * 1.1 - fc_[:, 1] * 0.8)
-    for nm, msk, kinds, dens in (("bank_fireweed", cl_ > 0.75, ["fireweed"], 0.6), ("bank_goldenrod", (cl_ > 0.05) & (cl_ < 0.2), ["goldenrod"], 0.3),
-                                 ("bank_hairgrass", cl_ < 0.1, ["hairgrass"], 0.4)):
-        if msk.any():
-            o = mesh_obj(nm, VB_ - np.array([0, 0, 0.001]), nf_[msk].tolist(), heath.data.materials[0])
-            md = o.modifiers.new("plants", "NODES"); md.node_group = flora_nodes("GN_" + nm, sum((FL[k] for k in kinds), []), dens, seed=len(nm) + 80, up_only=False)
+    # (round 9 put fireweed, goldenrod + hair-grass cards here; removed in round 14: Roman "the wildflowers or that pink look so off")
 for i in range(16):                                                    # boulders along the banks, as the cut would have turned up
     t = rng.uniform(0.1, 0.95); seg_i = min(int(t * (len(RD) - 1)), len(RD) - 2)
     c = RD[seg_i] + (RD[seg_i + 1] - RD[seg_i]) * rng.uniform(0, 1); tg = (RD[seg_i + 1] - RD[seg_i]); tg = tg / np.linalg.norm(tg)
@@ -1234,11 +1200,13 @@ for i, (x_, side, off, R_) in enumerate(((80.0, 1, 5.6, 1.9), (83.5, 1, 6.4, 1.3
                                           (89.0, -1, 6.6, 1.2), (97.5, -1, 5.4, 2.0), (100.5, -1, 6.2, 1.4), (101.0, 1, 6.0, 1.6))):
     c, tg = road_at(x_)
     q = c + np.array([-tg[1], tg[0]]) * side * off
-    if q[0] < 74:
+    if q[0] < 74 or R_ < 1.5:                                          # (round 14: the small ones dropped)
         continue
-    me = stone_mesh(f"bank_ledge_{i}", R_, (1.0, 0.42, 0.24), 960 + i, cuts=12, smooth_it=1, noise=0.05)
+    # round 14 (Roman: "the gravel looks off", the grey slabs read as flat pads laid on the slope): chunkier outcrops, set
+    # deeper, so a ridge of rock shows with the heather round it
+    me = stone_mesh(f"bank_ledge_{i}", R_, (1.0, 0.55, 0.42), 960 + i, cuts=12, smooth_it=1, noise=0.05)
     zs_ = me.vertices; zmin = min(v.co.z for v in zs_); zmax = max(v.co.z for v in zs_)
-    me.transform(__import__("mathutils").Matrix.Translation((0, 0, -(zmin + (zmax - zmin) * 0.5))))
+    me.transform(__import__("mathutils").Matrix.Translation((0, 0, -(zmin + (zmax - zmin) * 0.66))))
     ob = bpy.data.objects.new(f"bank_ledge_{i}", me); coll.objects.link(ob); me.materials.append(boulder_m)
     ob.location = (q[0], q[1], ground_far(q[0], q[1])); ob.rotation_euler[2] = math.atan2(tg[1], tg[0]) + rng.uniform(-0.15, 0.15)
     ob.rotation_euler[0] = -side * 0.35                                   # leaning with the slope
@@ -1313,6 +1281,12 @@ if GRAND_LIB.exists():
         dst.objects = [n for n in src.objects if n.startswith("spruce_12")]
     for o in dst.objects:
         coll.objects.link(o)
+        if o.name.startswith("spruce_12_wood") and o.data.materials:   # round 14 (Roman: "the giant tree make actually
+            gm_ = o.data.materials[0].copy(); gm_.name = "bark_spruce_grand"    # exceptional"): the branches inside the crown
+            for n_ in gm_.node_tree.nodes:                                      # caught the sun as golden streaks: its own,
+                if n_.bl_idname == "ShaderNodeHueSaturation":                   # darker bark (the forest's untouched)
+                    n_.inputs["Value"].default_value *= 0.45; n_.inputs["Saturation"].default_value *= 0.7
+            o.data.materials[0] = gm_
 else:
     gb = set(bpy.data.objects)
     trees.make_tree("spruce", 12, coll, at=(LOOP[0], LOOP[1], ISLAND_BASE + 0.3), H=18.0, dead_frac=0.0, z0=2.0, max_L=4.2)
@@ -1468,6 +1442,23 @@ if SHOT != "stones":
         for o in dst.objects:
             coll.objects.link(o)
         print("grove: appended", len(dst.objects), "objects")
+        # round 14 (Roman: "the birch trees look off"): chalk-white trunks + lime, glowing leaves -> a softer warm grey-white
+        # bark, the leaves darker, less saturated, less light through them
+        for m_ in {ms_.material for o in dst.objects for ms_ in o.material_slots if ms_.material}:
+            nt_ = m_.node_tree
+            if m_.name.startswith("birch_bark"):
+                for n_ in nt_.nodes:
+                    if n_.bl_idname == "ShaderNodeHueSaturation":
+                        n_.inputs["Value"].default_value = 0.68; n_.inputs["Saturation"].default_value = 0.8
+            elif any(n_.bl_idname == "ShaderNodeBsdfTranslucent" for n_ in nt_.nodes):
+                for n_ in nt_.nodes:
+                    if n_.bl_idname == "ShaderNodeMath" and n_.operation == "MULTIPLY_ADD" and abs(n_.inputs[1].default_value - 0.12) < 1e-6:
+                        n_.inputs[2].default_value = 0.6                 # leaf value (was 0.85)
+                    if n_.bl_idname == "ShaderNodeHueSaturation":
+                        if n_.inputs["Value"].is_linked:
+                            n_.inputs["Saturation"].default_value = 0.78
+                        elif abs(n_.inputs["Value"].default_value - 1.5) < 1e-6:
+                            n_.inputs["Value"].default_value = 0.9       # light through the leaves (was 1.5: lime glow)
     else:
         grove = []
         for k, (x, y, h) in enumerate(((36.0, 21.2, 7.2), (38.8, 22.7, 8.0), (40.2, 20.6, 6.4), (35.4, 23.4, 6.8),
@@ -1545,8 +1536,21 @@ if ngf:
     for n_ in ngf.nodes:
         if n_.bl_idname == "ShaderNodeMath" and n_.operation == "GREATER_THAN" and abs(n_.inputs[1].default_value - 30.0) < 1e-3:
             n_.inputs[1].default_value = 9.0                     # (Roman: "it doesn't have to be full LOD")
-        if n_.bl_idname == "ShaderNodeMath" and n_.operation == "GREATER_THAN" and abs(n_.inputs[1].default_value - 90.0) < 1e-3:
-            n_.inputs[1].default_value = 90.0                    # (250 m of L1 trees took the render past 20 GB of RAM)
+        if n_.bl_idname == "ShaderNodeMath" and n_.operation == "GREATER_THAN" and abs(n_.inputs[1].default_value - 90.0) < 1e-3 \
+                and SHOT not in ("aerial", "overview"):
+            # round 14 (the impostors behind the building read as stacked blobs, Roman "ruining the whole vibe"; a 170 m circle
+            # hit the 26 GB cap): real trees to 220 m, but only in the camera's view (+ margin); impostors stay outside it
+            Ng, Lg = ngf.nodes, ngf.links
+            dn_ = next(x_ for x_ in Ng if x_.bl_idname == "ShaderNodeVectorMath" and x_.operation == "DISTANCE")
+            sub_ = Ng.new("ShaderNodeVectorMath"); sub_.operation = "SUBTRACT"
+            Lg.new(dn_.inputs[0].links[0].from_socket, sub_.inputs[0]); Lg.new(dn_.inputs[1].links[0].from_socket, sub_.inputs[1])
+            nrm_ = Ng.new("ShaderNodeVectorMath"); nrm_.operation = "NORMALIZE"; Lg.new(sub_.outputs[0], nrm_.inputs[0])
+            fw_ = np.array(tgt) - np.array(loc); fw_ = fw_ / np.linalg.norm(fw_)
+            dot_ = Ng.new("ShaderNodeVectorMath"); dot_.operation = "DOT_PRODUCT"; Lg.new(nrm_.outputs[0], dot_.inputs[0]); dot_.inputs[1].default_value = tuple(float(x_) for x_ in fw_)
+            inv_ = Ng.new("ShaderNodeMath"); inv_.operation = "GREATER_THAN"; Lg.new(dot_.outputs["Value"], inv_.inputs[0])
+            inv_.inputs[1].default_value = math.cos(math.radians(math.degrees(2 * math.atan(18.0 / lens)) * 0.5 + 10.0))   # half the horizontal view + 10 deg
+            d2_ = Ng.new("ShaderNodeMath"); d2_.operation = "MULTIPLY_ADD"; Lg.new(inv_.outputs[0], d2_.inputs[0]); d2_.inputs[1].default_value = 130.0; d2_.inputs[2].default_value = 90.0
+            Lg.new(d2_.outputs[0], n_.inputs[1])
 lod = bpy.data.objects.get("lod_eye")
 if SHOT in ("aerial", "overview") and lod:      # from the air the forest needs no needles: its LOD eye 60 m up (the GPU ran out with 7 birches)
     lod.location = (loc[0], loc[1], loc[2] + 60); bpy.context.view_layer.update(); lod = None
