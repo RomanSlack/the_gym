@@ -1,0 +1,11 @@
+{
+  "prompt": "top-down orthographic photograph, looking straight down, of a loose natural scatter of Norway spruce forest-floor litter: three or four brown spruce cones, small dead spruce twigs with a few needles, brown fallen spruce needles, a curl of bark, lying flat as if on the ground. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no ground, no moss",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "top-down_orthographic_photograph_looking_straight_down_of_a__0.png",
+  "generated_at": "2026-11-03T18:05:10"
+}

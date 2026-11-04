@@ -1,0 +1,11 @@
+{
+  "prompt": "top-down orthographic photograph, looking straight down, of a loose irregular natural clump of Scandinavian heath ground litter: pale grey-green reindeer lichen tufts (Cladonia), dead straw-coloured grass blades, a few brown pine needles, a tiny dry heather twig, lying flat as if on the ground. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no soil",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "heathlitter_0.png",
+  "generated_at": "2026-11-03T18:05:57"
+}

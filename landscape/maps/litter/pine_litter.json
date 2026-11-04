@@ -1,0 +1,11 @@
+{
+  "prompt": "top-down orthographic photograph, looking straight down, of a loose natural random scatter of Scots pine forest litter: small brown Scots pine cones (short, rounded), long brown fallen pine needles in pairs, a couple of thin orange flakes of pine bark, a small dry twig, lying flat as if on the ground. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no ground, no moss",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "pinelitter_0.png",
+  "generated_at": "2026-11-03T18:05:55"
+}

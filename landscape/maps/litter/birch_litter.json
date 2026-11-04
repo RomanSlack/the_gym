@@ -1,0 +1,11 @@
+{
+  "prompt": "top-down orthographic photograph, looking straight down, of a loose natural random scatter of fallen silver birch leaves (small, some yellow, some brown and curled, a few still green), two thin birch twigs and a small curl of white papery birch bark, lying flat as if on the ground. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "birchlitter_0.png",
+  "generated_at": "2026-11-03T18:05:56"
+}

@@ -155,7 +155,7 @@ def weather(m, ao_dist=0.06, grime=0.45, patch=0.12):
     over a few cm) and faint broad patches, multiplied into the base colour"""
     N, L = m.node_tree.nodes, m.node_tree.links
     b = N["Principled BSDF"]; src = b.inputs["Base Color"].links[0].from_socket
-    ao = N.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = ao_dist; ao.samples = 8
+    ao = N.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = ao_dist; ao.samples = 8; ao.only_local = True   # (other objects: the litter cards darkened squares)
     gm = N.new("ShaderNodeMapRange"); gm.inputs[3].default_value = 1 - grime; gm.inputs[4].default_value = 1.0
     L.new(ao.outputs["AO"], gm.inputs[0])
     tc = N.new("ShaderNodeTexCoord"); nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 0.35; nz.inputs["Detail"].default_value = 3.0
@@ -695,6 +695,55 @@ for nm, sel, protos, dens in (("heath_lingon", base_sel & d_lin, heath_protos[3:
     o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm))
 
+# ---------------------------------------------------------------- litter (round 8, Roman: "we need more foliage on the ground like
+# debris ... to make it feel alive, it is way too dead"): generated top-down photos cut out (landscape/maps/litter, gpt-image-1.5
+# transparent), laid flat as cards among the plants: spruce cones + twigs under the island spruce, birch leaves under the
+# groves (and a few blown about), reindeer lichen + dry grass + pine litter through the heath, the odd fallen branch
+LIT = ROOT / "landscape" / "maps" / "litter"
+
+
+def litter_card(name, fname, size, lift=0.006):
+    me = bpy.data.meshes.new(name); h = size / 2
+    me.from_pydata([(-h, -h, lift), (h, -h, lift), (h, h, lift), (-h, h, lift)], [], [(0, 1, 2, 3)])
+    uvl = me.uv_layers.new(name="UVMap"); uvl.data.foreach_set("uv", [0, 0, 1, 0, 1, 1, 0, 1])
+    m = bpy.data.materials.get("litter_" + fname)
+    if not m:
+        m = bpy.data.materials.new("litter_" + fname); m.use_nodes = True
+        N, L = m.node_tree.nodes, m.node_tree.links; bsdf = N["Principled BSDF"]
+        t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(str(LIT / fname), check_existing=True)
+        hs = N.new("ShaderNodeHueSaturation"); hs.inputs["Value"].default_value = 0.8; L.new(t.outputs["Color"], hs.inputs["Color"])
+        L.new(hs.outputs[0], bsdf.inputs["Base Color"]); L.new(t.outputs["Alpha"], bsdf.inputs["Alpha"])
+        bsdf.inputs["Roughness"].default_value = 0.75
+    me.materials.append(m)
+    o = bpy.data.objects.new(name, me); coll.objects.link(o); o.location = (0, 0, -2000)
+    return o
+
+
+lit_spruce = [litter_card("lit_spruce", "spruce_litter.png", 0.55)]
+lit_birch = [litter_card("lit_birch", "birch_litter.png", 0.55)]
+lit_heath = [litter_card("lit_heath", "heath_litter.png", 0.35), litter_card("lit_pine", "pine_litter.png", 0.45),
+             litter_card("lit_heath_s", "heath_litter.png", 0.22)]
+in_grove = ((bump(cxs, cys, *GROVE) > 0.02) | (bump(cxs, cys, *GROVE_S) > 0.02))
+lit_sel = cell_free & ~in_bed
+for nm, sel, protos, dens in (("litter_island", lit_sel & in_isl, lit_spruce, 5.0), ("litter_grove", lit_sel & in_grove, lit_birch, 4.0),
+                              ("litter_heath", lit_sel & ~in_isl & ~in_grove, lit_heath + lit_birch, 4.0)):
+    o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
+    md = o.modifiers.new("litter", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm) + 40)
+# strays on the paving where the planting meets it: a leaf drift, needles (small cards, few)
+lit_stray = [litter_card("lit_birch_s", "birch_litter.png", 0.28), litter_card("lit_spruce_s", "spruce_litter.png", 0.3)]
+gf = bpy.data.objects.get("granite_forecourt")
+if gf:
+    o = bpy.data.objects.new("litter_paving", gf.data); coll.objects.link(o)            # its own object: only the strays render from it
+    md = o.modifiers.new("litter", "NODES"); ng_ = md.node_group = ground.grass_nodes("GN_litter_paving", lit_stray, 0.07, seed=91)
+    jo_ = [n_ for n_ in ng_.nodes if n_.bl_idname == "GeometryNodeJoinGeometry"][0]
+    for l_ in list(ng_.links):
+        if l_.to_node == jo_ and l_.from_node.bl_idname == "NodeGroupInput":
+            ng_.links.remove(l_)                                                          # (drop the stone: granite_forecourt renders it)
+# fallen branches: on the heath edges and the bank tops, lying with the slope
+for i, (bx, by, yaw) in enumerate(((47.5, 18.2, 0.4), (35.2, 24.5, 2.1), (54.5, -3.2, 1.2), (49.0, 1.8, 2.8), (43.0, 22.8, 0.9))):
+    br_ = litter_card(f"branch_{i}", "dead_branch.png", rng.uniform(1.3, 1.8), lift=0.02)
+    br_.location = (bx, by, float(terrain(bx, by)) + 0.45 * float(bump(bx, by, *GROVE)) + 0.4 * float(bump(bx, by, *GROVE_S)) + 0.02)
+    br_.rotation_euler[2] = yaw
 if SHOT == "build_only":
     print("protos", [(o.name, len(o.data.polygons), len(o.data.materials)) for o in heath_protos]); raise SystemExit
 # ---------------------------------------------------------------- stones (Roman: "the stones look way too weird and bad": they were smooth eggs)

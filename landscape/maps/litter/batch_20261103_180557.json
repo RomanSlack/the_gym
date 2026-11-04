@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-11-03T18:05:57",
+  "count": 4,
+  "succeeded": 4,
+  "failed": 0,
+  "total_cost_usd": 0.532,
+  "results": [
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "top-down orthographic photograph, looking straight down, of a loose natural random scatter of fallen silver birch leaves (small, some yellow, some brown and curled, a few still green), two thin birch twigs and a small curl of white papery birch bark, lying flat as if on the ground. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/litter/birchlitter_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "top-down orthographic photograph, looking straight down, of a loose irregular natural clump of Scandinavian heath ground litter: pale grey-green reindeer lichen tufts (Cladonia), dead straw-coloured grass blades, a few brown pine needles, a tiny dry heather twig, lying flat as if on the ground. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no soil",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/litter/heathlitter_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "top-down orthographic photograph, looking straight down, of one fallen dead pine branch about 1.5 m long lying flat diagonally across the frame, grey weathered wood, small side twigs, patches of pale green lichen and a little moss on it, a few brown needles. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no ground",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/litter/deadbranch_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-1.5",
+      "prompt": "top-down orthographic photograph, looking straight down, of a loose natural random scatter of Scots pine forest litter: small brown Scots pine cones (short, rounded), long brown fallen pine needles in pairs, a couple of thin orange flakes of pine bark, a small dry twig, lying flat as if on the ground. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no ground, no moss",
+      "images": [
+        "/home/roman/the_gym/landscape/maps/litter/pinelitter_0.png"
+      ],
+      "cost_usd": 0.133,
+      "error": null
+    }
+  ]
+}

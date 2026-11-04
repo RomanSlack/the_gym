@@ -1,0 +1,11 @@
+{
+  "prompt": "top-down orthographic photograph, looking straight down, of one fallen dead pine branch about 1.5 m long lying flat diagonally across the frame, grey weathered wood, small side twigs, patches of pale green lichen and a little moss on it, a few brown needles. Even soft daylight, no cast shadows, real photo, high detail, isolated on a transparent background, no ground",
+  "model": "gpt-image-1.5",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": true,
+  "refs": [],
+  "filename": "deadbranch_0.png",
+  "generated_at": "2026-11-03T18:05:50"
+}
