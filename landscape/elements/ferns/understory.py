@@ -33,13 +33,15 @@ def grass_mat():
     return m
 
 
-def grass(rng, name, coll, ground, x0, x1, y0, y1, tussocks_m2=10.0, loose_m2=220.0, seg=6):
+def grass(rng, name, coll, ground, x0, x1, y0, y1, tussocks_m2=10.0, loose_m2=220.0, seg=6, keep=lambda x, y: True):
     """`ground(x, y)` -> z. Tussocks: 25-70 blades from a 4-9 cm crown, arching out every way, 15-45 cm (a few taller
     tussock-grass ones to 65 cm), 20-35 % dead straw; plus loose single blades between them."""
     area = (x1 - x0) * (y1 - y0)
     blades = []                                                      # (base xyz, azimuth, height, lean, col, radius)
     for _ in range(int(area * tussocks_m2)):
         cx, cy = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        if not keep(cx, cy):
+            continue
         tall = rng.random() < 0.15
         n = rng.integers(25, 70); r0 = rng.uniform(0.04, 0.09); hmax = rng.uniform(0.4, 0.65) if tall else rng.uniform(0.15, 0.45)
         dead = rng.uniform(0.15, 0.35); tone = rng.uniform(0.75, 1.25)
@@ -52,6 +54,8 @@ def grass(rng, name, coll, ground, x0, x1, y0, y1, tussocks_m2=10.0, loose_m2=22
                            0.25 + 0.9 * out * rng.uniform(0.6, 1.2), col, 0.0018 if tall else 0.0013))   # (v007 0.8-1.1 mm: sub-pixel, the grass vanished)
     for _ in range(int(area * loose_m2)):
         bx, by = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        if not keep(bx, by):
+            continue
         col = STRAW * rng.uniform(0.7, 1.1) if rng.random() < 0.25 else GREEN * rng.uniform(0.7, 1.3)
         blades.append(((bx, by, ground(bx, by) - 0.02), rng.uniform(0, 2 * math.pi), rng.uniform(0.08, 0.3), rng.uniform(0.3, 1.2), col, 0.0012))
     n = len(blades)

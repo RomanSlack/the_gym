@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 HERE = Path(__file__).resolve().parent
 el = sys.argv[1]; D = HERE / el
-CROPS = {"ferns": {"bank": (0.749, 0.547, 1.0, 1.0), "close": (0.814, 0.625, 1.0, 0.898)}}[el]
+CROPS = {"ferns": {"bank": (0.749, 0.547, 1.0, 1.0), "close": (0.814, 0.625, 1.0, 0.898), "rock": (0.833, 0.488, 1.0, 0.645)}}[el]
 v4 = Image.open(HERE.parents[1] / "landscape" / "imagegen" / "entrance_v1" / "v4grandspruce_0.png").convert("RGB")
 def cut(im, b, h=900):
     W, H = im.size; c = im.crop((int(b[0] * W), int(b[1] * H), int(b[2] * W), int(b[3] * H))); return c.resize((round(c.width * h / c.height), h), Image.LANCZOS)

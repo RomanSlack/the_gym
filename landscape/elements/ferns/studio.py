@@ -50,13 +50,31 @@ r.data.materials.append(S.bc.material("road_placeholder", (0.035, 0.035, 0.035),
 
 fern.load()
 import understory  # noqa: E402
+import boulder  # noqa: E402
+import moss  # noqa: E402
+# Roman on v009: "missing that mossy ground under growth ... and add in that rock too": v4's boulder up the right bank
+BX, BY, BYAW, BS = 95.4, ROAD_C + WALL_FACE + 1.6, 0.35, (1.7, 1.4, 1.55)   # (v016 1.2 high: a flat dome)   # (where v4 has it in frame)
+
+
+def keep(x, y):                                                   # nothing grows inside the boulder (its foot is overgrown)
+    dx, dy = x - BX, y - BY; u = dx * math.cos(BYAW) + dy * math.sin(BYAW); v_ = -dx * math.sin(BYAW) + dy * math.cos(BYAW)
+    return (u / (BS[0] / 2 * 0.85)) ** 2 + (v_ / (BS[1] / 2 * 0.85)) ** 2 > 1.0
+
+
+bo, BP, BN = boulder.make(rng, "boulder", coll, (BX, BY, bank_z(BX, BY, 1) - 0.25), size=BS, yaw=BYAW)
+moss.fuzz(rng, "boulder_moss", coll, BP, BN, h=(0.01, 0.045), radius=0.0008, pal=moss.OLIVE, clump=0.12)
 # v007 (Roman on v006: "a couple bigger ferns and smaller ones and then it's just a lot of that scraggle ... grass and
 # plants material"): the ferns are accents, ~0.6 crowns per m2 (v006: 3.5), mostly small, a few big ones
-X0, X1, Y0, Y1 = 84.0, 104.5, ROAD_C + WALL_FACE + 0.25, ROAD_C + WALL_FACE + 6.5
+X0, X1, Y0, Y1 = 84.0, 104.5, ROAD_C + WALL_FACE + 0.25, ROAD_C + WALL_FACE + 9.0
 cx, cy = [], []
 for _ in range(20000):
     x, y = rng.uniform(X0, X1), rng.uniform(Y0, Y1)
-    if min((math.hypot(x - a, y - b) for a, b in zip(cx, cy)), default=9) < rng.uniform(0.55, 0.9):
+    if not keep(x, y) or min((math.hypot(x - a, y - b) for a, b in zip(cx, cy)), default=9) < rng.uniform(0.55, 0.9):
+        continue
+    cx.append(x); cy.append(y)
+for _ in range(20000):                                                                # v4: ferns crowd the wall top
+    x, y = rng.uniform(X0, X1), rng.uniform(Y0, Y0 + 1.1)
+    if not keep(x, y) or min((math.hypot(x - a, y - b) for a, b in zip(cx, cy)), default=9) < rng.uniform(0.4, 0.6):
         continue
     cx.append(x); cy.append(y)
 for i, (x, y) in enumerate(zip(cx, cy)):
@@ -67,14 +85,24 @@ for i, (x, y) in enumerate(zip(cx, cy)):
     near = (y - ROAD_C) - WALL_FACE < 0.7                                              # at the wall top: lean out over it
     fern.clump(rng, sp, size, f"fern_{i}", coll, loc=(x, y, bank_z(x, y, 1) - 0.03), lean_az=-math.pi / 2 if near else None, lean=0.6 if near else 0.0)
 gz = lambda x, y: bank_z(x, y, 1)
-understory.grass(rng, "scraggle", coll, gz, X0, X1, Y0 - 0.15, Y1)
+understory.grass(rng, "scraggle", coll, gz, X0, X1, Y0 - 0.15, Y1, keep=keep)
 nb = 0
 for _ in range(int((X1 - X0) * (Y1 - Y0) * 8.0)):                                     # bilberry in patches
     x, y = rng.uniform(X0, X1), rng.uniform(Y0, Y1)
-    if math.sin(x * 0.7 + 1) * math.sin(y * 1.1) < -0.2:
+    if math.sin(x * 0.7 + 1) * math.sin(y * 1.1) < -0.2 or not keep(x, y):
         continue
     understory.bilberry(rng, f"bil_{nb}", coll, (x, y, gz(x, y))); nb += 1
 print("bilberry", nb)
+# the moss floor under it all: fuzz strands on the bank, 5000 / m2 near the camera, 1500 further off
+pts = []
+for x0_, x1_, dens in ((92.0, X1, 5000), (X0, 92.0, 1500)):
+    n_ = int((x1_ - x0_) * (Y1 - Y0 + 0.15) * dens)
+    xy = np.column_stack([rng.uniform(x0_, x1_, n_), rng.uniform(Y0 - 0.15, Y1, n_)])
+    pts.append(xy[[keep(x, y) for x, y in xy]])
+xy = np.concatenate(pts); Z = np.array([gz(x, y) for x, y in xy])
+e = 0.05; gx = (np.array([gz(x + e, y) for x, y in xy]) - Z) / e; gy = (np.array([gz(x, y + e) for x, y in xy]) - Z) / e
+Nrm = np.column_stack([-gx, -gy, np.ones(len(xy))]); Nrm /= np.linalg.norm(Nrm, axis=1, keepdims=True)
+moss.fuzz(rng, "ground_moss", coll, np.column_stack([xy, Z]), Nrm)
 print("clumps", len(cx))
 S.bc.camera(sc, "approach", S.CAM["loc"], S.CAM["tgt"], S.CAM["lens"])
 out = HERE / "renders"; v = S.next_version(out, "ferns_full")
