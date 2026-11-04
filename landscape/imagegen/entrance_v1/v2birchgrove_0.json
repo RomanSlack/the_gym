@@ -1,0 +1,13 @@
+{
+  "prompt": "Turn this 3D render into a real photograph, shot on a full-frame camera with a 35 mm lens on a sunny, slightly cloudy late-summer afternoon in Elverum, Hedmark, Norway. Keep the exact camera position, the road, the cut banks of the ravine, the Norway spruce and Scots pine forest and the low dark-timber building with its sod roof and glass front exactly where they are. Redesign only the landscaping: the roadside banks, the verges, and the round drop-off island at the end of the road (it is empty now). Make it the most beautiful, intentional, high-end Nordic entrance landscape imaginable for a luxury wellness gym in the forest: native, lush, evergreen, well maintained but natural, nothing tropical, no flower beds of bright colours, no fog. Perfectly photorealistic, not a render, no CGI look. Idea: the island is a small grove of five or six multi-stemmed silver birches rising from a floor of deep cushion moss, ferns and a few granite boulders; the banks are soft moss and fern under scattered young spruce.",
+  "model": "gpt-image-2",
+  "provider": "openai",
+  "size": "1536x1024",
+  "quality": "high",
+  "transparent": false,
+  "refs": [
+    "plate_approach_v021.png"
+  ],
+  "filename": "v2birchgrove_0.png",
+  "generated_at": "2026-11-04T09:41:21"
+}

@@ -1303,6 +1303,9 @@ else:
         coll.objects.link(o)
     if SHOT not in ("stones", "build_only"):
         bpy.data.libraries.write(str(GRAND_LIB), set(grand), compress=True)
+if os.environ.get("ENT_NO_GRAND"):                    # (a clean plate for the imagegen landscaping studies: the island empty)
+    for o in [o for o in bpy.data.objects if o.name.startswith("spruce_12")]:
+        o.hide_render = True
 # the island's edge: two rows of granite setts inside the kerb
 ST = Boxes()
 for rr in (4.06, 4.28):

@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-11-04T09:41:21",
+  "count": 4,
+  "succeeded": 4,
+  "failed": 0,
+  "total_cost_usd": 0.66,
+  "results": [
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Turn this 3D render into a real photograph, shot on a full-frame camera with a 35 mm lens on a sunny, slightly cloudy late-summer afternoon in Elverum, Hedmark, Norway. Keep the exact camera position, the road, the cut banks of the ravine, the Norway spruce and Scots pine forest and the low dark-timber building with its sod roof and glass front exactly where they are. Redesign only the landscaping: the roadside banks, the verges, and the round drop-off island at the end of the road (it is empty now). Make it the most beautiful, intentional, high-end Nordic entrance landscape imaginable for a luxury wellness gym in the forest: native, lush, evergreen, well maintained but natural, nothing tropical, no flower beds of bright colours, no fog. Perfectly photorealistic, not a render, no CGI look. Idea: the island is a small grove of five or six multi-stemmed silver birches rising from a floor of deep cushion moss, ferns and a few granite boulders; the banks are soft moss and fern under scattered young spruce.",
+      "images": [
+        "/home/roman/the_gym/landscape/imagegen/entrance_v1/v2birchgrove_0.png"
+      ],
+      "cost_usd": 0.165,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Turn this 3D render into a real photograph, shot on a full-frame camera with a 35 mm lens on a sunny, slightly cloudy late-summer afternoon in Elverum, Hedmark, Norway. Keep the exact camera position, the road, the cut banks of the ravine, the Norway spruce and Scots pine forest and the low dark-timber building with its sod roof and glass front exactly where they are. Redesign only the landscaping: the roadside banks, the verges, and the round drop-off island at the end of the road (it is empty now). Make it the most beautiful, intentional, high-end Nordic entrance landscape imaginable for a luxury wellness gym in the forest: native, lush, evergreen, well maintained but natural, nothing tropical, no flower beds of bright colours, no fog. Perfectly photorealistic, not a render, no CGI look. Idea: restrained, almost Japanese-Nordic: the island is a low sculpted garden of rolling cushion moss, three large weathered granite boulders and one low creeping juniper; the banks are clean dry pine heath with heather and reindeer-moss-free green blueberry, tidy granite cobble edges along the road.",
+      "images": [
+        "/home/roman/the_gym/landscape/imagegen/entrance_v1/v3mossstone_0.png"
+      ],
+      "cost_usd": 0.165,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Turn this 3D render into a real photograph, shot on a full-frame camera with a 35 mm lens on a sunny, slightly cloudy late-summer afternoon in Elverum, Hedmark, Norway. Keep the exact camera position, the road, the cut banks of the ravine, the Norway spruce and Scots pine forest and the low dark-timber building with its sod roof and glass front exactly where they are. Redesign only the landscaping: the roadside banks, the verges, and the round drop-off island at the end of the road (it is empty now). Make it the most beautiful, intentional, high-end Nordic entrance landscape imaginable for a luxury wellness gym in the forest: native, lush, evergreen, well maintained but natural, nothing tropical, no flower beds of bright colours, no fog. Perfectly photorealistic, not a render, no CGI look. Idea: the island holds a single magnificent old Norway spruce, perfectly healthy and well kept, its lower branches sweeping down like a skirt over a ring of moss; the road is edged with low dry-stacked granite walls holding back the banks, which are planted with ferns, blueberry and wavy hair grass.",
+      "images": [
+        "/home/roman/the_gym/landscape/imagegen/entrance_v1/v4grandspruce_0.png"
+      ],
+      "cost_usd": 0.165,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Turn this 3D render into a real photograph, shot on a full-frame camera with a 35 mm lens on a sunny, slightly cloudy late-summer afternoon in Elverum, Hedmark, Norway. Keep the exact camera position, the road, the cut banks of the ravine, the Norway spruce and Scots pine forest and the low dark-timber building with its sod roof and glass front exactly where they are. Redesign only the landscaping: the roadside banks, the verges, and the round drop-off island at the end of the road (it is empty now). Make it the most beautiful, intentional, high-end Nordic entrance landscape imaginable for a luxury wellness gym in the forest: native, lush, evergreen, well maintained but natural, nothing tropical, no flower beds of bright colours, no fog. Perfectly photorealistic, not a render, no CGI look. Idea: the forest flows right down to the road: the banks are a rich, layered boreal forest floor with knee-high young spruce and pine, ferns, blueberry and mossy stones, and the island is a gentle mossy mound with two Scots pines with orange upper bark.",
+      "images": [
+        "/home/roman/the_gym/landscape/imagegen/entrance_v1/v5forestfloor_0.png"
+      ],
+      "cost_usd": 0.165,
+      "error": null
+    }
+  ]
+}
