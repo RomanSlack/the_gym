@@ -24,16 +24,23 @@ rng = np.random.default_rng(int(sys.argv[sys.argv.index("--") + 1]) if "--" in s
 ROAD_C, WALL_FACE, WALL_H = 12.2, 2.95, 0.6        # the road's centre line (y), the wall face off it, its height
 
 
+TOPF = {}                                          # the walls' top line per side (wall.build)
+
+
 def bank_z(x, y, side):
-    """The bank behind the wall (side +1 right / north, -1 left): from the wall top up at ~27 deg, gently lumpy."""
-    s = (y - ROAD_C) * side - WALL_FACE - 0.4
+    """The bank behind the wall (side +1 right / north, -1 left): it starts inside the back of the top course, just under
+    the stones' tops, and rolls up over a mossy shoulder (Roman on v022: "the ground plane needs to fold over or down onto
+    the stones"; the bank's lip showed behind them), then rises at ~27 deg, gently lumpy."""
+    o = (y - ROAD_C) * side - WALL_FACE; s = o - 0.4
     lump = 0.12 * math.sin(x * 0.9 + y * 0.4) + 0.08 * math.sin(x * 2.3 - y * 1.7 + side)
-    return WALL_H + max(s, 0) * 0.5 + lump * min(max(s, 0) / 0.6, 1)
+    far = WALL_H + max(s, 0) * 0.5 + lump * min(max(s, 0) / 0.6, 1)
+    w = min(max((o - 0.22) / 0.5, 0.0), 1.0); w = w * w * (3 - 2 * w)
+    return (TOPF[side](x) - 0.03) * (1 - w) + far * w if side in TOPF else far
 
 
 def grid(name, side, mat):
     bm = bmesh.new(); xs = np.arange(68, 108.01, 0.25); ys = np.arange(0, 10.01, 0.2)
-    vs = [[bm.verts.new((x, ROAD_C + side * (WALL_FACE + 0.3 + yy), bank_z(x, ROAD_C + side * (WALL_FACE + 0.3 + yy), side))) for yy in ys] for x in xs]
+    vs = [[bm.verts.new((x, ROAD_C + side * (WALL_FACE + 0.22 + yy), bank_z(x, ROAD_C + side * (WALL_FACE + 0.22 + yy), side))) for yy in ys] for x in xs]
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
             q = (vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]); bm.faces.new(q if side > 0 else q[::-1]).smooth = True
@@ -43,8 +50,8 @@ def grid(name, side, mat):
 MAPS = S.ROOT / "landscape" / "maps"
 moss = S.image_mat("moss", MAPS / "moss_col.jpg", MAPS / "moss_h.png", scale=1.5, tint=(0.3, 0.32, 0.2))
 for side in (1, -1):
+    _, TOPF[side] = wall.build(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, top=WALL_H)
     grid(f"bank_{side}", side, moss)
-    wall.build(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, top=WALL_H)
 bpy.ops.mesh.primitive_plane_add(size=1, location=(88, ROAD_C, 0)); r = bpy.context.object; r.scale = (40, 2 * WALL_FACE + 1.0, 1)   # (under the wall foot: v019 showed the void)
 r.data.materials.append(S.bc.material("road_placeholder", (0.035, 0.035, 0.035), 0.8))
 
@@ -104,8 +111,13 @@ e = 0.05; gx = (np.array([gz(x + e, y) for x, y in xy]) - Z) / e; gy = (np.array
 Nrm = np.column_stack([-gx, -gy, np.ones(len(xy))]); Nrm /= np.linalg.norm(Nrm, axis=1, keepdims=True)
 moss.fuzz(rng, "ground_moss", coll, np.column_stack([xy, Z]), Nrm)
 print("clumps", len(cx))
-for side in (1, -1):                                                                  # the moss line on the walls' tops
-    wall.top_moss(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side)
+for side in (1, -1):                                                                  # cracks + lips
+    wall.dress(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, WALL_H)
+# the moss over the shoulder where the bank folds onto the stones, both sides (the right bank's floor moss covers its own)
+for side in (1, -1):
+    n_ = int(37 * 0.9 * 4000); xy = np.column_stack([rng.uniform(68, 105, n_), ROAD_C + side * (WALL_FACE + rng.uniform(0.2, 1.1, n_))])
+    Z = np.array([bank_z(x, y, side) for x, y in xy]); Nr = np.tile([0.0, -0.3 * side, 1.0], (n_, 1)); Nr /= np.linalg.norm(Nr, axis=1, keepdims=True)
+    moss.fuzz(rng, f"shoulder_moss_{side}", coll, np.column_stack([xy, Z]), Nr)
 S.bc.camera(sc, "approach", S.CAM["loc"], S.CAM["tgt"], S.CAM["lens"])
 out = HERE / "renders"; v = S.next_version(out, "ferns_full")
 S.render(sc, "approach", out / f"ferns_full_v{v:03d}.jpg")
