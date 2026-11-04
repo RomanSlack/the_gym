@@ -40,7 +40,7 @@ def grid(name, side, mat):
 
 
 MAPS = S.ROOT / "landscape" / "maps"
-moss = S.image_mat("moss", MAPS / "moss_col.jpg", MAPS / "moss_h.png", scale=1.5, tint=(0.45, 0.5, 0.35))
+moss = S.image_mat("moss", MAPS / "moss_col.jpg", MAPS / "moss_h.png", scale=1.5, tint=(0.3, 0.32, 0.2))
 for side in (1, -1):
     grid(f"bank_{side}", side, moss)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(88, ROAD_C + side * (WALL_FACE + 0.2), WALL_H / 2))   # placeholder wall
@@ -49,24 +49,32 @@ bpy.ops.mesh.primitive_plane_add(size=1, location=(88, ROAD_C, 0)); r = bpy.cont
 r.data.materials.append(S.bc.material("road_placeholder", (0.035, 0.035, 0.035), 0.8))
 
 fern.load()
-# clump centres: Poisson-ish (min spacing 0.55-0.8 m) over the right bank in view, a few bare gaps; species in colonies
-cx, cy, n_ = [], [], 0
+import understory  # noqa: E402
+# v007 (Roman on v006: "a couple bigger ferns and smaller ones and then it's just a lot of that scraggle ... grass and
+# plants material"): the ferns are accents, ~0.6 crowns per m2 (v006: 3.5), mostly small, a few big ones
+X0, X1, Y0, Y1 = 84.0, 104.5, ROAD_C + WALL_FACE + 0.25, ROAD_C + WALL_FACE + 6.5
+cx, cy = [], []
 for _ in range(20000):
-    x, y = rng.uniform(85, 104), ROAD_C + WALL_FACE + rng.uniform(0.3, 6.5)
-    if 0.5 + 0.5 * math.sin(x * 0.55) * math.sin(y * 0.8 + 1.3) < 0.18:           # the bare gaps (moss shows)
-        continue
-    d = min((math.hypot(x - a, y - b) for a, b in zip(cx, cy)), default=9)
-    if d < rng.uniform(0.38, 0.55):   # (v001 0.55-0.8: separate clumps; v4 is one mass)
+    x, y = rng.uniform(X0, X1), rng.uniform(Y0, Y1)
+    if min((math.hypot(x - a, y - b) for a, b in zip(cx, cy)), default=9) < rng.uniform(0.55, 0.9):
         continue
     cx.append(x); cy.append(y)
 for i, (x, y) in enumerate(zip(cx, cy)):
     f_ = math.sin(x * 0.31 + 2.0) + 0.6 * math.sin(y * 0.9 + x * 0.12)              # colonies: neighbours share a species
     sp = "male" if f_ > -0.45 else "lady" if f_ > -1.1 else "buckler"
     sp = sp if rng.random() > 0.12 else rng.choice(["male", "lady", "buckler"])
-    s_ = (y - ROAD_C) - WALL_FACE
-    size = rng.uniform(0.55, 0.9) * (1.1 if s_ < 1.2 else 1.0)   # (v001 0.55-0.95, v002 0.45-0.8: twice v4's fronds)
-    near = s_ < 0.9                                                                   # at the wall top: lean out over it
-    fern.clump(rng, sp, size, f"fern_{i}", coll, loc=(x, y, bank_z(x, y, 1) - 0.03), lean_az=-math.pi / 2 if near else None, lean=0.5 if near else 0.0)
+    r_ = rng.random(); size = rng.uniform(0.4, 0.6) if r_ < 0.55 else rng.uniform(0.6, 0.8) if r_ < 0.9 else rng.uniform(0.85, 1.0)   # (v007-8 0.25-0.85: lost under the grass)
+    near = (y - ROAD_C) - WALL_FACE < 0.7                                              # at the wall top: lean out over it
+    fern.clump(rng, sp, size, f"fern_{i}", coll, loc=(x, y, bank_z(x, y, 1) - 0.03), lean_az=-math.pi / 2 if near else None, lean=0.6 if near else 0.0)
+gz = lambda x, y: bank_z(x, y, 1)
+understory.grass(rng, "scraggle", coll, gz, X0, X1, Y0 - 0.15, Y1)
+nb = 0
+for _ in range(int((X1 - X0) * (Y1 - Y0) * 8.0)):                                     # bilberry in patches
+    x, y = rng.uniform(X0, X1), rng.uniform(Y0, Y1)
+    if math.sin(x * 0.7 + 1) * math.sin(y * 1.1) < -0.2:
+        continue
+    understory.bilberry(rng, f"bil_{nb}", coll, (x, y, gz(x, y))); nb += 1
+print("bilberry", nb)
 print("clumps", len(cx))
 S.bc.camera(sc, "approach", S.CAM["loc"], S.CAM["tgt"], S.CAM["lens"])
 out = HERE / "renders"; v = S.next_version(out, "ferns_full")

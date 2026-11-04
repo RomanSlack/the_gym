@@ -71,7 +71,7 @@ def frond(bm, uv, mat_i, base, az, length, aspect, elev, bend, roll, fold, droop
     """One frond card: rachis from `base` at azimuth `az` (rad), rising at `elev`, bending down by `bend` toward the tip."""
     d = np.array([math.cos(elev) * math.cos(az), math.cos(elev) * math.sin(az), math.sin(elev)])
     side0 = np.array([-math.sin(az), math.cos(az), 0.0])
-    w = length * aspect * 0.7                                   # (living pinnae angle toward the tip: narrower than the flat-lay)
+    w = length * aspect * 0.9                                   # (v004-6 x0.7: Roman "too pointy and spiky ... not opening wide enough")
     p = np.array(base, float); rows = []
     for i in range(seg + 1):
         t = i / seg
@@ -109,7 +109,7 @@ def clump(rng, species, size, name, coll, loc=(0, 0, 0), lean_az=None, lean=0.0)
         inner = k / max(n - 1, 1)                                # 0 = the first, outer fronds; 1 = the young inner ones
         az = a0 + k * 2.39996 + rng.normal(0, 0.25)
         length = size * rng.uniform(0.75, 1.05) * (1 - 0.35 * inner)
-        elev = math.radians(rng.uniform(55, 72) + 15 * inner)   # (v001 32-50 straight: stiff; v003 18-38: a low carpet; v4: a vase that arches over)
+        elev = math.radians(rng.uniform(38, 55) + 20 * inner)   # (v001 32-50 straight: stiff; v003 18-38: a low carpet; v4: a vase that arches over)
         bend = math.radians(rng.uniform(55, 100) * (1 - 0.45 * inner))
         if lean_az is not None:                                  # the fronds facing the lean go lower and longer
             c_ = math.cos(az - lean_az)
