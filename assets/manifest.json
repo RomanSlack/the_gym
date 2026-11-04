@@ -327,5 +327,35 @@
    "derived": "model/forest_sr16.npz",
    "fetch": "tools/forest_data.py"
   }
+ ],
+ "blenderkit": [
+  {
+   "id": "d96835f2-faeb-4feb-b227-a9101dfddf28",
+   "name": "New asphalt",
+   "res": "2K",
+   "used_for": "entrance road: BlenderKit free asphalt to compare (Roman: 'use blenderkit')",
+   "size_m": 1.0
+  },
+  {
+   "id": "e512c8e4-d202-44dc-a947-d5ccfe166751",
+   "name": "Realistic Asphalt",
+   "res": "2K",
+   "used_for": "entrance road: BlenderKit free asphalt to compare (Roman: 'use blenderkit')",
+   "size_m": 1.0
+  },
+  {
+   "id": "11deb3b9-afc1-4354-bed8-24687ffcd65d",
+   "name": "Dark street or road asphalt",
+   "res": "2K",
+   "used_for": "entrance road: BlenderKit free asphalt to compare (Roman: 'use blenderkit')",
+   "size_m": 1.0
+  },
+  {
+   "id": "7701b217-7af5-429f-80fe-a28ad42eab50",
+   "name": "Asphalt",
+   "res": "2K",
+   "used_for": "entrance road: BlenderKit free asphalt to compare (Roman: 'use blenderkit')",
+   "size_m": 2.0
+  }
  ]
 }

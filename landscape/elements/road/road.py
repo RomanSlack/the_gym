@@ -94,11 +94,26 @@ def _min(N, L, a, b):
     n_ = N.new("ShaderNodeMath"); n_.operation = "MINIMUM"; L.new(a, n_.inputs[0]); L.new(b, n_.inputs[1]); return n_.outputs[0]
 
 
+def bk_material():
+    """ROAD_SRC=bk:<id8>: a free BlenderKit material as BlenderKit ships it (fetch_blenderkit.py), untouched."""
+    import json
+    bid = SRC[3:]; f = Path.home() / ".cache" / "the_gym" / "blenderkit" / bid / "material.blend"
+    with bpy.data.libraries.load(str(f)) as (src, dst):
+        dst.materials = list(src.materials)[:1]
+    man = json.loads((ROOT / "assets" / "manifest.json").read_text())
+    size = next(a_ for a_ in man["blenderkit"] if a_["id"].startswith(bid))["size_m"] or 1.0
+    return dst.materials[0], size
+
+
 def surface(coll, x0, x1, yc, w, edge_y=()):
-    bm = bmesh.new()
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap")
+    mat, size = bk_material() if SRC.startswith("bk:") else (asphalt_mat(edge_y), 1.0)
     vs = [bm.verts.new(v) for v in ((x0, yc - w / 2, 0), (x1, yc - w / 2, 0), (x1, yc + w / 2, 0), (x0, yc + w / 2, 0))]
-    bm.faces.new(vs); me = bpy.data.meshes.new("asphalt"); bm.to_mesh(me); bm.free()
-    me.materials.append(asphalt_mat(edge_y)); o = bpy.data.objects.new("asphalt", me); coll.objects.link(o)
+    f = bm.faces.new(vs)
+    for lp in f.loops:                                   # UVs in tiles of the material's real-world size (as BlenderKit maps it)
+        lp[uv].uv = (lp.vert.co.x / size, lp.vert.co.y / size)
+    me = bpy.data.meshes.new("asphalt"); bm.to_mesh(me); bm.free()
+    me.materials.append(mat); o = bpy.data.objects.new("asphalt", me); coll.objects.link(o)
     return o
 
 
