@@ -24,71 +24,110 @@ TW = np.array([0.55, 0.22, 0.23])
 
 
 def _mat(tex):
+    """One stone photo, weathered per stone (Roman on v025: "slightly muddy ... very much weathered ... ours look like all
+    the exact same"): a wide tone spread, some stones browner, a muddy splash toward the foot, darker water streaks
+    running down, a green algae film on some, grime in the recesses (AO)."""
     m = bpy.data.materials.get("wall_" + tex)
     if m:
         return m
     m = bpy.data.materials.new("wall_" + tex); m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]
-    tc = N.new("ShaderNodeTexCoord"); oi = N.new("ShaderNodeObjectInfo")
-    off = N.new("ShaderNodeVectorMath"); off.operation = "MULTIPLY_ADD"                # each stone a different part of the photo
+    tc = N.new("ShaderNodeTexCoord"); oi = N.new("ShaderNodeObjectInfo"); gm = N.new("ShaderNodeNewGeometry")
+
+    def mrange(x, a, b_, c, d):
+        n_ = N.new("ShaderNodeMapRange"); L.new(x, n_.inputs[0]); n_.inputs[1].default_value, n_.inputs[2].default_value = a, b_
+        n_.inputs[3].default_value, n_.inputs[4].default_value = c, d; return n_.outputs[0]
+
+    def mix(fac, a, b_, blend="MIX"):
+        n_ = N.new("ShaderNodeMix"); n_.data_type = "RGBA"; n_.blend_type = blend
+        for k_, x_ in (("Factor", fac), ("A", a), ("B", b_)):
+            if isinstance(x_, (int, float)):
+                n_.inputs[k_].default_value = x_
+            elif isinstance(x_, tuple):
+                n_.inputs[k_].default_value = (*x_, 1)
+            else:
+                L.new(x_, n_.inputs[k_])
+        return n_.outputs["Result"]
+
+    def noise(vec, scale, detail=6, stretch=None):
+        if stretch:
+            mp_ = N.new("ShaderNodeMapping"); mp_.inputs["Scale"].default_value = stretch; L.new(vec, mp_.inputs["Vector"]); vec = mp_.outputs[0]
+        n_ = N.new("ShaderNodeTexNoise"); n_.inputs["Scale"].default_value = scale; n_.inputs["Detail"].default_value = detail
+        L.new(vec, n_.inputs["Vector"]); return n_.outputs["Fac"]
+
+    off = N.new("ShaderNodeVectorMath"); off.operation = "MULTIPLY_ADD"                 # each stone a different part of the photo
     L.new(tc.outputs["Object"], off.inputs[0]); off.inputs[1].default_value = (1.4, 1.4, 1.4)
     rv = N.new("ShaderNodeCombineXYZ"); L.new(oi.outputs["Random"], rv.inputs[0]); L.new(oi.outputs["Random"], rv.inputs[1])
     sc_ = N.new("ShaderNodeVectorMath"); sc_.operation = "SCALE"; L.new(rv.outputs[0], sc_.inputs[0]); sc_.inputs["Scale"].default_value = 37.0
     L.new(sc_.outputs[0], off.inputs[2])
     t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(str(HERE / "maps" / f"{tex}_col.jpg"), check_existing=True)
-    t.projection = "BOX"; t.projection_blend = 0.25; L.new(off.outputs[0], t.inputs["Vector"])
+    t.projection = "BOX"; t.projection_blend = 0.2; L.new(off.outputs[0], t.inputs["Vector"])
     th = N.new("ShaderNodeTexImage"); th.image = bpy.data.images.load(str(HERE / "maps" / f"{tex}_h.png"), check_existing=True)
-    th.image.colorspace_settings.name = "Non-Color"; th.projection = "BOX"; th.projection_blend = 0.25; L.new(off.outputs[0], th.inputs["Vector"])
-    hs = N.new("ShaderNodeHueSaturation"); L.new(t.outputs["Color"], hs.inputs["Color"])       # per stone: lighter / darker
-    vr = N.new("ShaderNodeMapRange"); L.new(oi.outputs["Random"], vr.inputs[0]); vr.inputs[3].default_value, vr.inputs[4].default_value = 0.32, 0.72   # (v019 0.5-0.95: pale vs v4's charcoal)
-    L.new(vr.outputs[0], hs.inputs["Value"]); hs.inputs["Saturation"].default_value = 0.8
-    # crevices + joints: darker and a little green (soil, algae); the up-facing tops: moss
-    ao = N.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = 0.06; ao.samples = 4
-    aor = N.new("ShaderNodeMapRange"); L.new(ao.outputs["AO"], aor.inputs[0]); aor.inputs[3].default_value, aor.inputs[4].default_value = 0.25, 1.0
-    dk = N.new("ShaderNodeMix"); dk.data_type = "RGBA"; dk.blend_type = "MULTIPLY"; dk.inputs["Factor"].default_value = 1
-    L.new(hs.outputs[0], dk.inputs["A"]); cm = N.new("ShaderNodeMix"); cm.data_type = "RGBA"; L.new(aor.outputs[0], cm.inputs["Factor"])
-    cm.inputs["A"].default_value = (0.16, 0.24, 0.09, 1)   # the cracks: dark, a trace of green; cm.inputs["B"].default_value = (1, 1, 1, 1); L.new(cm.outputs["Result"], dk.inputs["B"])
-    L.new(dk.outputs["Result"], b.inputs["Base Color"])          # (v019-22 moss on the tops: Roman "someone is cleaning the tops")
-    b.inputs["Roughness"].default_value = 0.85; b.inputs["Specular IOR Level"].default_value = 0.2
-    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.5; bp.inputs["Distance"].default_value = 0.01
-    L.new(th.outputs["Color"], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
+    th.image.colorspace_settings.name = "Non-Color"; th.projection = "BOX"; th.projection_blend = 0.2; L.new(off.outputs[0], th.inputs["Vector"])
+    hs = N.new("ShaderNodeHueSaturation"); L.new(t.outputs["Color"], hs.inputs["Color"]); hs.inputs["Saturation"].default_value = 0.75
+    L.new(mrange(oi.outputs["Random"], 0, 1, 0.28, 0.72), hs.inputs["Value"])                      # tone: wide spread (v026 to 0.85: washed-out ones)
+    r2 = N.new("ShaderNodeMath"); r2.operation = "FRACT"; m7 = N.new("ShaderNodeMath"); m7.operation = "MULTIPLY"
+    L.new(oi.outputs["Random"], m7.inputs[0]); m7.inputs[1].default_value = 7.31; L.new(m7.outputs[0], r2.inputs[0])   # a second random
+    c = mix(mrange(r2.outputs[0], 0.55, 1.0, 0.0, 0.55), hs.outputs[0], (0.5, 0.42, 0.32), "MULTIPLY")              # some stones browner
+    w = N.new("ShaderNodeSeparateXYZ"); L.new(gm.outputs["Position"], w.inputs[0])
+    mud = N.new("ShaderNodeMath"); mud.operation = "MULTIPLY"
+    L.new(mrange(w.outputs["Z"], 0.0, 0.22, 1.0, 0.0), mud.inputs[0]); L.new(mrange(noise(tc.outputs["Object"], 4.0), 0.35, 0.65, 0.3, 1.0), mud.inputs[1])
+    c = mix(mud.outputs[0], c, (0.16, 0.13, 0.09))                                                    # the muddy splash at the foot
+    streak = mrange(noise(tc.outputs["Object"], 3.0, 4, (6.0, 6.0, 0.6)), 0.5, 0.7, 0.0, 0.55)        # water streaks, stretched down
+    c = mix(streak, c, (0.35, 0.33, 0.3), "MULTIPLY")
+    alg = N.new("ShaderNodeMath"); alg.operation = "MULTIPLY"
+    L.new(mrange(noise(tc.outputs["Object"], 2.5), 0.5, 0.75, 0.0, 0.6), alg.inputs[0]); L.new(mrange(r2.outputs[0], 0.0, 0.35, 1.0, 0.0), alg.inputs[1])
+    c = mix(alg.outputs[0], c, (0.12, 0.15, 0.06))                                                   # a green algae film on some
+    ao = N.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = 0.05; ao.samples = 4
+    c = mix(mrange(ao.outputs["AO"], 0.2, 1.0, 1.0, 0.0), c, (0.07, 0.07, 0.04))                     # grime in the recesses + joints
+    L.new(c, b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.88; b.inputs["Specular IOR Level"].default_value = 0.2
+    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.7; bp.inputs["Distance"].default_value = 0.012
+    bh = N.new("ShaderNodeMath"); bh.operation = "MULTIPLY_ADD"; L.new(noise(tc.outputs["Object"], 6.0, 8), bh.inputs[0]); bh.inputs[1].default_value = 0.5
+    L.new(th.outputs["Color"], bh.inputs[2]); L.new(bh.outputs[0], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])   # the photo's grain + gentle undulation
     return m
 
 
-def stone(rng, name, L, H, D, sub=4):
-    """A split field stone L x D x H (x along the wall, y into it, z up), its road face at local y = -D/2."""
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
-    V = np.array([v.co[:] for v in bm.verts])
-    n_ = 8.0 + rng.uniform(0, 4.0)                                         # nearly a box: the outline comes from straight split cuts below (v022-24 rounder: lumps, cushions, potatoes)
-    V = V / (np.abs(V) ** n_).sum(1, keepdims=True) ** (1 / n_)
-    V *= np.array([L / 2, D / 2, H / 2])
-    # split block (v020 read as a rubble pile: round lumps, voids, no face): flat beds top + bottom so they stack tight,
-    # a flat front in the wall plane, the ends split, then a few chipped corners
-    cuts = [((rng.normal(0, 0.05), -1.0, rng.normal(0, 0.05)), rng.uniform(0.9, 0.95)),     # the face toward the road
-            ((0, 1.0, 0), 0.8),                                                            # the back (unseen)
-            ((rng.normal(0, 0.05), rng.normal(0, 0.05), 1.0), rng.uniform(0.9, 0.96)),       # the top bed
-            ((rng.normal(0, 0.05), rng.normal(0, 0.05), -1.0), rng.uniform(0.9, 0.96)),      # the bottom bed
-            ((1.0, rng.normal(0, 0.08), rng.normal(0, 0.1)), rng.uniform(0.9, 0.97)),     # the ends
-            ((-1.0, rng.normal(0, 0.08), rng.normal(0, 0.1)), rng.uniform(0.9, 0.97))]
-    for _ in range(rng.integers(4, 8)):                                     # split corners: an irregular outline on the face
-        n = rng.normal(0, 1, 3); n[1] = -abs(n[1]) * 0.6; cuts.append((n, rng.uniform(0.8, 0.93)))
-    for _ in range(rng.integers(2, 4)):                                     # facets on the face itself (v4: planes catching light)
-        t = rng.normal(0, 1, 3); t[1] = 0; t /= np.linalg.norm(t) + 1e-9
-        cuts.append((np.array([0, -1.0, 0]) + t * rng.uniform(0.35, 0.7), rng.uniform(0.9, 0.97)))
+def _cut(bm, co, n):
+    """Split off everything beyond the plane (co, n) and close the hole flat: a crisp new face."""
+    r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=n, clear_outer=True)
+    edges = [e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+    if edges:
+        bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+
+
+def stone(rng, name, L, H, D, sub=None):
+    """A split block L x D x H (x along the wall, y into it, z up), its road face at local y = -D/2 (Roman on v025: "not
+    rectangular or square enough ... way too rounded ... they almost look like stone bricks" in v4). A real box, split by
+    real planes (crisp flat faces, a polygonal outline: v019-25 pushed sphere points onto planes, which never went straight),
+    the edges eased by a small bevel (weathered, not rounded)."""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= L; v.co.y *= D; v.co.z *= H
+    half = np.array([L, D, H]) / 2
+    cuts = [((rng.normal(0, 0.04), -1.0, rng.normal(0, 0.04)), 0.97)]          # the face: a hair off square
+    for _ in range(rng.integers(3, 7)):                                         # split corners on the face's outline
+        n = np.array([rng.choice([-1, 1]) * rng.uniform(0.3, 1), -rng.uniform(0.3, 1), rng.choice([-1, 1]) * rng.uniform(0.3, 1)])
+        cuts.append((n, rng.uniform(0.86, 0.96)))
+    for _ in range(rng.integers(1, 3)):                                         # a shallow facet across the face
+        tt = rng.normal(0, 1, 3); tt[1] = 0; tt /= np.linalg.norm(tt) + 1e-9
+        cuts.append((np.array([0, -1.0, 0]) + tt * rng.uniform(0.2, 0.45), rng.uniform(0.95, 0.99)))
     for n, frac in cuts:
-        n = np.array(n, float); n /= np.linalg.norm(n); s = V @ n; d = s.max() * frac
-        V -= np.maximum(s - d, 0)[:, None] * n[None, :]
-    for v, c in zip(bm.verts, V):
-        v.co = c
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
-    bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.05, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # worn edges (v019 0.35: pillows; v023 0.12: soft)
+        n = np.array(n, float); n /= np.linalg.norm(n)
+        sup = np.abs(n) @ half                                                   # the box's extent along n
+        _cut(bm, tuple(n * sup * frac), tuple(n))
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=rng.uniform(0.012, 0.028), segments=2, affect="EDGES", clamp_overlap=True, profile=0.5)
+    # rough-faced, not machined (v026 read as cut ashlar): the faces and edges undulate a little
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    for _ in range(2):
+        bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 0.05], cuts=1, use_grid_fill=False)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
     import moss as _m
-    V = np.array([v.co[:] for v in bm.verts]); lump = (_m.fbm(V + rng.uniform(0, 50, 3), 0.08, 3) - 0.5) * 0.012
-    bm.normal_update()
-    for v, l_ in zip(bm.verts, lump):
-        v.co += v.normal * float(l_)
+    bm.normal_update(); V = np.array([v.co[:] for v in bm.verts])
+    amp = rng.uniform(0.008, 0.016); dsp = (_m.fbm(V + rng.uniform(0, 80, 3), 0.12, 3) - 0.5) * 2 * amp
+    for v, d_ in zip(bm.verts, dsp):
+        v.co += v.normal * float(d_)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-    me.polygons.foreach_set("use_smooth", np.zeros(len(me.polygons), bool))   # (flat: the facets must read)
+    me.polygons.foreach_set("use_smooth", np.zeros(len(me.polygons), bool))
     return me
 
 
@@ -106,11 +145,11 @@ def build(rng, coll, x0, x1, y_face, side, top=0.6, batter=0.08, step=0.01):
         j0 = int(np.argmin(np.where(open_, h, 9)))
         while j0 > 0 and open_[j0 - 1] and abs(h[j0 - 1] - h[j0]) < 0.02:      # start at the gap's left edge
             j0 -= 1
-        base = h[j0]; capzone = tops[j0] - base < 0.42
+        base = h[j0]; capzone = tops[j0] - base < 0.36
         # two courses of big squared blocks (Roman on v022: "three tall ... in just two rows much more like rectangular or square")
-        L = rng.uniform(0.35, 0.65); H = rng.uniform(0.25, 0.34)
+        L = rng.uniform(0.4, 0.72); H = rng.uniform(0.2, 0.28)   # brick proportions (v025 0.25-0.34 high: "too thick")
         if capzone:                                                           # the top course: to the line
-            H = max(tops[j0] - base, 0.07); L = rng.uniform(0.32, 0.62)
+            H = max(tops[j0] - base, 0.12); L = rng.uniform(0.38, 0.7)
         n = max(int(L / step), 4); j1 = min(j0 + n, len(S))
         b = h[j0:j1].max()
         if b > base + 0.06:                                                   # a step under it: shorten to the step
@@ -121,8 +160,8 @@ def build(rng, coll, x0, x1, y_face, side, top=0.6, batter=0.08, step=0.01):
             h[j0:j1] += 0.02; continue
         H = min(H, tops[j0] - b + 0.03) if capzone else H
         H = max(H, 0.06)
-        D = rng.uniform(0.3, 0.45)
-        me = stone(rng, f"st_{side}_{i}", L, H, D, sub=4 if S[j0] > 88 else 3)
+        D = rng.uniform(0.25, 0.35)
+        me = stone(rng, f"st_{side}_{i}", L, H, D)
         o = bpy.data.objects.new(me.name, me); coll.objects.link(o); me.materials.append(mats[rng.choice(3, p=TW)])
         zc = b + H / 2
         yc = y_face + side * (D / 2 + batter * zc + rng.normal(0, 0.006))

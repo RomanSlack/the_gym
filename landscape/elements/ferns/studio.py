@@ -34,13 +34,17 @@ def bank_z(x, y, side):
     o = (y - ROAD_C) * side - WALL_FACE; s = o - 0.4
     lump = 0.12 * math.sin(x * 0.9 + y * 0.4) + 0.08 * math.sin(x * 2.3 - y * 1.7 + side)
     far = WALL_H + max(s, 0) * 0.5 + lump * min(max(s, 0) / 0.6, 1)
-    w = min(max((o - 0.22) / 0.5, 0.0), 1.0); w = w * w * (3 - 2 * w)
-    return (TOPF[side](x) - 0.03) * (1 - w) + far * w if side in TOPF else far
+    w = min(max((o - 0.13) / 0.55, 0.0), 1.0); w = w * w * (3 - 2 * w)
+    if side not in TOPF:
+        return far
+    t = TOPF[side](x); e = min(max((o - 0.13) / 0.12, 0.0), 1.0)        # the front edge tucked just under the stone tops (v028: a carpet edge)
+    near = t - 0.025 + 0.055 * e * e * (3 - 2 * e)
+    return near * (1 - w) + far * w   # (v027 inside the stones: their whole tops showed, "too thick")
 
 
 def grid(name, side, mat):
     bm = bmesh.new(); xs = np.arange(68, 108.01, 0.25); ys = np.arange(0, 10.01, 0.2)
-    vs = [[bm.verts.new((x, ROAD_C + side * (WALL_FACE + 0.22 + yy), bank_z(x, ROAD_C + side * (WALL_FACE + 0.22 + yy), side))) for yy in ys] for x in xs]
+    vs = [[bm.verts.new((x, ROAD_C + side * (WALL_FACE + 0.13 + yy), bank_z(x, ROAD_C + side * (WALL_FACE + 0.13 + yy), side))) for yy in ys] for x in xs]
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
             q = (vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]); bm.faces.new(q if side > 0 else q[::-1]).smooth = True
@@ -115,9 +119,12 @@ for side in (1, -1):                                                            
     wall.dress(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, WALL_H)
 # the moss over the shoulder where the bank folds onto the stones, both sides (the right bank's floor moss covers its own)
 for side in (1, -1):
-    n_ = int(37 * 0.9 * 4000); xy = np.column_stack([rng.uniform(68, 105, n_), ROAD_C + side * (WALL_FACE + rng.uniform(0.2, 1.1, n_))])
+    n_ = int(37 * 0.9 * 4000); xy = np.column_stack([rng.uniform(68, 105, n_), ROAD_C + side * (WALL_FACE + rng.uniform(0.13, 1.1, n_))])
     Z = np.array([bank_z(x, y, side) for x, y in xy]); Nr = np.tile([0.0, -0.3 * side, 1.0], (n_, 1)); Nr /= np.linalg.norm(Nr, axis=1, keepdims=True)
     moss.fuzz(rng, f"shoulder_moss_{side}", coll, np.column_stack([xy, Z]), Nr)
+    n_ = int(37 * 0.25 * 14000); xy = np.column_stack([rng.uniform(68, 105, n_), ROAD_C + side * (WALL_FACE + rng.uniform(0.1, 0.35, n_))])   # dense along the edge
+    Z = np.array([bank_z(x, y, side) for x, y in xy]) + 0.005; Nr = np.tile([0.0, -0.6 * side, 1.0], (n_, 1)); Nr /= np.linalg.norm(Nr, axis=1, keepdims=True)
+    moss.fuzz(rng, f"edge_moss_{side}", coll, np.column_stack([xy, Z]), Nr, h=(0.01, 0.04))
 S.bc.camera(sc, "approach", S.CAM["loc"], S.CAM["tgt"], S.CAM["lens"])
 out = HERE / "renders"; v = S.next_version(out, "ferns_full")
 S.render(sc, "approach", out / f"ferns_full_v{v:03d}.jpg")
