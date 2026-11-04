@@ -21,6 +21,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 TEX = ("granitedark", "granitelichen", "gneiss")
 TW = np.array([0.55, 0.22, 0.23])
+JOINTS = {}                                    # side -> [(x0, x1, z_bottom, z_top)] per stone, for the joint moss
 
 
 def _mat(tex):
@@ -80,6 +81,9 @@ def _mat(tex):
     c = mix(alg.outputs[0], c, (0.12, 0.15, 0.06))                                                   # a green algae film on some
     ao = N.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = 0.05; ao.samples = 4
     c = mix(mrange(ao.outputs["AO"], 0.2, 1.0, 1.0, 0.0), c, (0.07, 0.07, 0.04))                     # grime in the recesses + joints
+    jm = N.new("ShaderNodeMath"); jm.operation = "MULTIPLY"                                            # moss deep in the joints, in patches
+    L.new(mrange(ao.outputs["AO"], 0.25, 0.65, 0.9, 0.0), jm.inputs[0]); L.new(mrange(noise(tc.outputs["Object"], 3.0, 6), 0.4, 0.6, 0.0, 1.0), jm.inputs[1])
+    c = mix(jm.outputs[0], c, (0.09, 0.12, 0.03))
     # Roman on v029: "just need more debris or dirt on the stones": soil dust settled on every up-facing lip and ledge,
     # broad dirty patches over the faces
     nz = N.new("ShaderNodeSeparateXYZ"); L.new(gm.outputs["Normal"], nz.inputs[0])
@@ -144,7 +148,7 @@ def build(rng, coll, x0, x1, y_face, side, top=0.6, batter=0.08, step=0.01):
     import moss as _m
     tops = top + (_m.fbm(np.column_stack([S, np.zeros_like(S), np.zeros_like(S)]), 1.5, 2, 5) - 0.5) * 0.16   # the top line wanders
     mats = [_mat(t) for t in TEX]
-    objs = []; i = 0
+    objs = []; i = 0; JOINTS[side] = []
     while True:
         open_ = h < tops - 0.05
         if not open_.any():
@@ -175,7 +179,7 @@ def build(rng, coll, x0, x1, y_face, side, top=0.6, batter=0.08, step=0.01):
         o.location = ((S[j0] + S[j1 - 1]) / 2 + step / 2, yc, zc)
         o.rotation_euler = (rng.normal(0, 0.04), rng.normal(0, 0.05), (0 if side > 0 else math.pi) + rng.normal(0, 0.05))
         h[j0:j1] = b + H + rng.uniform(0.0, 0.004)
-        objs.append(o); i += 1
+        objs.append(o); i += 1; JOINTS[side].append((S[j0], S[j0] + L, b, b + H))
     # the soil backing: the joints read dark, never sky
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     me = bpy.data.meshes.new(f"wall_backing_{side}"); bm.to_mesh(me); bm.free()
@@ -196,18 +200,32 @@ def dress(rng, coll, x0, x1, y_face, side, top, batter=0.08):
     from mathutils import Vector
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
     P, Nr, Q = [], [], []
-    n = int((x1 - x0) * top * 2500)
+    n = int((x1 - x0) * top * 10000)   # (v031 2500: ~2k strands, invisible; Roman "need moss in between the rocks")
     for x, z in zip(rng.uniform(x0, x1, n), rng.uniform(0.02, top - 0.02, n)):
         o = Vector((x, y_face - side * 0.3, z)); hit, loc, nrm, _i, ob, _ = sc.ray_cast(dg, o, Vector((0, side, 0)))
         if hit and ob.name.startswith(("st_", "wall_backing")) and (loc.y - y_face) * side - batter * z > 0.02:
-            (P if rng.random() < 0.6 else Q).append(loc[:]); Nr.append(nrm[:]) if len(P) > len(Nr) else None
+            (P if rng.random() < 0.75 else Q).append(loc[:]); Nr.append(nrm[:]) if len(P) > len(Nr) else None
     for x, dy in zip(rng.uniform(x0, x1, int((x1 - x0) * 300)), rng.uniform(0.0, 0.12, int((x1 - x0) * 300))):   # the lips (v029: 60 / m)
         hit, loc, nrm, _i, ob, _ = sc.ray_cast(dg, Vector((x, y_face + side * dy, 2.0)), Vector((0, 0, -1)))
         if hit and nrm.z > 0.7 and ob.name.startswith("st_"):
             Q.append(loc[:])
     P, Nr = np.array(P), np.array(Nr[:len(P)])
-    keep = _m.fbm(P, 0.4, 2, 21) > 0.45
-    _m.fuzz(rng, f"wall_crack_moss_{side}", coll, P[keep], -np.tile([0, side, 0], (int(keep.sum()), 1)) * 0.6 + Nr[keep] * 0.4, h=(0.003, 0.012), pal=_m.OLIVE, clump=0.05)
+    keep = _m.fbm(P, 0.4, 2, 21) > 0.36
+    _m.fuzz(rng, f"wall_crack_moss_{side}", coll, P[keep], -np.tile([0, side, 0], (int(keep.sum()), 1)) * 0.6 + Nr[keep] * 0.4, h=(0.006, 0.024), radius=0.0007, pal=_m.OLIVE, clump=0.05)
+    # moss cushions squeezing out of the real joints (Roman on v031: "need moss in between the rocks a little"; the rays
+    # rarely enter 2-6 mm joints, and lone strands are below a pixel): along each stone's front bottom edge and up its ends
+    J = []
+    for xa, xb, zb, zt in JOINTS.get(side, []):
+        if zb > 0.02:                                                            # the bed joint under it (not the ground line)
+            xs_ = rng.uniform(xa, xb, int((xb - xa) * 900)); J += [(x_, zb) for x_ in xs_]
+        for xe in (xa, xb):                                                      # the end joints
+            zs_ = rng.uniform(zb, zt, int((zt - zb) * 900)); J += [(xe, z_) for z_ in zs_]
+    J = np.array(J)
+    JP = np.column_stack([J[:, 0], y_face + side * (batter * J[:, 1] + 0.004), J[:, 1]])
+    jk = _m.fbm(JP * np.array([1, 1, 3]), 0.35, 3, 31) > 0.47                    # in patches along the joints
+    JP = JP[jk] + rng.normal(0, 0.004, (int(jk.sum()), 3))
+    JN = np.tile([0.0, -side * 0.8, 0.5], (len(JP), 1)); JN /= np.linalg.norm(JN, axis=1, keepdims=True)
+    _m.fuzz(rng, f"wall_joint_moss_{side}", coll, JP, JN, h=(0.008, 0.028), radius=0.0011, pal=_m.OLIVE, clump=0.04)
     Q = np.array(Q); m = len(Q)                                                  # needles: short brown straws lying on the ledge
     a = rng.uniform(0, 2 * math.pi, m); ln = rng.uniform(0.012, 0.025, m)
     d = np.column_stack([np.cos(a), np.sin(a) * 0.3, rng.normal(0, 0.1, m)]) * ln[:, None]
