@@ -1,0 +1,10 @@
+{
+  "prompt": "Top-down orthographic photograph of the floor of an old Norwegian spruce forest, looking straight down from 1.5 m, filling the whole frame evenly: a deep continuous carpet of lush vivid green feather moss (Hylocomium splendens, Pleurozium schreberi) with soft hummocks, a few small blueberry sprigs, scattered brown spruce needles, two or three small spruce cones and a twig. Soft diffuse light, no shadows of trees, no sky, no horizon, uniform density, no single focal point, sharp detail, rich natural greens, photoreal texture reference.",
+  "model": "gemini-3.1-flash-image",
+  "provider": "gemini",
+  "size": "4K",
+  "aspect_ratio": "1:1",
+  "refs": [],
+  "filename": "top-down_orthographic_photograph_of_the_floor_of_an_old_norw_0.webp",
+  "generated_at": "2026-11-03T21:15:43"
+}

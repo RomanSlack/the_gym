@@ -51,10 +51,33 @@ bc.gpu_or_stop()
 # the south-east, raking across the facade + the walk: long crisp shadows) or dusk (the lit glass + bollards); none = midday
 SKY = os.environ.get("ENT_SKY", "late")                  # (late is the default: Roman "we want it to look real"; ENT_SKY=noon for the old midday)
 SKY = "" if SKY == "noon" else SKY
-SKIES = {"late": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7), "dusk": ("qwantani_dusk_2_puresky_4k.hdr", 250.0, 2.6)}
+SKIES = {"late": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7), "dusk": ("qwantani_dusk_2_puresky_4k.hdr", 250.0, 2.6),
+         "golden": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7, "kloppenheim_06_puresky_4k.hdr")}
+# (round 11, "golden": the late light as before, but the camera sees a blue sky with white cumulus (the plain gradient read
+# bland; a cloudy HDRI as the light itself put the scene in grey shade): Light Path "is camera ray" picks the sky plate, its
+# sun turned to the same azimuth, its brightness matched to the light sky's)
 if SKY:
-    fn_, az_, ex_ = SKIES[SKY]
+    fn_, az_, ex_, *plate_ = SKIES[SKY]
+    if plate_:
+        assert bc.hdri_world(scene, plate_[0], sun_azimuth_deg=az_), "run tools/assets.py: " + plate_[0]
+        wp_ = scene.world; ep_ = next(n_ for n_ in wp_.node_tree.nodes if n_.bl_idname == "ShaderNodeTexEnvironment")
+        rp_ = tuple(next(n_ for n_ in wp_.node_tree.nodes if n_.bl_idname == "ShaderNodeMapping").inputs["Rotation"].default_value)
     assert bc.hdri_world(scene, fn_, sun_azimuth_deg=az_), "run tools/assets.py: " + fn_
+    if plate_:
+        def _sky_med(img):
+            w_, h_ = img.size; px = np.empty(w_ * h_ * 4, np.float32); img.pixels.foreach_get(px)
+            return float(np.median(px.reshape(h_, w_, 4)[h_ // 2 + h_ // 36: h_ * 3 // 4, :, :3].mean(-1)))   # 10-45 deg up
+        N_, L_ = scene.world.node_tree.nodes, scene.world.node_tree.links
+        el_ = next(n_ for n_ in N_ if n_.bl_idname == "ShaderNodeTexEnvironment")
+        tc_ = N_.new("ShaderNodeTexCoord"); mp_ = N_.new("ShaderNodeMapping"); mp_.inputs["Rotation"].default_value = rp_
+        pe_ = N_.new("ShaderNodeTexEnvironment"); pe_.name = "sky_plate"; pe_.image = ep_.image
+        L_.new(tc_.outputs["Generated"], mp_.inputs["Vector"]); L_.new(mp_.outputs[0], pe_.inputs["Vector"])
+        bg_ = N_.new("ShaderNodeBackground"); L_.new(pe_.outputs["Color"], bg_.inputs["Color"])
+        bg_.inputs["Strength"].default_value = _sky_med(el_.image) / max(_sky_med(ep_.image), 1e-6); pe_["strength"] = bg_.inputs["Strength"].default_value
+        lp_ = N_.new("ShaderNodeLightPath"); mx_ = N_.new("ShaderNodeMixShader"); L_.new(lp_.outputs["Is Camera Ray"], mx_.inputs[0])
+        L_.new(N_["Background"].outputs[0], mx_.inputs[1]); L_.new(bg_.outputs[0], mx_.inputs[2])
+        L_.new(mx_.outputs[0], N_["World Output"].inputs["Surface"])
+        print("sky plate", plate_[0], "strength", round(bg_.inputs["Strength"].default_value, 3))
     scene.view_settings.exposure = float(os.environ.get("ENT_EXPO", ex_))
     print("sky:", SKY, "sun elevation", scene.get("sun_elevation_deg"), "exposure", scene.view_settings.exposure)
 EXPO = scene.view_settings.exposure
@@ -67,12 +90,12 @@ def aerial_haze(scene, length=1500.0, amount=0.4, far=20000.0):   # (0.75 / 1200
     the sky are unmixed: per pixel the scenery's own distance d = (mist - (1 - a)) / a (mist linear 0..`far` m), its
     colour mixed toward the sky's horizon colour (the HDRI's median radiance 0-4 deg up) by amount * (1 - exp(-d / length)),
     as real air does, then laid back over the sky"""
-    env = next((n_ for n_ in scene.world.node_tree.nodes if n_.bl_idname == "ShaderNodeTexEnvironment"), None)
-    col = (0.6, 0.68, 0.78)
+    env = scene.world.node_tree.nodes.get("sky_plate") or next((n_ for n_ in scene.world.node_tree.nodes if n_.bl_idname == "ShaderNodeTexEnvironment"), None)
+    col = (0.6, 0.68, 0.78)                                          # (the sky the camera sees: the plate, if there is one)
     if env:
         w_, h_ = env.image.size; px = np.empty(w_ * h_ * 4, np.float32); env.image.pixels.foreach_get(px)
         band = px.reshape(h_, w_, 4)[h_ // 2: h_ // 2 + max(1, h_ * 4 // 180), :, :3].reshape(-1, 3)
-        col = tuple(float(c_) for c_ in np.median(band, 0))
+        col = tuple(float(c_) * env.get("strength", 1.0) for c_ in np.median(band, 0))
     scene.render.film_transparent = True
     vl = scene.view_layers[0]; vl.use_pass_mist = True; vl.use_pass_environment = True
     scene.cycles.use_denoising = False; vl.cycles.denoising_store_passes = True                 # (denoised below, after the haze)
@@ -185,7 +208,7 @@ if lg:
 # crowberry, lingonberry and needles, the clearings heath. Swapped for two generated photos (landscape/maps/pinefloor, heath).
 tmat = bpy.data.materials.get("terrain_finished")
 if tmat:
-    SWAP = {"forest_leaves_04": "pinefloor", "withered_grass": "heath", "forest_floor": "pinefloor"}
+    SWAP = {"forest_leaves_04": "moss", "withered_grass": "heath", "forest_floor": "moss"}   # (round 11, "green ... mystical ... evergreen": a feather-moss carpet, was the grey lichen pinefloor)
     for n_ in tmat.node_tree.nodes:
         if n_.bl_idname == "ShaderNodeTexImage" and n_.image:
             for old, new in SWAP.items():
@@ -963,17 +986,22 @@ def stone_material(name, mapname, tile, tone=(0.85, 1.15), moss=0.0):
         gm = N.new("ShaderNodeNewGeometry"); sn = N.new("ShaderNodeSeparateXYZ"); L.new(gm.outputs["Normal"], sn.inputs[0])
         nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3.0; nz.inputs["Detail"].default_value = 8; L.new(tc.outputs["Object"], nz.inputs["Vector"])
         up = N.new("ShaderNodeMath"); up.operation = "MULTIPLY"; L.new(sn.outputs["Z"], up.inputs[0]); L.new(nz.outputs["Fac"], up.inputs[1])
-        mf = N.new("ShaderNodeMapRange"); mf.inputs[1].default_value = 0.42; mf.inputs[2].default_value = 0.52; mf.inputs[4].default_value = moss
+        mf = N.new("ShaderNodeMapRange"); mf.inputs[1].default_value = 0.34; mf.inputs[2].default_value = 0.46; mf.inputs[4].default_value = moss   # (round 11: more of the top mossed, 0.42-0.52)
         L.new(up.outputs[0], mf.inputs[0])
         mm = N.new("ShaderNodeMix"); mm.data_type = "RGBA"; L.new(mf.outputs[0], mm.inputs["Factor"]); L.new(col, mm.inputs["A"])
-        mm.inputs["B"].default_value = (0.07, 0.11, 0.03, 1); col = mm.outputs["Result"]
+        # (round 11: the feather-moss photo, not a flat green)
+        mmp = N.new("ShaderNodeMapping"); mmp.inputs["Scale"].default_value = (1 / 0.7,) * 3; L.new(ad.outputs[0], mmp.inputs["Vector"])
+        mt = N.new("ShaderNodeTexImage"); mt.image = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "moss_col.jpg"), check_existing=True)
+        mt.projection = "BOX"; mt.projection_blend = 0.3; L.new(mmp.outputs[0], mt.inputs["Vector"])
+        mhs = N.new("ShaderNodeHueSaturation"); mhs.inputs["Value"].default_value = 0.8; L.new(mt.outputs["Color"], mhs.inputs["Color"])
+        L.new(mhs.outputs[0], mm.inputs["B"]); col = mm.outputs["Result"]
     L.new(col, b.inputs["Base Color"])
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.5; bp.inputs["Distance"].default_value = 0.01
     L.new(hi.outputs["Color"], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     return m
 
 
-boulder_m = stone_material("boulder_granite", "boulder", 1.1, (0.42, 0.66), moss=0.7)
+boulder_m = stone_material("boulder_granite", "boulder", 1.1, (0.42, 0.66), moss=0.95)
 cobble_m = stone_material("river_cobble", "cobble", 0.35, (0.38, 0.9))
 
 
