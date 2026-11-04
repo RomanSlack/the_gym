@@ -1,0 +1,10 @@
+{
+  "prompt": "the weathered face of a grey Norwegian gneiss stone with faint darker banding, rough granular surface, a little green algae film and small lichen spots, orthographic close-up photograph looking straight at the surface, filling the frame evenly, flat overcast light, no shadows, no horizon, no focal point, sharp natural detail, real photo",
+  "model": "gemini-3.1-flash-image",
+  "provider": "gemini",
+  "size": "2K",
+  "aspect_ratio": "1:1",
+  "refs": [],
+  "filename": "gneiss_0.webp",
+  "generated_at": "2026-11-04T12:55:36"
+}

@@ -1,5 +1,5 @@
 """Fern studio: the approach camera's view of the right bank, lit and graded like the approach shot, ferns only on a plain
-moss bank (the wall is a grey placeholder: it is a later element). Writes renders/ferns_full_vNNN.jpg (3200x1800, so the
+moss bank; the dry-stone walls (landscape/elements/wall, from v019; the road is still a placeholder). Writes renders/ferns_full_vNNN.jpg (3200x1800, so the
 v4 crops compare at full detail); landscape/elements/element_page.py ferns then cuts the crops and the flip page.
     systemd-run --user --scope -p MemoryMax=12G nice -n 19 /snap/blender/current/blender -b --factory-startup -t 12 \
         --python landscape/elements/ferns/studio.py
@@ -13,9 +13,10 @@ import bpy
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent)]
+sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent / "wall")]
 import fern  # noqa: E402
 import studio_common as S  # noqa: E402
+import wall  # noqa: E402
 
 sc = S.setup(res=(3200, 1800), samples=256)
 coll = sc.collection
@@ -32,7 +33,7 @@ def bank_z(x, y, side):
 
 def grid(name, side, mat):
     bm = bmesh.new(); xs = np.arange(68, 108.01, 0.25); ys = np.arange(0, 10.01, 0.2)
-    vs = [[bm.verts.new((x, ROAD_C + side * (WALL_FACE + 0.15 + yy), bank_z(x, ROAD_C + side * (WALL_FACE + 0.15 + yy), side))) for yy in ys] for x in xs]
+    vs = [[bm.verts.new((x, ROAD_C + side * (WALL_FACE + 0.3 + yy), bank_z(x, ROAD_C + side * (WALL_FACE + 0.3 + yy), side))) for yy in ys] for x in xs]
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
             q = (vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]); bm.faces.new(q if side > 0 else q[::-1]).smooth = True
@@ -43,9 +44,8 @@ MAPS = S.ROOT / "landscape" / "maps"
 moss = S.image_mat("moss", MAPS / "moss_col.jpg", MAPS / "moss_h.png", scale=1.5, tint=(0.3, 0.32, 0.2))
 for side in (1, -1):
     grid(f"bank_{side}", side, moss)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(88, ROAD_C + side * (WALL_FACE + 0.2), WALL_H / 2))   # placeholder wall
-    w = bpy.context.object; w.scale = (40, 0.4, WALL_H); w.data.materials.append(S.bc.material("wall_placeholder", (0.05, 0.05, 0.048), 0.85))
-bpy.ops.mesh.primitive_plane_add(size=1, location=(88, ROAD_C, 0)); r = bpy.context.object; r.scale = (40, 2 * WALL_FACE, 1)
+    wall.build(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, top=WALL_H)
+bpy.ops.mesh.primitive_plane_add(size=1, location=(88, ROAD_C, 0)); r = bpy.context.object; r.scale = (40, 2 * WALL_FACE + 1.0, 1)   # (under the wall foot: v019 showed the void)
 r.data.materials.append(S.bc.material("road_placeholder", (0.035, 0.035, 0.035), 0.8))
 
 fern.load()
@@ -65,7 +65,7 @@ bo, BP, BN = boulder.make(rng, "boulder", coll, (BX, BY, bank_z(BX, BY, 1) - 0.2
 moss.fuzz(rng, "boulder_moss", coll, BP, BN, h=(0.01, 0.045), radius=0.0008, pal=moss.OLIVE, clump=0.12)
 # v007 (Roman on v006: "a couple bigger ferns and smaller ones and then it's just a lot of that scraggle ... grass and
 # plants material"): the ferns are accents, ~0.6 crowns per m2 (v006: 3.5), mostly small, a few big ones
-X0, X1, Y0, Y1 = 84.0, 104.5, ROAD_C + WALL_FACE + 0.25, ROAD_C + WALL_FACE + 9.0
+X0, X1, Y0, Y1 = 84.0, 104.5, ROAD_C + WALL_FACE + 0.35, ROAD_C + WALL_FACE + 9.0   # (behind the top course)
 cx, cy = [], []
 for _ in range(20000):
     x, y = rng.uniform(X0, X1), rng.uniform(Y0, Y1)
@@ -85,7 +85,7 @@ for i, (x, y) in enumerate(zip(cx, cy)):
     near = (y - ROAD_C) - WALL_FACE < 0.7                                              # at the wall top: lean out over it
     fern.clump(rng, sp, size, f"fern_{i}", coll, loc=(x, y, bank_z(x, y, 1) - 0.03), lean_az=-math.pi / 2 if near else None, lean=0.6 if near else 0.0)
 gz = lambda x, y: bank_z(x, y, 1)
-understory.grass(rng, "scraggle", coll, gz, X0, X1, Y0 - 0.15, Y1, keep=keep)
+understory.grass(rng, "scraggle", coll, gz, X0, X1, Y0 - 0.05, Y1, keep=keep)
 nb = 0
 for _ in range(int((X1 - X0) * (Y1 - Y0) * 8.0)):                                     # bilberry in patches
     x, y = rng.uniform(X0, X1), rng.uniform(Y0, Y1)
@@ -96,14 +96,16 @@ print("bilberry", nb)
 # the moss floor under it all: fuzz strands on the bank, 5000 / m2 near the camera, 1500 further off
 pts = []
 for x0_, x1_, dens in ((92.0, X1, 5000), (X0, 92.0, 1500)):
-    n_ = int((x1_ - x0_) * (Y1 - Y0 + 0.15) * dens)
-    xy = np.column_stack([rng.uniform(x0_, x1_, n_), rng.uniform(Y0 - 0.15, Y1, n_)])
+    n_ = int((x1_ - x0_) * (Y1 - Y0 + 0.05) * dens)
+    xy = np.column_stack([rng.uniform(x0_, x1_, n_), rng.uniform(Y0 - 0.05, Y1, n_)])
     pts.append(xy[[keep(x, y) for x, y in xy]])
 xy = np.concatenate(pts); Z = np.array([gz(x, y) for x, y in xy])
 e = 0.05; gx = (np.array([gz(x + e, y) for x, y in xy]) - Z) / e; gy = (np.array([gz(x, y + e) for x, y in xy]) - Z) / e
 Nrm = np.column_stack([-gx, -gy, np.ones(len(xy))]); Nrm /= np.linalg.norm(Nrm, axis=1, keepdims=True)
 moss.fuzz(rng, "ground_moss", coll, np.column_stack([xy, Z]), Nrm)
 print("clumps", len(cx))
+for side in (1, -1):                                                                  # the moss line on the walls' tops
+    wall.top_moss(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side)
 S.bc.camera(sc, "approach", S.CAM["loc"], S.CAM["tgt"], S.CAM["lens"])
 out = HERE / "renders"; v = S.next_version(out, "ferns_full")
 S.render(sc, "approach", out / f"ferns_full_v{v:03d}.jpg")

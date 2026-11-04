@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-11-04T12:55:40",
+  "count": 3,
+  "succeeded": 3,
+  "failed": 0,
+  "total_cost_usd": 0.303,
+  "results": [
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "the split face of a dark grey weathered Norwegian granite field stone, charcoal and mid grey crystals, scattered small pale grey-green crustose lichen spots, slightly rough, orthographic close-up photograph looking straight at the surface, filling the frame evenly, flat overcast light, no shadows, no horizon, no focal point, sharp natural detail, real photo",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/wall/src/granitedark_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "the split face of a mid grey weathered granite stone from an old Norwegian dry stone wall, many pale whitish and grey-green crustose lichen patches of different sizes, a few tiny dark lichen dots, faint rust-brown staining, orthographic close-up photograph looking straight at the surface, filling the frame evenly, flat overcast light, no shadows, no horizon, no focal point, sharp natural detail, real photo",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/wall/src/granitelichen_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "the weathered face of a grey Norwegian gneiss stone with faint darker banding, rough granular surface, a little green algae film and small lichen spots, orthographic close-up photograph looking straight at the surface, filling the frame evenly, flat overcast light, no shadows, no horizon, no focal point, sharp natural detail, real photo",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/wall/src/gneiss_0.webp"
+      ],
+      "cost_usd": 0.101,
+      "error": null
+    }
+  ]
+}
