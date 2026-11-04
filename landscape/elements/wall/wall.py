@@ -71,8 +71,8 @@ def _mat(tex):
     c = mix(mrange(r2.outputs[0], 0.55, 1.0, 0.0, 0.55), hs.outputs[0], (0.5, 0.42, 0.32), "MULTIPLY")              # some stones browner
     w = N.new("ShaderNodeSeparateXYZ"); L.new(gm.outputs["Position"], w.inputs[0])
     mud = N.new("ShaderNodeMath"); mud.operation = "MULTIPLY"
-    L.new(mrange(w.outputs["Z"], 0.0, 0.22, 1.0, 0.0), mud.inputs[0]); L.new(mrange(noise(tc.outputs["Object"], 4.0), 0.35, 0.65, 0.3, 1.0), mud.inputs[1])
-    c = mix(mud.outputs[0], c, (0.16, 0.13, 0.09))                                                    # the muddy splash at the foot
+    L.new(mrange(w.outputs["Z"], 0.0, 0.32, 1.0, 0.0), mud.inputs[0]); L.new(mrange(noise(tc.outputs["Object"], 5.0, 8), 0.35, 0.65, 0.0, 0.7), mud.inputs[1])   # (v029 0.22 high: more; v030 an even khaki: mottled)
+    c = mix(mud.outputs[0], c, (0.1, 0.085, 0.06))                                                    # the muddy splash at the foot
     streak = mrange(noise(tc.outputs["Object"], 3.0, 4, (6.0, 6.0, 0.6)), 0.5, 0.7, 0.0, 0.55)        # water streaks, stretched down
     c = mix(streak, c, (0.35, 0.33, 0.3), "MULTIPLY")
     alg = N.new("ShaderNodeMath"); alg.operation = "MULTIPLY"
@@ -80,6 +80,13 @@ def _mat(tex):
     c = mix(alg.outputs[0], c, (0.12, 0.15, 0.06))                                                   # a green algae film on some
     ao = N.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = 0.05; ao.samples = 4
     c = mix(mrange(ao.outputs["AO"], 0.2, 1.0, 1.0, 0.0), c, (0.07, 0.07, 0.04))                     # grime in the recesses + joints
+    # Roman on v029: "just need more debris or dirt on the stones": soil dust settled on every up-facing lip and ledge,
+    # broad dirty patches over the faces
+    nz = N.new("ShaderNodeSeparateXYZ"); L.new(gm.outputs["Normal"], nz.inputs[0])
+    dust = N.new("ShaderNodeMath"); dust.operation = "MULTIPLY"
+    L.new(mrange(nz.outputs["Z"], 0.35, 0.85, 0.0, 0.85), dust.inputs[0]); L.new(mrange(noise(tc.outputs["Object"], 7.0, 8), 0.4, 0.62, 0.05, 1.0), dust.inputs[1])   # (v030: an even sand layer)
+    c = mix(dust.outputs[0], c, (0.085, 0.07, 0.048))
+    c = mix(mrange(noise(tc.outputs["Object"], 1.6, 5), 0.45, 0.7, 0.0, 0.5), c, (0.42, 0.36, 0.28), "MULTIPLY")   # dirty patches
     L.new(c, b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.88; b.inputs["Specular IOR Level"].default_value = 0.2
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.7; bp.inputs["Distance"].default_value = 0.012
     bh = N.new("ShaderNodeMath"); bh.operation = "MULTIPLY_ADD"; L.new(noise(tc.outputs["Object"], 6.0, 8), bh.inputs[0]); bh.inputs[1].default_value = 0.5
@@ -194,7 +201,7 @@ def dress(rng, coll, x0, x1, y_face, side, top, batter=0.08):
         o = Vector((x, y_face - side * 0.3, z)); hit, loc, nrm, _i, ob, _ = sc.ray_cast(dg, o, Vector((0, side, 0)))
         if hit and ob.name.startswith(("st_", "wall_backing")) and (loc.y - y_face) * side - batter * z > 0.02:
             (P if rng.random() < 0.6 else Q).append(loc[:]); Nr.append(nrm[:]) if len(P) > len(Nr) else None
-    for x, dy in zip(rng.uniform(x0, x1, int((x1 - x0) * 60)), rng.uniform(0.0, 0.08, int((x1 - x0) * 60))):   # the lips
+    for x, dy in zip(rng.uniform(x0, x1, int((x1 - x0) * 300)), rng.uniform(0.0, 0.12, int((x1 - x0) * 300))):   # the lips (v029: 60 / m)
         hit, loc, nrm, _i, ob, _ = sc.ray_cast(dg, Vector((x, y_face + side * dy, 2.0)), Vector((0, 0, -1)))
         if hit and nrm.z > 0.7 and ob.name.startswith("st_"):
             Q.append(loc[:])
@@ -210,4 +217,18 @@ def dress(rng, coll, x0, x1, y_face, side, top, batter=0.08):
     col = np.array([0.2, 0.11, 0.045]) * rng.uniform(0.6, 1.4, (m, 1))
     ca = cv.attributes.new("col", "FLOAT_COLOR", "CURVE"); ca.data.foreach_set("color", np.concatenate([col, np.ones((m, 1))], 1).astype(np.float32).ravel())
     cv.materials.append(_m.mat()); o = bpy.data.objects.new(cv.name, cv); coll.objects.link(o)
-    print("wall dress", side, "crack moss", int(keep.sum()), "needles", m, flush=True)
+    # leaf fragments + soil crumbs: tiny flakes lying on the lips and in the joints
+    k = rng.random(m); F = Q[k < 0.55]; nf = len(F)
+    big = k[k < 0.55] < 0.25                                                     # leaf bits (else crumbs)
+    sz = np.where(big, rng.uniform(0.006, 0.018, nf), rng.uniform(0.002, 0.006, nf))
+    th = rng.uniform(0, 2 * math.pi, nf); V = []
+    for j in range(3):
+        a_ = th + j * 2.1 + rng.normal(0, 0.3, nf)
+        V.append(F + np.column_stack([np.cos(a_), np.sin(a_), rng.normal(0, 0.15, nf)]) * sz[:, None] + np.array([0, 0, 0.0015]))
+    V = np.stack(V, 1).reshape(-1, 3)
+    me = bpy.data.meshes.new(f"wall_debris_{side}"); me.from_pydata(V.tolist(), [], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(nf)])
+    leafc = np.array([[0.28, 0.17, 0.06], [0.36, 0.25, 0.1], [0.2, 0.12, 0.05], [0.3, 0.28, 0.12]])
+    col = np.where(big[:, None], leafc[rng.integers(0, 4, nf)], np.array([0.07, 0.05, 0.03])) * rng.uniform(0.7, 1.3, (nf, 1))
+    ca = me.attributes.new("col", "FLOAT_COLOR", "FACE"); ca.data.foreach_set("color", np.concatenate([col, np.ones((nf, 1))], 1).astype(np.float32).ravel())
+    me.materials.append(_m.mat()); o = bpy.data.objects.new(me.name, me); coll.objects.link(o)
+    print("wall dress", side, "crack moss", int(keep.sum()), "needles", m, "flakes", nf, flush=True)
