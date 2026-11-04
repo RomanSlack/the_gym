@@ -409,9 +409,12 @@ bx, by_ = np.meshgrid(np.linspace(BAYS[0], BAYS[2], 17), np.linspace(BAYS[1], BA
 VB = np.c_[bx.ravel(), by_.ravel(), ground_smooth(bx.ravel(), by_.ravel()) + 0.03]
 ib = np.arange(bx.size).reshape(bx.shape)
 FB = np.stack([ib[:-1, :-1].ravel(), ib[:-1, 1:].ravel(), ib[1:, 1:].ravel(), ib[1:, :-1].ravel()], 1) + len(VA)
-def asphalt_material():
-    """a generated photo of dark Norwegian asphalt (landscape/maps/asphalt), 0.9 m a tile, rough, the aggregate in the bump"""
-    m = bpy.data.materials.new("asphalt_photo"); m.use_nodes = True
+def asphalt_material(lanes=False):
+    """a generated photo of dark Norwegian asphalt (landscape/maps/asphalt), 0.9 m a tile, rough, the aggregate in the bump.
+    Real-road wear (Roman: "we want it to look real"; the photo averaged to flat CG grey at distance): patchy tone + repairs,
+    tar-sealed cracks (dark, a little glossy); lanes=True (the road ribbon, its 'lane' UV: u along, v across) adds two darker
+    polished wheel tracks and dusty edges"""
+    m = bpy.data.materials.new("asphalt_photo" + ("_road" if lanes else "")); m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links
     b = N["Principled BSDF"]; b.inputs["Roughness"].default_value = 0.9
     tc = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / 0.9,) * 3
@@ -421,7 +424,51 @@ def asphalt_material():
     for t in (ci, hi):
         L.new(mp.outputs[0], t.inputs["Vector"])
     hs = N.new("ShaderNodeHueSaturation"); hs.inputs["Value"].default_value = 0.75; L.new(ci.outputs["Color"], hs.inputs["Color"])
-    L.new(hs.outputs[0], b.inputs["Base Color"])
+    def math_(op, a, b_=None, v=None):
+        n_ = N.new("ShaderNodeMath"); n_.operation = op
+        for k_, x_ in enumerate((a, b_)):
+            if x_ is None:
+                continue
+            if isinstance(x_, (int, float)):
+                n_.inputs[k_].default_value = x_
+            else:
+                L.new(x_, n_.inputs[k_])
+        return n_.outputs[0]
+    def noise(scale, detail=3.0):
+        nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = scale; nz.inputs["Detail"].default_value = detail
+        L.new(tc.outputs["Object"], nz.inputs["Vector"]); return nz.outputs["Fac"]
+    def ramp(fac, a, b_):  # smoothstep of fac from a to b_
+        mr = N.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"; mr.inputs[1].default_value = a; mr.inputs[2].default_value = b_
+        L.new(fac, mr.inputs[0]); return mr.outputs[0]
+    tone = math_("ADD", math_("MULTIPLY", ramp(noise(0.12, 2.0), 0.3, 0.7), 0.3), 0.82)          # broad patches 0.82-1.12
+    patch = ramp(noise(0.05, 0.0), 0.6, 0.62)                                                      # the odd sharp-edged repair, darker
+    tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("MULTIPLY", patch, 0.25)))
+    vo = N.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 0.45
+    L.new(tc.outputs["Object"], vo.inputs["Vector"])
+    crack = math_("MULTIPLY", math_("LESS_THAN", vo.outputs["Distance"], 0.007), ramp(noise(0.3), 0.62, 0.66))   # tar-sealed cracks, here and there
+    rough = math_("SUBTRACT", 0.92, math_("MULTIPLY", crack, 0.35))
+    if lanes:
+        uv = N.new("ShaderNodeUVMap"); uv.uv_map = "lane"; sep = N.new("ShaderNodeSeparateXYZ"); L.new(uv.outputs[0], sep.inputs[0])
+        v_ = sep.outputs["Y"]
+        def bell(c_, w_):
+            return math_("EXPONENT", math_("MULTIPLY", math_("POWER", math_("DIVIDE", math_("SUBTRACT", v_, c_), w_), 2.0), -1.0))
+        tracks = math_("MINIMUM", math_("ADD", bell(0.3, 0.07), bell(0.7, 0.07)), 1.0)
+        tone = math_("MULTIPLY", tone, math_("SUBTRACT", 1.0, math_("MULTIPLY", tracks, 0.18)))
+        rough = math_("SUBTRACT", rough, math_("MULTIPLY", tracks, 0.12))
+        edge = math_("MAXIMUM", ramp(math_("SUBTRACT", 1.0, v_), 0.94, 0.995), ramp(v_, 0.94, 0.995))   # dust + grit at the edges
+        edge = math_("MULTIPLY", edge, math_("ADD", 0.15, math_("MULTIPLY", noise(1.5), 0.5)))
+    col = N.new("ShaderNodeMix"); col.data_type = "RGBA"; col.blend_type = "MULTIPLY"; col.inputs["Factor"].default_value = 1.0
+    L.new(hs.outputs[0], col.inputs["A"]); cmb = N.new("ShaderNodeCombineXYZ")
+    for k_ in range(3):
+        L.new(tone, cmb.inputs[k_])
+    L.new(cmb.outputs[0], col.inputs["B"])
+    out = col.outputs["Result"]
+    cr = N.new("ShaderNodeMix"); cr.data_type = "RGBA"; L.new(crack, cr.inputs["Factor"]); L.new(out, cr.inputs["A"]); cr.inputs["B"].default_value = (0.012, 0.012, 0.013, 1)
+    out = cr.outputs["Result"]
+    if lanes:
+        du = N.new("ShaderNodeMix"); du.data_type = "RGBA"; L.new(edge, du.inputs["Factor"]); L.new(out, du.inputs["A"]); du.inputs["B"].default_value = (0.07, 0.065, 0.055, 1)
+        out = du.outputs["Result"]
+    L.new(out, b.inputs["Base Color"]); L.new(rough, b.inputs["Roughness"])
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.5; bp.inputs["Distance"].default_value = 0.004
     L.new(hi.outputs["Color"], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     return m
@@ -607,7 +654,7 @@ drift = np.sin(cxs * 0.55 + 1.3) * np.cos(cys * 0.48 - 0.7) + 0.6 * np.sin(cxs *
 d_lin, d_hea = drift < -0.4, drift > 0.5
 base_sel = cell_free & ~in_swale & ~in_isl & core
 for nm, sel, protos, dens in (("heath_lingon", base_sel & d_lin, heath_protos[3:6], 70), ("heath_heather", base_sel & d_hea, heath_protos[0:3] + heath_protos[3:4] + heath_protos[6:7], 42),
-                              ("heath_plants", base_sel & ~d_lin & ~d_hea, heath_protos, 34), ("heath_outer", cell_free & ~in_swale & ~in_isl & ~core, heath_protos, 16), ("heath_grass", cell_free & ~in_swale & ~in_isl, [ground.grass_proto("tuft_dry_e", "dry", coll)], 3),
+                              ("heath_plants", base_sel & ~d_lin & ~d_hea, heath_protos, 34), ("heath_outer", cell_free & ~in_swale & ~in_isl & ~core, heath_protos, 26), ("heath_grass", cell_free & ~in_swale & ~in_isl, [ground.grass_proto("tuft_dry_e", "dry", coll)], 3),
                               ("swale_plants", cell_free & in_swale, swale_protos, 75), ("island_carpet", cell_free & in_isl, heath_protos[3:6], 95)):
     o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm))
@@ -750,9 +797,11 @@ def zroad(x, y, t, tg):
     return float(np.mean([ground_far(x + tg[0] * d, y + tg[1] * d) for d in (-1.6, -0.8, 0, 0.8, 1.6)]))   # along the road only
 
 
-gravel_m = bc.pbr_material("road_shoulder", "gravel_ground_01", 2.0, piece_var=0.0, val=0.5, sat=0.6)
+gravel_m = bc.pbr_material("road_shoulder_grey", "gravel_ground_01", 2.0, piece_var=0.0, val=0.3, sat=0.25)   # grey crushed rock (it read as a beige ribbon)
 ribbon("road_shoulders", RD, 5.6, gravel_m, 0.02, zroad)
-ribbon("road_asphalt", RD, 4.5, asph_m, 0.045, zroad)
+ra_ = ribbon("road_asphalt", RD, 4.5, asphalt_material(lanes=True), 0.045, zroad)
+_uvl = ra_.data.uv_layers.new(name="lane"); _lv = np.array([l_.vertex_index for l_ in ra_.data.loops])   # u along (m), v across (0..1)
+_uvv = np.stack([(_lv // 2) * 0.8, (_lv % 2).astype(float)], 1).astype(np.float32); _uvl.data.foreach_set("uv", _uvv.ravel())
 tick("road ribbons")
 td = bpy.data.objects.get("terrain_detail")
 if td:                                   # the ground under the road + shoulders pushed 8 cm below them
@@ -808,7 +857,7 @@ d_ = np.hypot(VB_[:, 0] - CAM_XY[0], VB_[:, 1] - CAM_XY[1])
 near_f = [f for f in keep_ if d_[f[0]] < max(NEAR_R, 0) and NEAR_R > 0]
 if near_f:
     bp = mesh_obj("road_banks_plants", VB_ - np.array([0, 0, 0.001]), near_f, heath.data.materials[0])
-    md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos + [ground.grass_proto("tuft_dry_b", "dry", coll)], 22, seed=7, up_only=False)   # (steep banks too)
+    md = bp.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_banks", heath_protos + [ground.grass_proto("tuft_dry_b", "dry", coll)], 40, seed=7, up_only=False)   # (steep banks too)
 for i in range(16):                                                    # boulders along the banks, as the cut would have turned up
     t = rng.uniform(0.1, 0.95); seg_i = min(int(t * (len(RD) - 1)), len(RD) - 2)
     c = RD[seg_i] + (RD[seg_i + 1] - RD[seg_i]) * rng.uniform(0, 1); tg = (RD[seg_i + 1] - RD[seg_i]); tg = tg / np.linalg.norm(tg)
