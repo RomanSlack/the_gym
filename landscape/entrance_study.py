@@ -1674,7 +1674,7 @@ ngr_ = bpy.data.node_groups.get("GN_grass_roof")         # the living roof lush,
 if ngr_ and os.environ.get("ENT_ROOF_LUSH", "1") == "1" and SHOT == "approach":
     for n_ in ngr_.nodes:
         if n_.bl_idname == "GeometryNodeDistributePointsOnFaces":
-            n_.inputs["Density"].default_value *= float(os.environ.get("ENT_ROOF_DENS", 3.0)); n_.inputs["Density Max"].default_value *= float(os.environ.get("ENT_ROOF_DENS", 3.0))
+            n_.inputs["Density"].default_value *= float(os.environ.get("ENT_ROOF_DENS", 3.0))   # (random mode: "Density" only)
         if n_.name == "Random Value.002":                  # tuft scale 0.7-1.3 -> about twice
             k_ = float(os.environ.get("ENT_ROOF_TALL", 2.0))
             for i_ in n_.inputs:
