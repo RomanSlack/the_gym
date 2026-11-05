@@ -37,8 +37,8 @@ def grow(p):
             bpy.data.meshes.remove(d)
     p = dict(p); seed = int(p.pop("seed", 12)); sharp.inputs["Factor"].default_value = float(p.get("sharpen", 0.2))
     t0 = time.time(); spruce.make(seed, coll, (62.0, 13.0, -0.45), **p); t1 = time.time()
-    N[0] += 1; sc.render.filepath = str(OUT / f"t_{N[0]:04d}.jpg"); bpy.ops.render.render(write_still=True)
-    return dict(img=f"/img/t_{N[0]:04d}.jpg", grow=round(t1 - t0, 1), render=round(time.time() - t1, 1))
+    N[0] += 1; stem = f"t_{int(time.time())}_{N[0]:03d}"; sc.render.filepath = str(OUT / f"{stem}.jpg"); bpy.ops.render.render(write_still=True)
+    return dict(img=f"/img/{stem}.jpg", grow=round(t1 - t0, 1), render=round(time.time() - t1, 1))
 
 
 SL = [("seed", 1, 60, 1, "seed (a different tree, same rules)"), ("H", 10, 20, 0.5, "height m"), ("R", 2, 6, 0.1, "skirt radius m"),
@@ -50,7 +50,7 @@ SL = [("seed", 1, 60, 1, "seed (a different tree, same rules)"), ("H", 10, 20, 0
       ("droop", 0, 0.6, 0.02, "limb sag along its length"), ("end_up", 0, 0.8, 0.02, "tip swoop up"), ("lateral", 0, 1, 0.05, "side sprays off each limb"),
       ("sprays", 1, 10, 1, "foliage clumps per limb node (fullness)"), ("shoot", 0.4, 1.6, 0.05, "foliage clump size"), ("curtain", 0, 1, 0.05, "hanging branchlets"),
       ("low_curtain", 0, 1.2, 0.05, "extra hang on the lower crown"), ("low_reach", 0.1, 0.9, 0.05, "how high the lower hang reaches"),
-      ("bottom", 0.2, 1, 0.05, "lower crown density (1 = as the rest)"), ("inner", 0, 1.5, 0.05, "fuller near the trunk toward the top"), ("needle_val", 0.5, 2.5, 0.05, "needle brightness"),
+      ("bottom", 0.2, 1, 0.05, "lower crown density (1 = as the rest)"), ("inner", 0, 1.5, 0.05, "fuller near the trunk toward the top"), ("spread", 0.1, 1.5, 0.05, "foliage scatter round each limb (low = crisp, distinct branches)"), ("needle_val", 0.5, 2.5, 0.05, "needle brightness"),
       ("needle_warm", 0, 1, 0.05, "needles toward sunlit yellow-green"), ("sharpen", 0, 1.5, 0.05, "post sharpen (compositor)")]
 DEF = dict(spruce.P0, seed=12, needle_val=1.0, needle_warm=0.0, sharpen=0.2)
 PAGE = """<!doctype html><meta charset=utf-8><title>spruce tuner</title><style>body{margin:0;background:#111;color:#ddd;font:13px system-ui;display:flex;height:100vh}
