@@ -40,6 +40,18 @@ def place(ground_far, RD):
             import bmesh
             bm = bmesh.new(); bm.from_mesh(o.data); mw_ = o.matrix_world
             bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw_ @ v.co).x > 67.0], context="VERTS"); bm.to_mesh(o.data); bm.free()
+    # the real ground under our road, walls and the banks' first 3 m pushed below them (draft v007: terrain_detail, its moss
+    # texture, poked up through the asphalt along both wall feet; Roman: "the moss is ... spilling into the road and clipping")
+    for nm in ("terrain_detail", "terrain"):
+        o = bpy.data.objects.get(nm)
+        if not o or o.type != "MESH":
+            continue
+        me = o.data; mw_ = np.array(o.matrix_world); P = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", P); P = P.reshape(-1, 3)
+        W = (mw_ @ np.c_[P, np.ones(len(P))].T).T[:, :3]
+        sel = (W[:, 0] > 66.5) & (W[:, 0] < 109) & (np.abs(W[:, 1] - (ROAD_C + dy(W[:, 0]))) < 2.95 + 3.0)
+        W[sel, 2] = np.minimum(W[sel, 2], zr(W[sel, 0]) - 0.15)
+        P = (np.linalg.inv(mw_) @ np.c_[W, np.ones(len(W))].T).T[:, :3]; me.vertices.foreach_set("co", P.ravel()); me.update()
+        print("ground lowered under the elements:", nm, int(sel.sum()), "verts", flush=True)
     if CACHE.exists() and os.environ.get("ENT_ELEMENTS_REBUILD") != "1":     # built before: just load it (seconds)
         with bpy.data.libraries.load(str(CACHE), link=False) as (src, dst):
             dst.collections = ["elements"]

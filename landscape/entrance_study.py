@@ -1580,6 +1580,8 @@ if SHOT == "stones":
     raise SystemExit
 (cx, cy), h, tgt, lens = CAMS[SHOT]
 loc = (cx, cy, (float(terrain(cx, cy)) if cx < X1 - 1 else ground_far(cx, cy)) + h)
+if os.environ.get("ENT_RES"):                         # e.g. 3200x1800 (Roman: "make higher res now please, we need to see the sharpness")
+    scene.render.resolution_x, scene.render.resolution_y = map(int, os.environ["ENT_RES"].split("x")); scene.render.resolution_percentage = 100
 if DRAFT:
     scene.cycles.samples = 32; scene.render.resolution_percentage = 60
 tick("grove")
