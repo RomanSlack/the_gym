@@ -37,10 +37,10 @@ def island_spruce(seed, H=16.0, z0=1.4, R=4.1, whorl=(0.48, 0.75), miss=0.06, cu
             if rng.random() < miss * (1 - 0.6 * h):                     # a missing limb: a gap you see the trunk through
                 continue
             az = az0 + 2 * math.pi * w / n_w + rng.gauss(0, 0.45)
-            L = (R * u + 0.1) * rng.uniform(0.8, 1.1)   # a clean cone (v002 u^0.85, 0.7-1.15: bulging tiers)
-            elev = -0.1 + 0.6 * h + rng.gauss(0, 0.06)                 # the low ones reach out near level, the high ones rise (v004 -0.28: a narrow hanging skirt)
+            L = (R * u * (1 + 0.12 * max(0.0, 1 - h / 0.3)) + 0.1) * rng.uniform(0.8, 1.1)   # a clean cone (v002 u^0.85, 0.7-1.15: bulging tiers)
+            elev = -0.12 + 0.62 * h + rng.gauss(0, 0.06)   # (v010 -0.22: the skirt pulled in to a column)                 # the low ones reach out near level, the high ones rise (v004 -0.28: a narrow hanging skirt)
             d = Vector((math.cos(az), math.sin(az), elev))
-            br = trees.curve_path(trunk[k], d, L, 0.18, rng, wander=0.04, droop=0.1 * (1 - h), end_up=0.15 + 0.05 * (1 - h))   # dips, then lifts its tip a little (v001 0.55+: candelabra smiles; v003 0.3: still arcs)
+            br = trees.curve_path(trunk[k], d, L, 0.18, rng, wander=0.04, droop=0.1 * (1 - h) + 0.05 * max(0.0, 1 - h / 0.4), end_up=0.15 + 0.05 * (1 - h))   # dips, then lifts its tip a little (v001 0.55+: candelabra smiles; v003 0.3: still arcs)
             brad = [tr[k] * 0.17 * (1 - 0.85 * i / (len(br) - 1)) + 0.003 for i in range(len(br))]
             wood.tube(br, brad, 6, H, 0.0, 1.0)
             limbs = [(br, 1.0)]
@@ -56,10 +56,11 @@ def island_spruce(seed, H=16.0, z0=1.4, R=4.1, whorl=(0.48, 0.75), miss=0.06, cu
                 for i in range(1, len(lb)):
                     f = i / (len(lb) - 1); dl = (lb[i] - lb[i - 1]).normalized(); side = dl.cross(Vector((0, 0, 1))).normalized()
                     for sgn in (-1, 1):                                 # the comb: branchlets hanging in curtains under the limb
-                        if rng.random() > curtain * (0.5 + f):
+                        low = max(0.0, 1 - h / 0.55) ** 1.5             # the lower crown's hanging curtains (Roman on v009: v4's bottom "dropping ... from the branches"), fading out above
+                        if rng.random() > curtain * (0.5 + f) + 0.5 * low * f:
                             continue
-                        d2 = (side * sgn * 0.6 + dl * 0.35 + Vector((0, 0, -0.6))).normalized()
-                        L2 = (0.15 + 0.4 * f * (1 - h) ** 0.6) * rng.uniform(0.7, 1.15) * sc_   # short (v006 0.3 + 0.9: a shaggy fringe)
+                        d2 = (side * sgn * (0.6 - 0.4 * low) + dl * 0.3 + Vector((0, 0, -0.6 - 0.6 * low))).normalized()
+                        L2 = (0.15 + 0.4 * f * (1 - h) ** 0.6 + 0.6 * low * f) * rng.uniform(0.7, 1.15) * sc_   # short up top (v006 0.3 + 0.9 everywhere: a shaggy fringe)
                         tw = trees.curve_path(lb[i], d2, L2, 0.08, rng, wander=0.08, end_up=0.12)
                         wood.tube(tw, [0.004 * (1 - 0.6 * q / (len(tw) - 1)) + 0.002 for q in range(len(tw))], 3, H, f, min(1.0, f + 0.25))
                         for q in range(1, len(tw)):
