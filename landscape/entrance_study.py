@@ -1369,7 +1369,8 @@ GRAND_LIB = ROOT / "landscape" / "out" / "grand_spruce_v2.blend"
 import trees  # noqa: E402
 if os.environ.get("ENT_SPRUCE", "island") == "island":    # the island spruce element (landscape/elements/spruce, v015; Roman: "lets just see how it looks in the space")
     sys.path.insert(0, str(ROOT / "landscape" / "elements" / "spruce")); import spruce as _sp
-    _sp.make(12, coll, (LOOP[0], LOOP[1], ISLAND_BASE + 0.3))
+    _kw = json.loads((ROOT / "landscape" / "elements" / "spruce" / os.environ.get("ENT_SPRUCE_KW", "tuned_003.json")).read_text()) if os.environ.get("ENT_SPRUCE_KW", "tuned_003.json") != "v015" else {}
+    _sp.make(int(_kw.pop("seed", 12)), coll, (LOOP[0], LOOP[1], ISLAND_BASE + 0.3), **_kw)   # (tuned_003: Roman "wow looking good lets put it in the scene")
 elif GRAND_LIB.exists():
     with bpy.data.libraries.load(str(GRAND_LIB), link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("spruce_12")]
@@ -1701,7 +1702,13 @@ for m_ in bpy.data.materials:
                 n_.inputs["Emission Color"].default_value = (*WARM_, 1); n_.inputs["Emission Strength"].default_value *= 0.6
             elif n_.bl_idname == "ShaderNodeEmission" and not n_.inputs["Color"].is_linked:
                 n_.inputs["Color"].default_value = (*WARM_, 1); n_.inputs["Strength"].default_value *= 0.6
-shoot.shoot(scene, name, name, EXPO, 5, lod)
+if os.environ.get("ENT_BORDER"):                      # only a rectangle (x0,y0,x1,y1 from the top left): landscape/patch.py pastes it into the last full frame
+    _b = [float(v_) for v_ in os.environ["ENT_BORDER"].split(",")]   # (Roman: "is there a reason we can't just render the tree then composite it in")
+    scene.render.use_border = True; scene.render.use_crop_to_border = False
+    scene.render.border_min_x, scene.render.border_max_x, scene.render.border_min_y, scene.render.border_max_y = _b[0], _b[2], 1 - _b[3], 1 - _b[1]
+    shoot.shoot(scene, name, name + "_patch", EXPO, 5, lod)
+else:
+    shoot.shoot(scene, name, name, EXPO, 5, lod)
 rr_ = bpy.data.images.get("Render Result")                # the linear picture, for tuning the grade offline (landscape/grade_test.py)
 if rr_:
     isf_ = scene.render.image_settings; ff_ = isf_.file_format; isf_.file_format = "OPEN_EXR"; isf_.color_depth = "16"
