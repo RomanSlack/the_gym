@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 HERE = Path(__file__).resolve().parent
 el = sys.argv[1]; D = HERE / el
-CROPS = {"road": {"road": (0.31, 0.76, 0.72, 1.0), "foot_r": (0.75, 0.74, 0.95, 1.0), "foot_l": (0.08, 0.8, 0.46, 1.0)}, "ferns": {"bank": (0.749, 0.547, 1.0, 1.0), "close": (0.814, 0.625, 1.0, 0.898), "rock": (0.833, 0.488, 1.0, 0.645), "wall_l": (0.0, 0.664, 0.404, 0.9375), "wall_r": (0.716, 0.635, 1.0, 1.0), "road": (0.31, 0.76, 0.72, 1.0), "foot_r": (0.75, 0.74, 0.95, 1.0)}}[el]
+CROPS = {"road": {"road": (0.31, 0.76, 0.72, 1.0), "foot_r": (0.75, 0.74, 0.95, 1.0), "foot_l": (0.08, 0.8, 0.46, 1.0)}, "ferns": {"bank": (0.749, 0.547, 1.0, 1.0), "close": (0.814, 0.625, 1.0, 0.898), "rock": (0.833, 0.488, 1.0, 0.645), "wall_l": (0.0, 0.664, 0.404, 0.9375), "wall_r": (0.716, 0.635, 1.0, 1.0), "road": (0.31, 0.76, 0.72, 1.0), "foot_r": (0.75, 0.74, 0.95, 1.0)}, "spruce": {"tree": (0.39, 0.0, 0.63, 0.76), "crown": (0.44, 0.04, 0.6, 0.36), "skirt": (0.39, 0.45, 0.63, 0.76)}}[el]
 v4 = Image.open(HERE.parents[1] / "landscape" / "imagegen" / "entrance_v1" / "v4grandspruce_0.png").convert("RGB")
 def cut(im, b, h=900):
     W, H = im.size; c = im.crop((int(b[0] * W), int(b[1] * H), int(b[2] * W), int(b[3] * H))); return c.resize((round(c.width * h / c.height), h), Image.LANCZOS)
