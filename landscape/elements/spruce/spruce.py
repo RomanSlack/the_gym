@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "construction"))
 import trees  # noqa: E402
 
 
-def island_spruce(seed, H=16.0, z0=1.4, R=4.1, whorl=(0.48, 0.75), miss=0.06, curtain=0.6):   # (v001 R 2.9, curtain 0.55: a skeleton; v006 curtain 0.8: Roman "too much shagginess")
+def island_spruce(seed, H=16.0, z0=1.5, R=4.6, whorl=(0.48, 0.75), miss=0.06, curtain=0.6):   # (v001 R 2.9, curtain 0.55: a skeleton; v006 curtain 0.8: Roman "too much shagginess")
     rng = random.Random(seed)
     wood, shoots, dead = trees.Wood(), trees.Shoots(), trees.Wood()
     r0 = 0.014 * H + 0.05
@@ -37,7 +37,7 @@ def island_spruce(seed, H=16.0, z0=1.4, R=4.1, whorl=(0.48, 0.75), miss=0.06, cu
             if rng.random() < miss * (1 - 0.6 * h):                     # a missing limb: a gap you see the trunk through
                 continue
             az = az0 + 2 * math.pi * w / n_w + rng.gauss(0, 0.45)
-            L = (R * u * (1 + 0.12 * max(0.0, 1 - h / 0.3)) + 0.1) * rng.uniform(0.8, 1.1)   # a clean cone (v002 u^0.85, 0.7-1.15: bulging tiers)
+            L = (R * u ** 0.9 + 0.1) * rng.uniform(0.85, 1.1)   # (v011 R 4.1 u^1: Roman "the branches don't seem long enough")   # a clean cone (v002 u^0.85, 0.7-1.15: bulging tiers)
             elev = -0.12 + 0.62 * h + rng.gauss(0, 0.06)   # (v010 -0.22: the skirt pulled in to a column)                 # the low ones reach out near level, the high ones rise (v004 -0.28: a narrow hanging skirt)
             d = Vector((math.cos(az), math.sin(az), elev))
             br = trees.curve_path(trunk[k], d, L, 0.18, rng, wander=0.04, droop=0.1 * (1 - h) + 0.05 * max(0.0, 1 - h / 0.4), end_up=0.15 + 0.05 * (1 - h))   # dips, then lifts its tip a little (v001 0.55+: candelabra smiles; v003 0.3: still arcs)
@@ -57,10 +57,10 @@ def island_spruce(seed, H=16.0, z0=1.4, R=4.1, whorl=(0.48, 0.75), miss=0.06, cu
                     f = i / (len(lb) - 1); dl = (lb[i] - lb[i - 1]).normalized(); side = dl.cross(Vector((0, 0, 1))).normalized()
                     for sgn in (-1, 1):                                 # the comb: branchlets hanging in curtains under the limb
                         low = max(0.0, 1 - h / 0.55) ** 1.5             # the lower crown's hanging curtains (Roman on v009: v4's bottom "dropping ... from the branches"), fading out above
-                        if rng.random() > curtain * (0.5 + f) + 0.5 * low * f:
+                        if rng.random() > curtain * (0.5 + f) * (1 - 0.4 * low) + 0.15 * low * f:   # (v011 + 0.5 low: "the bottom is now a giant mass")
                             continue
                         d2 = (side * sgn * (0.6 - 0.4 * low) + dl * 0.3 + Vector((0, 0, -0.6 - 0.6 * low))).normalized()
-                        L2 = (0.15 + 0.4 * f * (1 - h) ** 0.6 + 0.6 * low * f) * rng.uniform(0.7, 1.15) * sc_   # short up top (v006 0.3 + 0.9 everywhere: a shaggy fringe)
+                        L2 = (0.15 + 0.4 * f * (1 - h) ** 0.6 + 0.45 * low * f) * rng.uniform(0.7, 1.15) * sc_   # short up top (v006 0.3 + 0.9 everywhere: a shaggy fringe)
                         tw = trees.curve_path(lb[i], d2, L2, 0.08, rng, wander=0.08, end_up=0.12)
                         wood.tube(tw, [0.004 * (1 - 0.6 * q / (len(tw) - 1)) + 0.002 for q in range(len(tw))], 3, H, f, min(1.0, f + 0.25))
                         for q in range(1, len(tw)):
@@ -72,7 +72,7 @@ def island_spruce(seed, H=16.0, z0=1.4, R=4.1, whorl=(0.48, 0.75), miss=0.06, cu
                         shoots.add(lb[i] + side * rng.gauss(0, 0.08) + Vector((0, 0, 0.02)), dd, rng.uniform(0.55, 0.75), H, f, rng)   # (v008 0.7-0.9: coarse puffs)
             for _ in range(3):                                          # the upturned tip
                 shoots.add(br[-1], (dl + Vector((0, 0, 0.9))).normalized(), 0.8, H, 1.0, rng)
-        z += rng.uniform(*whorl) * (1 - 0.3 * h)
+        z += rng.uniform(*whorl) * (1.3 - 0.6 * h)                  # (air between the low tiers)
     for q in range(int(len(trunk) * 0.86), len(trunk)):                  # the leader clothed to its point (v005: a bare spike)
         for _ in range(6):
             shoots.add(trunk[q] + Vector((rng.gauss(0, 0.04), rng.gauss(0, 0.04), 0)), (Vector((0, 0, 0.6)) + Vector((rng.gauss(0, 0.5), rng.gauss(0, 0.5), 0))).normalized(), 0.75, H, 0.5, rng)
