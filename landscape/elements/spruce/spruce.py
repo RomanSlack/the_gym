@@ -23,7 +23,7 @@ import trees  # noqa: E402
 # every shape control, defaults = v015 (Roman approved it as the base: "go back to v15"); the tuner (tuner.py) drives these
 P0 = dict(H=16.0, z0=1.7, R=4.2, cone=0.9, whorl_min=0.36, whorl_max=0.55, tier_air=0.6, limbs_min=4, limbs_max=6, miss=0.06,
           sym=0.45, len_jit=0.125, elev0=-0.12, elev_k=0.62, droop=0.1, end_up=0.15, lateral=0.45, sprays=5, shoot=1.0,
-          curtain=0.5, low_curtain=0.45, low_reach=0.55, bottom=1.0)
+          curtain=0.5, low_curtain=0.45, low_reach=0.55, bottom=1.0, inner=0.0)
 
 
 def island_spruce(seed, **kw):
@@ -75,7 +75,7 @@ def island_spruce(seed, **kw):
                             dd = ((tw[q] - tw[q - 1]).normalized() + Vector((rng.gauss(0, 0.2), rng.gauss(0, 0.2), 0.15))).normalized()
                             for _ in range(2):
                                 shoots.add(tw[q] + Vector((rng.gauss(0, 0.04), rng.gauss(0, 0.04), 0)), dd, rng.uniform(0.55, 0.75) * ss, H, min(1.0, f + 0.25), rng)
-                    for _ in range(max(1, round(P["sprays"] * thin))):  # the limb clothed all along in flat sprays
+                    for _ in range(max(1, round(P["sprays"] * thin * (1 + P["inner"] * h * (1 - f) * 2)))):  # flat sprays along the limb; inner > 0: fuller near the trunk toward the top (Roman on tuned_001)
                         dd = (dl + side * rng.gauss(0, 0.45) + Vector((0, 0, rng.gauss(0.1, 0.12)))).normalized()
                         shoots.add(lb[i] + side * rng.gauss(0, 0.08) + Vector((0, 0, 0.02)), dd, rng.uniform(0.55, 0.75) * ss, H, f, rng)
             for _ in range(3):                                          # the upturned tip
