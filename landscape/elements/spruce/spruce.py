@@ -24,10 +24,10 @@ CLEAR = 1.1                                                             # m of c
 
 def clr(p):
     """the clearance under the crown at p: 1.1 m at the trunk, ~0.35 m at the skirt's edge (v017 one flat height: a cut hem)"""
-    return CLEAR - 0.18 * math.hypot(p[0], p[1])
+    return max(0.08, CLEAR - 0.26 * math.hypot(p[0], p[1]))   # (v018 0.18: Roman "almost touching the ground but you can still see the trunk")
 
 
-def island_spruce(seed, H=16.0, z0=2.1, R=4.2, whorl=(0.36, 0.55),   # (v012 0.48-0.75: Roman "a larger quantity of the limbs on the reference")
+def island_spruce(seed, H=16.0, z0=1.7, R=4.2, whorl=(0.36, 0.55),   # (v012 0.48-0.75: Roman "a larger quantity of the limbs on the reference")
                   miss=0.06, curtain=0.5):   # (v001 R 2.9, curtain 0.55: a skeleton; v006 curtain 0.8: Roman "too much shagginess")
     rng = random.Random(seed)
     wood, shoots, dead = trees.Wood(), trees.Shoots(), trees.Wood()
@@ -46,10 +46,10 @@ def island_spruce(seed, H=16.0, z0=2.1, R=4.2, whorl=(0.36, 0.55),   # (v012 0.4
                 continue
             az = az0 + 2 * math.pi * w / n_w + rng.gauss(0, 0.45)
             L = (R * u ** 0.9 + 0.1) * rng.uniform(0.85, 1.1)   # (v011 R 4.1 u^1: Roman "the branches don't seem long enough")   # a clean cone (v002 u^0.85, 0.7-1.15: bulging tiers)
-            elev = -0.3 + 0.7 * h + rng.gauss(0, 0.06)   # (Roman on v015: "go down a little more then do the swoop up"; v010 -0.22 with the old droop: a column)   # (v010 -0.22: the skirt pulled in to a column)                 # the low ones reach out near level, the high ones rise (v004 -0.28: a narrow hanging skirt)
+            elev = -0.12 + 0.62 * h + rng.gauss(0, 0.06)   # (v016-18 -0.3 + swoop: Roman "revert the branches thing")   # (v010 -0.22: the skirt pulled in to a column)                 # the low ones reach out near level, the high ones rise (v004 -0.28: a narrow hanging skirt)
             d = Vector((math.cos(az), math.sin(az), elev))
             for _try in range(6):                                       # a low limb dips no lower than the clear trunk (v016: bare spider legs)
-                br = trees.curve_path(trunk[k], d, L, 0.18, rng, wander=0.04, droop=0.14 * (1 - h), end_up=0.42 + 0.1 * (1 - h))   # dips, then lifts its tip a little (v001 0.55+: candelabra smiles; v003 0.3: still arcs)
+                br = trees.curve_path(trunk[k], d, L, 0.18, rng, wander=0.04, droop=0.1 * (1 - h) + 0.05 * max(0.0, 1 - h / 0.4) + 0.3 * max(0.0, 1 - h / 0.22), end_up=0.15 + 0.05 * (1 - h))   # (the lowest tiers droop toward the ground, Roman on v018)   # dips, then lifts its tip a little (v001 0.55+: candelabra smiles; v003 0.3: still arcs)
                 if all(p_.z > clr(p_) + 0.2 for p_ in br):
                     break
                 d = Vector((d.x, d.y, d.z + 0.12))
