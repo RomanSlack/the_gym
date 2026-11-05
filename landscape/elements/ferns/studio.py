@@ -61,8 +61,10 @@ for side in (1, -1):
     grid(f"bank_{side}", side, moss)
 # the road (landscape/elements/road, from v034), wider than the walls' feet so nothing shows under them
 road.surface(coll, 66.0, 108.0, ROAD_C, 2 * WALL_FACE + 1.0, edge_y=(ROAD_C + WALL_FACE, ROAD_C - WALL_FACE))
+SW_RNG = np.random.default_rng(91)                              # its own stream: the approved layout stays put
 for side in (1, -1):
     road.debris(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, WALL_FACE)
+    road.sweepings(SW_RNG, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, WALL_FACE)
 # v4's road lies mostly in dappled tree shade (its sunlit patches ~0.45, the shade ~0.25; ours was all sun): crowns of the
 # forest toward the sun as shadow-casters only (unseen by the camera and in reflections), their shade on the road and the
 # left bank; the right bank, its ferns and walls stay in the sun as approved
