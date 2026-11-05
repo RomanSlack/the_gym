@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "construction"))
 import trees  # noqa: E402
 
 
-def island_spruce(seed, H=16.0, z0=0.9, R=4.1, whorl=(0.55, 0.85), miss=0.15, curtain=0.8):   # (v001 R 2.9, curtain 0.55: a skeleton)
+def island_spruce(seed, H=16.0, z0=1.4, R=4.1, whorl=(0.48, 0.75), miss=0.06, curtain=0.6):   # (v001 R 2.9, curtain 0.55: a skeleton; v006 curtain 0.8: Roman "too much shagginess")
     rng = random.Random(seed)
     wood, shoots, dead = trees.Wood(), trees.Shoots(), trees.Wood()
     r0 = 0.014 * H + 0.05
@@ -44,10 +44,10 @@ def island_spruce(seed, H=16.0, z0=0.9, R=4.1, whorl=(0.55, 0.85), miss=0.15, cu
             brad = [tr[k] * 0.17 * (1 - 0.85 * i / (len(br) - 1)) + 0.003 for i in range(len(br))]
             wood.tube(br, brad, 6, H, 0.0, 1.0)
             limbs = [(br, 1.0)]
-            for i in range(2, len(br) - 1, 2):                          # laterals: flat side sprays off the limb (v001: bare limbs)
+            for i in range(2, len(br) - 1):                             # laterals: flat side sprays off the limb (v001: bare limbs)
                 dl = (br[i] - br[i - 1]).normalized(); side = dl.cross(Vector((0, 0, 1))).normalized()
                 for sgn in (-1, 1):
-                    if rng.random() < 0.75:
+                    if rng.random() < 0.6:
                         d3 = (dl * 0.6 + side * sgn * 0.8 + Vector((0, 0, 0.05))).normalized()
                         lat = trees.curve_path(br[i], d3, (L - (br[i] - br[0]).length) * rng.uniform(0.3, 0.6) + 0.2, 0.15, rng, wander=0.06, droop=0.15, end_up=0.2)
                         wood.tube(lat, [0.008 * (1 - 0.7 * q / (len(lat) - 1)) + 0.002 for q in range(len(lat))], 4, H, i / len(br), 1.0)
@@ -58,17 +58,17 @@ def island_spruce(seed, H=16.0, z0=0.9, R=4.1, whorl=(0.55, 0.85), miss=0.15, cu
                     for sgn in (-1, 1):                                 # the comb: branchlets hanging in curtains under the limb
                         if rng.random() > curtain * (0.5 + f):
                             continue
-                        d2 = (side * sgn * 0.35 + dl * 0.15 + Vector((0, 0, -1.0))).normalized()
-                        L2 = (0.3 + 0.9 * f * (1 - h) ** 0.6) * rng.uniform(0.6, 1.25) * sc_   # long thin strands (v4's curtains)
+                        d2 = (side * sgn * 0.6 + dl * 0.35 + Vector((0, 0, -0.6))).normalized()
+                        L2 = (0.15 + 0.4 * f * (1 - h) ** 0.6) * rng.uniform(0.7, 1.15) * sc_   # short (v006 0.3 + 0.9: a shaggy fringe)
                         tw = trees.curve_path(lb[i], d2, L2, 0.08, rng, wander=0.08, end_up=0.12)
                         wood.tube(tw, [0.004 * (1 - 0.6 * q / (len(tw) - 1)) + 0.002 for q in range(len(tw))], 3, H, f, min(1.0, f + 0.25))
                         for q in range(1, len(tw)):
-                            dd = ((tw[q] - tw[q - 1]).normalized() + Vector((rng.gauss(0, 0.35), rng.gauss(0, 0.35), rng.gauss(0, 0.1)))).normalized()
+                            dd = ((tw[q] - tw[q - 1]).normalized() + Vector((rng.gauss(0, 0.2), rng.gauss(0, 0.2), 0.15))).normalized()
                             for _ in range(2):                          # (v002 2 x 0.85-1.15: fluffy blobs; v003 1 x 0.5-0.7: stringy, larch-like)
                                 shoots.add(tw[q] + Vector((rng.gauss(0, 0.04), rng.gauss(0, 0.04), 0)), dd, rng.uniform(0.55, 0.75), H, min(1.0, f + 0.25), rng)
-                    for _ in range(4):                                  # the limb clothed all along (v003: bare arcs showed)
-                        dd = (dl + Vector((rng.gauss(0, 0.6), rng.gauss(0, 0.6), rng.gauss(0.05, 0.3)))).normalized()
-                        shoots.add(lb[i] + Vector((rng.gauss(0, 0.05), rng.gauss(0, 0.05), 0.02)), dd, rng.uniform(0.6, 0.8), H, f, rng)
+                    for _ in range(8):                                  # the limb clothed all along in flat sprays (v003: bare arcs; v006 0.6 jitter: shaggy)
+                        dd = (dl + side * rng.gauss(0, 0.45) + Vector((0, 0, rng.gauss(0.1, 0.12)))).normalized()
+                        shoots.add(lb[i] + side * rng.gauss(0, 0.08) + Vector((0, 0, 0.02)), dd, rng.uniform(0.55, 0.75), H, f, rng)   # (v008 0.7-0.9: coarse puffs)
             for _ in range(3):                                          # the upturned tip
                 shoots.add(br[-1], (dl + Vector((0, 0, 0.9))).normalized(), 0.8, H, 1.0, rng)
         z += rng.uniform(*whorl) * (1 - 0.3 * h)
