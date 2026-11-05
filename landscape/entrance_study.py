@@ -1385,7 +1385,7 @@ GRAND_LIB = ROOT / "landscape" / "out" / "grand_spruce_v2.blend"
 import trees  # noqa: E402
 if os.environ.get("ENT_SPRUCE", "island") == "island":    # the island spruce element (landscape/elements/spruce, v015; Roman: "lets just see how it looks in the space")
     sys.path.insert(0, str(ROOT / "landscape" / "elements" / "spruce")); import spruce as _sp
-    _kw = json.loads((ROOT / "landscape" / "elements" / "spruce" / os.environ.get("ENT_SPRUCE_KW", "tuned_004.json")).read_text()) if os.environ.get("ENT_SPRUCE_KW", "tuned_004.json") != "v015" else {}
+    _kw = json.loads((ROOT / "landscape" / "elements" / "spruce" / os.environ.get("ENT_SPRUCE_KW", "tuned_005.json")).read_text()) if os.environ.get("ENT_SPRUCE_KW", "tuned_005.json") != "v015" else {}
     _sp.make(int(_kw.pop("seed", 12)), coll, (LOOP[0], LOOP[1], ISLAND_BASE + 0.12 + ISLAND_H - 0.05), **_kw)   # on the mound's top   # (tuned_003: Roman "wow looking good lets put it in the scene")
 elif GRAND_LIB.exists():
     with bpy.data.libraries.load(str(GRAND_LIB), link=False) as (src, dst):
@@ -1414,18 +1414,19 @@ else:
 if os.environ.get("ENT_ISLAND", "v4") == "v4":                     # the island's moss lawn (v4: bright yellow-green soft cushions over a low dome)
     sys.path.insert(0, str(ROOT / "landscape" / "elements")); import moss as _moss; import studio_common as _S
     _mm = _S.image_mat("island_moss", ROOT / "landscape" / "maps" / "moss_col.jpg", ROOT / "landscape" / "maps" / "moss_h.png", scale=1.2, tint=(0.62, 0.66, 0.3))
-    _rr = np.linspace(0, 4.42, 24); _aa = np.linspace(0, 2 * math.pi, 97)[:-1]; _V = [(LOOP[0], LOOP[1], float(ISLAND_TOP(0.0)) + 0.012)]
+    _bed = lambda x_, y_: 0.12 * _moss.cushion(np.array([[x_, y_, 0.0]]), 0.55, 0.4)[0] + 0.03 * _moss.fbm(np.array([[x_, y_, 0.0]]), 0.15, 2, 9)[0]   # a bed of moss: soft cushions 5-12 cm (Roman on lamp v003)
+    _rr = np.linspace(0, 4.42, 60); _aa = np.linspace(0, 2 * math.pi, 241)[:-1]; _V = [(LOOP[0], LOOP[1], float(ISLAND_TOP(0.0)) + 0.012)]
     for r_ in _rr[1:]:
         for a_ in _aa:
-            _V.append((LOOP[0] + r_ * math.cos(a_), LOOP[1] + r_ * math.sin(a_), float(ISLAND_TOP(r_)) + 0.012 + 0.03 * _moss.fbm(np.array([[r_ * math.cos(a_), r_ * math.sin(a_), 0.0]]), 0.6, 3, 5)[0]))
-    _F = [(0, 1 + (j + 1) % 96, 1 + j) for j in range(96)]
+            _V.append((LOOP[0] + r_ * math.cos(a_), LOOP[1] + r_ * math.sin(a_), float(ISLAND_TOP(r_)) + 0.012 + _bed(r_ * math.cos(a_), r_ * math.sin(a_)) * min(1.0, (4.42 - r_) / 0.4)))
+    _F = [(0, 1 + (j + 1) % 240, 1 + j) for j in range(240)]
     for i_ in range(len(_rr) - 2):
-        for j in range(96):
-            a0, a1 = 1 + i_ * 96 + j, 1 + i_ * 96 + (j + 1) % 96; _F.append((a0, a1, a1 + 96, a0 + 96))
+        for j in range(240):
+            a0, a1 = 1 + i_ * 240 + j, 1 + i_ * 240 + (j + 1) % 240; _F.append((a0, a1, a1 + 240, a0 + 240))
     mesh_obj("island_moss", np.array(_V), _F, _mm, smooth=True)
-    _rng = np.random.default_rng(31); _n = 40000; _r = 4.4 * np.sqrt(_rng.random(_n)); _a = _rng.uniform(0, 2 * math.pi, _n)
-    _P = np.column_stack([LOOP[0] + _r * np.cos(_a), LOOP[1] + _r * np.sin(_a), ISLAND_TOP(_r) + 0.012])
-    _moss.fuzz(_rng, "island_moss_fuzz", coll, _P, np.tile([0.0, 0.0, 1.0], (_n, 1)), h=(0.015, 0.05), radius=0.0012, pal=_moss.OLIVE, clump=0.5)   # (40 m off: few, thicker strands)
+    _rng = np.random.default_rng(31); _n = 160000; _r = 4.4 * np.sqrt(_rng.random(_n)); _a = _rng.uniform(0, 2 * math.pi, _n)
+    _P = np.column_stack([LOOP[0] + _r * np.cos(_a), LOOP[1] + _r * np.sin(_a), ISLAND_TOP(_r) + 0.008 + np.array([_bed(x_, y_) for x_, y_ in zip(_r * np.cos(_a), _r * np.sin(_a))]) * np.minimum(1.0, (4.42 - _r) / 0.4)])
+    _moss.fuzz(_rng, "island_moss_fuzz", coll, _P, np.tile([0.0, 0.0, 1.0], (_n, 1)), h=(0.02, 0.07), radius=0.0013, pal=_moss.OLIVE, clump=0.4)   # (40 m off: few, thicker strands)
 if os.environ.get("ENT_NO_GRAND"):                    # (a clean plate for the imagegen landscaping studies: the island empty)
     for o in [o for o in bpy.data.objects if o.name.startswith("spruce_12")]:
         o.hide_render = True
