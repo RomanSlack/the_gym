@@ -54,7 +54,8 @@ SKY = os.environ.get("ENT_SKY", "golden")                  # (late is the defaul
 SKY = "" if SKY == "noon" else SKY
 SKIES = {"late": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7), "dusk": ("qwantani_dusk_2_puresky_4k.hdr", 250.0, 2.6),
          "golden": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7, "kloofendal_48d_partly_cloudy_puresky_4k.hdr"),
-         "bright": ("kloofendal_48d_partly_cloudy_puresky_4k.hdr", 210.0, 1.2)}   # (REALISM_RULES 7: a 48 deg sun clears the 25 m forest by the road; the 19 deg one left the cut in shade)   # (round 14: crisper cumulus, was kloppenheim_06)
+         "bright": ("kloofendal_48d_partly_cloudy_puresky_4k.hdr", 210.0, 1.2),
+         "v4": ("kloofendal_38d_partly_cloudy_puresky_4k.hdr", 215.0, 1.2)}   # v4's light read from its shadows: front-left, ~30-38 deg, a summer afternoon   # (REALISM_RULES 7: a 48 deg sun clears the 25 m forest by the road; the 19 deg one left the cut in shade)   # (round 14: crisper cumulus, was kloppenheim_06)
 # (round 11, "golden": the late light as before, but the camera sees a blue sky with white cumulus (the plain gradient read
 # bland; a cloudy HDRI as the light itself put the scene in grey shade): Light Path "is camera ray" picks the sky plate, its
 # sun turned to the same azimuth, its brightness matched to the light sky's)
