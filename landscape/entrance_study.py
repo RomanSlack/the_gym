@@ -1685,7 +1685,7 @@ for nm_ in ("bark_spruce", "bark_pine"):                 # (bark val 0.20 vs v4'
         b_ = next(n_ for n_ in m_.node_tree.nodes if n_.bl_idname == "ShaderNodeBsdfPrincipled")
         if b_.inputs["Base Color"].is_linked:
             src_ = b_.inputs["Base Color"].links[0].from_socket
-            hb_ = m_.node_tree.nodes.new("ShaderNodeHueSaturation"); hb_.inputs["Value"].default_value = 1.55
+            hb_ = m_.node_tree.nodes.new("ShaderNodeHueSaturation"); hb_.inputs["Value"].default_value = 1.55; hb_.inputs["Saturation"].default_value = float(os.environ.get("ENT_BARK_SAT", 0.5))   # (Roman on v008: "the bark on some of these trees a little bit more grayish")
             m_.node_tree.links.new(src_, hb_.inputs["Color"]); m_.node_tree.links.new(hb_.outputs[0], b_.inputs["Base Color"])
 WARM_ = (1.0, 0.86, 0.7)            # (with grade 02's warm balance 0.76/0.52 read orange)
 for l_ in bpy.data.lights:

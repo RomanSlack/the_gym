@@ -86,10 +86,11 @@ def make(rng, name, coll, loc, size=(2.2, 1.7, 1.4), sink=0.35, yaw=0.0):
     W = V.copy(); W[:, :2] = W[:, :2] @ np.array([[math.cos(yaw), math.sin(yaw)], [-math.sin(yaw), math.cos(yaw)]])
     # moss where the face looks up (a little on the flanks), in cushion patches; the shaded north side mossier
     import moss as _m
-    up = Nn[:, 2] + 0.5 * (_m.fbm(W, 0.6, 3, 7) - 0.5) + 0.25 * Nn[:, 1]       # up-facing, an irregular edge; the sunlit south flank barer (v4; v017 0.45: all bare)
-    mv = np.clip((up + 0.05) / 0.3, 0, 1)   # (v011 from 0.05: too little moss; v013 from -0.3: a velvet pillow)
-    mv = mv * np.clip((_m.fbm(V, 0.09, 4, 3) - 0.3) / 0.12, 0, 1)        # small breaks where the stone shows (v014: big sine blobs)
-    mv = np.where(mv > 0.3, np.clip(mv * 1.5, 0, 1), mv * 0.3)
+    # Roman on approach v008: "the moss just like cuts off completely on the left side, whereas in the reference it's just much
+    # more natural": no side bias and no hard step; the cap thins down the flanks in tongues and patches (fbm), fading out
+    up = Nn[:, 2] + 0.9 * (_m.fbm(W, 0.45, 4, 7) - 0.5)
+    mv = np.clip((up + 0.35) / 0.7, 0, 1) ** 1.3
+    mv = mv * np.clip((_m.fbm(V, 0.09, 4, 3) - 0.25) / 0.2, 0, 1)        # small breaks where the stone shows
     for v, nrm, k in zip(bm.verts, Nn, mv):                             # the moss swells the surface: cushions
         v.co += Vector(nrm) * (0.04 * k)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()

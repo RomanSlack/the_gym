@@ -50,6 +50,8 @@ def place(ground_far, RD):
         W = (mw_ @ np.c_[P, np.ones(len(P))].T).T[:, :3]
         sel = (W[:, 0] > 66.5) & (W[:, 0] < 109) & (np.abs(W[:, 1] - (ROAD_C + dy(W[:, 0]))) < 2.95 + 3.0)
         W[sel, 2] = np.minimum(W[sel, 2], zr(W[sel, 0]) - 0.15)
+        far_ = (W[:, 0] > 66.5) & (W[:, 0] < 109) & ~sel & (np.abs(W[:, 1] - (ROAD_C + dy(W[:, 0]))) < 2.95 + 13.5)
+        W[far_, 2] -= 0.08                                              # (and under the rest of the banks, just below ours)
         P = (np.linalg.inv(mw_) @ np.c_[W, np.ones(len(W))].T).T[:, :3]; me.vertices.foreach_set("co", P.ravel()); me.update()
         print("ground lowered under the elements:", nm, int(sel.sum()), "verts", flush=True)
     if CACHE.exists() and os.environ.get("ENT_ELEMENTS_REBUILD") != "1":     # built before: just load it (seconds)

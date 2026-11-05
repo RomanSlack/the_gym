@@ -48,7 +48,7 @@ def bank_z(x, y, side):
     far = WALL_H + max(s, 0) * 0.5 + lump * min(max(s, 0) / 0.6, 1)
     if IN_SCENE:                                   # out onto the real ground (the real cut's rule: never below a gentle fall from the top)
         w2 = min(max((s - 0.3) / 2.5, 0.0), 1.0); w2 = w2 * w2 * (3 - 2 * w2)
-        far = far * (1 - w2) + max(G(x, y) + 0.5 * lump, WALL_H + 0.09 - 0.3 * max(s, 0)) * w2
+        far = far * (1 - w2) + max(G(x, y) + 0.05 + 0.5 * max(lump, 0), WALL_H + 0.09 - 0.3 * max(s, 0)) * w2   # (v008 G + 0.5 lump: where the lump dipped the real ground's lime moss poked through)
     w = min(max((o - 0.13) / 0.55, 0.0), 1.0); w = w * w * (3 - 2 * w)
     if side not in TOPF:
         return far
