@@ -55,7 +55,8 @@ SKY = "" if SKY == "noon" else SKY
 SKIES = {"late": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7), "dusk": ("qwantani_dusk_2_puresky_4k.hdr", 250.0, 2.6),
          "golden": ("qwantani_late_afternoon_puresky_4k.hdr", 105.0, 0.7, "kloofendal_48d_partly_cloudy_puresky_4k.hdr"),
          "bright": ("kloofendal_48d_partly_cloudy_puresky_4k.hdr", 210.0, 1.2),
-         "v4": ("kloofendal_38d_partly_cloudy_puresky_4k.hdr", 215.0, 1.2)}   # v4's light read from its shadows: front-left, ~30-38 deg, a summer afternoon   # (REALISM_RULES 7: a 48 deg sun clears the 25 m forest by the road; the 19 deg one left the cut in shade)   # (round 14: crisper cumulus, was kloppenheim_06)
+         "v4": ("kloofendal_38d_partly_cloudy_puresky_4k.hdr", 215.0, 1.2),   # (tested: its sun is behind thin cloud, the scene went soft and grey)
+         "lamp": ("kloofendal_48d_partly_cloudy_puresky_4k.hdr", 215.0, 1.2)}   # the sky's light only (its sun clipped out) + a Sun lamp we place (ENT_SUN_EL / _W / _K)   # v4's light read from its shadows: front-left, ~30-38 deg, a summer afternoon   # (REALISM_RULES 7: a 48 deg sun clears the 25 m forest by the road; the 19 deg one left the cut in shade)   # (round 14: crisper cumulus, was kloppenheim_06)
 # (round 11, "golden": the late light as before, but the camera sees a blue sky with white cumulus (the plain gradient read
 # bland; a cloudy HDRI as the light itself put the scene in grey shade): Light Path "is camera ray" picks the sky plate, its
 # sun turned to the same azimuth, its brightness matched to the light sky's)
@@ -85,6 +86,19 @@ if SKY:
         L_.new(N_["Background"].outputs[0], mx_.inputs[1]); L_.new(bg_.outputs[0], mx_.inputs[2])
         L_.new(mx_.outputs[0], N_["World Output"].inputs["Surface"])
         print("sky plate", plate_[0], "strength", round(bg_.inputs["Strength"].default_value, 3))
+    if SKY == "lamp":                                  # v4's light read from its own shadows: front-left, ~30-35 deg, warm (Roman: "have we confirmed if the lighting is impossible?")
+        Nw_, Lw_ = scene.world.node_tree.nodes, scene.world.node_tree.links
+        ev_ = next(n_ for n_ in Nw_ if n_.bl_idname == "ShaderNodeTexEnvironment" and n_.name != "sky_plate")
+        cl_ = Nw_.new("ShaderNodeVectorMath"); cl_.operation = "MINIMUM"; cl_.inputs[1].default_value = (6.0, 6.0, 6.0)   # the HDRI's sun clipped
+        for l_ in list(ev_.outputs["Color"].links):
+            to_ = l_.to_socket; Lw_.remove(l_); Lw_.new(cl_.outputs[0], to_)
+        Lw_.new(ev_.outputs["Color"], cl_.inputs[0])
+        el_s = math.radians(float(os.environ.get("ENT_SUN_EL", 32))); az_s = math.radians(az_)
+        to_sun_ = Vector((math.sin(az_s) * math.cos(el_s), math.cos(az_s) * math.cos(el_s), math.sin(el_s)))
+        sl_ = bpy.data.lights.new("sun_v4", "SUN"); sl_.energy = float(os.environ.get("ENT_SUN_W", 4.4)); sl_.angle = math.radians(0.8)
+        k_ = float(os.environ.get("ENT_SUN_K", 0.5)); sl_.color = (1.0, 1.0 - 0.15 * k_, 1.0 - 0.32 * k_)   # warm: k 0 white .. 1 golden
+        so_ = bpy.data.objects.new("sun_v4", sl_); scene.collection.objects.link(so_); so_.rotation_euler = (-to_sun_).to_track_quat("-Z", "Y").to_euler()
+        scene["sun_elevation_deg"] = round(math.degrees(el_s), 1)
     scene.view_settings.exposure = float(os.environ.get("ENT_EXPO", ex_))
     print("sky:", SKY, "sun elevation", scene.get("sun_elevation_deg"), "exposure", scene.view_settings.exposure)
 EXPO = scene.view_settings.exposure
