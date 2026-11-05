@@ -21,9 +21,18 @@ import road  # noqa: E402
 
 import os  # noqa: E402
 DRAFT = os.environ.get("STUDIO_DRAFT") == "1"                    # a quick look to /tmp, not a version
-sc = S.setup(res=(1200, 675) if DRAFT else (3200, 1800), samples=32 if DRAFT else 256)
-coll = sc.collection
-rng = np.random.default_rng(int(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv else 4)
+# IN_SCENE (landscape/elements/in_scene.py, Roman: "now the full thing please, both sides etc.. so we can compare to the full
+# ref"): built into the real approach scene instead of the studio: no studio sky / camera / render, the banks run out onto
+# the real ground (G(x, y): its height in these studio coordinates), and in_scene bends it all onto the real road after
+import builtins  # noqa: E402
+G = getattr(builtins, "ELEM_GROUND", None); IN_SCENE = G is not None
+if IN_SCENE:
+    sc = bpy.context.scene; coll = bpy.data.collections.new("elements"); sc.collection.children.link(coll)
+else:
+    sc = S.setup(res=(1200, 675) if DRAFT else (3200, 1800), samples=32 if DRAFT else 256)
+    coll = sc.collection
+_sd = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv and sys.argv.index("--") + 1 < len(sys.argv) else ""
+rng = np.random.default_rng(int(_sd) if _sd.isdigit() and not IN_SCENE else 4)
 ROAD_C, WALL_FACE, WALL_H = 12.2, 2.95, 0.6        # the road's centre line (y), the wall face off it, its height
 
 
@@ -37,6 +46,9 @@ def bank_z(x, y, side):
     o = (y - ROAD_C) * side - WALL_FACE; s = o - 0.4
     lump = 0.12 * math.sin(x * 0.9 + y * 0.4) + 0.08 * math.sin(x * 2.3 - y * 1.7 + side)
     far = WALL_H + max(s, 0) * 0.5 + lump * min(max(s, 0) / 0.6, 1)
+    if IN_SCENE:                                   # out onto the real ground (the real cut's rule: never below a gentle fall from the top)
+        w2 = min(max((s - 0.3) / 2.5, 0.0), 1.0); w2 = w2 * w2 * (3 - 2 * w2)
+        far = far * (1 - w2) + max(G(x, y) + 0.5 * lump, WALL_H + 0.09 - 0.3 * max(s, 0)) * w2
     w = min(max((o - 0.13) / 0.55, 0.0), 1.0); w = w * w * (3 - 2 * w)
     if side not in TOPF:
         return far
@@ -46,7 +58,7 @@ def bank_z(x, y, side):
 
 
 def grid(name, side, mat):
-    bm = bmesh.new(); xs = np.arange(68, 108.01, 0.25); ys = np.arange(0, 10.01, 0.2)
+    bm = bmesh.new(); xs = np.arange(68, 108.01, 0.25); ys = np.arange(0, 13.01 if IN_SCENE else 10.01, 0.2)
     vs = [[bm.verts.new((x, ROAD_C + side * (WALL_FACE + 0.13 + yy), bank_z(x, ROAD_C + side * (WALL_FACE + 0.13 + yy), side))) for yy in ys] for x in xs]
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
@@ -87,7 +99,7 @@ def canopy_shade(rng_):
         setattr(o_, k_, False)
 
 
-canopy_shade(np.random.default_rng(77))
+canopy_shade(np.random.default_rng(77))                   # (in the real scene too: the shade Roman approved on the road)
 
 fern.load()
 import understory  # noqa: E402
@@ -155,6 +167,61 @@ for side in (1, -1):
     n_ = int(37 * 0.25 * 14000); xy = np.column_stack([rng.uniform(68, 105, n_), ROAD_C + side * (WALL_FACE + rng.uniform(0.1, 0.35, n_))])   # dense along the edge
     Z = np.array([bank_z(x, y, side) for x, y in xy]) + 0.005; Nr = np.tile([0.0, -0.6 * side, 1.0], (n_, 1)); Nr /= np.linalg.norm(Nr, axis=1, keepdims=True)
     moss.fuzz(rng, f"edge_moss_{side}", coll, np.column_stack([xy, Z]), Nr, h=(0.01, 0.04))
-S.bc.camera(sc, "approach", S.CAM["loc"], S.CAM["tgt"], S.CAM["lens"])
-out = HERE / "renders"; v = S.next_version(out, "ferns_full")
-S.render(sc, "approach", Path("/tmp/studio_draft.jpg") if DRAFT else out / f"ferns_full_v{v:03d}.jpg")
+# the left bank (Roman on v043: "the full thing please, both sides"; v4: grass-led, the ferns fewer, moss under it all),
+# and the right bank on toward the loop. Further from the camera it gets cheaper (Roman: "lod of the moss and such doesn't
+# have to be as high fidelity as it'll be further back"): moss strands 5000 / m2 near, 1500 mid, 400 far; grass thinner.
+# Its own random stream: the approved right bank stays as it is.
+LR = np.random.default_rng(57); cam_x = S.CAM["loc"][0]
+gl = lambda x, y: bank_z(x, y, -1)
+LX0, LX1, LY0, LY1 = 74.0, 104.5, ROAD_C - WALL_FACE - 9.0, ROAD_C - WALL_FACE - 0.35
+lx, ly = [], []
+for _ in range(16000):
+    x, y = LR.uniform(LX0, LX1), LR.uniform(LY0, LY1)
+    if min((math.hypot(x - a, y - b) for a, b in zip(lx, ly)), default=9) < LR.uniform(1.1, 1.8):
+        continue
+    lx.append(x); ly.append(y)
+for _ in range(8000):                                                                  # a looser row along the wall top
+    x, y = LR.uniform(LX0, LX1), LR.uniform(LY1 - 1.1, LY1)
+    if min((math.hypot(x - a, y - b) for a, b in zip(lx, ly)), default=9) < LR.uniform(0.8, 1.2):
+        continue
+    lx.append(x); ly.append(y)
+for i, (x, y) in enumerate(zip(lx, ly)):
+    sp = LR.choice(["male", "lady", "buckler"], p=[0.45, 0.4, 0.15]); size = LR.uniform(0.4, 0.75) if LR.random() < 0.8 else LR.uniform(0.75, 0.95)
+    near = (ROAD_C - y) - WALL_FACE < 0.7
+    fern.clump(LR, sp, size, f"fern_l_{i}", coll, loc=(x, y, gl(x, y) - 0.03), lean_az=math.pi / 2 if near else None, lean=0.6 if near else 0.0)
+understory.grass(LR, "scraggle_l_near", coll, gl, 92.0, LX1, LY0, LY1 + 0.05, tussocks_m2=16.0, loose_m2=260.0)   # (v4's left: more grass)
+understory.grass(LR, "scraggle_l_far", coll, gl, LX0, 92.0, LY0, LY1 + 0.05, tussocks_m2=12.0, loose_m2=90.0, seg=4)
+if IN_SCENE:                                                                            # the right bank toward the loop (the studio stopped at 84)
+    understory.grass(LR, "scraggle_r_far", coll, gz, 74.0, X0, Y0 - 0.05, Y1, tussocks_m2=10.0, loose_m2=80.0, seg=4)
+    for i in range(int((X0 - 74.0) * (Y1 - Y0) * 0.35)):
+        x, y = LR.uniform(74.0, X0), LR.uniform(Y0, Y1)
+        fern.clump(LR, LR.choice(["male", "lady", "buckler"]), LR.uniform(0.4, 0.8), f"fern_rf_{i}", coll, loc=(x, y, gz(x, y) - 0.03))
+nb = 0
+for _ in range(int((LX1 - LX0) * (LY1 - LY0) * 3.0)):
+    x, y = LR.uniform(LX0, LX1), LR.uniform(LY0, LY1)
+    if math.sin(x * 0.6 + 2) * math.sin(y * 1.3) < 0.1:
+        continue
+    understory.bilberry(LR, f"bil_l_{nb}", coll, (x, y, gl(x, y))); nb += 1
+
+
+def moss_floor(name, g, x0, x1, y0, y1):
+    pts = []
+    for a_, b_ in ((max(x0, cam_x - 12), x1), (max(x0, cam_x - 24), min(x1, cam_x - 12)), (x0, min(x1, cam_x - 24))):
+        if b_ <= a_:
+            continue
+        dens = 5000 if a_ >= cam_x - 12 else 1500 if a_ >= cam_x - 24 else 400
+        n_ = int((b_ - a_) * (y1 - y0) * dens); pts.append(np.column_stack([LR.uniform(a_, b_, n_), LR.uniform(y0, y1, n_)]))
+    xy_ = np.concatenate(pts); Z_ = np.array([g(x, y) for x, y in xy_])
+    gx_ = (np.array([g(x + e, y) for x, y in xy_]) - Z_) / e; gy_ = (np.array([g(x, y + e) for x, y in xy_]) - Z_) / e
+    N_ = np.column_stack([-gx_, -gy_, np.ones(len(xy_))]); N_ /= np.linalg.norm(N_, axis=1, keepdims=True)
+    moss.fuzz(LR, name, coll, np.column_stack([xy_, Z_]), N_)
+
+
+moss_floor("ground_moss_l", gl, LX0, LX1, LY0, LY1 + 0.05)
+if IN_SCENE:
+    moss_floor("ground_moss_rf", gz, 74.0, X0, Y0 - 0.05, Y1)
+print("left bank: ferns", len(lx), "bilberry", nb)
+if not IN_SCENE:
+    S.bc.camera(sc, "approach", S.CAM["loc"], S.CAM["tgt"], S.CAM["lens"])
+    out = HERE / "renders"; v = S.next_version(out, "ferns_full")
+    S.render(sc, "approach", Path("/tmp/studio_draft.jpg") if DRAFT else out / f"ferns_full_v{v:03d}.jpg")

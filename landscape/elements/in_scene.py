@@ -1,0 +1,66 @@
+"""The approved elements in the real approach scene (Roman on v043: "now the full thing please, both sides etc.. so we can
+compare to the full ref"). Called by landscape/entrance_study.py (ENT_ELEMENTS=1, the approach shot) just before it renders:
+  1. takes out the scene's own road walls, cut banks, their plants, boulders and ledges, and the road ribbon east of x 67
+  2. builds the bank studio (ferns/studio.py: walls, road, sweepings, both banks, boulder) in its own straight-road frame,
+     its banks running out onto the real ground
+  3. bends all of it onto the real road: each point x keeps its x, moves sideways by the road's offset there and up by
+     the road's height (the road wanders ~1.6 m and climbs ~0.6 m over the stretch; the stones turn with it)
+"""
+import builtins
+import math
+import runpy
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Matrix
+
+HERE = Path(__file__).resolve().parent
+ROAD_C = 12.2
+GONE = ("road_walls_", "road_banks", "road_wall_cap", "bank_boulder_", "bank_ledge_", "road_verge_")
+
+
+def place(ground_far, RD):
+    ra = bpy.data.objects["road_asphalt"]; mw = ra.matrix_world
+    V = np.array([(mw @ v.co)[:] for v in ra.data.vertices])
+    xs = np.arange(60.0, 112.01, 0.5)
+    zs = np.array([V[np.abs(V[:, 0] - x) < 0.7, 2].mean() if (np.abs(V[:, 0] - x) < 0.7).any() else np.nan for x in xs])
+    ok = ~np.isnan(zs); zs = np.interp(xs, xs[ok], zs[ok])
+    dy = lambda x: np.interp(x, RD[:, 0], RD[:, 1]) - ROAD_C
+    zr = lambda x: np.interp(x, xs, zs)
+    ang = lambda x: math.atan2(dy(x + 0.5) - dy(x - 0.5), 1.0)
+    for o in list(bpy.data.objects):
+        if o.name.startswith(GONE):
+            bpy.data.objects.remove(o, do_unlink=True)
+    for nm in ("road_asphalt", "road_shoulders"):                      # east of the loop: ours
+        o = bpy.data.objects.get(nm)
+        if o:
+            import bmesh
+            bm = bmesh.new(); bm.from_mesh(o.data); mw_ = o.matrix_world
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw_ @ v.co).x > 67.0], context="VERTS"); bm.to_mesh(o.data); bm.free()
+    builtins.ELEM_GROUND = lambda x, y: ground_far(x, y + dy(x)) - zr(x)
+    runpy.run_path(str(HERE / "ferns" / "studio.py"), run_name="elements")
+    del builtins.ELEM_GROUND
+    coll = bpy.data.collections["elements"]; n_big = n_small = 0
+    for o in coll.all_objects:
+        if o.type == "MESH":
+            me = o.data; P = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", P); P = P.reshape(-1, 3)
+            Pw = (np.array(o.matrix_basis) @ np.c_[P, np.ones(len(P))].T).T[:, :3]
+            big = np.ptp(Pw[:, 0]) > 1.5
+        elif o.type == "CURVES":
+            big = True
+        else:
+            big = False
+        if big:
+            if o.type == "MESH":
+                Pw[:, 1] += dy(Pw[:, 0]); Pw[:, 2] += zr(Pw[:, 0])
+                me.vertices.foreach_set("co", Pw.ravel()); o.matrix_basis = Matrix.Identity(4); me.update()
+            else:
+                cv = o.data; P = np.empty(len(cv.points) * 3, np.float32); cv.position_data.foreach_get("vector", P); P = P.reshape(-1, 3)
+                P = (np.array(o.matrix_basis) @ np.c_[P, np.ones(len(P))].T).T[:, :3]
+                P[:, 1] += dy(P[:, 0]); P[:, 2] += zr(P[:, 0])
+                cv.position_data.foreach_set("vector", P.astype(np.float32).ravel()); o.matrix_basis = Matrix.Identity(4)
+            n_big += 1
+        else:
+            x = o.location.x; o.location.y += float(dy(x)); o.location.z += float(zr(x)); o.rotation_euler.z += ang(x); n_small += 1
+    print("elements placed:", n_big, "bent", n_small, "moved", flush=True)

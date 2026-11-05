@@ -1651,6 +1651,8 @@ if ngf:
 lod = bpy.data.objects.get("lod_eye")
 if SHOT in ("aerial", "overview") and lod:      # from the air the forest needs no needles: its LOD eye 60 m up (the GPU ran out with 7 birches)
     lod.location = (loc[0], loc[1], loc[2] + 60); bpy.context.view_layer.update(); lod = None
+if os.environ.get("ENT_ELEMENTS") == "1" and SHOT == "approach":   # the approved element studios, in the real scene (landscape/elements/in_scene.py)
+    sys.path.insert(0, str(ROOT / "landscape" / "elements")); import in_scene; in_scene.place(ground_far, RD); tick("elements")
 tick("before render")
 if os.environ.get("ENT_PIX"):                          # debug: what is at pixel u,v (0..1 from the top left)? then quit
     cam_ = bpy.data.objects[f"cam_{name}"]; bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get()
