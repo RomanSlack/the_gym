@@ -1367,7 +1367,10 @@ if fo:
 # clean just off the bed (v1, the wild forest spruce, kept on disk)
 GRAND_LIB = ROOT / "landscape" / "out" / "grand_spruce_v2.blend"
 import trees  # noqa: E402
-if GRAND_LIB.exists():
+if os.environ.get("ENT_SPRUCE", "island") == "island":    # the island spruce element (landscape/elements/spruce, v015; Roman: "lets just see how it looks in the space")
+    sys.path.insert(0, str(ROOT / "landscape" / "elements" / "spruce")); import spruce as _sp
+    _sp.make(12, coll, (LOOP[0], LOOP[1], ISLAND_BASE + 0.3))
+elif GRAND_LIB.exists():
     with bpy.data.libraries.load(str(GRAND_LIB), link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("spruce_12")]
     for o in dst.objects:

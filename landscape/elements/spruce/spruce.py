@@ -91,7 +91,7 @@ def needles():
 def make(seed, coll, at, **kw):
     H, wood, dead, shoots = island_spruce(seed, **kw)
     bark = bpy.data.materials.get("bark_island") or trees.tex_material("bark_island", "tree_bark_03", tint=(0.42, 0.38, 0.35))   # (v003: a pale pole)
-    proto = bpy.data.objects.get("shoot_spruce") or trees.shoot_proto("shoot_spruce", "spruce", needles(), coll, 0)
+    proto = bpy.data.objects.get("shoot_island") or trees.shoot_proto("shoot_island", "spruce", needles(), coll, 0)   # (its own: the forest's shoot_spruce carries another needle material)
     root = bpy.data.objects.new(f"island_spruce_{seed}", None); coll.objects.link(root); root.location = at
     for ob in (wood.build(f"island_spruce_{seed}_wood", bark, coll), shoots.build(f"island_spruce_{seed}_needles", proto, coll)):
         ob.parent = root
