@@ -198,15 +198,32 @@ def dress(rng, coll, x0, x1, y_face, side, top, batter=0.08):
     of moss in some of them, a few fallen spruce needles in others and on the stones' front lips (tops stay clean)."""
     import moss as _m
     from mathutils import Vector
-    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
+    # the rays see only the wall's own stones (a BVH of them): scene.ray_cast in the real approach scene first evaluated every
+    # scatter in it (forest, heath, grass) and took 40 min+ on one thread (Roman: "research how to optimize for this")
+    from mathutils.bvhtree import BVHTree
+    V_, F_, kind_ = [], [], []
+    for o_ in coll.objects:
+        if o_.type == "MESH" and o_.name.startswith(("st_", "wall_backing")):
+            mw_ = o_.matrix_basis; b0 = len(V_)
+            V_ += [(mw_ @ v.co)[:] for v in o_.data.vertices]; F_ += [[b0 + i for i in p_.vertices] for p_ in o_.data.polygons]
+            kind_ += [o_.name] * len(o_.data.polygons)
+    bvh = BVHTree.FromPolygons(V_, F_)
+
+    class _Hit:
+        def __init__(self, nm):
+            self.name = nm
+
+    def ray(o, d):
+        loc, nrm, fi, _d = bvh.ray_cast(o, d)
+        return (loc is not None), loc, nrm, fi, (_Hit(kind_[fi]) if loc is not None else None), None
     P, Nr, Q = [], [], []
     n = int((x1 - x0) * top * 10000)   # (v031 2500: ~2k strands, invisible; Roman "need moss in between the rocks")
     for x, z in zip(rng.uniform(x0, x1, n), rng.uniform(0.02, top - 0.02, n)):
-        o = Vector((x, y_face - side * 0.3, z)); hit, loc, nrm, _i, ob, _ = sc.ray_cast(dg, o, Vector((0, side, 0)))
+        o = Vector((x, y_face - side * 0.3, z)); hit, loc, nrm, _i, ob, _ = ray(o, Vector((0, side, 0)))
         if hit and ob.name.startswith(("st_", "wall_backing")) and (loc.y - y_face) * side - batter * z > 0.02:
             (P if rng.random() < 0.75 else Q).append(loc[:]); Nr.append(nrm[:]) if len(P) > len(Nr) else None
     for x, dy in zip(rng.uniform(x0, x1, int((x1 - x0) * 300)), rng.uniform(0.0, 0.12, int((x1 - x0) * 300))):   # the lips (v029: 60 / m)
-        hit, loc, nrm, _i, ob, _ = sc.ray_cast(dg, Vector((x, y_face + side * dy, 2.0)), Vector((0, 0, -1)))
+        hit, loc, nrm, _i, ob, _ = ray(Vector((x, y_face + side * dy, 2.0)), Vector((0, 0, -1)))
         if hit and nrm.z > 0.7 and ob.name.startswith("st_"):
             Q.append(loc[:])
     P, Nr = np.array(P), np.array(Nr[:len(P)])
