@@ -266,8 +266,8 @@ def debris(rng, coll, x0, x1, y_wall, side, road_w):
     for i in range(nl):
         k = int(rng.integers(0, 5)); s_ = rng.uniform(0.015, 0.035) * (0.5 if rng.random() < 0.3 else 1); asp = 0.75
         a = rng.uniform(0, 2 * math.pi); u = np.array([math.cos(a), math.sin(a), 0]); v = np.array([-math.sin(a), math.cos(a), 0])
-        curl = rng.uniform(0, 0.25) * s_
-        q = [Pl[i] + (uu - 0.5) * s_ * asp * u + vv * s_ * v + np.array([0, 0, 0.001 + curl * abs(uu - 0.5) * 2]) for uu, vv in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        curl = rng.uniform(0, 0.08) * s_   # (v041 0.25: edges up in the air)
+        q = [Pl[i] + (uu - 0.5) * s_ * asp * u + vv * s_ * v + np.array([0, 0, 0.0004 + curl * abs(uu - 0.5) * 2]) for uu, vv in ((0, 0), (1, 0), (1, 1), (0, 1))]
         f = bm.faces.new([bm.verts.new(p_) for p_ in q])
         for lp, (uu, vv) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
             lp[uvl].uv = ((k + uu) / 5, vv)
@@ -352,8 +352,8 @@ def _leaves(rng, coll, P, size, cols, name, lift):
     for i in range(nl):
         k = int(rng.integers(0, 5)); s_ = size[i]; asp = 0.75
         a = rng.uniform(0, 2 * math.pi); u = np.array([math.cos(a), math.sin(a), 0]); v = np.array([-math.sin(a), math.cos(a), 0])
-        curl = rng.uniform(0, 0.3) * s_; tilt = rng.normal(0, 0.12) * s_
-        q = [P[i] + (uu - 0.5) * s_ * asp * u + vv * s_ * v + np.array([0, 0, 0.0012 + lift[i] + curl * abs(uu - 0.5) * 2 + tilt * vv]) for uu, vv in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        curl = rng.uniform(0, 0.1) * s_ * (1 if rng.random() < 0.5 else 0)   # (v014 0-0.3 both edges + a tilt + 2 cm heap lift: Roman "almost look like they are sort of floating")
+        q = [P[i] + (uu - 0.5) * s_ * asp * u + vv * s_ * v + np.array([0, 0, 0.0004 + lift[i] + curl * uu]) for uu, vv in ((0, 0), (1, 0), (1, 1), (0, 1))]
         f = bm.faces.new([bm.verts.new(p_) for p_ in q])
         for lp, (uu, vv) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
             lp[uvl].uv = ((k + uu) / 5, vv)
@@ -430,7 +430,7 @@ def sweepings(rng, coll, x0, x1, y_wall, side, road_w):
     brown = np.array([[0.42, 0.26, 0.08], [0.32, 0.17, 0.06], [0.5, 0.36, 0.12], [0.24, 0.13, 0.05], [0.2, 0.15, 0.1]])
     cols = brown[rng.integers(0, 5, n)] * rng.uniform(0.35, 0.65, (n, 1))   # (v013 x0.7-1.2: bright orange confetti; v4's are dull)
     g = rng.random(n) < 0.15; cols[g] = np.array([0.12, 0.2, 0.04]) * rng.uniform(0.45, 0.8, (g.sum(), 1))
-    _leaves(rng, coll, P, size, cols, f"sweep_leaves_{side}", rng.uniform(0, 0.02, n) * w)
+    _leaves(rng, coll, P, size, cols, f"sweep_leaves_{side}", rng.uniform(0, 0.003, n) * w)
     # green fall: snapped fern bits + grass blades
     _fern_bits(rng, coll, _swept(rng, int(Lm * 3), x0, x1, y_wall, side, 0.12, seed)[0], f"sweep_fern_{side}")
     _blades(rng, coll, _swept(rng, int(Lm * 80), x0, x1, y_wall, side, 0.12, seed)[0], f"sweep_grass_{side}")
