@@ -356,8 +356,8 @@ TER = np.clip(TER, -0.3, None)                       # (a few rays fell through 
 TER_RAW = TER.copy()                                  # (the loop's asphalt + kerbs read the ground without the island)
 _GX, _GY = np.meshgrid(xs, ys); _RI = np.hypot(_GX - 62.0, _GY - 13.0)
 ISLAND_BASE = float(np.median(TER[(_RI > 5.0) & (_RI < 6.0)]))            # the loop's level round the island
-ISLAND_H = float(os.environ.get("ENT_ISLAND_H", 0.9))            # (0.3 till approach v011; Roman: "the hill it's on needs to be a little bit more of a hill ... you can barely see the island")
-ISLAND_TOP = lambda r: ISLAND_BASE + 0.12 + ISLAND_H * np.clip(1 - (r / 4.5) ** 2, 0, 1)   # kerb 12 cm, then the mound
+ISLAND_H = float(os.environ.get("ENT_ISLAND_H", 0.7))            # (0.3 till approach v011; Roman: "the hill it's on needs to be a little bit more of a hill ... you can barely see the island")
+ISLAND_TOP = lambda r: ISLAND_BASE + 0.12 + ISLAND_H * np.clip(1 - (r / 4.5) ** 3, 0, 1) ** 1.2   # kerb 12 cm, then a broad soft dome (v4)
 TER = np.where(_RI < 4.6, ISLAND_TOP(_RI), TER)
 
 
@@ -873,7 +873,7 @@ d_lin, d_hea = drift < -0.4, drift > 0.5
 base_sel = cell_free & ~in_swale & ~in_isl & core
 for nm, sel, protos, dens in (("heath_lingon", base_sel & d_lin, heath_protos[3:6], 70), ("heath_heather", base_sel & d_hea, heath_protos[0:3] + heath_protos[3:4] + heath_protos[6:7], 42),
                               ("heath_plants", base_sel & ~d_lin & ~d_hea, heath_protos, 34), ("heath_outer", cell_free & ~in_swale & ~in_isl & ~core, heath_protos, 26), ("heath_grass", cell_free & ~in_swale & ~in_isl, [ground.grass_proto("tuft_dry_e", "dry", coll)], 3),
-                              ("swale_plants", cell_free & in_swale, swale_protos, 75), ("island_carpet", cell_free & in_isl, heath_protos[3:6], 95)):
+                              ("swale_plants", cell_free & in_swale, swale_protos, 75), ("island_carpet", cell_free & in_isl & (not os.environ.get("ENT_ISLAND", "v4") == "v4"), heath_protos[3:6], 95)):
     o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
     md = o.modifiers.new("plants", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm))
 # beyond the near radius (round 11: the bare heath caught the low sun like snow in the door view): the same heath, lighter
@@ -912,7 +912,7 @@ lit_heath = [litter_card("lit_heath", "heath_litter.png", 0.35), litter_card("li
              litter_card("lit_heath_s", "heath_litter.png", 0.22)]
 in_grove = ((bump(cxs, cys, *GROVE) > 0.02) | (bump(cxs, cys, *GROVE_S) > 0.02))
 lit_sel = cell_free & ~in_bed
-for nm, sel, protos, dens in (("litter_island", lit_sel & in_isl, lit_spruce, 5.0), ("litter_grove", lit_sel & in_grove, lit_birch, 4.0),
+for nm, sel, protos, dens in (("litter_island", lit_sel & in_isl & (not os.environ.get("ENT_ISLAND", "v4") == "v4"), lit_spruce, 5.0), ("litter_grove", lit_sel & in_grove, lit_birch, 4.0),
                               ("litter_heath", lit_sel & ~in_isl & ~in_grove, lit_heath + lit_birch, 4.0)):
     o = mesh_obj(nm, V2, F[sel], heath.data.materials[0])
     md = o.modifiers.new("litter", "NODES"); md.node_group = ground.grass_nodes("GN_" + nm, protos, dens, seed=len(nm) + 40)
@@ -1385,7 +1385,7 @@ GRAND_LIB = ROOT / "landscape" / "out" / "grand_spruce_v2.blend"
 import trees  # noqa: E402
 if os.environ.get("ENT_SPRUCE", "island") == "island":    # the island spruce element (landscape/elements/spruce, v015; Roman: "lets just see how it looks in the space")
     sys.path.insert(0, str(ROOT / "landscape" / "elements" / "spruce")); import spruce as _sp
-    _kw = json.loads((ROOT / "landscape" / "elements" / "spruce" / os.environ.get("ENT_SPRUCE_KW", "tuned_003.json")).read_text()) if os.environ.get("ENT_SPRUCE_KW", "tuned_003.json") != "v015" else {}
+    _kw = json.loads((ROOT / "landscape" / "elements" / "spruce" / os.environ.get("ENT_SPRUCE_KW", "tuned_004.json")).read_text()) if os.environ.get("ENT_SPRUCE_KW", "tuned_004.json") != "v015" else {}
     _sp.make(int(_kw.pop("seed", 12)), coll, (LOOP[0], LOOP[1], ISLAND_BASE + 0.12 + ISLAND_H - 0.05), **_kw)   # on the mound's top   # (tuned_003: Roman "wow looking good lets put it in the scene")
 elif GRAND_LIB.exists():
     with bpy.data.libraries.load(str(GRAND_LIB), link=False) as (src, dst):
@@ -1411,6 +1411,21 @@ else:
         coll.objects.link(o)
     if SHOT not in ("stones", "build_only"):
         bpy.data.libraries.write(str(GRAND_LIB), set(grand), compress=True)
+if os.environ.get("ENT_ISLAND", "v4") == "v4":                     # the island's moss lawn (v4: bright yellow-green soft cushions over a low dome)
+    sys.path.insert(0, str(ROOT / "landscape" / "elements")); import moss as _moss; import studio_common as _S
+    _mm = _S.image_mat("island_moss", ROOT / "landscape" / "maps" / "moss_col.jpg", ROOT / "landscape" / "maps" / "moss_h.png", scale=1.2, tint=(0.62, 0.66, 0.3))
+    _rr = np.linspace(0, 4.42, 24); _aa = np.linspace(0, 2 * math.pi, 97)[:-1]; _V = [(LOOP[0], LOOP[1], float(ISLAND_TOP(0.0)) + 0.012)]
+    for r_ in _rr[1:]:
+        for a_ in _aa:
+            _V.append((LOOP[0] + r_ * math.cos(a_), LOOP[1] + r_ * math.sin(a_), float(ISLAND_TOP(r_)) + 0.012 + 0.03 * _moss.fbm(np.array([[r_ * math.cos(a_), r_ * math.sin(a_), 0.0]]), 0.6, 3, 5)[0]))
+    _F = [(0, 1 + (j + 1) % 96, 1 + j) for j in range(96)]
+    for i_ in range(len(_rr) - 2):
+        for j in range(96):
+            a0, a1 = 1 + i_ * 96 + j, 1 + i_ * 96 + (j + 1) % 96; _F.append((a0, a1, a1 + 96, a0 + 96))
+    mesh_obj("island_moss", np.array(_V), _F, _mm, smooth=True)
+    _rng = np.random.default_rng(31); _n = 40000; _r = 4.4 * np.sqrt(_rng.random(_n)); _a = _rng.uniform(0, 2 * math.pi, _n)
+    _P = np.column_stack([LOOP[0] + _r * np.cos(_a), LOOP[1] + _r * np.sin(_a), ISLAND_TOP(_r) + 0.012])
+    _moss.fuzz(_rng, "island_moss_fuzz", coll, _P, np.tile([0.0, 0.0, 1.0], (_n, 1)), h=(0.015, 0.05), radius=0.0012, pal=_moss.OLIVE, clump=0.5)   # (40 m off: few, thicker strands)
 if os.environ.get("ENT_NO_GRAND"):                    # (a clean plate for the imagegen landscaping studies: the island empty)
     for o in [o for o in bpy.data.objects if o.name.startswith("spruce_12")]:
         o.hide_render = True
@@ -1422,9 +1437,9 @@ for rr in (4.06, 4.28):
         am_ = 2 * math.pi * (i + 0.5 * (rr > 4.1)) / n_
         c_ = (LOOP[0] + math.cos(am_) * rr, LOOP[1] + math.sin(am_) * rr)
         ST.add(c_, (-math.sin(am_), math.cos(am_)), 2 * math.pi * rr / n_ - 0.012, 0.2, float(ISLAND_TOP(rr)) + 0.01, 0.12)
-ST.obj("island_setts", granite)
-# one group of erratics on the island's arrival (east) side, a big one with two leaning on it
-for i, (a_, r_, d_) in enumerate(((0.12, 0.85, 2.7), (-0.3, 0.42, 3.3), (0.55, 0.36, 3.2))):
+if not os.environ.get("ENT_ISLAND", "v4") == "v4":                   # (v4: only the thin kerb, a moss lawn, no setts, no boulders; Roman: "island still sucks")
+    ST.obj("island_setts", granite)
+for i, (a_, r_, d_) in enumerate(((0.12, 0.85, 2.7), (-0.3, 0.42, 3.3), (0.55, 0.36, 3.2)) if not os.environ.get("ENT_ISLAND", "v4") == "v4" else ()):   # one group of erratics on the arrival side
     q = (LOOP[0] + math.cos(a_) * d_, LOOP[1] + math.sin(a_) * d_)
     me = stone_mesh(f"island_boulder_{i}", r_, (1.0, 0.8, 0.6), 950 + i, cuts=11, smooth_it=1, noise=0.045)
     place_stone(f"island_boulder_{i}", me, q[0], q[1], 0.35, boulder_m, a_ * 2)
