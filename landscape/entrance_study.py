@@ -356,7 +356,8 @@ TER = np.clip(TER, -0.3, None)                       # (a few rays fell through 
 TER_RAW = TER.copy()                                  # (the loop's asphalt + kerbs read the ground without the island)
 _GX, _GY = np.meshgrid(xs, ys); _RI = np.hypot(_GX - 62.0, _GY - 13.0)
 ISLAND_BASE = float(np.median(TER[(_RI > 5.0) & (_RI < 6.0)]))            # the loop's level round the island
-ISLAND_TOP = lambda r: ISLAND_BASE + 0.12 + 0.3 * np.clip(1 - (r / 4.5) ** 2, 0, 1)   # kerb 12 cm, then a 30 cm crown
+ISLAND_H = float(os.environ.get("ENT_ISLAND_H", 0.9))            # (0.3 till approach v011; Roman: "the hill it's on needs to be a little bit more of a hill ... you can barely see the island")
+ISLAND_TOP = lambda r: ISLAND_BASE + 0.12 + ISLAND_H * np.clip(1 - (r / 4.5) ** 2, 0, 1)   # kerb 12 cm, then the mound
 TER = np.where(_RI < 4.6, ISLAND_TOP(_RI), TER)
 
 
@@ -1385,7 +1386,7 @@ import trees  # noqa: E402
 if os.environ.get("ENT_SPRUCE", "island") == "island":    # the island spruce element (landscape/elements/spruce, v015; Roman: "lets just see how it looks in the space")
     sys.path.insert(0, str(ROOT / "landscape" / "elements" / "spruce")); import spruce as _sp
     _kw = json.loads((ROOT / "landscape" / "elements" / "spruce" / os.environ.get("ENT_SPRUCE_KW", "tuned_003.json")).read_text()) if os.environ.get("ENT_SPRUCE_KW", "tuned_003.json") != "v015" else {}
-    _sp.make(int(_kw.pop("seed", 12)), coll, (LOOP[0], LOOP[1], ISLAND_BASE + 0.3), **_kw)   # (tuned_003: Roman "wow looking good lets put it in the scene")
+    _sp.make(int(_kw.pop("seed", 12)), coll, (LOOP[0], LOOP[1], ISLAND_BASE + 0.12 + ISLAND_H - 0.05), **_kw)   # on the mound's top   # (tuned_003: Roman "wow looking good lets put it in the scene")
 elif GRAND_LIB.exists():
     with bpy.data.libraries.load(str(GRAND_LIB), link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("spruce_12")]
@@ -1669,6 +1670,16 @@ if ngf:
             inv_.inputs[1].default_value = math.cos(math.radians(math.degrees(2 * math.atan(18.0 / lens)) * 0.5 + 10.0))   # half the horizontal view + 10 deg
             d2_ = Ng.new("ShaderNodeMath"); d2_.operation = "MULTIPLY_ADD"; Lg.new(inv_.outputs[0], d2_.inputs[0]); d2_.inputs[1].default_value = float(os.environ.get("ENT_FAR", 320)) - 90.0; d2_.inputs[2].default_value = 90.0   # ENT_FAR: lighter while Roman is on the machine
             Lg.new(d2_.outputs[0], n_.inputs[1])
+ngr_ = bpy.data.node_groups.get("GN_grass_roof")         # the living roof lush, like v4's meadow over the eaves (Roman: "greenery on the living roof of the main building")
+if ngr_ and os.environ.get("ENT_ROOF_LUSH", "1") == "1" and SHOT == "approach":
+    for n_ in ngr_.nodes:
+        if n_.bl_idname == "GeometryNodeDistributePointsOnFaces":
+            n_.inputs["Density"].default_value *= float(os.environ.get("ENT_ROOF_DENS", 3.0)); n_.inputs["Density Max"].default_value *= float(os.environ.get("ENT_ROOF_DENS", 3.0))
+        if n_.name == "Random Value.002":                  # tuft scale 0.7-1.3 -> about twice
+            k_ = float(os.environ.get("ENT_ROOF_TALL", 2.0))
+            for i_ in n_.inputs:
+                if i_.name in ("Min", "Max") and isinstance(getattr(i_, "default_value", None), float):
+                    i_.default_value *= k_
 lod = bpy.data.objects.get("lod_eye")
 if SHOT in ("aerial", "overview") and lod:      # from the air the forest needs no needles: its LOD eye 60 m up (the GPU ran out with 7 birches)
     lod.location = (loc[0], loc[1], loc[2] + 60); bpy.context.view_layer.update(); lod = None
