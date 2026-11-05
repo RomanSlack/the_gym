@@ -44,7 +44,7 @@ def place(ground_far, RD):
         with bpy.data.libraries.load(str(CACHE), link=False) as (src, dst):
             dst.collections = ["elements"]
         bpy.context.scene.collection.children.link(dst.collections[0]); print("elements: from the cache", CACHE, flush=True)
-        return
+        bend(dy, zr, ang); return
     # the real ground's height, sampled once on a 25 cm grid in studio coordinates (asking the terrain per moss strand, millions
     # of times, took 25 min+), then read bilinearly
     gx_, gy_ = np.arange(64.0, 112.01, 0.25), np.arange(-6.0, 30.01, 0.25)
@@ -57,6 +57,13 @@ def place(ground_far, RD):
     print("ground grid", GH.shape, flush=True)
     runpy.run_path(str(HERE / "ferns" / "studio.py"), run_name="elements")
     del builtins.ELEM_GROUND
+    CACHE.parent.mkdir(exist_ok=True); bpy.data.libraries.write(str(CACHE), {bpy.data.collections["elements"]}, fake_user=True)   # (unbent; landscape/work: not committed)
+    print("elements: cached to", CACHE, flush=True)
+    bend(dy, zr, ang)
+
+
+def bend(dy, zr, ang):
+    import bmesh
     coll = bpy.data.collections["elements"]; n_big = n_small = 0
     for o in coll.all_objects:
         if o.type == "MESH":
@@ -69,6 +76,14 @@ def place(ground_far, RD):
             big = False
         if big:
             if o.type == "MESH":
+                bm = bmesh.new(); bm.from_mesh(me); bm.transform(o.matrix_basis)
+                for _k in range(6):
+                    long_ = [e for e in bm.edges if abs(e.verts[0].co.x - e.verts[1].co.x) > 0.6]
+                    if not long_:
+                        break
+                    bmesh.ops.subdivide_edges(bm, edges=long_, cuts=1, use_grid_fill=True)
+                bm.to_mesh(me); bm.free(); o.matrix_basis = Matrix.Identity(4)
+                P = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", P); Pw = P.reshape(-1, 3)
                 Pw[:, 1] += dy(Pw[:, 0]); Pw[:, 2] += zr(Pw[:, 0])
                 me.vertices.foreach_set("co", Pw.ravel()); o.matrix_basis = Matrix.Identity(4); me.update()
             else:
@@ -80,5 +95,3 @@ def place(ground_far, RD):
         else:
             x = o.location.x; o.location.y += float(dy(x)); o.location.z += float(zr(x)); o.rotation_euler.z += ang(x); n_small += 1
     print("elements placed:", n_big, "bent", n_small, "moved", flush=True)
-    CACHE.parent.mkdir(exist_ok=True); bpy.data.libraries.write(str(CACHE), {coll}, fake_user=True)   # (landscape/work: not committed)
-    print("elements: cached to", CACHE, flush=True)
