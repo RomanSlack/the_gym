@@ -19,8 +19,15 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "construction"))
 import trees  # noqa: E402
 
+CLEAR = 1.1                                                             # m of clear trunk above the bed, at the trunk
 
-def island_spruce(seed, H=16.0, z0=1.7, R=4.2, whorl=(0.36, 0.55),   # (v012 0.48-0.75: Roman "a larger quantity of the limbs on the reference")
+
+def clr(p):
+    """the clearance under the crown at p: 1.1 m at the trunk, ~0.35 m at the skirt's edge (v017 one flat height: a cut hem)"""
+    return CLEAR - 0.18 * math.hypot(p[0], p[1])
+
+
+def island_spruce(seed, H=16.0, z0=2.1, R=4.2, whorl=(0.36, 0.55),   # (v012 0.48-0.75: Roman "a larger quantity of the limbs on the reference")
                   miss=0.06, curtain=0.5):   # (v001 R 2.9, curtain 0.55: a skeleton; v006 curtain 0.8: Roman "too much shagginess")
     rng = random.Random(seed)
     wood, shoots, dead = trees.Wood(), trees.Shoots(), trees.Wood()
@@ -39,9 +46,13 @@ def island_spruce(seed, H=16.0, z0=1.7, R=4.2, whorl=(0.36, 0.55),   # (v012 0.4
                 continue
             az = az0 + 2 * math.pi * w / n_w + rng.gauss(0, 0.45)
             L = (R * u ** 0.9 + 0.1) * rng.uniform(0.85, 1.1)   # (v011 R 4.1 u^1: Roman "the branches don't seem long enough")   # a clean cone (v002 u^0.85, 0.7-1.15: bulging tiers)
-            elev = -0.12 + 0.62 * h + rng.gauss(0, 0.06)   # (v010 -0.22: the skirt pulled in to a column)                 # the low ones reach out near level, the high ones rise (v004 -0.28: a narrow hanging skirt)
+            elev = -0.3 + 0.7 * h + rng.gauss(0, 0.06)   # (Roman on v015: "go down a little more then do the swoop up"; v010 -0.22 with the old droop: a column)   # (v010 -0.22: the skirt pulled in to a column)                 # the low ones reach out near level, the high ones rise (v004 -0.28: a narrow hanging skirt)
             d = Vector((math.cos(az), math.sin(az), elev))
-            br = trees.curve_path(trunk[k], d, L, 0.18, rng, wander=0.04, droop=0.1 * (1 - h) + 0.05 * max(0.0, 1 - h / 0.4), end_up=0.15 + 0.05 * (1 - h))   # dips, then lifts its tip a little (v001 0.55+: candelabra smiles; v003 0.3: still arcs)
+            for _try in range(6):                                       # a low limb dips no lower than the clear trunk (v016: bare spider legs)
+                br = trees.curve_path(trunk[k], d, L, 0.18, rng, wander=0.04, droop=0.14 * (1 - h), end_up=0.42 + 0.1 * (1 - h))   # dips, then lifts its tip a little (v001 0.55+: candelabra smiles; v003 0.3: still arcs)
+                if all(p_.z > clr(p_) + 0.2 for p_ in br):
+                    break
+                d = Vector((d.x, d.y, d.z + 0.12))
             brad = [tr[k] * 0.17 * (1 - 0.85 * i / (len(br) - 1)) + 0.003 for i in range(len(br))]
             wood.tube(br, brad, 6, H, 0.0, 1.0)
             limbs = [(br, 1.0)]
@@ -51,8 +62,9 @@ def island_spruce(seed, H=16.0, z0=1.7, R=4.2, whorl=(0.36, 0.55),   # (v012 0.4
                     if rng.random() < 0.45:                             # (v014 0.3: bare limb lines; v013 0.6 with the extra limbs: a solid mass)
                         d3 = (dl * 0.6 + side * sgn * 0.8 + Vector((0, 0, 0.05))).normalized()
                         lat = trees.curve_path(br[i], d3, (L - (br[i] - br[0]).length) * rng.uniform(0.3, 0.6) + 0.2, 0.15, rng, wander=0.06, droop=0.15, end_up=0.2)
-                        wood.tube(lat, [0.008 * (1 - 0.7 * q / (len(lat) - 1)) + 0.002 for q in range(len(lat))], 4, H, i / len(br), 1.0)
-                        limbs.append((lat, 0.75))
+                        if all(p_.z > clr(p_) + 0.15 for p_ in lat):      # (none dipping into the clear trunk)
+                            wood.tube(lat, [0.008 * (1 - 0.7 * q / (len(lat) - 1)) + 0.002 for q in range(len(lat))], 4, H, i / len(br), 1.0)
+                            limbs.append((lat, 0.75))
             for lb, sc_ in limbs:
                 for i in range(1, len(lb)):
                     f = i / (len(lb) - 1); dl = (lb[i] - lb[i - 1]).normalized(); side = dl.cross(Vector((0, 0, 1))).normalized()
@@ -62,6 +74,9 @@ def island_spruce(seed, H=16.0, z0=1.7, R=4.2, whorl=(0.36, 0.55),   # (v012 0.4
                             continue
                         d2 = (side * sgn * (0.6 - 0.4 * low) + dl * 0.3 + Vector((0, 0, -0.6 - 0.6 * low))).normalized()
                         L2 = (0.15 + 0.4 * f * (1 - h) ** 0.6 + 0.45 * low * f) * rng.uniform(0.7, 1.15) * sc_   # short up top (v006 0.3 + 0.9 everywhere: a shaggy fringe)
+                        L2 = min(L2, lb[i].z - clr(lb[i]) - 0.05)                # the bottom stays clear (Roman: "up about 3 - 4 feet ... there are no limbs")
+                        if L2 < 0.1:
+                            continue
                         tw = trees.curve_path(lb[i], d2, L2, 0.08, rng, wander=0.08, end_up=0.12)
                         wood.tube(tw, [0.004 * (1 - 0.6 * q / (len(tw) - 1)) + 0.002 for q in range(len(tw))], 3, H, f, min(1.0, f + 0.25))
                         for q in range(1, len(tw)):
@@ -77,6 +92,9 @@ def island_spruce(seed, H=16.0, z0=1.7, R=4.2, whorl=(0.36, 0.55),   # (v012 0.4
     for q in range(int(len(trunk) * 0.86), len(trunk)):                  # the leader clothed to its point (v005: a bare spike)
         for _ in range(6):
             shoots.add(trunk[q] + Vector((rng.gauss(0, 0.04), rng.gauss(0, 0.04), 0)), (Vector((0, 0, 0.6)) + Vector((rng.gauss(0, 0.5), rng.gauss(0, 0.5), 0))).normalized(), 0.75, H, 0.5, rng)
+    keep = [i for i, p_ in enumerate(shoots.p) if p_[2] > clr(p_)]        # nothing hangs into the clear trunk
+    for k_ in ("p", "r", "s", "wt", "wb"):
+        setattr(shoots, k_, [getattr(shoots, k_)[i] for i in keep])
     return H, wood, dead, shoots
 
 
