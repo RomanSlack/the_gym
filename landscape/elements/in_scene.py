@@ -8,6 +8,7 @@ compare to the full ref"). Called by landscape/entrance_study.py (ENT_ELEMENTS=1
 """
 import builtins
 import math
+import os
 import runpy
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from mathutils import Matrix
 
 HERE = Path(__file__).resolve().parent
 ROAD_C = 12.2
+CACHE = HERE.parents[1] / "landscape" / "work" / "elements_approach.blend"   # ENT_ELEMENTS_REBUILD=1 after an element changes
 GONE = ("road_walls_", "road_banks", "road_wall_cap", "bank_boulder_", "bank_ledge_", "road_verge_")
 
 
@@ -38,7 +40,21 @@ def place(ground_far, RD):
             import bmesh
             bm = bmesh.new(); bm.from_mesh(o.data); mw_ = o.matrix_world
             bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw_ @ v.co).x > 67.0], context="VERTS"); bm.to_mesh(o.data); bm.free()
-    builtins.ELEM_GROUND = lambda x, y: ground_far(x, y + dy(x)) - zr(x)
+    if CACHE.exists() and os.environ.get("ENT_ELEMENTS_REBUILD") != "1":     # built before: just load it (seconds)
+        with bpy.data.libraries.load(str(CACHE), link=False) as (src, dst):
+            dst.collections = ["elements"]
+        bpy.context.scene.collection.children.link(dst.collections[0]); print("elements: from the cache", CACHE, flush=True)
+        return
+    # the real ground's height, sampled once on a 25 cm grid in studio coordinates (asking the terrain per moss strand, millions
+    # of times, took 25 min+), then read bilinearly
+    gx_, gy_ = np.arange(64.0, 112.01, 0.25), np.arange(-6.0, 30.01, 0.25)
+    GH = np.array([[ground_far(x, y + dy(x)) - zr(x) for y in gy_] for x in gx_])
+    def gi_(x, y):
+        fx = min(max((x - gx_[0]) / 0.25, 0), len(gx_) - 1.001); fy = min(max((y - gy_[0]) / 0.25, 0), len(gy_) - 1.001)
+        i, j = int(fx), int(fy); u, v = fx - i, fy - j
+        return float(GH[i, j] * (1 - u) * (1 - v) + GH[i + 1, j] * u * (1 - v) + GH[i, j + 1] * (1 - u) * v + GH[i + 1, j + 1] * u * v)
+    builtins.ELEM_GROUND = gi_
+    print("ground grid", GH.shape, flush=True)
     runpy.run_path(str(HERE / "ferns" / "studio.py"), run_name="elements")
     del builtins.ELEM_GROUND
     coll = bpy.data.collections["elements"]; n_big = n_small = 0
@@ -64,3 +80,5 @@ def place(ground_far, RD):
         else:
             x = o.location.x; o.location.y += float(dy(x)); o.location.z += float(zr(x)); o.rotation_euler.z += ang(x); n_small += 1
     print("elements placed:", n_big, "bent", n_small, "moved", flush=True)
+    CACHE.parent.mkdir(exist_ok=True); bpy.data.libraries.write(str(CACHE), {coll}, fake_user=True)   # (landscape/work: not committed)
+    print("elements: cached to", CACHE, flush=True)
