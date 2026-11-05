@@ -77,7 +77,7 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/":
+        if self.path.split("?")[0] == "/":
             return self._send(200, PAGE.encode(), "text/html")
         if self.path == "/v4.jpg":
             return self._send(200, (HERE / "crops" / "v4_tree.jpg").read_bytes(), "image/jpeg")
