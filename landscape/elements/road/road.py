@@ -285,3 +285,158 @@ def debris(rng, coll, x0, x1, y_wall, side, road_w):
     ca = me.attributes.new("col", "FLOAT_COLOR", "FACE"); ca.data.foreach_set("color", np.concatenate([gc, np.ones((ng, 1))], 1).astype(np.float32).ravel())
     me.materials.append(_col_mat()); o = bpy.data.objects.new(me.name, me); coll.objects.link(o)
     print("road debris", side, "needles", m, "twigs", nt, "leaves", nl, "grit", ng, flush=True)
+
+
+# --- sweepings (Roman on v041: "a few more debris things on the sides of different sizes, like some sticks and bigger leaves,
+# a little bit of smaller leaves, even some of those green leaves, like from the fern and some of the grass ... as if it kind
+# of fell down ... some little stones on the side that are like those little asphalt chunks ... spread around a little bit
+# too ... if you're sweeping it ... it would sort of pile up on those sides")
+
+def _stone_mat():
+    m = bpy.data.materials.get("road_chunk")
+    if m:
+        return m
+    m = bpy.data.materials.new("road_chunk"); m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]
+    at = N.new("ShaderNodeAttribute"); at.attribute_name = "col"; at.attribute_type = "GEOMETRY"
+    ns = N.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 900; ns.inputs["Detail"].default_value = 4   # the chips in a broken chunk
+    mr = N.new("ShaderNodeMapRange"); L.new(ns.outputs["Fac"], mr.inputs[0]); mr.inputs[1].default_value, mr.inputs[2].default_value = 0.45, 0.65
+    mr.inputs[3].default_value, mr.inputs[4].default_value = 0.6, 1.6
+    mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs["Factor"].default_value = 1
+    L.new(at.outputs["Color"], mx.inputs["A"]); L.new(mr.outputs[0], mx.inputs["B"]); L.new(mx.outputs["Result"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.85; b.inputs["Specular IOR Level"].default_value = 0.25
+    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.5; bp.inputs["Distance"].default_value = 0.001
+    L.new(ns.outputs["Fac"], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def _swept(rng, n, x0, x1, y_wall, side, decay, seed):
+    """n points swept against the wall foot: in drifts along it (where a broom left a heap, deeper and reaching further
+    out), thin between them."""
+    import moss as _m
+    xs = rng.uniform(x0, x1, n * 5)
+    w = np.clip((_m.fbm(np.column_stack([xs, np.full(len(xs), y_wall), np.full(len(xs), seed)]), 1.6, 3, seed) - 0.38) / 0.25, 0.03, 1) ** 2   # (v013 0.3/0.35, ^1.5: an even sprinkle, no heaps)
+    keep = rng.random(len(xs)) < w; xs, w = xs[keep][:n], w[keep][:n]; m = len(xs)
+    d = rng.exponential(decay * (0.5 + 1.3 * w)) + 0.004
+    return np.column_stack([xs, y_wall - side * d, np.zeros(m)]), w
+
+
+def _sticks(rng, coll, P, name, ln=(0.1, 0.45), rad=(0.003, 0.009)):
+    n = len(P); seg = 6; T, R, C = [], [], []
+    bark = np.array([[0.13, 0.1, 0.07], [0.2, 0.17, 0.13], [0.09, 0.07, 0.05], [0.26, 0.25, 0.22]])
+    for i in range(n):
+        L_ = rng.uniform(*ln) * (0.5 if rng.random() < 0.4 else 1); r = rng.uniform(*rad) * (L_ / ln[1]) ** 0.5 + 0.0012
+        a = rng.uniform(0, 2 * math.pi); p = P[i] - np.array([math.cos(a), math.sin(a), 0]) * L_ / 2
+        c = bark[rng.choice(4, p=[0.35, 0.3, 0.2, 0.15])] * rng.uniform(0.75, 1.3)
+        branches = [(p, a, L_, r)]
+        if rng.random() < 0.35:                                         # a side twig off it
+            branches.append((None, a + rng.choice((-1, 1)) * rng.uniform(0.4, 0.9), L_ * rng.uniform(0.25, 0.45), r * 0.55))
+        for b in branches:
+            q, ang, l_, rr = b
+            if q is None:
+                q = T[-1][int(seg * rng.uniform(0.3, 0.7))].copy()
+            pts = []
+            for j in range(seg + 1):
+                pts.append(q + np.array([0, 0, rr * 0.9])); ang += rng.normal(0, 0.18); q = q + np.array([math.cos(ang), math.sin(ang), 0]) * l_ / seg
+            T.append(np.array(pts)); R.append(rr * (1 - 0.45 * np.linspace(0, 1, seg + 1))); C.append(c)
+    cv = bpy.data.hair_curves.new(name); cv.add_curves([seg + 1] * len(T)); cv.position_data.foreach_set("vector", np.array(T, np.float32).ravel())
+    ra = cv.attributes.get("radius") or cv.attributes.new("radius", "FLOAT", "POINT"); ra.data.foreach_set("value", np.array(R, np.float32).ravel())
+    ca = cv.attributes.new("col", "FLOAT_COLOR", "CURVE"); ca.data.foreach_set("color", np.concatenate([np.array(C), np.ones((len(C), 1))], 1).astype(np.float32).ravel())
+    cv.materials.append(_col_mat()); o = bpy.data.objects.new(name, cv); coll.objects.link(o)
+    return len(T)
+
+
+def _leaves(rng, coll, P, size, cols, name, lift):
+    """Birch-card leaves lying a little curled; `size` (n,) m, `cols` (n, 3), `lift` (n,) m (stacked in a heap)."""
+    nl = len(P); bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); cards = []
+    for i in range(nl):
+        k = int(rng.integers(0, 5)); s_ = size[i]; asp = 0.75
+        a = rng.uniform(0, 2 * math.pi); u = np.array([math.cos(a), math.sin(a), 0]); v = np.array([-math.sin(a), math.cos(a), 0])
+        curl = rng.uniform(0, 0.3) * s_; tilt = rng.normal(0, 0.12) * s_
+        q = [P[i] + (uu - 0.5) * s_ * asp * u + vv * s_ * v + np.array([0, 0, 0.0012 + lift[i] + curl * abs(uu - 0.5) * 2 + tilt * vv]) for uu, vv in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        f = bm.faces.new([bm.verts.new(p_) for p_ in q])
+        for lp, (uu, vv) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+            lp[uvl].uv = ((k + uu) / 5, vv)
+        cards.append(k)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ca = me.attributes.new("col", "FLOAT_COLOR", "FACE"); ca.data.foreach_set("color", np.concatenate([cols, np.ones((nl, 1))], 1).astype(np.float32).ravel())
+    cd = me.attributes.new("card", "FLOAT", "FACE"); cd.data.foreach_set("value", np.array(cards, np.float32))
+    me.materials.append(_leaf_mat()); o = bpy.data.objects.new(name, me); coll.objects.link(o)
+
+
+def _chunks(rng, coll, P, size, name):
+    """Broken bits of asphalt + a few grey gravel stones: lumpy, flattish, sunk a little."""
+    n = len(P); bm = bmesh.new(); cols = []
+    for i in range(n):
+        g = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)["verts"]
+        s = size[i] * np.array([rng.uniform(0.8, 1.3), rng.uniform(0.6, 1.0), rng.uniform(0.35, 0.6)]); yaw = rng.uniform(0, 2 * math.pi)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        for v in g:
+            c = np.array(v.co) * s * rng.uniform(0.75, 1.15)
+            v.co = (P[i][0] + c[0] * cy - c[1] * sy, P[i][1] + c[0] * sy + c[1] * cy, max(c[2] + s[2] * 0.45, 0.0002))
+        gravel = rng.random() < 0.25
+        cols.append((np.array([0.2, 0.19, 0.17]) if gravel else np.array([0.06, 0.06, 0.058])) * rng.uniform(0.7, 1.35))
+    bm.faces.ensure_lookup_table()
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    fc = np.repeat(np.array(cols), 20, 0)                               # icosphere(1): 20 faces each
+    ca = me.attributes.new("col", "FLOAT_COLOR", "FACE"); ca.data.foreach_set("color", np.concatenate([fc, np.ones((len(fc), 1))], 1).astype(np.float32).ravel())
+    me.materials.append(_stone_mat()); o = bpy.data.objects.new(name, me); coll.objects.link(o)
+
+
+def _blades(rng, coll, P, name):
+    """Fallen grass: blades lying on the road, gently curved, green and straw."""
+    n = len(P); seg = 5; t = np.linspace(0, 1, seg + 1)
+    a = rng.uniform(0, 2 * math.pi, n); ln = rng.uniform(0.07, 0.26, n); cu = rng.normal(0, 0.5, n)
+    ang = a[:, None] + cu[:, None] * t[None, :]
+    step = (ln / seg)[:, None]
+    dx = np.cumsum(np.concatenate([np.zeros((n, 1)), np.cos(ang[:, :-1]) * step], 1), 1); dy = np.cumsum(np.concatenate([np.zeros((n, 1)), np.sin(ang[:, :-1]) * step], 1), 1)
+    pos = np.stack([P[:, 0:1] + dx, P[:, 1:2] + dy, np.full((n, seg + 1), 0.0012) + 0.003 * np.sin(t * math.pi)[None, :] * rng.random((n, 1))], 2)
+    cv = bpy.data.hair_curves.new(name); cv.add_curves([seg + 1] * n); cv.position_data.foreach_set("vector", pos.astype(np.float32).ravel())
+    ra = cv.attributes.get("radius") or cv.attributes.new("radius", "FLOAT", "POINT"); ra.data.foreach_set("value", np.repeat((0.0014 * (1 - 0.7 * t))[None, :], n, 0).astype(np.float32).ravel())
+    green, straw = np.array([0.08, 0.13, 0.035]), np.array([0.36, 0.3, 0.16])
+    col = np.where(rng.random((n, 1)) < 0.45, green, straw) * rng.uniform(0.7, 1.25, (n, 1))
+    ca = cv.attributes.new("col", "FLOAT_COLOR", "CURVE"); ca.data.foreach_set("color", np.concatenate([col, np.ones((n, 1))], 1).astype(np.float32).ravel())
+    cv.materials.append(_col_mat()); o = bpy.data.objects.new(name, cv); coll.objects.link(o)
+
+
+def _fern_bits(rng, coll, P, name):
+    """Snapped-off fern frond tips and pinnae lying flat (the ferns' own cut-out photos)."""
+    import sys
+    sys.path.insert(0, str(HERE.parent / "ferns")); import fern
+    if not fern.MATS:
+        fern.load()
+    cards = [c for c, _ in fern.SPECIES["male"] + fern.SPECIES["lady"] if c not in ("uncurling", "oldfrond")]
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap")
+    for p in P:
+        k = int(rng.integers(0, len(cards))); L_ = rng.uniform(0.05, 0.22)
+        fern.frond(bm, uv, k, p + np.array([0, 0, 0.003]), rng.uniform(0, 2 * math.pi), L_, fern.ATLAS[cards[k]]["aspect"],
+                   0.0, rng.uniform(-0.15, 0.05), rng.normal(0, 0.3), rng.uniform(0.0, 0.2), droop=0.05, sway=rng.normal(0, 0.4), seg=6)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for c in cards:
+        me.materials.append(fern.MATS[c])
+    o = bpy.data.objects.new(name, me); coll.objects.link(o)
+
+
+def sweepings(rng, coll, x0, x1, y_wall, side, road_w):
+    Lm = x1 - x0; seed = 11 if side > 0 else 23
+    # sticks: 10-45 cm, a few with a side twig, in the heaps; a couple out on the road
+    Ps, _ = _swept(rng, int(Lm * 3), x0, x1, y_wall, side, 0.12, seed)
+    Pso = np.column_stack([rng.uniform(x0, x1, int(Lm * 0.15)), y_wall - side * rng.uniform(0.3, road_w, int(Lm * 0.15)), np.zeros(int(Lm * 0.15))])
+    ns = _sticks(rng, coll, np.concatenate([Ps, Pso]), f"sweep_sticks_{side}")
+    # leaves: big 4-8 cm, small 0.8-1.8 cm bits, ~15 % still green; stacked in the heaps
+    Pb, wb = _swept(rng, int(Lm * 45), x0, x1, y_wall, side, 0.13, seed); Pm, wm = _swept(rng, int(Lm * 150), x0, x1, y_wall, side, 0.1, seed)
+    P = np.concatenate([Pb, Pm]); w = np.concatenate([wb, wm]); n = len(P)
+    size = np.concatenate([rng.uniform(0.04, 0.08, len(Pb)), rng.uniform(0.008, 0.018, len(Pm))])
+    brown = np.array([[0.42, 0.26, 0.08], [0.32, 0.17, 0.06], [0.5, 0.36, 0.12], [0.24, 0.13, 0.05], [0.2, 0.15, 0.1]])
+    cols = brown[rng.integers(0, 5, n)] * rng.uniform(0.35, 0.65, (n, 1))   # (v013 x0.7-1.2: bright orange confetti; v4's are dull)
+    g = rng.random(n) < 0.15; cols[g] = np.array([0.12, 0.2, 0.04]) * rng.uniform(0.45, 0.8, (g.sum(), 1))
+    _leaves(rng, coll, P, size, cols, f"sweep_leaves_{side}", rng.uniform(0, 0.02, n) * w)
+    # green fall: snapped fern bits + grass blades
+    _fern_bits(rng, coll, _swept(rng, int(Lm * 3), x0, x1, y_wall, side, 0.12, seed)[0], f"sweep_fern_{side}")
+    _blades(rng, coll, _swept(rng, int(Lm * 80), x0, x1, y_wall, side, 0.12, seed)[0], f"sweep_grass_{side}")
+    # asphalt chunks + gravel: 0.5-2.5 cm in the heaps, 2-4 cm a few, 3-10 mm spread across the road
+    Pc, _ = _swept(rng, int(Lm * 160), x0, x1, y_wall, side, 0.09, seed); Pc2, _ = _swept(rng, int(Lm * 8), x0, x1, y_wall, side, 0.15, seed)
+    nr = int(Lm * road_w * 2.5); Pr = np.column_stack([rng.uniform(x0, x1, nr), y_wall - side * rng.uniform(0, road_w, nr), np.zeros(nr)])
+    _chunks(rng, coll, np.concatenate([Pc, Pc2, Pr]), np.concatenate([rng.uniform(0.005, 0.025, len(Pc)) / 2, rng.uniform(0.02, 0.04, len(Pc2)) / 2,
+                                                                        rng.uniform(0.003, 0.01, nr) / 2]), f"sweep_chunks_{side}")
+    print("sweepings", side, "sticks", ns, "leaves", n, "chunks", len(Pc) + len(Pc2) + nr, flush=True)

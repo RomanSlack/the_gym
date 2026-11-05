@@ -22,8 +22,11 @@ sc = S.setup(res=(3200, 1800), samples=256); coll = sc.collection
 rng = np.random.default_rng(4)
 ROAD_C, WALL_FACE, WALL_H = 12.2, 2.95, 0.6                     # as the bank studio
 road.surface(coll, 66.0, 108.0, ROAD_C, 2 * WALL_FACE + 1.0, edge_y=(ROAD_C + WALL_FACE, ROAD_C - WALL_FACE))
+SW_RNG = np.random.default_rng(91)                              # its own stream: the approved layout stays put
 for side in (1, -1):
     road.debris(rng, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, WALL_FACE)
+    if os.environ.get("ROAD_SWEEP", "1") == "1":
+        road.sweepings(SW_RNG, coll, 68.0, 105.0, ROAD_C + side * WALL_FACE, side, WALL_FACE)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(87, ROAD_C + side * (WALL_FACE + 0.2), WALL_H / 2))
     w = bpy.context.object; w.scale = (42, 0.4, WALL_H); w.data.materials.append(S.bc.material("wall_standin", (0.03, 0.03, 0.028), 0.9))
 
