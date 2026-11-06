@@ -122,8 +122,9 @@ def shape_nodes(mat):
 def material():
     m = bpy.data.materials.new("gorge_rock"); m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]
-    tc = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / TILE,) * 3
-    L.new(tc.outputs["Object"], mp.inputs["Vector"])
+    tc = N.new("ShaderNodeNewGeometry"); wpos = tc.outputs["Position"]          # world space (blocks are instances)
+    mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / TILE,) * 3
+    L.new(wpos, mp.inputs["Vector"])
 
     def img(path, data=False, scale=None):
         t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(str(path), check_existing=True)
@@ -132,7 +133,7 @@ def material():
             t.image.colorspace_settings.name = "Non-Color"
         if scale:
             m2 = N.new("ShaderNodeMapping"); m2.inputs["Scale"].default_value = (1 / scale,) * 3
-            L.new(tc.outputs["Object"], m2.inputs["Vector"]); L.new(m2.outputs[0], t.inputs["Vector"])
+            L.new(wpos, m2.inputs["Vector"]); L.new(m2.outputs[0], t.inputs["Vector"])
         else:
             L.new(mp.outputs[0], t.inputs["Vector"])
         return t
@@ -152,19 +153,29 @@ def material():
     dry, drh = img(MAPS / "rockdry_col.jpg"), img(MAPS / "rockdry_h.png", True)
     wet, weh = img(MAPS / "rockwet_col.jpg"), img(MAPS / "rockwet_h.png", True)
     moss, mh = img(ROOT / "landscape" / "maps" / "moss_col.jpg", scale=1.2), img(ROOT / "landscape" / "maps" / "moss_h.png", True, scale=1.2)
-    at = N.new("ShaderNodeAttribute"); at.attribute_name = "wet"
-    wn = N.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value = 0.9; L.new(tc.outputs["Object"], wn.inputs["Vector"])
-    wf = N.new("ShaderNodeMath"); wf.operation = "MULTIPLY"; L.new(at.outputs["Fac"], wf.inputs[0]); L.new(ramp(wn.outputs["Fac"], 0.3, 0.6), wf.inputs[1])
+    at0 = N.new("ShaderNodeAttribute"); at0.attribute_name = "wet"
+    # the granite blocks (rocks.py, instances) carry their water level + spray instead: wet = their band above the water
+    def inst(name):
+        a_ = N.new("ShaderNodeAttribute"); a_.attribute_type = "INSTANCER"; a_.attribute_name = name; return a_.outputs["Fac"]
+    gz = N.new("ShaderNodeSeparateXYZ"); L.new(wpos, gz.inputs[0])
+    dz = N.new("ShaderNodeMath"); dz.operation = "SUBTRACT"; L.new(gz.outputs["Z"], dz.inputs[0]); L.new(inst("water"), dz.inputs[1])
+    band = N.new("ShaderNodeMapRange"); band.inputs[1].default_value = 0.0; band.inputs[2].default_value = WET_H
+    band.inputs[3].default_value = 1.0; band.inputs[4].default_value = 0.0; L.new(dz.outputs[0], band.inputs[0])
+    bw = N.new("ShaderNodeMath"); bw.operation = "MAXIMUM"; L.new(band.outputs[0], bw.inputs[0]); L.new(inst("spray"), bw.inputs[1])
+    bk = N.new("ShaderNodeMath"); bk.operation = "MULTIPLY"; L.new(bw.outputs[0], bk.inputs[0]); L.new(inst("block"), bk.inputs[1])
+    at = N.new("ShaderNodeMath"); at.operation = "MAXIMUM"; L.new(at0.outputs["Fac"], at.inputs[0]); L.new(bk.outputs[0], at.inputs[1])
+    wn = N.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value = 0.9; L.new(wpos, wn.inputs["Vector"])
+    wf = N.new("ShaderNodeMath"); wf.operation = "MULTIPLY"; L.new(at.outputs[0], wf.inputs[0]); L.new(ramp(wn.outputs["Fac"], 0.3, 0.6), wf.inputs[1])
     wet_f = ramp(wf.outputs[0], 0.15, 0.55)
     # moss: faces looking up, broken by noise; none in the wet splash zone right at the water
     sep = N.new("ShaderNodeSeparateXYZ"); gn = N.new("ShaderNodeNewGeometry"); L.new(gn.outputs["Normal"], sep.inputs[0])
     mn = N.new("ShaderNodeTexNoise"); mn.inputs["Scale"].default_value = 1.6; mn.inputs["Detail"].default_value = 6
-    L.new(tc.outputs["Object"], mn.inputs["Vector"])
+    L.new(wpos, mn.inputs["Vector"])
     up = N.new("ShaderNodeMath"); up.operation = "ADD"; L.new(sep.outputs["Z"], up.inputs[0])
     nm = N.new("ShaderNodeMapRange"); nm.inputs[3].default_value = -0.25; nm.inputs[4].default_value = 0.25; L.new(mn.outputs["Fac"], nm.inputs[0])
     L.new(nm.outputs[0], up.inputs[1])
     moss_f = ramp(up.outputs[0], 0.22, 0.45)
-    nowet = N.new("ShaderNodeMath"); nowet.operation = "SUBTRACT"; nowet.inputs[0].default_value = 1.0; L.new(at.outputs["Fac"], nowet.inputs[1])
+    nowet = N.new("ShaderNodeMath"); nowet.operation = "SUBTRACT"; nowet.inputs[0].default_value = 1.0; L.new(at.outputs[0], nowet.inputs[1])
     mf = N.new("ShaderNodeMath"); mf.operation = "MULTIPLY"; L.new(moss_f, mf.inputs[0]); L.new(ramp(nowet.outputs[0], 0.2, 0.6), mf.inputs[1])
     rock_col = mix(wet_f, dry.outputs["Color"], wet.outputs["Color"])
     # the scans' occlusion darkens the real cracks and joints (same world coordinates as the displacement)
