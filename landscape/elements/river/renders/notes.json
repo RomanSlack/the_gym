@@ -39,5 +39,7 @@
  "gorge_015": "rims v1: moss carpet ground, 260 ferns leaning over the lip, hair-grass, 220 bilberry",
  "gorge_016": "rims v2: plants on every up-facing surface (ray-cast): rim ground + block tops + ledges down the walls",
  "gorge_017": "rims v2: plants on every up-facing rock/ground surface (ray-cast through the canopies): rim + block tops + ledges",
- "gorge_018": "rims v2: ferns, bilberry, grass on every up-facing rock/ground surface within 12 m of the river (ray-cast through the canopies): rim + block tops + ledges"
+ "gorge_018": "rims v2: ferns, bilberry, grass on every up-facing rock/ground surface within 12 m of the river (ray-cast through the canopies): rim + block tops + ledges",
+ "gorge_019": "rims v2: ferns, bilberry, grass on every up-facing rock/ground surface within 12 m of the river: rim + block tops + ledges",
+ "gorge_020": "rims v3 (plants at their own hits) + light v1: the approach's light (clipped sky + warm Sun lamp 250/38, AgX HC, grade 02)"
 }

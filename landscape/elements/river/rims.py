@@ -105,12 +105,11 @@ def apply(sc):
     for k, i in enumerate(rng.choice(len(band), min(FERNS, len(band)), replace=False, p=w)):
         x, y, z, az, dist = band[i]
         sp = rng.choice(["male", "lady", "buckler"], p=[0.5, 0.3, 0.2])
-        x += rng.uniform(-0.2, 0.2); y += rng.uniform(-0.2, 0.2)
-        fern.clump(rng, sp, rng.uniform(0.45, 1.05), f"rim_fern_{k:03d}", coll, loc=(x, y, g(x, y) - 0.03),
+        fern.clump(rng, sp, rng.uniform(0.45, 1.05), f"rim_fern_{k:03d}", coll, loc=(x, y, z - 0.03),   # at its own hit (a jitter into the next cell fell back to the terrain, buried under the blocks)
                    lean_az=az, lean=rng.uniform(0.15, 0.4) if dist < 2.5 else 0.0)
     for k, i in enumerate(rng.choice(len(band), min(BILBERRY, len(band)), replace=False)):
-        x, y, z, *_ = band[i]; x += rng.uniform(-0.2, 0.2); y += rng.uniform(-0.2, 0.2)
-        understory.bilberry(rng, f"rim_bilberry_{k:03d}", coll, (x, y, g(x, y) - 0.02))
+        x, y, z, *_ = band[i]
+        understory.bilberry(rng, f"rim_bilberry_{k:03d}", coll, (x, y, z - 0.02))
     cells = set(top)
     x0, x1, y0, y1 = REGION
     understory.grass(rng, "rim_grass", coll, g, x0, x1, y0, y1, tussocks_m2=3.0, loose_m2=25.0,
