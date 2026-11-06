@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(HERE.parent), str(HERE.parent / "ferns")]
 REGION = (-32.0, 32.0, -100.0, 48.0)                        # x0, x1, y0, y1: what the two river cameras see
-FERNS, BILBERRY, CRACKS = 420, 300, 320
+FERNS, BILBERRY, CRACKS = 420, 300, 700
 GROUND = ("terrain_", "cliff_face", "granite_block_", "fallen_blocks")   # what plants root on (not the trees' canopies; a ray reports a block instance by its source block)
 
 
@@ -132,7 +132,7 @@ def apply(sc):
     # has them growing out of the walls), leaning out over the river, a little smaller
     for k, (x, y, z, az) in enumerate(crack_points(sc, rng, CRACKS)):
         sp = rng.choice(["male", "lady", "buckler"], p=[0.4, 0.4, 0.2])
-        fern.clump(rng, sp, rng.uniform(0.35, 0.8), f"crack_fern_{k:03d}", coll, loc=(x, y, z - 0.1), lean_az=az, lean=rng.uniform(0.35, 0.7))
+        fern.clump(rng, sp, rng.uniform(0.5, 1.15), f"crack_fern_{k:03d}", coll, loc=(x, y, z - 0.1), lean_az=az, lean=rng.uniform(0.35, 0.7))
     for k, i in enumerate(rng.choice(len(band), min(BILBERRY, len(band)), replace=False)):
         x, y, z, *_ = band[i]
         understory.bilberry(rng, f"rim_bilberry_{k:03d}", coll, (x, y, z - 0.02))
