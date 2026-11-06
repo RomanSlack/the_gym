@@ -16,9 +16,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-ABSORB = (0.62, 0.32, 0.36)          # absorbed per metre (R, G, B): red goes first -> green-teal
+ABSORB = (0.75, 0.3, 0.3)          # absorbed per metre (R, G, B): red goes first -> green-teal
 DENSITY = 0.55
-SCATTER, SCATTER_D = (0.18, 0.62, 0.52), 0.06   # light scattered back out of the water: its colour
+SCATTER, SCATTER_D = (0.1, 0.6, 0.6), 0.08   # light scattered back out of the water: its colour
 FOAM_R = 12.0                          # foam ring round the foot of a falls (m)
 
 
