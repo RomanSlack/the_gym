@@ -22,7 +22,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 STRANDS, G, SPLASH = 70, 9.81, 30000
-LAYERS = ((0.0, 0.34, 1.6, 3.0, 1.0), (0.3, 0.26, 1.1, 2.4, 1.0), (0.65, 0.2, 0.8, 1.9, 0.85), (1.05, 0.12, 0.6, 1.4, 0.7),
+LAYERS = ((0.0, 0.4, 1.6, 3.0, 1.1), (0.3, 0.3, 1.1, 2.4, 1.0), (0.65, 0.2, 0.8, 1.9, 0.85), (1.05, 0.12, 0.6, 1.4, 0.7),
           (1.5, 0.08, 0.4, 1.0, 0.6))   # (m behind the lip, share of the strands, launch speed m/s lo-hi, width x)
 
 
@@ -57,9 +57,9 @@ def strand_material():
     nzb = N.new("ShaderNodeMix"); nzb.data_type = "FLOAT"; nzb.inputs["Factor"].default_value = 0.45
     L.new(nz.outputs["Fac"], nzb.inputs[2]); L.new(bl.outputs["Fac"], nzb.inputs[3]); nz_out = nzb.outputs[0]
     # the threshold rises toward the bottom: the strand tears into threads and spray
-    th = N.new("ShaderNodeMath"); th.operation = "MULTIPLY_ADD"; L.new(sp.outputs["Y"], th.inputs[0]); th.inputs[1].default_value = 0.16; th.inputs[2].default_value = 0.38
+    th = N.new("ShaderNodeMath"); th.operation = "MULTIPLY_ADD"; L.new(sp.outputs["Y"], th.inputs[0]); th.inputs[1].default_value = 0.15; th.inputs[2].default_value = 0.34   # (0.38: a thin veil in shade; 0.3: smooth as fabric)
     dd = N.new("ShaderNodeMath"); dd.operation = "SUBTRACT"; L.new(nz_out, dd.inputs[0]); L.new(th.outputs[0], dd.inputs[1])
-    st = N.new("ShaderNodeMath"); st.operation = "MULTIPLY"; st.use_clamp = True; L.new(dd.outputs[0], st.inputs[0]); st.inputs[1].default_value = 7.0
+    st = N.new("ShaderNodeMath"); st.operation = "MULTIPLY"; st.use_clamp = True; L.new(dd.outputs[0], st.inputs[0]); st.inputs[1].default_value = 11.0   # crisper threads + gaps
     # soft edges across the strand: 1 - |2 frac(u) - 1|^2
     fr = N.new("ShaderNodeMath"); fr.operation = "FRACT"; L.new(sp.outputs["X"], fr.inputs[0])
     e1 = N.new("ShaderNodeMath"); e1.operation = "MULTIPLY_ADD"; L.new(fr.outputs[0], e1.inputs[0]); e1.inputs[1].default_value = 2.0; e1.inputs[2].default_value = -1.0
