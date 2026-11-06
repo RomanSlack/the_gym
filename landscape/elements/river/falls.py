@@ -43,7 +43,7 @@ def strand_material():
     b.inputs["Subsurface Weight"].default_value = 0.4; b.inputs["Subsurface Radius"].default_value = (0.3, 0.4, 0.45)
     uv = N.new("ShaderNodeUVMap"); sp = N.new("ShaderNodeSeparateXYZ"); L.new(uv.outputs[0], sp.inputs[0])
     # aeration: glassy at the lip (v=0), white within the first third of the drop
-    ae = N.new("ShaderNodeMapRange"); ae.interpolation_type = "SMOOTHSTEP"; ae.inputs[1].default_value = 0.02; ae.inputs[2].default_value = 0.3
+    ae = N.new("ShaderNodeMapRange"); ae.interpolation_type = "SMOOTHSTEP"; ae.inputs[1].default_value = 0.06; ae.inputs[2].default_value = 0.42   # glassy and dark over the lip for longer
     L.new(sp.outputs["Y"], ae.inputs[0])
     gl = N.new("ShaderNodeBsdfPrincipled"); gl.inputs["Base Color"].default_value = (1, 1, 1, 1); gl.inputs["Roughness"].default_value = 0.05
     gl.inputs["Transmission Weight"].default_value = 1.0; gl.inputs["IOR"].default_value = 1.333
@@ -168,12 +168,15 @@ def plunge(f, rng, coll, land):
     yl = float(np.median(land[:, 1])); x0, x1 = f["x"] - f["hw"] - 1.0, f["x"] + f["hw"] + 1.0
     nx, ny = 110, 120; ys = np.linspace(yl - 16.0, f["y"] + 0.2, ny); xs = np.linspace(x0, x1, nx)
     bm = bmesh.new(); vs = []; fl = bm.verts.layers.float.new("near")   # (a layer added after the verts invalidates them)
+    fe = bm.verts.layers.float.new("edge")
+    sstep = lambda t: 0.0 if t <= 0 else 1.0 if t >= 1 else t * t * (3 - 2 * t)
     for y in ys:
         row = []
         for x in xs:
             near = math.exp(-abs(y - yl) / 2.2) * (1.0 if abs(x - f["x"]) < f["hw"] else 0.35)
             h = 0.4 * near * (0.6 + 0.4 * math.sin(x * 2.3 + y * 1.7) * math.sin(x * 0.9 - y * 2.9))
             v = bm.verts.new((x, y, f["bot"] + 0.03 + h))
+            v[fe] = sstep(min(x - x0, x1 - x) / 2.0) * sstep((y - ys[0]) / 6.0)
             v[fl] = math.exp(-abs(y - yl) / 6.5) * (1.0 if abs(x - f["x"]) < f["hw"] * 1.05 else 0.45)   # (2.6 m: a thin line from a camera this low)
             row.append(v)
         vs.append(row)
@@ -203,9 +206,12 @@ def foam_material():
     nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 2.5; nz.inputs["Detail"].default_value = 8; L.new(gm.outputs["Position"], nz.inputs["Vector"])
     cl = N.new("ShaderNodeMath"); cl.operation = "MULTIPLY"; L.new(vo.outputs["Distance"], cl.inputs[0]); L.new(nz.outputs["Fac"], cl.inputs[1])
     # coverage: threshold falls as 'near' rises (solid white at the landing line, clots and lace further out)
-    th = N.new("ShaderNodeMath"); th.operation = "MULTIPLY_ADD"; L.new(at.outputs["Fac"], th.inputs[0]); th.inputs[1].default_value = -0.55; th.inputs[2].default_value = 0.42
-    dd = N.new("ShaderNodeMath"); dd.operation = "SUBTRACT"; L.new(cl.outputs[0], dd.inputs[0]); L.new(th.outputs[0], dd.inputs[1])
+    th = N.new("ShaderNodeMath"); th.operation = "MULTIPLY_ADD"; L.new(at.outputs["Fac"], th.inputs[0]); th.inputs[1].default_value = -0.55; th.inputs[2].default_value = 0.3
+    thf = N.new("ShaderNodeMath"); thf.operation = "MAXIMUM"; L.new(th.outputs[0], thf.inputs[0]); thf.inputs[1].default_value = 0.035   # (below 0 the whole patch went a white veil)
+    dd = N.new("ShaderNodeMath"); dd.operation = "SUBTRACT"; L.new(cl.outputs[0], dd.inputs[0]); L.new(thf.outputs[0], dd.inputs[1])
     a1 = N.new("ShaderNodeMath"); a1.operation = "MULTIPLY"; a1.use_clamp = True; L.new(dd.outputs[0], a1.inputs[0]); a1.inputs[1].default_value = 6.0
+    ed = N.new("ShaderNodeAttribute"); ed.attribute_name = "edge"                          # fades out at the patch's edges
+    a1e = N.new("ShaderNodeMath"); a1e.operation = "MULTIPLY"; L.new(a1.outputs[0], a1e.inputs[0]); L.new(ed.outputs["Fac"], a1e.inputs[1]); a1 = a1e
     a2 = N.new("ShaderNodeMath"); a2.operation = "MULTIPLY"; L.new(a1.outputs[0], a2.inputs[0]); a2.inputs[1].default_value = 0.95
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.6; bp.inputs["Distance"].default_value = 0.03
     L.new(cl.outputs[0], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
@@ -239,7 +245,7 @@ def tongue_material():
     sc = N.new("ShaderNodeMapping"); sc.inputs["Scale"].default_value = (5.0, 0.8, 1.0); L.new(uv.outputs[0], sc.inputs["Vector"])
     nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3.0; nz.inputs["Detail"].default_value = 6; L.new(sc.outputs[0], nz.inputs["Vector"])
     wh = N.new("ShaderNodeMapRange"); wh.interpolation_type = "SMOOTHSTEP"; L.new(sp.outputs["Y"], wh.inputs[0])
-    wh.inputs[1].default_value = 0.15; wh.inputs[2].default_value = 0.9                     # it whitens as it falls
+    wh.inputs[1].default_value = 0.35; wh.inputs[2].default_value = 1.0                     # it whitens as it falls (late: the lip stays glassy)
     wn = N.new("ShaderNodeMath"); wn.operation = "MULTIPLY"; L.new(wh.outputs[0], wn.inputs[0]); L.new(nz.outputs["Fac"], wn.inputs[1])
     wn2 = N.new("ShaderNodeMath"); wn2.operation = "MULTIPLY"; wn2.use_clamp = True; L.new(wn.outputs[0], wn2.inputs[0]); wn2.inputs[1].default_value = 1.8
     m2 = N.new("ShaderNodeMixShader"); L.new(wn2.outputs[0], m2.inputs[0]); L.new(m1.outputs[0], m2.inputs[1]); L.new(tw.outputs[0], m2.inputs[2])

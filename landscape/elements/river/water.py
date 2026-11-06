@@ -20,7 +20,7 @@ ABSORB = (0.75, 0.3, 0.3)          # absorbed per metre (R, G, B): red goes firs
 DENSITY = 0.55
 SCATTER, SCATTER_D = (0.1, 0.6, 0.6), 0.08   # light scattered back out of the water: its colour
 TRAIL, LACE = 22.0, 0.0          # foam carried downstream (m to fade); the lace's cover on calm water
-WAVE_CALM, WAVE_WHITE = 0.06, 0.35   # wave height (m, peak-to-peak-ish) on calm water / added where it's white
+WAVE_CALM, WAVE_WHITE = 0.11, 0.45   # wave height (m, peak-to-peak-ish) on calm water / added where it's white
 FOAM_R = 12.0                          # foam ring round the foot of a falls (m)
 
 
@@ -192,7 +192,7 @@ def material():
     lwm = N.new("ShaderNodeVectorMath"); lwm.operation = "MULTIPLY_ADD"; L.new(lw.outputs["Color"], lwm.inputs[0]); lwm.inputs[1].default_value = (0.5, 0.5, 0.5)
     L.new(lm.outputs[0], lwm.inputs[2])                                      # warped: the cells drawn out and bent, not a grid
     vo = N.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 1.0; vo.inputs["Randomness"].default_value = 1.0; L.new(lwm.outputs[0], vo.inputs["Vector"])
-    ln = N.new("ShaderNodeMapRange"); ln.inputs[1].default_value = 0.0; ln.inputs[2].default_value = 0.035; ln.inputs[3].default_value = 1.0; ln.inputs[4].default_value = 0.0
+    ln = N.new("ShaderNodeMapRange"); ln.inputs[1].default_value = 0.0; ln.inputs[2].default_value = 0.07; ln.inputs[3].default_value = 1.0; ln.inputs[4].default_value = 0.0
     L.new(vo.outputs["Distance"], ln.inputs[0])
     cov = N.new("ShaderNodeMath"); cov.operation = "MULTIPLY_ADD"; L.new(tr_.outputs["Fac"], cov.inputs[0]); cov.inputs[1].default_value = 0.85; cov.inputs[2].default_value = LACE
     pn = noise(0.25, 0.4, 2)
@@ -200,7 +200,7 @@ def material():
     L.new(pn.outputs["Fac"], pm.inputs[0])
     c2 = N.new("ShaderNodeMath"); c2.operation = "MAXIMUM"; L.new(pm.outputs[0], c2.inputs[0]); L.new(tr_.outputs["Fac"], c2.inputs[1])
     fr = noise(1.1, 0.5, 4)                                        # the lines torn into fragments (a whole net read as tiles)
-    frm = N.new("ShaderNodeMapRange"); frm.interpolation_type = "SMOOTHSTEP"; frm.inputs[1].default_value = 0.48; frm.inputs[2].default_value = 0.6
+    frm = N.new("ShaderNodeMapRange"); frm.interpolation_type = "SMOOTHSTEP"; frm.inputs[1].default_value = 0.42; frm.inputs[2].default_value = 0.56
     L.new(fr.outputs["Fac"], frm.inputs[0])
     lnf = N.new("ShaderNodeMath"); lnf.operation = "MULTIPLY"; L.new(ln.outputs[0], lnf.inputs[0]); L.new(frm.outputs[0], lnf.inputs[1])
     lace = N.new("ShaderNodeMath"); lace.operation = "MULTIPLY"; lace.use_clamp = True; L.new(lnf.outputs[0], lace.inputs[0]); L.new(cov.outputs[0], lace.inputs[1])
