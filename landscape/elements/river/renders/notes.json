@@ -6,5 +6,11 @@
  "gorge_003": "walls v2: grid blurred: the skin shrank into the wall, floating clumps (worse)",
  "falls_003": "walls v2: grid blurred: the skin shrank into the wall, floating clumps (worse)",
  "gorge_004": "walls v3: edges pinned, lifted: reads as a rubble slope, blur ramps the vertical drop (worse)",
- "falls_004": "walls v3: edges pinned, lifted: reads as a rubble slope, blur ramps the vertical drop (worse)"
+ "falls_004": "walls v3: edges pinned, lifted: reads as a rubble slope, blur ramps the vertical drop (worse)",
+ "falls_005": "walls v4 draft: remeshed through a volume, lost its material (white)",
+ "falls_006": "walls v4 draft: remesh + material: solid vertical walls, but rounded pillows",
+ "falls_007": "walls v5 draft: tilted flat block faces: still lumpy, ~1 m scale",
+ "falls_008": "walls v6 draft: tall shallow blocks 3.4 x 6 m, 0.3 m steps: reads as granite cliff",
+ "gorge_005": "walls v6: the skin remeshed solid (volume, 12 cm), tall shallow blocks 3.4 x 6 m with flat tilted fracture faces, 0.3 m steps",
+ "falls_009": "walls v6: the skin remeshed solid (volume, 12 cm), tall shallow blocks 3.4 x 6 m with flat tilted fracture faces, 0.3 m steps"
 }

@@ -18,7 +18,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 MAPS = HERE / "maps"
-JX, JZ, STEP, LIFT = 2.6, 3.6, 0.6, 0.45          # joint spacing across / up the face (m), how far a block can stand out
+JX, JZ, STEP, LIFT, VOXEL, TILT = 3.4, 6.0, 0.32, 0.0, 0.12, 0.9          # joint spacing across / up the face (m), how far a block can stand out
 WET_H, FALLS_R = 1.1, 22.0
 TILE = 2.2                              # metres per photo tile
 
@@ -42,24 +42,27 @@ def wet_attr(ob):
     a.data.foreach_set("value", w.astype(np.float32))
 
 
-def shape_nodes():
+def shape_nodes(mat):
     ng = bpy.data.node_groups.new("gorge_wall_shape", "GeometryNodeTree")
     N, L = ng.nodes, ng.links
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     gi, go = N.new("NodeGroupInput"), N.new("NodeGroupOutput")
-    # the 1 m height grid makes vertical faces a sawtooth of fins: blur the positions first (the face stays where it is)
-    p0 = N.new("GeometryNodeInputPosition")
-    bl = N.new("GeometryNodeBlurAttribute"); bl.data_type = "FLOAT_VECTOR"; bl.inputs["Iterations"].default_value = 4
-    L.new(p0.outputs[0], bl.inputs["Value"])
-    nb = N.new("GeometryNodeInputMeshVertexNeighbors")                 # the skin's edge stays put (else it peels off the wall)
-    inner = N.new("FunctionNodeCompare"); inner.data_type = "INT"; inner.operation = "GREATER_EQUAL"; inner.inputs[1].default_value = 4
-    L.new(nb.outputs["Face Count"], inner.inputs[0])
-    sw = N.new("GeometryNodeSwitch"); sw.input_type = "VECTOR"; L.new(inner.outputs[0], sw.inputs["Switch"])
-    L.new(p0.outputs[0], sw.inputs["False"]); L.new(bl.outputs[0], sw.inputs["True"])
-    sp0 = N.new("GeometryNodeSetPosition"); L.new(gi.outputs[0], sp0.inputs["Geometry"]); L.new(sw.outputs[0], sp0.inputs["Position"])
-    sd = N.new("GeometryNodeSubdivideMesh"); sd.inputs["Level"].default_value = 4
-    L.new(sp0.outputs[0], sd.inputs["Mesh"])
+    # the 1 m height grid makes vertical faces a sawtooth of fins (blurring it ramps the drop into a slope): fuse the skin into
+    # one solid rock mass instead: points over it -> a volume -> a 15 cm mesh, the fins merged, the faces still vertical
+    dp = N.new("GeometryNodeDistributePointsOnFaces"); dp.inputs["Density"].default_value = 80.0
+    L.new(gi.outputs[0], dp.inputs["Mesh"])
+    pv = N.new("GeometryNodePointsToVolume"); pv.inputs["Resolution Mode"].default_value = "Size"
+    pv.inputs["Voxel Size"].default_value = VOXEL; pv.inputs["Radius"].default_value = 0.3
+    L.new(dp.outputs["Points"], pv.inputs["Points"])
+    vm = N.new("GeometryNodeVolumeToMesh"); L.new(pv.outputs[0], vm.inputs["Volume"])
+    # the wet attribute back from the skin onto the new mesh
+    wa = N.new("GeometryNodeInputNamedAttribute"); wa.data_type = "FLOAT"; wa.inputs["Name"].default_value = "wet"
+    sn = N.new("GeometryNodeSampleNearestSurface"); sn.data_type = "FLOAT"
+    L.new(gi.outputs[0], sn.inputs["Mesh"]); L.new(wa.outputs["Attribute"], sn.inputs["Value"])
+    st = N.new("GeometryNodeStoreNamedAttribute"); st.data_type = "FLOAT"; st.domain = "POINT"; st.inputs["Name"].default_value = "wet"
+    L.new(vm.outputs[0], st.inputs["Geometry"]); L.new(sn.outputs["Value"], st.inputs["Value"])
+    sd = st
     pos, nrm = N.new("GeometryNodeInputPosition"), N.new("GeometryNodeInputNormal")
     sc = N.new("ShaderNodeVectorMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = (1 / JX, 1 / JX, 1 / JZ)
     L.new(pos.outputs[0], sc.inputs[0])
@@ -72,18 +75,31 @@ def shape_nodes():
     edge = N.new("ShaderNodeTexVoronoi"); edge.voronoi_dimensions = "3D"; edge.feature = "DISTANCE_TO_EDGE"
     edge.inputs["Randomness"].default_value = 0.8; L.new(sc.outputs[0], edge.inputs["Vector"])
     rnd = N.new("ShaderNodeMapRange"); rnd.interpolation_type = "SMOOTHSTEP"          # rounded joints: the block eases in
-    rnd.inputs[1].default_value = 0.0; rnd.inputs[2].default_value = 0.16; rnd.inputs[3].default_value = 0.0; rnd.inputs[4].default_value = 1.0
+    rnd.inputs[1].default_value = 0.0; rnd.inputs[2].default_value = 0.07; rnd.inputs[3].default_value = 0.0; rnd.inputs[4].default_value = 1.0
     L.new(edge.outputs["Distance"], rnd.inputs[0])
-    blk = N.new("ShaderNodeMath"); blk.operation = "MULTIPLY"; L.new(depth.outputs[0], blk.inputs[0]); L.new(rnd.outputs[0], blk.inputs[1])
+    # each block's face its own tilted plane (granite breaks along flat fractures): + (G-.5) * along + (B-.5) * up, from the cell point
+    rel = N.new("ShaderNodeVectorMath"); rel.operation = "SUBTRACT"; L.new(sc.outputs[0], rel.inputs[0]); L.new(vor.outputs["Position"], rel.inputs[1])
+    rs = N.new("ShaderNodeSeparateXYZ"); L.new(rel.outputs[0], rs.inputs[0])
+    along = N.new("ShaderNodeMath"); along.operation = "ADD"; L.new(rs.outputs["X"], along.inputs[0]); L.new(rs.outputs["Y"], along.inputs[1])
+    def tilt(chan, axis):
+        c = N.new("ShaderNodeMath"); c.operation = "SUBTRACT"; L.new(cell.outputs[chan], c.inputs[0]); c.inputs[1].default_value = 0.5
+        t = N.new("ShaderNodeMath"); t.operation = "MULTIPLY"; L.new(c.outputs[0], t.inputs[0]); L.new(axis, t.inputs[1])
+        return t.outputs[0]
+    tl = N.new("ShaderNodeMath"); tl.operation = "ADD"; L.new(tilt("Green", along.outputs[0]), tl.inputs[0]); L.new(tilt("Blue", rs.outputs["Z"]), tl.inputs[1])
+    tk = N.new("ShaderNodeMath"); tk.operation = "MULTIPLY"; tk.inputs[1].default_value = TILT; L.new(tl.outputs[0], tk.inputs[0])
+    face = N.new("ShaderNodeMath"); face.operation = "ADD"; L.new(depth.outputs[0], face.inputs[0]); L.new(tk.outputs[0], face.inputs[1])
+    blk = N.new("ShaderNodeMath"); blk.operation = "MULTIPLY"; L.new(face.outputs[0], blk.inputs[0]); L.new(rnd.outputs[0], blk.inputs[1])
     nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 2.2; nz.inputs["Detail"].default_value = 8
     nz.inputs["Roughness"].default_value = 0.6; L.new(pos.outputs[0], nz.inputs["Vector"])
-    nzr = N.new("ShaderNodeMapRange"); nzr.inputs[3].default_value = -0.07; nzr.inputs[4].default_value = 0.07
+    nzr = N.new("ShaderNodeMapRange"); nzr.inputs[3].default_value = -0.04; nzr.inputs[4].default_value = 0.04
     L.new(nz.outputs["Fac"], nzr.inputs[0])
     tot = N.new("ShaderNodeMath"); tot.operation = "ADD"; L.new(blk.outputs[0], tot.inputs[0]); L.new(nzr.outputs[0], tot.inputs[1])
     off = N.new("ShaderNodeVectorMath"); off.operation = "SCALE"; L.new(nrm.outputs[0], off.inputs[0]); L.new(tot.outputs[0], off.inputs["Scale"])
-    sp = N.new("GeometryNodeSetPosition"); L.new(sd.outputs[0], sp.inputs["Geometry"]); L.new(off.outputs[0], sp.inputs["Offset"])
+    sp = N.new("GeometryNodeSetPosition"); L.new(sd.outputs["Geometry"], sp.inputs["Geometry"]); L.new(off.outputs[0], sp.inputs["Offset"])
     sm = N.new("GeometryNodeSetShadeSmooth"); sm.inputs["Shade Smooth"].default_value = True
-    L.new(sp.outputs[0], sm.inputs["Geometry"]); L.new(sm.outputs[0], go.inputs[0])
+    L.new(sp.outputs[0], sm.inputs["Geometry"])
+    ms = N.new("GeometryNodeSetMaterial"); ms.inputs["Material"].default_value = mat          # (the volume mesh has none)
+    L.new(sm.outputs[0], ms.inputs["Geometry"]); L.new(ms.outputs[0], go.inputs[0])
     return ng
 
 
@@ -147,7 +163,7 @@ def material():
 
 
 def apply(sc):
-    mat = material(); ng = shape_nodes()
+    mat = material(); ng = shape_nodes(mat)
     for name in ("cliff_face", "fallen_blocks"):
         ob = bpy.data.objects.get(name)
         if not ob:
