@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 STRANDS, G, SPLASH = 110, 9.81, 30000   # (more drawn: the flow profile skips the gaps)
 FILM, FACE_LEAN, BOULDERS = True, 0.09, 4   # the water as a film down a rock face (FILM) leaning out 9 cm per m; boulders at the foot
+SIDE_STREAMS = ((-4.65, 1.0), (-3.9, 0.6), (5.35, 0.8))   # (m from the falls' centre, width): water spilling down the side stones' faces
 PLATE, PLATE_EMIT, PLATE_KEY = True, 0.25, (0.07, 0.5)   # the water as photo plates (the tutorials' way); the photo's own light; the key (black .. white)
 FACE_DARK = 0.4                               # the soaked face behind the water, darker than the wet walls
 WAKE_M = 1.6                                  # a knob's dark wake fades over this many m of 0.6 bump below it
@@ -157,7 +158,7 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
             row.append(bm.verts.new((f["x"] + x, f["y"] + 0.25 - tv * t - ((1.3 if PLATE else 0.25) if k == 0 else 0.0), z0 + ((0.2 if PLATE else 0.02) if k == 0 else -0.5 * G * t * t))))   # (PLATE: back over the rock lip, which stands 0.17 m proud of the water: Roman's "black edge")
         grid.append(row)
     for c in range(cols):
-        if not PLATE and flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
+        if PLATE or flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
             continue                                                     # no tongue over the gaps: dark rock there
         for k in range(12):
             face = bm.faces.new((grid[c][k], grid[c + 1][k], grid[c + 1][k + 1], grid[c][k + 1]))
@@ -202,8 +203,8 @@ def film_face(f, rng, coll, flow, land):
     down = (f["top"] - zs)[:, None] / drop
     yface = f["y"] - 0.3 - FACE_LEAN * down * drop - out                # (the lip's line, leaning out toward the foot)
     X = np.broadcast_to(f["x"] + xs[None, :], (nz, nx)); Z = np.broadcast_to(zs[:, None], (nz, nx))
-    def grid_obj(name, Y, mat, attrs):
-        me = bpy.data.meshes.new(name); V = np.c_[X.ravel(), Y.ravel(), Z.ravel()]
+    def grid_obj(name, Y, mat, attrs, Zo=None):
+        me = bpy.data.meshes.new(name); V = np.c_[X.ravel(), Y.ravel(), (Z if Zo is None else Zo).ravel()]
         idx = np.arange(nz * nx).reshape(nz, nx)
         F = np.c_[idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel()]
         me.from_pydata(V.tolist(), [], F.tolist())
@@ -214,7 +215,10 @@ def film_face(f, rng, coll, flow, land):
         if mat:
             me.materials.append(mat)
         o = bpy.data.objects.new(name, me); coll.objects.link(o); return o
-    grid_obj(f"falls_face_{f['name']}", yface, face_material(), {"wet": np.ones((nz, nx))})
+    lipf = np.clip(1 - (f["top"] - zs) / 0.5, 0, 1)[:, None]; overf = np.clip(1 - (f["top"] - zs) / 0.7, 0, 1)[:, None] ** 2
+    yface_d = yface + (lipf * 0.75 + overf * 1.5 if PLATE else 0.0)     # its top tucked back under the plates' drape (it stood in front: the dark band at the top)
+    grid_obj(f"falls_face_{f['name']}", yface_d, face_material(), {"wet": np.ones((nz, nx))},
+             np.broadcast_to(zs[:, None], yface.shape) + (overf * 0.4 if PLATE else 0.0))
     fl = (0.3 + 0.7 * np.array([flow(x) for x in xs]))[None, :] * np.ones((nz, 1))   # thin lace even between the pours (falls_2: water across the whole face)
     sep = 0.04 + 0.25 * down ** 1.5 * fl                                 # the film lifts off the rock as it speeds up
     yfilm = yface - sep - 0.08 * np.clip(bump, 0, 1)                    # and boils up over the knobs
@@ -229,6 +233,9 @@ def film_face(f, rng, coll, flow, land):
         if rng.random() < flow(x):
             land.append((f["x"] + x, yb - abs(rng.normal(0, 0.4))))
     boulders(f, rng, coll, yb, land)
+    if PLATE:
+        for dx, w in SIDE_STREAMS:
+            side_stream(f, f["x"] + dx, w, rng, coll, land)
 
 
 def boulders(f, rng, coll, yb, land):
@@ -268,9 +275,50 @@ def plates(f, xs, zs, yface, grid_obj):
     lip = np.clip(1 - (f["top"] - zs) / 0.5, 0, 1)[:, None]             # bent back over the lip
     for name, img, dy, gain in (("whole", "falls_el_whole.png", 0.12, 1.0), ("curtain", "falls_el_curtain.png", 0.45, 0.45)):
         Y = ys - dy - 0.25 * down ** 1.5 + lip * (0.35 + dy)
-        o = grid_obj(f"falls_plate_{name}_{f['name']}", Y, plate_material(img, gain), {})
+        over = np.clip(1 - (f["top"] - zs) / 0.7, 0, 1)[:, None] ** 2      # its top drapes up and back over the rock lip (it stands 0.17 m proud of the water: the black edge)
+        Y = Y + over * 1.4; Zo = np.broadcast_to(zs[:, None], Y.shape) + over * 0.45   # (0.9 back, 0.3 up: the lip rock still showed)
+        o = grid_obj(f"falls_plate_{name}_{f['name']}", Y, plate_material(img, gain), {}, Zo)
         uvl = o.data.uv_layers.new(name="UVMap"); lu = np.array([l_.vertex_index for l_ in o.data.loops])
         uvl.data.foreach_set("uv", UV.reshape(-1, 2)[lu].astype(np.float32).ravel())
+
+
+def side_stream(f, x, w, rng, coll, land):
+    """Water spilling off the side rocks (falls_2: it splashes onto the stones at the edges and runs down their faces
+    in separate streams, not swallowed behind them): the front face of whatever stands at x, found by casting toward
+    the falls from downstream every 0.2 m of height, and a narrow photo plate hanging 12 cm in front of it."""
+    from mathutils import Vector
+    from scipy import ndimage
+    dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
+    zs = np.linspace(f["top"] + 0.05, f["bot"] - 0.3, 40); ys = []
+    for z in zs:
+        o_ = Vector((x, f["y"] - 5.0, z)); yy = f["y"] - 0.3        # (from 14 m out it hit the side walls first)
+        for _ in range(6):
+            hit, loc, _n, _i, ob, _m = sc.ray_cast(dg, o_, Vector((0, 1, 0)), distance=7.0)
+            if not hit or loc.y > f["y"] + 2:
+                break
+            if not ob.name.startswith(("falls_", "water", "river")):
+                yy = loc.y; break
+            o_ = loc + Vector((0, 0.02, 0))
+        ys.append(yy - 0.12)
+    print("side stream", round(x, 2), np.round(ys[::5], 2), flush=True)
+    ys = ndimage.median_filter(np.array(ys), 5); ys = ndimage.gaussian_filter1d(ys, 1.5)
+    nx = 8; xs = np.linspace(x - w / 2, x + w / 2, nx)
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); u0 = rng.choice([0.03, 0.12, 0.85]); rows = []
+    for k, z in enumerate(zs):
+        rows.append([bm.verts.new((xx + 0.04 * math.sin(k * 0.5), ys[k], z)) for xx in xs])
+    vv = np.interp(zs, [f["bot"] - 0.15, f["top"] + 0.05], [0.07, 0.91])
+    for k in range(len(zs) - 1):
+        for i in range(nx - 1):
+            face = bm.faces.new((rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]))
+            for lp, (a_, b_) in zip(face.loops, ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))):
+                lp[uvl].uv = (u0 + 0.1 * a_ / (nx - 1), vv[b_])
+    me = bpy.data.meshes.new(f"falls_side_{f['name']}_{x:.1f}"); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons:
+        p_.use_smooth = True
+    me.materials.append(bpy.data.materials.get("falls_plate_falls_el_whole.png") or plate_material("falls_el_whole.png", 1.0))
+    coll.objects.link(bpy.data.objects.new(me.name, me))
+    for _ in range(int(120 * w)):
+        land.append((x + rng.normal(0, w * 0.5), ys[-1] - abs(rng.normal(0, 0.5))))
 
 
 def plate_material(img, gain):
@@ -457,7 +505,7 @@ def tongue_material():
     sc = N.new("ShaderNodeMapping"); sc.inputs["Scale"].default_value = (5.0, 0.8, 1.0); L.new(uv.outputs[0], sc.inputs["Vector"])
     nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3.0; nz.inputs["Detail"].default_value = 6; L.new(sc.outputs[0], nz.inputs["Vector"])
     wh = N.new("ShaderNodeMapRange"); wh.interpolation_type = "SMOOTHSTEP"; L.new(sp.outputs["Y"], wh.inputs[0])
-    wh.inputs[1].default_value = 0.35; wh.inputs[2].default_value = 1.0                     # it whitens as it falls (late: the lip stays glassy)
+    wh.inputs[1].default_value = 0.08 if PLATE else 0.35; wh.inputs[2].default_value = 0.5 if PLATE else 1.0   # it whitens as it falls (PLATE: soon, the glassy band read as a glass shelf)
     wn = N.new("ShaderNodeMath"); wn.operation = "MULTIPLY"; L.new(wh.outputs[0], wn.inputs[0]); L.new(nz.outputs["Fac"], wn.inputs[1])
     wn2 = N.new("ShaderNodeMath"); wn2.operation = "MULTIPLY"; wn2.use_clamp = True; L.new(wn.outputs[0], wn2.inputs[0]); wn2.inputs[1].default_value = 1.8
     m2 = N.new("ShaderNodeMixShader"); L.new(wn2.outputs[0], m2.inputs[0]); L.new(m1.outputs[0], m2.inputs[1]); L.new(tw.outputs[0], m2.inputs[2])
