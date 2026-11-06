@@ -1,4 +1,10 @@
 {
  "gorge_001": "baseline: the scene as is",
- "falls_001": "baseline: the scene as is"
+ "falls_001": "baseline: the scene as is",
+ "gorge_002": "walls v1: photo rock dry/wet, smooth jointed blocks, moss up: fins + streaks, moss thin",
+ "falls_002": "walls v1: photo rock dry/wet, smooth jointed blocks, moss up: fins + streaks, moss thin",
+ "gorge_003": "walls v2: grid blurred: the skin shrank into the wall, floating clumps (worse)",
+ "falls_003": "walls v2: grid blurred: the skin shrank into the wall, floating clumps (worse)",
+ "gorge_004": "walls v3: edges pinned, lifted: reads as a rubble slope, blur ramps the vertical drop (worse)",
+ "falls_004": "walls v3: edges pinned, lifted: reads as a rubble slope, blur ramps the vertical drop (worse)"
 }

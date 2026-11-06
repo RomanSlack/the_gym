@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-11-05T21:03:42",
+  "count": 2,
+  "succeeded": 2,
+  "failed": 0,
+  "total_cost_usd": 0.422,
+  "results": [
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Orthographic, straight-on photograph of a vertical weathered granite cliff face in a Norwegian forest river gorge, filling the whole frame evenly, like a texture scan: medium-to-light grey granite, rough and granular, crossed by a few thin hairline fractures, covered in patches of crustose lichen (pale grey-white and pale sage-green, some yellow-green map lichen), faint darker water streaks running down, a little moss in the cracks. Colour and character exactly like the rock in the reference image. Soft overcast daylight, flat even lighting, no shadows, no sky, no plants sticking out, no single focal point, sharp photoreal texture reference.",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/river/src/rockdrysrc_0.png"
+      ],
+      "cost_usd": 0.211,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Orthographic, straight-on photograph of a vertical wet granite rock face beside a waterfall in a Norwegian gorge, filling the whole frame evenly, like a texture scan: very dark charcoal to near-black granite, wet and glistening, coarse grain with a few small pale feldspar specks, a few thin fractures, faint mineral streaks running down, small dark-green algae and moss stains in the cracks. Colour and character exactly like the dark rock in the reference image. Soft overcast daylight, flat even lighting, no shadows, no sky, no plants sticking out, no single focal point, sharp photoreal texture reference.",
+      "images": [
+        "/home/roman/the_gym/landscape/elements/river/src/rockwetsrc_0.png"
+      ],
+      "cost_usd": 0.211,
+      "error": null
+    }
+  ]
+}

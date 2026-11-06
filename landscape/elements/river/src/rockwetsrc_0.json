@@ -1,0 +1,13 @@
+{
+  "prompt": "Orthographic, straight-on photograph of a vertical wet granite rock face beside a waterfall in a Norwegian gorge, filling the whole frame evenly, like a texture scan: very dark charcoal to near-black granite, wet and glistening, coarse grain with a few small pale feldspar specks, a few thin fractures, faint mineral streaks running down, small dark-green algae and moss stains in the cracks. Colour and character exactly like the dark rock in the reference image. Soft overcast daylight, flat even lighting, no shadows, no sky, no plants sticking out, no single focal point, sharp photoreal texture reference.",
+  "model": "gpt-image-2",
+  "provider": "openai",
+  "size": "1024x1024",
+  "quality": "high",
+  "transparent": false,
+  "refs": [
+    "src/ref_wet_falls2.png"
+  ],
+  "filename": "rockwetsrc_0.png",
+  "generated_at": "2026-11-05T21:03:29"
+}
