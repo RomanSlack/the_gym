@@ -35,7 +35,7 @@ The elements:
 | `rims.py` | moss carpet on the forest floor; ferns / bilberry / grass on up-facing rock + ground within 12 m of the river (ray cast) |
 | `light.py` | the approach's approved light for the gorge: sky with its sun clipped + warm Sun lamp 250 / 38 deg, AgX High Contrast, grade 02 |
 
-Latest: `river_gorge_v024.jpg`, `river_falls_v024.jpg` (all elements + light); strips `renders/side_*_night.jpg`
+Latest: `river_gorge_v024.jpg`, `river_falls_v036.jpg` (falls v9, backlit: `RIVER_SUN=300 RIVER_SUN_EL=22`; strip `side_falls_morning.jpg`) (all elements + light); strips `renders/side_*_night.jpg`
 (where we were when Roman went to sleep | now | target). Roman hasn't seen anything after the falls v1 / blocks v1 strips.
 
 ## Open (honest list)
@@ -46,6 +46,6 @@ Latest: `river_gorge_v024.jpg`, `river_falls_v024.jpg` (all elements + light); s
 - A tiny square card shows at ~(1450, 805) in the gorge frame (a rim object; find which).
 - The blocks rise above the old rim ground in places (a parapet of block tops); the target has ledges and moss mats on top.
 - Falls 2 and the cascade below the gorge camera are untouched by the falls pass except the strands.
-- The water's foam ring and the plunge splash are still mostly hidden behind the strands' mist.
+- Falls (2026-11-06 morning, Roman: "make the waterfall look amazing ... keep grinding till perfect"): notched lip, 5 layers, glassy tongue, splash droplets, plunge foam mound, real waves + drifting foam. Next: dark rock showing through gaps at the lip (falls_2), a spray plume that catches light, foam rafts more visible from the low camera.
 - Then: put the elements into the real scene (`construction/scene.py` stage 5 site, or an `entrance_study`-style shot
   script), and re-render the real `style_gorge` + `gorge_falls` cameras.
