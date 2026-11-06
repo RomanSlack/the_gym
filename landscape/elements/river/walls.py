@@ -25,6 +25,7 @@ VOXEL, LIFT = 0.07, 0.25
 SWELL, SWELL_AMP, MACRO, MACRO_AMP, DETAIL, DETAIL_AMP = 14.0, 1.4, 7.0, 0.6, 1.6, 0.1   # scan tiles (m) and their relief (m)
 SCAN = Path.home() / ".cache" / "the_gym" / "textures" / "polyhaven"   # tools/assets.py          # joint spacing across / up the face (m), how far a block can stand out
 WET_H, FALLS_R = 1.1, 22.0
+DAMP, ROCK_VAL = 0.5, 0.7   # the whole gorge half wet (spray, seeps); the granite's albedo down (ours read 1.7x falls_2's)
 MOSS_SAT, MOSS_VAL = 0.72, 0.62
 TILE = 2.2                              # metres per photo tile
 
@@ -168,6 +169,8 @@ def material():
     wn = N.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value = 0.9; L.new(wpos, wn.inputs["Vector"])
     wf = N.new("ShaderNodeMath"); wf.operation = "MULTIPLY"; L.new(at.outputs[0], wf.inputs[0]); L.new(ramp(wn.outputs["Fac"], 0.3, 0.6), wf.inputs[1])
     wet_f = ramp(wf.outputs[0], 0.15, 0.55)
+    dmp = N.new("ShaderNodeMath"); dmp.operation = "MAXIMUM"; L.new(wet_f, dmp.inputs[0]); dmp.inputs[1].default_value = DAMP
+    wet_f = dmp.outputs[0]                                         # a gorge is damp all over (falls_2: dark, glossy walls; dry: dusty grey-yellow)
     # moss: faces looking up, broken by noise; none in the wet splash zone right at the water
     sep = N.new("ShaderNodeSeparateXYZ"); gn = N.new("ShaderNodeNewGeometry"); L.new(gn.outputs["Normal"], sep.inputs[0])
     mn = N.new("ShaderNodeTexNoise"); mn.inputs["Scale"].default_value = 1.6; mn.inputs["Detail"].default_value = 6
@@ -188,6 +191,8 @@ def material():
     L.new(rock_col, rk.inputs["A"]); L.new(aoc.outputs["Color"], rk.inputs["B"]); rock_col = rk.outputs["Result"]
     mhs = N.new("ShaderNodeHueSaturation"); mhs.inputs["Saturation"].default_value = MOSS_SAT; mhs.inputs["Value"].default_value = MOSS_VAL
     L.new(moss.outputs["Color"], mhs.inputs["Color"])            # (under the warm sun + grade 02 the photo's moss went neon)
+    rv = N.new("ShaderNodeMix"); rv.data_type = "RGBA"; rv.blend_type = "MULTIPLY"; rv.inputs["Factor"].default_value = 1.0
+    L.new(rock_col, rv.inputs["A"]); rv.inputs["B"].default_value = (ROCK_VAL, ROCK_VAL, ROCK_VAL, 1); rock_col = rv.outputs["Result"]
     col = mix(mf.outputs[0], rock_col, mhs.outputs["Color"])
     L.new(col, b.inputs["Base Color"])
     rgh = mix(wet_f, 0.82, 0.22, rgba=False)
