@@ -214,6 +214,12 @@ CAMS = {
     "gym_den_across": ((-23.0, -4.0, -8.1), (-7.0, -6.0, -9.0), 16),
     "gym_den_across_s": ((-21.0, -28.5, -8.15), (-7.0, -3.0, -9.1), 16),
     "gym_den_stair_low": ((-15.2, -16.2, -7.7), (-7.0, -8.0, -9.3), 16),
+    # the F3 -> F4 stair, redone 2026-11-06 (Roman: "redesign it so it is an actual stair case")
+    "n34_top": ((-22.1, 3.2, -8.17), (-22.3, 9.0, -9.6), 18),             # F3: walking up to the top of the stair from the south
+    "n34_down": ((-22.1, 7.2, -8.77), (-22.1, 10.6, -11.6), 16),          # on the upper flight, looking down to the half landing
+    "n34_landing": ((-22.9, 11.6, -10.98), (-23.8, 6.3, -14.6), 16),      # on the half landing, looking down the lower flight
+    "n34_foot": ((-27.8, 5.0, -13.79), (-22.5, 6.6, -13.3), 18),          # F4: from the pool lobby into the vestibule + up the stair
+    "n34_f3_side": ((-15.5, 8.6, -8.17), (-23.0, 8.6, -9.2), 20),         # F3: across the atlas stones to the opening
     "gym_stair_pass": ((-14.0, -10.1, -3.7), (-16.6, -11.6, -4.95), 20),
     "spiral": ((-12.5, -22, -8.0), (-17.95, -14.85, -4.5), 16),
     "daycare_garden": ((46, 82, 24), (22, 38, -5), 26),
