@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(HERE.parent), str(HERE.parent / "ferns")]
 REGION = (-32.0, 32.0, -100.0, 48.0)                        # x0, x1, y0, y1: what the two river cameras see
-FERNS, BILBERRY, CRACKS = 420, 300, 700
+FERNS, BILBERRY, CRACKS, CLUSTERS = 420, 300, 700, 70
 GROUND = ("terrain_", "cliff_face", "granite_block_", "fallen_blocks")   # what plants root on (not the trees' canopies; a ray reports a block instance by its source block)
 
 
@@ -86,11 +86,14 @@ def crack_points(sc, rng, n):
     st = sorted(rocks.stations(), key=lambda s_: s_["y"])
     xc = lambda y: float(np.interp(y, [s_["y"] for s_ in st], [s_["x"] for s_ in st]))
     dg = bpy.context.evaluated_depsgraph_get(); out = []; x0, x1, y0, y1 = REGION
+    # in clusters, as real ones grow: round a seep, along a joint, under the rim's overhang (not evenly sprinkled)
+    seeps = [(rng.uniform(y0, y1), rng.choice([-1.0, 1.0]), rng.uniform(0.15, 1.0)) for _ in range(CLUSTERS)]
     for _ in range(n * 6):
         if len(out) >= n:
             break
-        y = rng.uniform(y0, y1); side = rng.choice([-1.0, 1.0]); w = rocks.water_at(y)
-        z = rng.uniform(w + 1.2, w + 9.0)
+        yc, side, zf = seeps[rng.integers(len(seeps))]
+        y = yc + rng.normal(0, 1.8); w = rocks.water_at(y)
+        z = w + 1.2 + (zf * 7.8) + rng.normal(0, 0.9)
         o_ = Vector((xc(y), y, z)); d_ = Vector((side, rng.normal(0, 0.25), 0)).normalized()
         hit, loc, nrm, _i, ob, _m = sc.ray_cast(dg, o_, d_, distance=30.0)
         if not hit or not ob.name.startswith(GROUND) or abs(nrm.z) > 0.6:

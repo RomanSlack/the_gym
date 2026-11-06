@@ -35,14 +35,14 @@ The elements:
 | `rims.py` | moss carpet on the forest floor; ferns / bilberry / grass on up-facing rock + ground within 12 m of the river (ray cast) |
 | `light.py` | the approach's approved light for the gorge: sky with its sun clipped + warm Sun lamp 250 / 38 deg, AgX High Contrast, grade 02 |
 
-Latest: `river_gorge_v023.jpg`, `river_falls_v024.jpg` (all elements + light); strips `renders/side_*_night.jpg`
+Latest: `river_gorge_v024.jpg`, `river_falls_v024.jpg` (all elements + light); strips `renders/side_*_night.jpg`
 (where we were when Roman went to sleep | now | target). Roman hasn't seen anything after the falls v1 / blocks v1 strips.
 
 ## Open (honest list)
 
 - **Ferns: solved by crack ferns** (rims v4-v5): the ledge-top ferns render (ferntest.py) but from a camera at rim height
   319 of 351 hide behind nearer blocks; 700 ferns now grow out of the wall faces (sideways casts from the river). They're
-  spread too evenly: cluster them (seeps, joints, under the rim) and mix in grass tufts and moss mats hanging over edges.
+  clustered round ~70 seeps/joints (rims v6); next: grass tufts and moss mats hanging over the edges among them.
 - A tiny square card shows at ~(1450, 805) in the gorge frame (a rim object; find which).
 - The blocks rise above the old rim ground in places (a parapet of block tops); the target has ledges and moss mats on top.
 - Falls 2 and the cascade below the gorge camera are untouched by the falls pass except the strands.
