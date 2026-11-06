@@ -22,6 +22,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 STRANDS, G, SPLASH = 110, 9.81, 30000   # (more drawn: the flow profile skips the gaps)
+LEDGES, BOULDERS = 3, 9   # rocks the water hits: ledges jutting out of the face, boulders at the foot
 LAYERS = ((0.0, 0.4, 1.6, 3.0, 1.1), (0.3, 0.3, 1.1, 2.4, 1.0), (0.65, 0.2, 0.8, 1.9, 0.85), (1.05, 0.12, 0.6, 1.4, 0.7),
           (1.5, 0.08, 0.4, 1.0, 0.6))   # (m behind the lip, share of the strands, launch speed m/s lo-hi, width x)
 
@@ -118,6 +119,7 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
     so the curtain fans out into a thick body as it falls instead of one plane; each leaves the lip at its notch."""
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
     drop = f["top"] - f["bot"]; notch = lip_profile(rng, f["hw"]); flow = flow_profile(rng, f["hw"]); land = []
+    boxes = rocks_in_fall(f, np.random.default_rng(len(f["name"]) * 7 + 1), coll, flow); hits = []   # own seed: the strands stay v050's
     for dyl, share, vlo, vhi, wmul in LAYERS:
         xs = np.sort(rng.uniform(-f["hw"] * 0.95, f["hw"] * 0.95, int(STRANDS * share)))
         for x0 in xs:
@@ -125,20 +127,15 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
             if rng.random() > q or rng.random() < (abs(x0) / f["hw"]) ** 2 * 0.6:   # pours and gaps; thinner toward the sides
                 continue
             w = rng.uniform(0.35, 1.2) * wmul * (0.35 + 0.65 * q); v0 = rng.uniform(vlo, vhi); uoff = rng.uniform(0, 50)   # (w: a rivulet in a gap, a sheet in a pour)
-            z0 = f["top"] - notch(x0); T = math.sqrt(2 * (z0 - f["bot"] + 0.3) / G)
-            sway = rng.normal(0, 0.12)                                  # a strand drifts sideways a little as it falls
-            rows = []
-            for k in range(33):
-                t = T * k / 32
-                y = f["y"] - dyl - v0 * t; z = z0 - 0.5 * G * t * t
-                wob = 0.06 * math.sin(k * 0.8 + uoff) + sway * (k / 32) ** 2
-                ww = w * (1 + 1.2 * (k / 32) ** 1.5)                   # spreads as it falls, faster near the bottom
-                rows.append([bm.verts.new((f["x"] + x0 - ww / 2 + wob, y, z)), bm.verts.new((f["x"] + x0 + ww / 2 + wob, y, z))])
-            land.append((f["x"] + x0, f["y"] - dyl - v0 * T))
-            for k in range(32):
-                face = bm.faces.new((rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]))
-                for lp, (u, v) in zip(face.loops, ((0, k / 32), (1, k / 32), (1, (k + 1) / 32), (0, (k + 1) / 32))):
-                    lp[uvl].uv = (uoff + u * 0.999, v)
+            z0 = f["top"] - notch(x0)
+            for seg in trace(f, rng, f["x"] + x0, f["y"] - dyl, z0, v0, w, boxes, hits, land):
+                n = len(seg) - 1
+                rows = [[bm.verts.new((x - ww / 2, y, z)), bm.verts.new((x + ww / 2, y, z))] for x, y, z, ww, _v in seg]
+                for k in range(n):
+                    face = bm.faces.new((rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]))
+                    va, vb = seg[k][4], seg[k + 1][4]
+                    for lp, (u, v) in zip(face.loops, ((0, va), (1, va), (1, vb), (0, vb))):
+                        lp[uvl].uv = (uoff + u * 0.999, v)
     me = bpy.data.meshes.new(f"falls_strands_{f['name']}"); bm.to_mesh(me); bm.free()
     me.materials.append(mat)
     o = bpy.data.objects.new(me.name, me); coll.objects.link(o)
@@ -165,12 +162,94 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
     L_ = np.array(land); n = SPLASH
     pick = L_[rng.integers(len(L_), size=n)]
     P = np.c_[pick[:, 0] + rng.normal(0, 0.45, n), pick[:, 1] + rng.normal(0, 0.9, n), f["bot"] + np.abs(rng.normal(0, 0.55, n)) ** 1.4 * 1.6]
+    if hits:                                                            # bursts where the water smashes onto the rocks: thrown up and out, a cloud of drops
+        H_ = np.array(hits); m_ = int(SPLASH * 0.6); hk = H_[rng.integers(len(H_), size=m_)]
+        sz = hk[:, 3]                                                   # the burst's size: how far it fell before it hit
+        P = np.r_[P, np.c_[hk[:, 0] + rng.normal(0, 0.35, m_) * sz, hk[:, 1] - np.abs(rng.normal(0, 0.5, m_)) * sz,
+                           hk[:, 2] + np.abs(rng.normal(0, 0.45, m_)) ** 1.3 * sz]]
+        n = len(P)
     pm = bpy.data.meshes.new(f"falls_splash_{f['name']}"); pm.from_pydata([tuple(p_) for p_ in P], [], [])
     r = pm.attributes.new("radius", "FLOAT", "POINT"); r.data.foreach_set("value", (rng.uniform(0.004, 0.02, n) * (1 + (rng.random(n) < 0.05) * 2)).astype(np.float32))
     po = bpy.data.objects.new(pm.name, pm); coll.objects.link(po)
     plunge(f, rng, coll, L_)
     g = bpy.data.node_groups.get("falls_points") or _points_nodes(drop_mat)
     po.modifiers.new("points", "NODES").node_group = g
+
+
+def rocks_in_fall(f, rng, coll, flow):
+    """What the water hits (falls_2: it runs down a broken face and smashes on rock, not a clean drop): 2-3 ledges
+    jutting out of the face under the pours (each a granite block) and a pile of boulders at the foot, half out of the
+    plunge. Returns their boxes (x0, x1, y_front, y_back, z_top, kind)."""
+    import rocks as R
+    drop = f["top"] - f["bot"]; bm = bmesh.new(); boxes = []
+    wet = bm.verts.layers.float.new("wet")
+    def block(cx, cy, cz, sx, sy, sz, kind):
+        me_ = R.block_mesh(rng, "falls_blk")
+        co = np.array([v.co[:] for v in me_.vertices]); lo, hi = co.min(0), co.max(0)
+        co = (co - (lo + hi) / 2) / (hi - lo) * (sx, sy, sz) + (cx, cy, cz)
+        vs = [bm.verts.new(tuple(c)) for c in co]
+        for v in vs:
+            v[wet] = 1.0
+        for p_ in me_.polygons:
+            try:
+                bm.faces.new([vs[i] for i in p_.vertices])
+            except ValueError:
+                pass
+        bpy.data.meshes.remove(me_)
+        boxes.append((cx - sx / 2, cx + sx / 2, cy - sy / 2, cy + sy / 2, cz + sz / 2, kind))
+    # ledges: under the pours, at 30-75 % of the drop, jutting 0.8-2 m out of the face (the face: about the lip's line)
+    for k in range(LEDGES):
+        x = rng.uniform(-f["hw"] * 0.8, f["hw"] * 0.8)
+        if flow(x) < 0.4:
+            x = -x
+        zt = f["top"] - drop * rng.uniform(0.35, 0.7); wx = rng.uniform(1.4, 3.0); hz = rng.uniform(0.8, 1.6)
+        tf = math.sqrt(2 * (f["top"] - zt) / G); front = 2.6 * tf + rng.uniform(0.1, 0.5)   # out past the curtain's front there: the water lands ON it (inside the curtain it hid)
+        block(f["x"] + x, f["y"] + 0.5 - (front + 0.5) / 2, zt - hz / 2, wx, front + 0.5, hz, 0)
+    # boulders at the foot, where the curtain lands (1.5-3.5 m out from the lip), tops 0.2-1.2 m out of the pool
+    for k in range(BOULDERS):
+        x = rng.uniform(-f["hw"] * 0.9, f["hw"] * 0.9); s_ = rng.uniform(0.9, 2.2)
+        block(f["x"] + x, f["y"] - rng.uniform(1.2, 3.8), f["bot"] + rng.uniform(0.2, 1.0) - s_ * 0.4, s_ * rng.uniform(1.0, 1.5), s_, s_ * 0.8, 1)
+    me = bpy.data.meshes.new(f"falls_rocks_{f['name']}"); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons:
+        p_.use_smooth = False
+    rock = bpy.data.materials.get("gorge_rock")
+    if rock:
+        me.materials.append(rock)
+    o = bpy.data.objects.new(me.name, me); coll.objects.link(o)
+    bv = o.modifiers.new("bevel", "BEVEL"); bv.width = 0.06; bv.segments = 2
+    return boxes
+
+
+def trace(f, rng, x, y, z, v0, w, boxes, hits, land, v_start=0.0):
+    """One strand down the fall: a ballistic arc until it meets a rock; there it bursts (a hit, for the spray) and what's
+    left spills off the rock's front edge, wider and white, slower; down to the pool. Returns its segments, each a list
+    of rows (x, y, z, width, v) with v the aeration (0 glassy at the lip .. 1 torn spray)."""
+    segs = []; sway = rng.normal(0, 0.1); fell = 0.0
+    while True:
+        rows = []; t = 0.0; dt = 0.03; hit = None
+        while True:
+            yy = y - v0 * t; zz = z - 0.5 * G * t * t
+            k = min(1.0, v_start + (fell + z - zz) / (f["top"] - f["bot"]) * (1 - v_start))
+            rows.append((x + sway * t * t, yy, zz, w * (1 + 1.0 * k ** 1.5), k))
+            if zz < f["bot"] - 0.3:
+                land.append((x, yy)); break
+            for bx in boxes:
+                if bx[0] < x < bx[1] and bx[2] < yy < bx[3] and zz <= bx[4] < zz + G * t * dt + 0.2 and t > 0.05:
+                    hit = bx; break
+            if hit:
+                break
+            t += dt
+        if len(rows) > 1:
+            segs.append(rows)
+        if not hit:
+            return segs
+        drop_h = (z - hit[4]) + 0.3
+        hits.append((x, rows[-1][1], hit[4], min(1.1, 0.35 + drop_h * 0.15)))   # (0.6 + 0.35 h: a white wall of spray)
+        if hit[5] == 1:                                                  # a boulder at the foot: it smashes there, the pool takes the rest
+            land.append((x, rows[-1][1])); return segs
+        fell += z - hit[4]; z = hit[4] + 0.05; y = hit[2] - 0.05      # spills off the ledge's front edge
+        v0 = rng.uniform(0.5, 1.3); w = w * rng.uniform(1.2, 1.6); v_start = max(rows[-1][4], 0.55)
+        x += rng.normal(0, 0.15)
 
 
 def plunge(f, rng, coll, land):
