@@ -85,19 +85,24 @@ S("machines", "F2", "gym", "Machines", [[-18.2, -34.1], [-6.45, -34.1], [-6.45, 
 # F3 = "the den" (Roman): dark, locked-in. Free weights along 3/4 of the west wall, floor-to-ceiling mirrors
 S("free-weights-F3", "F3", "gym", "Free weights · mirror wall · the den", R(-29.45, -34.1, -21.45, 0.55),
   "34.65 m of floor-to-ceiling mirror on the west wall (mirror-clad flush doors); benches flat/incline/decline facing it; dumbbells 2.5-75 kg")
-S("strongman", "F3", "gym", "Strongman · yoke, atlas stones", R(-29.45, 0.55, -21.45, 12.1))
+S("strongman", "F3", "gym", "Strongman · yoke, atlas stones", [[-29.45, 0.55], [-21.45, 0.55], [-21.45, 6.3], [-24.45, 6.3], [-24.45, 12.1], [-29.45, 12.1]])
 S("spiral-F3", "F3", "circulation", "Spiral stair (arrival)", SPIRAL_BAY)
-S("north-stair-F3", "F3", "circulation", "Stair to F4", R(-21.45, 7.1, -15.45, 12.1))
+# the stair F3 -> F4 (redone 2026-11-06, Roman: "redesign it so it is an actual stair case"): its old 6 x 5 m hole forced 17 cm treads
+# (a ladder) and its foot was boxed in inside the thermal suite. Now two 1.35 m flights of 28 cm treads in a 3.0 x 5.8 m hole between
+# the strongman floor and the functional room, the half landing on the north wall; on F4 it lands in a shoe-off vestibule that opens
+# onto the pool lobby (F4 is a robe + bare-feet floor)
+S("north-stair-F3", "F3", "circulation", "Stair to F4", R(-24.45, 6.3, -21.45, 12.1))
 S("functional", "F3", "gym", "Functional / CrossFit rig",
-  [[-21.45, -34.1], [-14.45, -34.1], [-14.45, 12.1], [-15.45, 12.1], [-15.45, 7.1], [-21.45, 7.1], [-21.45, -11.0], [-14.45, -11.0], [-14.45, -18.7], [-21.45, -18.7]])
+  [[-21.45, -34.1], [-14.45, -34.1], [-14.45, 12.1], [-21.45, 12.1], [-21.45, -11.0], [-14.45, -11.0], [-14.45, -18.7], [-21.45, -18.7]])
 S("sled-track", "F3", "gym", "Turf sprint / sled lane · 46 m", R(-14.45, -34.1, -12.0, 12.1))
 S("river-edge", "F3", "feature", "River edge · waist-high river window + indoor stream", R(-12.0, -34.1, -6.45, 12.1),
   "river water at -8.77 against the glass (about waist height); indoor stream fed by a gated intake above the falls")
 
 # ---------------------------------------------------------------- F4 −15.39 (pool, recovery)
-S("north-stair-F4", "F4", "circulation", "Stair from F3", R(-21.45, 7.1, -15.45, 12.1))
+S("north-stair-F4", "F4", "circulation", "Stair from F3 · shoes off at its foot", R(-24.45, 4.4, -21.45, 12.1),
+  "the flights + a 1.9 m vestibule at the foot: shoe bench + cubbies, open onto the pool lobby")
 S("thermal", "F4", "wet", "Thermal · sauna, steam, hot/cold plunge",
-  [[-24.45, 4.4], [-6.45, 4.4], [-6.45, 12.1], [-15.45, 12.1], [-15.45, 7.1], [-21.45, 7.1], [-21.45, 12.1], [-24.45, 12.1]])
+  R(-21.45, 4.4, -6.45, 12.1))
 S("pool", "F4", "pool", "Lap pool 25 × 10 m · underwater river windows", R(-16.45, -28.58, -6.45, -3.1))
 S("pool-deck-w", "F4", "wet", "Pool deck & lounge", R(-24.45, -18.7, -16.45, 4.4))
 S("pool-deck-n", "F4", "wet", "Pool deck", R(-16.45, -3.1, -6.45, 4.4))
@@ -193,7 +198,7 @@ m["spaces"] = spaces
 m["stairs"] = [
     {"id": "spiral_west", "kind": "spiral", "center": [-17.95, -14.85], "diameter": 7.0, "from": "F3", "to": "F1", "a0": 292.5,
      "note": "open, sculptural; moved from Gym V2 (-19.5,-13.6) Ø7.9 to fit between beam lines 4 and 5"},
-    {"id": "north_f3_f4", "kind": "straight", "rect": [-21.45, 7.1, -15.45, 12.1], "from": "F4", "to": "F3", "run": "north"},
+    {"id": "north_f3_f4", "kind": "straight", "rect": [-24.45, 6.3, -21.45, 12.1], "from": "F4", "to": "F3", "run": "north"},
     {"id": "daycare_round", "kind": "spiral", "center": [16.6, 25.0], "diameter": 5.1, "from": "E2", "to": "E1", "a0": 292.5,
      "note": "Gym V2's round stair, moved 1 m north-east and turned (Roman, 2026-10-12): the top step lands facing north into the play room "
              "(it landed on the staff-room door), the bottom step faces the open lower play room; 1.9 m clear in front of the staff door"},
@@ -220,7 +225,7 @@ holes = {  # openings through each slab
     "F4": [{"rect": R(-16.45, -28.58, -6.45, -3.1)}] + [{"rect": r_} for r_ in PLUNGES],  # pool basin, the thermal suite's plunges
     "F1": [{"circle": [-17.95, -14.85, 3.5]}, {"rect": cores["W1"]["poly"]}, {"rect": cores["W2"]["poly"]}],
     "F2": [{"circle": [-17.95, -14.85, 3.5]}, {"rect": cores["W1"]["poly"]}, {"rect": cores["W2"]["poly"]}],
-    "F3": [{"rect": R(-21.45, 7.1, -15.45, 12.1)}, {"rect": cores["W1"]["poly"]}, {"rect": cores["W2"]["poly"]}],
+    "F3": [{"rect": R(-24.45, 6.3, -21.45, 12.1)}, {"rect": cores["W1"]["poly"]}, {"rect": cores["W2"]["poly"]}],
     "E1": [{"circle": [16.6, 25.0, 2.55]}, {"rect": cores["E"]["poly"]}],
 }
 for L, rect, thick in (("F4", WEST, 0.6), ("F3", WEST, 0.25), ("F2", WEST, 0.25), ("F1", WEST, 0.25),

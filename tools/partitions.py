@@ -28,7 +28,7 @@ CEIL = {"F1": 5.64, "F2": -0.25, "F3": -5.16, "F4": -10.02, "E1": 5.64, "E2": -0
 ENCLOSED_KINDS = {"wet", "core", "service", "daycare"}
 # Roman: "as open floor plan as we can get it everywhere" -> walls only where needed (wet, cores, plant, thermal,
 # privacy); GLASS where separation is needed but not privacy; everything else stays open.
-ENCLOSED_IDS = {"posing", "pod-1", "pod-2", "pod-3", "altitude", "breathwork", "thermal", "game-room", "plant", "sauna-lobby"}
+ENCLOSED_IDS = {"posing", "pod-1", "pod-2", "pod-3", "altitude", "breathwork", "thermal", "game-room", "plant", "sauna-lobby", "north-stair-F4"}
 GLASS_IDS = {"game-room", "dc-wardrobe"}
 GLASS_PAIRS = {frozenset(p) for p in [("dc-wc", "dc-kids"), ("dc-wc", "daycare-up"), ("dc-wc-low", "daycare-low")]}  # see-through, still separated
 OPEN_PAIRS = {frozenset(p) for p in [("pool-lobby", "pool-deck-w"), ("lobby", "reception")]}
@@ -41,7 +41,7 @@ DOORS = {
     "dc-wc-low": ["daycare-low"], "dc-rest": ["daycare-low"], "dc-store": ["daycare-low"],
     "dc-nursing": ["daycare-up"],
     "wc-women": ["cafe"], "wc-men": ["cafe"], "game-room": ["garage"],
-    "thermal": ["pool-deck-n", "pool-lobby"], **{f"wc-gym-{g}-{L}": [] for g in ("women", "men") for L in ("F2", "F3", "F4")},  # their doors are in the gym wall (layout_v1)
+    "thermal": ["pool-deck-n", "pool-deck-w"], "north-stair-F4": ["pool-lobby"], **{f"wc-gym-{g}-{L}": [] for g in ("women", "men") for L in ("F2", "F3", "F4")},  # their doors are in the gym wall (layout_v1)
     "pool-store": [], "plant": ["pool-deck-s"],
 }
 RANK = {"circulation": 0, "lounge": 1, "gym": 2, "daycare": 3, "garage": 4}
@@ -51,6 +51,7 @@ PASSAGE = {  # (room, neighbour) -> opening type
     ("women-wet", "women-lockers"): "opening", ("men-wet", "men-lockers"): "opening",
     ("women-lockers", "gallery"): "baffle", ("men-lockers", "gallery"): "baffle",
     ("dc-wardrobe", "daycare-up"): "opening",
+    ("north-stair-F4", "pool-lobby"): "opening",  # the stair's shoe-off vestibule, open onto the pool lobby (no door needed)
     # public WCs: airport-style baffled entry, full-height stalls with their own doors inside (accessible WC has a door)
     ("wc-women", "cafe"): "baffle", ("wc-men", "cafe"): "baffle",
     # daycare toilets: no door, glass wall -> staff line of sight from the play space (safeguarding practice)
@@ -64,7 +65,7 @@ PLACE = {("women-lockers", "gallery"): ((-11.6, 0.45), 1.5), ("men-lockers", "ga
          # the WC rooms' doors (hands-free automatic sliding, hygiene): right off the arrival nooks, on the shoe side
          ("men-wc", "men-lockers"): ((-13.5, -4.2), 1.0), ("women-wc", "women-lockers"): ((-13.5, 7.65), 1.0),
          # the wash zones' two openings, spaced so the wall reads water - door - water - door - water (Roman: wall waterfalls)
-         ("thermal", "pool-lobby"): ((-24.45, 5.6), 1.0),
+         ("thermal", "pool-deck-w"): ((-19.9, 4.4), 1.0), ("north-stair-F4", "pool-lobby"): ((-24.45, 5.35), 1.5),
          ("men-wet", "men-lockers"): ([(-25.925, -4.2), (-21.925, -4.2)], 1.8), ("women-wet", "women-lockers"): ([(-25.925, 7.65), (-21.925, 7.65)], 1.8)}
 DOOR_W = 1.0
 

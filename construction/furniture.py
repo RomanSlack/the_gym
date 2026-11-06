@@ -2867,6 +2867,27 @@ def glass_fence(P, L=4.0, h=1.2):
     P.box(M["steel"], (0, 0, 0.0015), (L, 0.035, 0.003))
 
 
+def stair_rail(P, L=4.2, rise=2.63, z0=0.176, h=0.9, ext0=0.3, ext1=0.3, off=0.07):
+    """A wall handrail (the F3 -> F4 stair, 2026-11-06): a 45 mm round oiled-oak rail on blackened-steel brackets, 70 mm clear of the
+    wall, 0.9 m over the nosing line; it runs on level for `ext0` before the first step and `ext1` past the last (only where there is
+    wall to carry it), and a warm LED line in its underside lights the treads. Origin = the wall at the flight's first riser on the
+    floor below it, front +y; the rail climbs along +x (L < 0: along -x); z0 = the first nosing's height (one riser)."""
+    sg = 1 if L >= 0 else -1
+    za, zb = h + z0, h + z0 + rise
+    pts = ([(-sg * ext0, off, za)] if ext0 > 0 else []) + [(0.0, off, za), (L, off, zb)] + ([(L + sg * ext1, off, zb)] if ext1 > 0 else [])
+    _tube(P, M["oak"], pts, 0.0225, seg=20)
+    _tube(P, _led("rail_led", (1.0, 0.78, 0.52), 6.0), [(x, y, z - 0.021) for x, y, z in pts], 0.006, seg=8)
+    x0, x1 = pts[0][0], pts[-1][0]
+    nb = max(2, int(abs(x1 - x0) / 1.1) + 1)
+    for k in range(nb):                                                                   # brackets: a stem under the rail, an arm to a wall plate
+        x = x0 + (x1 - x0) * (k + 0.5) / nb
+        t = min(1.0, max(0.0, x / L)) if L else 0.0
+        z = za + (zb - za) * t
+        P.rod(M["steel"], (x, off, z - 0.022), (x, off, z - 0.075), 0.006, seg=8)
+        P.rod(M["steel"], (x, off, z - 0.075), (x, 0.004, z - 0.075), 0.006, seg=8)
+        P.box(M["steel"], (x, 0.004, z - 0.075), (0.055, 0.008, 0.055))
+
+
 def floor_strip(P, L=2.0, w=0.03, style="plain"):
     """Flush floor strips: 'plain' = a blackened-steel threshold / track line; 'grate' = a slot drain (blackened-steel grating
     over a channel) at the deck thresholds, so the deck can sit 15 mm lower and water never reaches the oak."""
@@ -6108,7 +6129,7 @@ BUILDERS = {
     "wall_sign": wall_sign, "exit_sign": exit_sign, "safety_point": safety_point, "ceiling_services": ceiling_services,
     "floor_drain": floor_drain, "amenity_tray": amenity_tray, "table_setting": table_setting, "water_station": water_station, "slat_canopy": slat_canopy, "eyelid_sconce": eyelid_sconce,
     "menu_board": menu_board, "high_chair": high_chair, "coat_rack": coat_rack, "floor_lamp": floor_lamp, "magazines": magazines,
-    "laksetrappa": laksetrappa, "glass_floor": glass_floor, "speed_gates": speed_gates, "glass_fence": glass_fence, "floor_strip": floor_strip,
+    "laksetrappa": laksetrappa, "glass_floor": glass_floor, "speed_gates": speed_gates, "glass_fence": glass_fence, "stair_rail": stair_rail, "floor_strip": floor_strip,
     "bridge_bench": bridge_bench, "standing_table": standing_table, "deck_sofa": deck_sofa, "deck_chair": deck_chair, "deck_table": deck_table,
     "blanket_basket": blanket_basket, "ir_heater": ir_heater, "gate_release": gate_release, "slide_wall": slide_wall, "kilden": kilden,
     "linear_light": linear_light, "floor_grazer": floor_grazer, "oculus": oculus,
@@ -6145,7 +6166,7 @@ PARAMS = {"eclipse_sconce": ("mount",), "gym_wc": ("men", "pool", "hand"), "scen
           "star_ceiling": ("size", "hang"), "pram": ("colour",), "gear_rack": ("length",), "log_bench": ("length",), "trike_loop": ("rx", "ry"),
           "terrace_slide": ("drop",), "stump": ("r", "h"),
           "laksetrappa": ("rails", "rungs", "cables", "fish"), "glass_floor": ("depth",), "speed_gates": ("cabs", "lanes", "open_"),
-          "glass_fence": ("length",), "floor_strip": ("length", "w", "style"), "bridge_bench": ("length",), "deck_sofa": ("length",),
+          "glass_fence": ("length",), "stair_rail": ("L", "rise", "z0", "h", "ext0", "ext1"), "floor_strip": ("length", "w", "style"), "bridge_bench": ("length",), "deck_sofa": ("length",),
           "deck_table": ("d", "h"), "ir_heater": ("z_top",), "slide_wall": ("length", "rise", "n", "state", "head"), "linear_light": ("length", "z_ceiling"),
           "floor_grazer": ("length",), "oculus": ("r", "z_ceiling"),
           "locker_hall": ("length", "D", "drums", "r_in", "r_out", "mouth", "n", "slots"), "round_seat": ("d",), "wall_waterfall": ("length", "d"),

@@ -309,8 +309,9 @@ GH = [-29.45, -34.1, -6.45, 12.1]
 G_CORES = [{"rect": [-29.45, -18.55, -29.2, -9.55], "note": "core W1"}, {"rect": [-29.45, -34.1, -29.2, -25.1], "note": "core W2"},
            {"rect": [-29.45, -4.1, -29.2, -1.7], "note": "men's express lift"}, {"rect": [-29.45, 4.7, -29.2, 7.1], "note": "women's express lift"}]
 SPIRAL = {"circle": [*_sp["center"], _sp["diameter"] / 2], "note": "spiral stair"}
-NSTAIR = {"rect": [-21.45, 7.1, -15.45, 12.1], "note": "stair F3 -> F4"}
-CARRY = [-26.2, -1.8, -23.8, 10.6]                  # the strongman carry lane, 12.4 m of the same turf (2026-10-31: the area read as empty floor)
+NSTAIR = {"rect": [-24.45, 6.3, -21.45, 12.1], "note": "stair F3 -> F4"}
+CARRY = [-26.85, -1.8, -24.45, 10.6]                # the strongman carry lane, 12.4 m of the same turf (2026-10-31: the area read as empty floor;
+                                                    # 2026-11-06 0.65 m west, its east edge on the new stair's opening)
 LANE = [-14.4, -34.1, -12.0, -19.0]                 # 15 m of turf from the south wall (Roman 2026-10-26: 20 m; 2026-10-31 it ran on beside the
                                                     # spiral's first turn, 0.8-1.3 m up: a head-down sled pusher's head height; it stops short of it now)
 for lvl, soffit_slab, beam_tag, fl_holes, ce_holes, dark in (("F2", "S-F1-west", "-F1-west", [SPIRAL], [SPIRAL], False),
@@ -377,14 +378,13 @@ for lvl, soffit_slab, beam_tag, fl_holes, ce_holes, dark in (("F2", "S-F1-west",
             lining(wid, "oak_slats_smoked", sg, tag=f"-{lvl}", z=[zf, zt])
         lining("W-west-C", "plaster_charcoal", 1, tag=f"-{lvl}", z=[zf, zt])
 
-# ---- the stair F3 -> F4 (Roman 2026-10-31 on F3: "the stairs are super busted"): its flights stood in an open 6 x 5 m hole, no guard
-#   anywhere, 5.6 m down; a solid spine wall between the two flights from F4 to 1.1 m over F3 (both flights' inner sides), the F3
-#   landing run out to the opening's edges (15 cm strips were open each side); the glass guards on F3 are furnishings (tools/furnish.py)
-add({"id": "IN-N34-spine", "type": "wall", "kind": "partition", "material": "precast", "from": [-18.45, 8.3], "to": [-18.45, 10.9], "size": [0.3, round(lv["F3"] + 1.1 - lv["F4"], 3)],
+# ---- the stair F3 -> F4 (redone 2026-11-06, Roman: "redesign it so it is an actual stair case"; tools/structure_stage.py N34): a precast
+#   spine wall between its two flights from F4 to 1.1 m over F3 (both flights' inner sides, a handrail each side); the F3 slab's edge
+#   over the F4 vestibule faced in charcoal. The glass guards on F3, the handrails, the vestibule's shoe bench + cubbies: tools/furnish.py
+add({"id": "IN-N34-spine", "type": "wall", "kind": "partition", "material": "precast", "from": [-22.95, 6.3], "to": [-22.95, 10.5], "size": [0.3, round(lv["F3"] + 1.1 - lv["F4"], 3)],
      "z": [lv["F4"], round(lv["F3"] + 1.1, 3)], "openings": [], "note": "the stair's spine wall between its two flights, up to guard height on F3"})
-for nm, r_ in (("w", [-21.45, 7.1, -21.3, 8.3]), ("e", [-15.6, 7.1, -15.45, 8.3])):
-    add({"id": f"IN-N34-landing-{nm}", "type": "slab", "material": "precast", "rect": r_, "z": [round(lv["F3"] - 0.35, 3), lv["F3"]], "holes": [],
-         "note": "the F3 landing run out to the opening's edge"})
+add({"id": "IN-N34-fascia", "type": "slab", "material": "paint_charcoal", "rect": [-24.45, 6.3, -21.45, 6.312], "z": [round(by_id["S-F3-west"]["z"][0], 3), lv["F3"]],
+     "holes": [], "note": "the F3 slab's edge over the stair's vestibule, faced"})
 
 # ---- zone: F4, the pool hall (Roman, 2026-10-17: "blueish dark marble or tile, then black tile and marble, white only as accent; bright
 #   enough but a little moody"; the east wall keeps its underwater river windows; then: no marble, normal materials). The deck honed
@@ -396,7 +396,7 @@ FINISH["tile_ink"] = {"kind": "tiles", "w": 0.065, "h": 0.26, "gap": 0.002, "d":
 F4v = lv["F4"]; zs4 = by_id["S-F3-west"]["z"][0]; zt4 = round(zs4 - 0.035, 3)
 POOL4 = [-16.45, -28.58, -6.45, -3.1]
 F4_HOLES = G_CORES + [{"rect": [-16.86, -28.99, -6.45, -2.69], "note": "the pool, its coping + overflow grate (lap_pool)"}, {"rect": [-24.45, -34.1, -16.45, -18.7], "note": "plant room"},
-                      {"rect": [-21.45, 7.1, -15.45, 12.1], "note": "stair from F3"}, {"rect": [-29.45, -34.1, -24.45, -18.7], "note": "the recovery lounge's oak"}]
+                      {"rect": [-24.45, 6.3, -21.45, 12.1], "note": "stair from F3 (its flights; the vestibule at its foot gets the deck stone)"}, {"rect": [-29.45, -34.1, -24.45, -18.7], "note": "the recovery lounge's oak"}]
 PLUNGE4 = [[min(q[0] for q in h_["rect"]), min(q[1] for q in h_["rect"]), max(q[0] for q in h_["rect"]), max(q[1] for q in h_["rect"])]
            for h_ in by_id["S-F4-west"]["holes"][1:]]                       # the thermal suite's plunges (tools/layout_v1.py PLUNGES)
 F4_HOLES += [{"rect": r_, "note": "a plunge (furniture.py plunge)"} for r_ in PLUNGE4]
@@ -407,7 +407,7 @@ beams4 = sorted(e["from"][1] for e in by_id.values() if e["type"] == "beam" and 
 bz4 = next(e["z"][0] for e in by_id.values() if e["type"] == "beam" and e["id"].endswith("-F3-west"))
 add({"id": "IN-F4-ceiling", "type": "slab", "kind": "ceiling", "material": "wood_wool_charcoal", "rect": GH, "z": [zt4, zs4],
      "holes": [{"rect": [GH[0], round(yb - 0.29, 3), GH[2], round(yb + 0.29, 3)], "note": "PT beam"} for yb in beams4] + G_CORES +
-              [{"rect": [-21.45, 7.1, -15.45, 12.1], "note": "stair to F3"}, {"rect": [-8.25, -33.82, -6.45, 12.1], "note": "the den river's tank above"}],
+              [{"rect": [-24.45, 6.3, -21.45, 12.1], "note": "stair to F3"}, {"rect": [-8.25, -33.82, -6.45, 12.1], "note": "the den river's tank above"}],
      "pattern": {"kind": "slabs", "w": 0.6, "L": [1.2], "gap": 0.004, "dir": "x", "bond": "stack"}, "note": "charcoal wood-wool panels between the beams"})
 for k, yb in enumerate(beams4):
     for rr, zz in (([GH[0], yb - 0.278, GH[2], yb + 0.278], [bz4 - 0.004, bz4]), ([GH[0], yb - 0.279, GH[2], yb - 0.275], [bz4, zs4]),
@@ -421,8 +421,24 @@ lining("W-west-A", "tile_ink", -1, s_range=(REC4[3] - REC4[1], 46.2), tag="-F4",
 lining("W-west-N", "tile_ink", -1, s_range=(0.0, 5.0), tag="-F4", z=[F4v, zt4])
 lining("W-west-S", "tile_ink", 1, s_range=(13.0, 22.8), tag="-F4-deck", z=[F4v, zt4])
 # (the river wall: near-black stone slabs cut round the windows, construction/furniture.py river_wall_f4)
-for wid, sg in (("P-F4-55", -1), ("P-F4-56", -1), ("P-F4-57", -1), ("P-F4-58", 1), ("P-F4-59", 1), ("P-F4-60", 1)):
-    lining(wid, "tile_ink", sg, tag="-pool", z=[F4v, zt4])
+def pwalls(level, a, b, face):
+    """The partitions between rooms a and b (tools/partitions.py numbers them in order, so look them up by their rooms), each with
+    the side sign of its face towards room `face`."""
+    from shapely.geometry import Polygon as _Poly
+    c = _Poly(next(sp for sp in m["spaces"] if sp["id"] == face)["poly"]).representative_point()
+    out = []
+    for e in els:
+        if e["id"].startswith(f"P-{level}-") and set(e.get("between", [])) == {a, b}:
+            (ax, ay), (bx, by) = e["from"], e["to"]
+            out.append((e["id"], 1 if (c.x - ax) * -(by - ay) + (c.y - ay) * (bx - ax) > 0 else -1))
+    return out
+
+
+for a_, b_, face_ in (("thermal", "pool-deck-w", "pool-deck-w"), ("thermal", "pool-deck-n", "pool-deck-n"), ("north-stair-F4", "pool-lobby", "pool-lobby"),
+                      ("north-stair-F4", "pool-deck-w", "pool-deck-w"), ("pool", "plant", "pool"), ("pool-deck-w", "plant", "pool-deck-w"),
+                      ("pool-deck-s", "plant", "pool-deck-s")):
+    for wid, sg in pwalls("F4", a_, b_, face_):
+        lining(wid, "tile_ink", sg, tag="-pool", z=[F4v, zt4])
 
 # Kilden, the spring, on the bridge axis (y -1.35) between the two locker entries: a 1.6 m niche cut through the men's gallery wall
 # (its granite lining, water wall, trough and taps: tools/furnish.py)
@@ -593,13 +609,18 @@ FINISH["tile_black"] = {"kind": "tiles", "w": 0.065, "h": 0.26, "gap": 0.002, "d
 _wall4 = [e for e in els if e["type"] == "wall" and e.get("kind") not in ("lining", "trim") and e["z"][0] <= F4v + 1.0 <= e["z"][1]
           and min(e["from"][0], e["to"][0]) < -5 and max(e["from"][0], e["to"][0]) > -36 and min(e["from"][1], e["to"][1]) < 13]
 line_rooms("thermal", "tile_black", [F4v, zt4], "th", skip=("W-west-C",), walls=_wall4)
-lining("P-F4-54b", "tile_black", -1, s_range=(6.0, 6.095), tag="-th-corner")       # wrap the stair enclosure's corner (its gypsum end showed)
-lining("P-F4-54c", "tile_black", -1, s_range=(-0.095, 0.0), tag="-th-corner")
+# the sauna + steam room side by side on the north wall (2026-11-06: the sauna moved east into the old stair box when the stair
+# moved west): one stud wall between them, to the ceiling; each cabin lines its own side of it
+add({"id": "IN-F4-sauna-steam-wall", "type": "wall", "kind": "partition", "material": "timber_stud", "from": [-18.45, 7.4], "to": [-18.45, 12.1 - 0.25],
+     "size": [0.15, round(zt4 - F4v, 3)], "z": [F4v, zt4], "openings": [], "note": "between the sauna and the steam room"})
+# the stairwell + its vestibule in the pool lobby's ink tile, up to the F3 floor (the tile covers the opening's slab edges)
+line_rooms("north-stair-F4", "tile_ink", [F4v, lv["F3"]], "ns", walls=_wall4)
 # the recovery lounge (Roman 2026-10-17: look up real references; after Remedy Place LA): grey Venetian plaster, smoked oak boards
 FINISH["plaster_venetian"] = {"kind": "skin", "depth": 0.015, "material": "plaster_venetian"}
 lining("W-west-A", "plaster_venetian", -1, s_range=(0.0, REC4[3] - REC4[1]), tag="-F4-rec", z=[F4v, zt4])
 lining("W-west-S", "plaster_venetian", 1, s_range=(0.0, 5.0), tag="-F4-rec", z=[F4v, zt4])
-lining("P-F4-61", "plaster_venetian", -1, tag="-rec", z=[F4v, zt4])
+for wid, sg in pwalls("F4", "plant", "recovery", "recovery"):
+    lining(wid, "plaster_venetian", sg, tag="-rec", z=[F4v, zt4])
 add({"id": "IN-F4-recovery-floor", "type": "slab", "kind": "floor_finish", "material": "oak_smoked_floor", "rect": REC4, "z": [F4v, round(F4v + 0.02, 3)], "holes": [],
      "pattern": {"kind": "boards", "w": 0.22, "L": [1.8, 2.4], "gap": 0.002, "dir": "y"}, "note": "smoked oak boards, wire-brushed (the recovery lounge)"})
 line_rooms("breathwork", "plaster_charcoal", [F4v, round(by_id["S-SA-F3"]["z"][0], 3)], "bw", walls=_wall4)

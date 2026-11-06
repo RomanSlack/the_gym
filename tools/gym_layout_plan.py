@@ -395,11 +395,11 @@ def plan_f3(G):
     room = G.room_poly("F3", ids)
     fixed = G.spiral_items("F3") + G.landings(ws, "F3", room) + [i for i in G.fixtures("F3") if i["kind"] != "wipe_station"]
     fixed += [{"id": "sled-lane", "room": "", "kind": "turf", "label": "Sled lane: 15 m of sled turf from the south wall (built; it stops short of the spiral's low first turn)", "x": -13.2, "y": -26.425, "w": 2.4, "d": 14.85, "rot": 0, "fixed": True},
-              {"id": "carry-lane", "room": "", "kind": "turf", "label": "Carry lane: 12 m of turf for the yoke, farmers + sandbag carries (built)", "x": -25.0, "y": 4.4, "w": 2.4, "d": 12.4, "rot": 0, "fixed": True},
+              {"id": "carry-lane", "room": "", "kind": "turf", "label": "Carry lane: 12 m of turf for the yoke, farmers + sandbag carries (built)", "x": -25.65, "y": 4.4, "w": 2.4, "d": 12.4, "rot": 0, "fixed": True},
               {"id": "den-river", "room": "", "kind": "den_river", "label": G.KINDS_FIXED["den_river"]["label"],
                "pts": [[-8.25, -33.85], [-6.65, -33.85], [-6.65, 11.85], [-8.25, 11.85]], "fixed": True},
-              {"id": "north-stair", "room": "", "kind": "stair", "label": "The stair down to F4 (its flights + the spine wall between them, glass guards round the opening)", "pts": [[-21.45, 8.3], [-15.45, 8.3], [-15.45, 11.85], [-21.45, 11.85]], "fixed": True},
-              {"id": "clear-N34-landing", "room": "", "kind": "keep_clear", "label": "Keep clear: the stair's landing on F3 (up from the pool)", "pts": [[-21.45, 6.5], [-15.45, 6.5], [-15.45, 8.3], [-21.45, 8.3]], "fixed": True}]
+              {"id": "north-stair", "room": "", "kind": "stair", "label": "The stair down to F4 (two 1.35 m flights, 28 cm treads, the spine wall between them, glass guards round the opening)", "pts": [[-24.45, 6.3], [-21.45, 6.3], [-21.45, 11.85], [-24.45, 11.85]], "fixed": True},
+              {"id": "clear-N34-landing", "room": "", "kind": "keep_clear", "label": "Keep clear: the stair's top landing on F3 (you step on from the south)", "pts": [[-24.45, 4.8], [-21.45, 4.8], [-21.45, 6.3], [-24.45, 6.3]], "fixed": True}]
     F.zone("Walkway: the W2 + W1 stairs, the WCs, the AED, the glass lift (keep it clear)", XW, -27.2, -27.0, -9.2)
     # zoned (Roman 2026-10-28: "artificial walls ... focus clusters ... so it isn't just a warehouse feel"; the partitions are building
     # walls, tools/interior.py ZONE_WALLS): the den behind a tall wall with its racks on it, the posterior chain room, the functional
@@ -408,7 +408,8 @@ def plan_f3(G):
     # (the spiral + the sled lane split the floor: south of them the spine runs from the spiral's step-off to the grip wall, north of
     # them from the W1 walk to the north stair; the walkway down the mirror wall links the two)
     F.route("r-spine-s", [(-16.0, -20.3), (-16.0, -33.0)], "the spine south: the spiral's step-off to the grip wall + altitude", width=1.8)
-    F.route("r-spine-n", [(-13.2, -12.6), (-13.2, 10.5)], "the spine north: past the maze to the north stair", width=1.8)
+    F.route("r-spine-n", [(-13.2, -12.6), (-13.2, 10.5)], "the spine north: past the maze", width=1.8)
+    F.route("r-stair", [(-13.2, 7.4), (-20.3, 7.4), (-21.9, 5.6)], "the spine to the stair down to F4: between the maze and the stones", width=1.6)
     F.route("r-w1", [(-27.4, -12.4), (-21.8, -12.4), (-20.5, -10.2), (-13.2, -10.2)], "in from the W1 stairs + lift, past the spiral to the spine", width=1.6)
 
     # --- the dumbbell den (Roman: "staggered rows so everyone has the optimal mirror positioning"), turned round 2026-10-31 (Roman: "it
@@ -476,7 +477,7 @@ def plan_f3(G):
     cores = {"A": (0, 0), "B": (1, 0), "C": (0, 1), "D": (1, 1), "E": (0, 2), "F": (1, 2)}
     faces = {("A", "W"): "row", ("C", "W"): "adjustable", ("E", "W"): "dipchin",
              ("B", "E"): "pulldown", ("D", "E"): "row", ("F", "E"): "pulldown",
-             ("A", "S"): "powerpivot", ("B", "S"): "triceps", ("E", "N"): "stallbars", ("F", "N"): None,   # (F N: its row's seat faced the stair opening, no way in)
+             ("A", "S"): "powerpivot", ("B", "S"): "triceps", ("E", "N"): None, ("F", "N"): "stallbars",   # (2026-11-06: the stair moved west, E N is the way in to it now)
              ("A", "E"): "crossover", ("B", "W"): "crossover", ("C", "E"): "dualhigh", ("D", "W"): "duallow",
              ("E", "E"): "ropepull", ("F", "W"): "handles",
              ("A", "N"): "crossover", ("C", "S"): "crossover", ("C", "N"): "dip", ("E", "S"): "step",
@@ -505,14 +506,16 @@ def plan_f3(G):
     # --- strongman (north-west) round its carry lane (2026-10-31, Roman: "the area to the west of the PlayStation ... kind of an empty
     # area"; the lane was only drawn, the floor read empty): 12 m of turf through the middle of it, the yoke at its head, the stones
     # + their platform along its east side, the farmers + the T-bar row on the walk down the west wall
-    F.put("rogue-yoke", -25.0, 8.6, 180, "strongman", "at the carry lane's head: carried south down the turf")
+    F.put("rogue-yoke", -25.65, 8.6, 180, "strongman", "at the carry lane's head: carried south down the turf")
     F.put("rogue-farmers-walk-handles", -27.9, 9.0, 180, "strongman", "beside the lane's head")
-    F.put("titan-atlas-stone-platform", -22.6, 7.6, -90, "strongman", "loaded from the turf side (third walk: it faced the stair, \"flipped the wrong way\")")
-    F.put("rogue-rubber-atlas-stones", -23.45, 5.5, -90, "strongman", "on the lifter's side, 0.9 m off the platform: picked off the floor, carried a step, loaded east")
-    F.put("rogue-strongman-sandbags", -25.0, 11.25, 180, "strongman", "25-400 lb along the north wall, at the lane's head")
+    # (2026-11-06: the stair moved into the stones' corner; the stones + their platform took the old stair's floor east of it, the
+    # same way round: picked off the floor, carried a step, loaded east)
+    F.put("titan-atlas-stone-platform", -18.6, 11.0, -90, "strongman", "loaded from the west (third walk: it faced the stair, \"flipped the wrong way\")")
+    F.put("rogue-rubber-atlas-stones", -19.45, 9.15, -90, "strongman", "on the lifter's side, 0.9 m off the platform: picked off the floor, carried a step, loaded east")
+    F.put("rogue-strongman-sandbags", -25.65, 11.25, 180, "strongman", "25-400 lb along the north wall, at the lane's head")
     F.put("rogue-10-bar-holder", -27.6, 11.3, 180, "strongman", "log, axle, the hex bars; on the north wall by the farmers")
     F.put("hammer-strength-plate-loaded-t-bar-row", -28.0, 3.6, -90, "strongman", "T-bar row (the landmine pulls), its back to the west wall")
-    F.put("rogue-freestanding-chalk-stand", -21.9, 9.6, 0, "strongman", "by the stones + the yoke (it stood in a cable station's way in the maze)")
+    F.put("rogue-freestanding-chalk-stand", -16.4, 10.6, 0, "strongman", "by the stones (it stood in a cable station's way in the maze)")
     F.put("rogue-echo-gym-timer-2-0", XW + 0.09, -1.2, -90, "strongman", "over the carry lane")
     # --- by the river: one row of the selectorized upper body facing the water (2026-10-31, Roman: "the machines are a little too
     # close to the water ... if you have to enter them from the front it's just kind of impossible"; the second column back to back

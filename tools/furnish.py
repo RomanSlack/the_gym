@@ -928,8 +928,9 @@ for lvl, k in (("F2", _kF2), ("F1", _srs - 1)):
 # down from the stringers: "looks like a jail prison cell ... think of a much better solution")
 put("spiral_planter", *_spe["center"], zone="gym-stair", level="F3", z=_sz0, ri=_sri, ro=_sro, rise=round(_sz1 - _sz0, 3), risers=_srs,
     step_deg=_sst, a0=_sa0, head=2.1, note="under the spiral's low first turn: a raised bed, smoked oak staves 0.45 high, moss, stones, shrubs + grass-like clumps")
-# the stair F3 -> F4's open edges on F3 (the spine wall between its flights: tools/interior.py)
-for x, y, rot, L in ((-20.025, 8.28, 0, 2.85), (-21.5, 10.02, 90, 3.44), (-15.4, 10.02, 90, 3.44)):   # (to the north wall's slats, not into them)
+# the stair F3 -> F4's open edges on F3 (the spine wall between its flights: tools/interior.py; redone 2026-11-06, tools/structure_stage.py
+# N34): across the lower flight's well at the top, and down both long sides to the north wall's slats (you step on from the south)
+for x, y, rot, L in ((-23.775, 6.28, 0, 1.35), (-24.5, 9.02, 90, 5.44), (-21.4, 9.02, 90, 5.44)):
     put("glass_fence", x, y, rot=rot, zone="gym-f3", level="F3", z=lv["F3"], length=L, note="the stair to F4: glass guard on the opening's edge")
 for lvl, x, wall in (("F2", -24.0, "N"), ("F2", -17.15, "S"), ("F3", -11.0, "N"), ("F3", -26.0, "S")):
     y, rot = (12.1 - 0.25 - 0.065, 180) if wall == "N" else (-34.1 + 0.25 + 0.065, 0)
@@ -1156,7 +1157,7 @@ wc_signs(p4)
 p4("core_door", -9.05, YN, rot=180, zone="thermal", width=1.2, height=2.3, finish="steel", exit_=True, note="core W3, the north exit stair (from the thermal suite)")
 p4("exit_sign", -9.05, YN + 0.02, rot=180, zone="thermal", mount=2.55, note="nødutgang: core W3")
 p4("glass_door", -11.45, 4.4, rot=0, zone="thermal", width=1.0, height=2.1, note="the thermal suite, from the pool deck")
-p4("glass_door", -24.45, 5.6, rot=90, zone="thermal", width=1.0, height=2.1, note="the thermal suite, from the pool lobby")
+p4("glass_door", -19.9, 4.4, rot=0, zone="thermal", width=1.0, height=2.1, note="the thermal suite, from the west deck (a few steps from the pool lobby)")
 p4("core_door", -26.25, YS, rot=0, zone="breathwork", width=1.0, height=2.3, finish="smoked", note="the breathwork room (off the recovery lounge)")
 p4("core_door", -12.45, YS, rot=0, width=1.2, height=2.3, finish="steel", note="the pool store")
 p4("core_door", -16.45, -31.1, rot=-90, width=1.0, height=2.1, finish="steel", note="the plant room (staff, off the south deck)")
@@ -1208,8 +1209,9 @@ p4("plant_pot", -25.2, -32.9, zone="recovery", species="sansevieria", h=1.0, r=0
 p4("towel_bin", -28.9, -19.6, rot=-90, zone="recovery", note="used towels")
 p4("blanket_basket", -28.85, -20.3, zone="recovery", note="wool blankets")
 
-# -- the thermal suite: sauna (west), showers on the stair wall, steam room, the cold + hot plunges on the river window
-XS0, XS1, YT = -24.375 + TL, -21.525 - TL, 11.85 - TL                                     # the sauna's corner (tile faces)
+# -- the thermal suite: sauna (west), steam room beside it, the rinse showers on the north wall, the cold + hot plunges on the river
+# window (2026-11-06: the stair moved west out of the suite; the sauna took the old stair box's corner, the two cabins share a wall)
+XS0, XS1, YT = -21.375 + TL, -18.525 - TL, 11.85 - TL                                     # the sauna's corner (tile faces)
 SW, SY = round(XS1 - XS0, 3), 7.4
 p4("sauna_cabin", (XS0 + XS1) / 2, SY, rot=180, zone="thermal", w=SW, d=round(YT - SY, 3), h=2.3, door=-0.65, note="the sauna: thermo-aspen, bronze glass front")
 for seat, y, back in ((1.0, YT - 0.3, True), (0.5, YT - 0.9, False)):
@@ -1218,17 +1220,17 @@ p4("sauna_heater_el", XS1 - 0.55, SY + 0.7, rot=0, zone="thermal", note="electri
 p4("sauna_bucket", XS0 + 0.4, YT - 1.6, zone="thermal", note="löyly bucket + ladle")
 p4("sauna_gauges", XS1, SY + 1.8, rot=90, zone="thermal", note="thermometer, hygrometer, sand timer")
 l4((XS0 + XS1) / 2, YT - 0.25, 30, 2.4, 0.15, 2.2, aim_z=0.8, color=(1.0, 0.68, 0.42), zone="thermal", note="sauna: warm light behind the backrest")
-p4("stone_bench", -23.2, 4.495 + 0.21, zone="thermal", length=1.6, note="rest")
-p4("peg_rail", -24.375 + TL, 6.6, rot=-90, zone="thermal", L=1.2, note="robe hooks by the sauna")
-p4("rinse_shower", -18.45, 7.025 - TL, rot=180, zone="thermal", n=3, pitch=1.4, note="rinse showers (before the sauna)")
-p4("tap_station", -20.6, 4.495, zone="thermal", note="water")
-ST0, ST1, STY = -15.375 + TL, -12.4, 8.0
+p4("stone_bench", -17.6, 4.495 + 0.21, zone="thermal", length=1.6, note="rest")
+p4("peg_rail", -21.375 + TL, 5.6, rot=-90, zone="thermal", L=1.2, note="robe hooks by the sauna")
+p4("rinse_shower", -13.9, YT, rot=180, zone="thermal", n=3, pitch=0.95, note="rinse showers (before the sauna)")
+p4("tap_station", -15.6, 4.495, zone="thermal", note="water")
+ST0, ST1, STY = -18.375 + TL, -15.4, 8.0
 p4("steam_room", (ST0 + ST1) / 2, STY, rot=180, zone="thermal", w=round(ST1 - ST0, 3), d=round(YT - STY, 3), h=2.5, door=-0.95, note="the steam room: ink mosaic, clear glass front")
 p4("rinse_shower", -13.9, 4.495, zone="thermal", n=2, pitch=1.1, note="rinse showers (after the steam, before the plunge)")
 XP = (-9.9 + (-6.65 - 0.065)) / 2; DP = round(-6.65 - 0.065 - (-9.9), 3)                 # the plunges: to the river wall's tile face
 p4("plunge", XP, (4.6 + 7.15) / 2, rot=90, zone="thermal", w=2.55, d=DP, hot=False, note="cold plunge (6 °C), on the river window")
 p4("plunge", XP, (7.25 + 9.8) / 2, rot=90, zone="thermal", w=2.55, d=DP, hot=True, note="hot plunge (40 °C), on the river window")
-for x, y, L_, rot_ in ((-18.45, 5.6, 5.4, 0), (-11.15, 8.0, 6.0, 90), (-8.3, 7.2, 4.6, 90), (-22.9, 5.9, 2.4, 0)):
+for x, y, L_, rot_ in ((-18.45, 5.6, 5.4, 0), (-11.15, 8.0, 6.0, 90), (-8.3, 7.2, 4.6, 90)):
     p4("gym_line", x, y, rot=rot_, zone="thermal", L=L_, z_ceiling=ZC4, temp="3000",
        light={"type": "AREA", "energy": round(10 * L_), "size": L_ if rot_ == 0 else 0.06, "size_y": 0.06 if rot_ == 0 else L_, "offset": [0, 0, ZC4 - 0.06],
               "aim": [x, y, F4 - 1.0], "color": GYM_C["3000"]}, note="linear line 3000 K, dim (the thermal suite)")
@@ -1237,12 +1239,32 @@ for x0_, x1_ in ((-15.3, -12.5), (-9.9, -6.8)):                                 
     p4("wall_washer", (x0_ + x1_) / 2, YT - 0.6, rot=0, zone="thermal", L=L_, z_ceiling=ZC4, temp="3000",
        light={"type": "AREA", "energy": round(10 * L_), "size": L_, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [(x0_ + x1_) / 2, YT, F4 + 1.2], "color": GYM_C["3000"]},
        note="wall-washer on the black tile")
-for x0_, x1_ in ((-24.2, -16.6), (-15.3, -12.2), (-10.7, -6.8)):                          # and on the south wall
+for x0_, x1_ in ((-21.2, -16.6), (-15.3, -12.2), (-10.7, -6.8)):                          # and on the south wall
     L_ = round(x1_ - x0_, 2)
     p4("wall_washer", (x0_ + x1_) / 2, 4.495 + 0.6, rot=180, zone="thermal", L=L_, z_ceiling=ZC4, temp="3000",
        light={"type": "AREA", "energy": round(24 * L_), "size": L_, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [(x0_ + x1_) / 2, 4.495, F4 + 1.2], "color": GYM_C["3000"]},
        note="wall-washer on the black tile")
 l4((ST0 + ST1) / 2, (STY + YT) / 2, 18, 1.6, 1.6, 2.38, color=(1.0, 0.8, 0.55), zone="thermal", note="steam room: a soft warm glow under the ceiling")
+
+# -- the stair from F3 (redone 2026-11-06, Roman: "redesign it so it is an actual stair case"; tools/structure_stage.py N34): you come
+# down from the den in your shoes and land in a small vestibule open onto the pool lobby: a bench to sit on, the cubbies tucked under
+# the upper flight; barefoot from there (F4 is a robe + bare-feet floor). Oak handrails on both sides of both flights + the landing.
+NS_R, NS_N, NS_MID = 0.176, 6.3, round(F4 + 2.81, 2)                                       # one riser, the flights' foot line, the half landing
+p4("stone_bench", -22.3, 4.495 + 0.21, zone="stair", length=1.6, note="sit, shoes off: barefoot from here into the pool lobby")
+p4("shoe_cubbies", -22.17, 7.85, rot=180, zone="stair", length=1.2, note="shoes, in the alcove under the upper flight")
+p4("gym_line", -22.95, 5.35, rot=0, zone="stair", L=2.4, z_ceiling=ZC4, temp="3000",
+   light={"type": "AREA", "energy": 30, "size": 2.4, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [-22.95, 5.35, F4 - 1.0], "color": GYM_C["3000"]},
+   note="linear line 3000 K (the stair's vestibule)")
+WF, SPW, SPE, EF = -24.375 + TL, -23.1, -22.8, -21.525 - TL                                 # the wall + spine faces either side of the flights
+for x, rot, L_, z_, e0, e1, note in ((WF, -90, -4.2, F4, 0.3, 0.3, "lower flight, the wall side"), (SPW, 90, 4.2, F4, 0.0, 0.0, "lower flight, the spine side"),
+                                     (SPE, -90, 4.2, NS_MID, 0.0, 0.0, "upper flight, the spine side"), (EF, 90, -4.2, NS_MID, 0.3, 0.0, "upper flight, the wall side")):
+    y0 = NS_N if z_ == F4 else round(NS_N + 4.2, 2)
+    put("stair_rail", x, y0, rot=rot, zone="stair", level="F4", z=z_, L=L_, rise=round(2.81 - NS_R, 3), z0=NS_R, ext0=e0, ext1=e1, note=f"oak handrail: {note}")
+put("stair_rail", EF, 11.85 - TL, rot=180, zone="stair", level="F4", z=NS_MID, L=round(EF - WF, 3), rise=0.0, z0=0.0, ext0=0.0, ext1=0.0,
+    note="oak handrail round the half landing (the north wall)")
+for x_, y_, dz in ((-23.78, 7.4, 2.74), (-23.78, 9.5, 4.15), (-22.12, 9.5, 5.48), (-22.12, 7.4, 6.89)):    # ~2 m over each flight's treads
+    p4("light_only", x_, y_, zone="stair", light={"type": "POINT", "energy": 12, "radius": 0.15, "offset": [0, 0, dz], "color": [1.0, 0.8, 0.58]},
+       note="the handrails' LED lines (their light)")
 
 # -- the breathwork room: soft, dark, quiet; mats in a ring, feet to the middle; a warm wash up the plaster from the floor
 BC = (-23.2, -37.15)
