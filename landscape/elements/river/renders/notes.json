@@ -12,5 +12,14 @@
  "falls_007": "walls v5 draft: tilted flat block faces: still lumpy, ~1 m scale",
  "falls_008": "walls v6 draft: tall shallow blocks 3.4 x 6 m, 0.3 m steps: reads as granite cliff",
  "gorge_005": "walls v6: the skin remeshed solid (volume, 12 cm), tall shallow blocks 3.4 x 6 m with flat tilted fracture faces, 0.3 m steps",
- "falls_009": "walls v6: the skin remeshed solid (volume, 12 cm), tall shallow blocks 3.4 x 6 m with flat tilted fracture faces, 0.3 m steps"
+ "falls_009": "walls v6: the skin remeshed solid (volume, 12 cm), tall shallow blocks 3.4 x 6 m with flat tilted fracture faces, 0.3 m steps",
+ "gorge_006": "water v1 draft: clear body (absorption), flow ripples: greyish, no foam",
+ "falls_010": "water v1 draft: clear body (absorption), flow ripples: greyish, no foam",
+ "gorge_007": "water v2 draft: + teal in-scatter: the pool teal; the cascade a solid white slab",
+ "falls_011": "water v2 draft: + teal in-scatter: the pool teal; the cascade a solid white slab",
+ "gorge_008": "water v3 draft: foam in streaks: the cascade reads as a white gravel ramp",
+ "falls_012": "water v3 draft: foam in streaks: the cascade reads as a white gravel ramp",
+ "gorge_009": "water v4 draft: boulders through the cascade, foam round them (too many rocks)",
+ "gorge_010": "water v4: a clear teal body (absorption + in-scatter), flow ripples, ~40 wet boulders through the cascade with foam breaking round them",
+ "falls_013": "water v4: a clear teal body (absorption + in-scatter), flow ripples, ~40 wet boulders through the cascade with foam breaking round them"
 }
