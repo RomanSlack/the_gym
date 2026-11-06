@@ -123,10 +123,43 @@ def fuse_nodes(mat):
     return ng
 
 
-def placements(rng, skin, avoid):
-    """(position, rotation matrix, scale, proto) along the cliff skin: flat face to the gorge, set into the wall."""
-    me = skin.data; mw = skin.matrix_world; nm = mw.to_3x3().inverted().transposed()
+def surface(ob, evaluated=False):
+    """World points + normals of a mesh object's vertices (evaluated: after its modifiers, e.g. the building's cut)."""
+    if evaluated:
+        dg = bpy.context.evaluated_depsgraph_get(); oe = ob.evaluated_get(dg); me = oe.to_mesh()
+    else:
+        me = ob.data
+    mw = ob.matrix_world; nm = mw.to_3x3().inverted().transposed()
     P = np.array([mw @ v.co for v in me.vertices]); Nn = np.array([(nm @ v.normal).normalized() for v in me.vertices])
+    if evaluated:
+        oe.to_mesh_clear()
+    return P, Nn
+
+
+def ground_walls(voids, rng):
+    """The ravine's own steep faces in the building's ground patch (the cliff skin keeps 3 m off the building; this is
+    natural rock too, e.g. beside falls 1): steep FACES (a 6 m drop is one 1 m cell, so its vertex normals point half up),
+    points spread over each by area, below the rims, not within 1.5 m of an enclosed volume."""
+    ob = bpy.data.objects["terrain_building"]
+    dg = bpy.context.evaluated_depsgraph_get(); oe = ob.evaluated_get(dg); me = oe.to_mesh(); mw = ob.matrix_world
+    nm = mw.to_3x3().inverted().transposed(); V = np.array([mw @ v.co for v in me.vertices]); P, Nn = [], []
+    for f in me.polygons:
+        n = (nm @ f.normal).normalized()
+        if abs(n.z) > 0.5:
+            continue
+        vs = V[list(f.vertices)]
+        for _ in range(max(1, int(round(f.area / 1.5)))):
+            w = rng.dirichlet(np.ones(len(vs))); P.append(w @ vs); Nn.append(tuple(n))
+    oe.to_mesh_clear()
+    P, Nn = np.array(P), np.array(Nn)
+    keep = P[:, 2] < 0.0
+    for (x0, y0, x1, y1), zb, zt in voids:
+        keep &= ~((P[:, 0] > x0 - 1.5) & (P[:, 0] < x1 + 1.5) & (P[:, 1] > y0 - 1.5) & (P[:, 1] < y1 + 1.5) & (P[:, 2] > zb - 1.5) & (P[:, 2] < zt + 1.5))
+    return P[keep], Nn[keep]
+
+
+def placements(rng, P, Nn, avoid):
+    """(position, rotation matrix, scale, proto) along the rock walls: flat face to the gorge, set into the wall."""
     order = rng.permutation(len(P)); taken = []; out = []
     for i in order:
         p, n = P[i], Nn[i]
@@ -143,7 +176,7 @@ def placements(rng, skin, avoid):
         R = Matrix((xv, yv, zv)).transposed()
         R = R @ Matrix.Rotation(rng.normal(0, 0.18), 3, "Z") @ Matrix.Rotation(rng.normal(0, 0.08), 3, "X") @ Matrix.Rotation(rng.normal(0, 0.05), 3, "Y")
         s = rng.uniform(*SIZE)
-        c = Vector(p) - Vector(nh) * s * 0.28 + Vector((0, 0, rng.normal(0, 0.4)))
+        c = Vector(p) - Vector(nh) * s * 0.2 + Vector((0, 0, rng.normal(0, 0.4)))
         out.append((c, R, s, int(rng.integers(PROTOS))))
     return out
 
@@ -169,7 +202,9 @@ def apply(sc):
     for o in protos.objects:
         o.hide_render = False                                   # (rendered through the instancer only: the collection is excluded below)
     lc = bpy.context.view_layer.layer_collection.children[protos.name]; lc.exclude = True
-    pl = placements(rng, skin, avoid)
+    P1, N1 = surface(skin)
+    P2, N2 = ground_walls(json.loads((ROOT / "construction" / "out" / "voids.json").read_text()), rng)
+    pl = placements(rng, np.concatenate([P1, P2]), np.concatenate([N1, N2]), avoid)
     # the instancer: a point per block (attributes: proto, rotation, scale, water, spray) -> Instance on Points
     lips = np.array([(s["x"], s["y"]) for s in stations() if "lip" in s.get("note", "")])
     me = bpy.data.meshes.new("gorge_block_points"); me.from_pydata([tuple(c) for c, *_ in pl], [], [])
@@ -202,5 +237,7 @@ def apply(sc):
     if md:
         for n_ in md.node_group.nodes:
             if n_.bl_idname == "ShaderNodeMath" and n_.operation == "ADD" and abs(n_.inputs[1].default_value - 0.25) < 1e-6:
-                n_.inputs[1].default_value = -0.3
+                n_.inputs[1].default_value = -1.0          # (its swell poked through in front of the blocks)
+            if n_.bl_idname == "ShaderNodeMath" and n_.operation == "MULTIPLY" and abs(n_.inputs[1].default_value - 1.4) < 1e-6:
+                n_.inputs[1].default_value = 0.4
     print("gorge blocks:", len(pl), flush=True)

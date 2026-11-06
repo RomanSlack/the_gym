@@ -32,5 +32,7 @@
  "falls_019": "rocks v2: blocks right up to the falls sides",
  "falls_020": "falls v1 draft: strands + mist: a real waterfall, but too even a curtain",
  "falls_021": "falls v1: ~60 ballistic strands in 3 layers (glassy at the lip, white and streaked below, torn up at the bottom, thinning to the sides) + mist over the plunge; the flat sheets gone",
- "gorge_013": "falls v1: ~60 ballistic strands in 3 layers (glassy at the lip, white and streaked below, torn up at the bottom, thinning to the sides) + mist over the plunge; the flat sheets gone"
+ "gorge_013": "falls v1: ~60 ballistic strands in 3 layers (glassy at the lip, white and streaked below, torn up at the bottom, thinning to the sides) + mist over the plunge; the flat sheets gone",
+ "falls_022": "rocks v3: the skin flattened + pushed 1 m back, blocks also on the ground patch's natural faces (beside falls 1)",
+ "falls_023": "rocks v3: + blocks on the ground patch's steep faces (by face, not vertex)"
 }
