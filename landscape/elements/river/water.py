@@ -19,7 +19,7 @@ ROOT = HERE.parents[2]
 ABSORB = (0.62, 0.32, 0.36)          # absorbed per metre (R, G, B): red goes first -> green-teal
 DENSITY = 0.55
 SCATTER, SCATTER_D = (0.18, 0.62, 0.52), 0.06   # light scattered back out of the water: its colour
-FOAM_R = 9.0                          # foam ring round the foot of a falls (m)
+FOAM_R = 12.0                          # foam ring round the foot of a falls (m)
 
 
 def foam_attr(ob, rocks=np.zeros((0, 3))):

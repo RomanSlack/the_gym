@@ -41,5 +41,6 @@
  "gorge_017": "rims v2: plants on every up-facing rock/ground surface (ray-cast through the canopies): rim + block tops + ledges",
  "gorge_018": "rims v2: ferns, bilberry, grass on every up-facing rock/ground surface within 12 m of the river (ray-cast through the canopies): rim + block tops + ledges",
  "gorge_019": "rims v2: ferns, bilberry, grass on every up-facing rock/ground surface within 12 m of the river: rim + block tops + ledges",
- "gorge_020": "rims v3 (plants at their own hits) + light v1: the approach's light (clipped sky + warm Sun lamp 250/38, AgX HC, grade 02)"
+ "gorge_020": "rims v3 (plants at their own hits) + light v1: the approach's light (clipped sky + warm Sun lamp 250/38, AgX HC, grade 02)",
+ "falls_024": "light v1 on the falls + moss toned (sat 0.72, value 0.62), denser mist, wider foam"
 }

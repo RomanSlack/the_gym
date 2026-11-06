@@ -25,6 +25,7 @@ VOXEL, LIFT = 0.07, 0.25
 SWELL, SWELL_AMP, MACRO, MACRO_AMP, DETAIL, DETAIL_AMP = 14.0, 1.4, 7.0, 0.6, 1.6, 0.1   # scan tiles (m) and their relief (m)
 SCAN = Path.home() / ".cache" / "the_gym" / "textures" / "polyhaven"   # tools/assets.py          # joint spacing across / up the face (m), how far a block can stand out
 WET_H, FALLS_R = 1.1, 22.0
+MOSS_SAT, MOSS_VAL = 0.72, 0.62
 TILE = 2.2                              # metres per photo tile
 
 
@@ -185,7 +186,9 @@ def material():
     aoc = N.new("ShaderNodeGamma"); L.new(ao.outputs["Result"], aoc.inputs["Color"]); aoc.inputs["Gamma"].default_value = 1.6
     rk = N.new("ShaderNodeMix"); rk.data_type = "RGBA"; rk.blend_type = "MULTIPLY"; rk.inputs["Factor"].default_value = 1.0
     L.new(rock_col, rk.inputs["A"]); L.new(aoc.outputs["Color"], rk.inputs["B"]); rock_col = rk.outputs["Result"]
-    col = mix(mf.outputs[0], rock_col, moss.outputs["Color"])
+    mhs = N.new("ShaderNodeHueSaturation"); mhs.inputs["Saturation"].default_value = MOSS_SAT; mhs.inputs["Value"].default_value = MOSS_VAL
+    L.new(moss.outputs["Color"], mhs.inputs["Color"])            # (under the warm sun + grade 02 the photo's moss went neon)
+    col = mix(mf.outputs[0], rock_col, mhs.outputs["Color"])
     L.new(col, b.inputs["Base Color"])
     rgh = mix(wet_f, 0.82, 0.22, rgba=False)
     L.new(mix(mf.outputs[0], rgh, 0.95, rgba=False), b.inputs["Roughness"])
