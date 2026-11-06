@@ -21,11 +21,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-STRANDS, G, SPLASH, CLUMPS = 58, 9.81, 30000, 450   # (more drawn: the flow profile skips the gaps; 110 strands spreading 2.2x stacked ~5 deep at the foot: a milky wall, no holes) CLUMPS: per m of strand width per s of fall
-SHUTTER = 0.7   # frames at 24 fps: ~1/35 s: falling water streaks 15-25 cm, the pool stays sharp (0.4: the clots froze into grey gravel; 1.5: silk)
-LACE_OPEN = 0.26   # how far the holes in the falling sheet open by its foot
-LAYERS = ((0.0, 0.4, 1.6, 3.0, 1.1), (0.3, 0.3, 1.1, 2.4, 1.0), (0.65, 0.2, 0.8, 1.9, 0.85), (1.05, 0.06, 0.6, 1.4, 0.7),
-          (1.5, 0.03, 0.4, 1.0, 0.6))   # (m behind the lip, share of the strands, launch speed m/s lo-hi, width x)
+STRANDS, G, SPLASH = 110, 9.81, 30000   # (more drawn: the flow profile skips the gaps)
+LAYERS = ((0.0, 0.4, 1.6, 3.0, 1.1), (0.3, 0.3, 1.1, 2.4, 1.0), (0.65, 0.2, 0.8, 1.9, 0.85), (1.05, 0.12, 0.6, 1.4, 0.7),
+          (1.5, 0.08, 0.4, 1.0, 0.6))   # (m behind the lip, share of the strands, launch speed m/s lo-hi, width x)
 
 
 def falls():
@@ -67,18 +65,7 @@ def strand_material():
     e1 = N.new("ShaderNodeMath"); e1.operation = "MULTIPLY_ADD"; L.new(fr.outputs[0], e1.inputs[0]); e1.inputs[1].default_value = 2.0; e1.inputs[2].default_value = -1.0
     e2 = N.new("ShaderNodeMath"); e2.operation = "POWER"; L.new(e1.outputs[0], e2.inputs[0]); e2.inputs[1].default_value = 2.0
     e3 = N.new("ShaderNodeMath"); e3.operation = "SUBTRACT"; e3.inputs[0].default_value = 1.0; L.new(e2.outputs[0], e3.inputs[1])
-    # lace (falls_2: the white is a net torn by long dark holes, the rock showing through): voronoi cells stretched
-    # down the strand, the white on their borders, the holes opening wider as the water falls and tears apart
-    lm = N.new("ShaderNodeMapping"); lm.inputs["Scale"].default_value = (4.0, 6.0, 1.0); L.new(uv.outputs[0], lm.inputs["Vector"])
-    lw = N.new("ShaderNodeVectorMath"); lw.operation = "MULTIPLY_ADD"; L.new(nz.outputs["Color"], lw.inputs[0]); lw.inputs[1].default_value = (0.5, 0.5, 0.5); L.new(lm.outputs[0], lw.inputs[2])
-    vo = N.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 1.0; L.new(lw.outputs[0], vo.inputs["Vector"])
-    hr = N.new("ShaderNodeMath"); hr.operation = "MULTIPLY_ADD"; L.new(sp.outputs["Y"], hr.inputs[0]); hr.inputs[1].default_value = LACE_OPEN; hr.inputs[2].default_value = 0.03
-    hd = N.new("ShaderNodeMath"); hd.operation = "SUBTRACT"; L.new(hr.outputs[0], hd.inputs[0]); L.new(vo.outputs["Distance"], hd.inputs[1])
-    hm = N.new("ShaderNodeMath"); hm.operation = "MULTIPLY"; hm.use_clamp = True; L.new(hd.outputs[0], hm.inputs[0]); hm.inputs[1].default_value = 25.0
-    hs = N.new("ShaderNodeMath"); hs.operation = "MAXIMUM"; L.new(hm.outputs[0], hs.inputs[0]); L.new(st.outputs[0], hs.inputs[1])   # threads + lace
-    hl = N.new("ShaderNodeMath"); hl.operation = "MULTIPLY"; L.new(hs.outputs[0], hl.inputs[0]); L.new(hm.outputs[0], hl.inputs[1])
-    hx = N.new("ShaderNodeMath"); hx.operation = "MAXIMUM"; L.new(hl.outputs[0], hx.inputs[0]); L.new(hm.outputs[0], hx.inputs[1])
-    al = N.new("ShaderNodeMath"); al.operation = "MULTIPLY"; L.new(hx.outputs[0], al.inputs[0]); L.new(e3.outputs[0], al.inputs[1])
+    al = N.new("ShaderNodeMath"); al.operation = "MULTIPLY"; L.new(st.outputs[0], al.inputs[0]); L.new(e3.outputs[0], al.inputs[1])
     # at the lip it's one smooth glassy tongue: full there, streaked below
     lip = N.new("ShaderNodeMapRange"); lip.inputs[1].default_value = 0.0; lip.inputs[2].default_value = 0.12; lip.inputs[3].default_value = 1.0; lip.inputs[4].default_value = 0.0
     L.new(sp.outputs["Y"], lip.inputs[0])
@@ -107,7 +94,7 @@ def mist_material(f):
     L.new(nz.outputs["Fac"], nr.inputs[0])
     d1 = N.new("ShaderNodeMath"); d1.operation = "MULTIPLY"; L.new(hz.outputs[0], d1.inputs[0]); L.new(dy.outputs[0], d1.inputs[1])
     d2 = N.new("ShaderNodeMath"); d2.operation = "MULTIPLY"; L.new(d1.outputs[0], d2.inputs[0]); L.new(nr.outputs[0], d2.inputs[1])
-    d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); d3.inputs[1].default_value = 0.35   # (0.9 veiled the falls grey)
+    d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); d3.inputs[1].default_value = 0.9
     L.new(d3.outputs[0], pv.inputs["Density"]); L.new(pv.outputs[0], out.inputs["Volume"])
     return m
 
@@ -130,7 +117,7 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
     """Strands in LAYERS (depth behind the lip, share of strands, launch speed): the front ones are thrown farthest,
     so the curtain fans out into a thick body as it falls instead of one plane; each leaves the lip at its notch."""
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
-    drop = f["top"] - f["bot"]; notch = lip_profile(rng, f["hw"]); flow = flow_profile(rng, f["hw"]); land = []; arcs = []
+    drop = f["top"] - f["bot"]; notch = lip_profile(rng, f["hw"]); flow = flow_profile(rng, f["hw"]); land = []
     for dyl, share, vlo, vhi, wmul in LAYERS:
         xs = np.sort(rng.uniform(-f["hw"] * 0.95, f["hw"] * 0.95, int(STRANDS * share)))
         for x0 in xs:
@@ -144,11 +131,10 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
             for k in range(33):
                 t = T * k / 32
                 y = f["y"] - dyl - v0 * t; z = z0 - 0.5 * G * t * t
-                wob = 0.02 * math.sin(k * 0.8 + uoff) + sway * (k / 32) ** 2
-                ww = w * (1 + 0.5 * (k / 32) ** 1.5)                   # spreads as it falls, faster near the bottom
+                wob = 0.06 * math.sin(k * 0.8 + uoff) + sway * (k / 32) ** 2
+                ww = w * (1 + 1.2 * (k / 32) ** 1.5)                   # spreads as it falls, faster near the bottom
                 rows.append([bm.verts.new((f["x"] + x0 - ww / 2 + wob, y, z)), bm.verts.new((f["x"] + x0 + ww / 2 + wob, y, z))])
             land.append((f["x"] + x0, f["y"] - dyl - v0 * T))
-            arcs.append((f["x"] + x0, f["y"] - dyl, z0, v0, T, w, q))
             for k in range(32):
                 face = bm.faces.new((rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]))
                 for lp, (u, v) in zip(face.loops, ((0, k / 32), (1, k / 32), (1, (k + 1) / 32), (0, (k + 1) / 32))):
@@ -165,15 +151,13 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
             row.append(bm.verts.new((f["x"] + x, f["y"] + 0.25 - 1.6 * t - (0.25 if k == 0 else 0.0), z0 + (0.02 if k == 0 else -0.5 * G * t * t))))
         grid.append(row)
     for c in range(cols):
-        if flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.3:
-            continue                                                     # no tongue over the gaps: dark rock there (its edges fade: cut at 0.45 they read as glass slabs)
+        if flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
+            continue                                                     # no tongue over the gaps: dark rock there
         for k in range(12):
             face = bm.faces.new((grid[c][k], grid[c + 1][k], grid[c + 1][k + 1], grid[c][k + 1]))
             for lp, (u, v) in zip(face.loops, ((c / cols, k / 12), ((c + 1) / cols, k / 12), ((c + 1) / cols, (k + 1) / 12), (c / cols, (k + 1) / 12))):
                 lp[uvl].uv = (u * 6, v)
     tm = bpy.data.meshes.new(f"falls_tongue_{f['name']}"); bm.to_mesh(tm); bm.free(); tm.materials.append(tongue_mat)
-    fa = tm.attributes.new("flow", "FLOAT", "POINT")
-    fa.data.foreach_set("value", np.array([np.clip((flow(v.co.x - f["x"]) - 0.3) / 0.4, 0, 1) for v in tm.vertices], np.float32))
     for p_ in tm.polygons:
         p_.use_smooth = True
     coll.objects.link(bpy.data.objects.new(tm.name, tm))
@@ -184,37 +168,9 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
     pm = bpy.data.meshes.new(f"falls_splash_{f['name']}"); pm.from_pydata([tuple(p_) for p_ in P], [], [])
     r = pm.attributes.new("radius", "FLOAT", "POINT"); r.data.foreach_set("value", (rng.uniform(0.004, 0.02, n) * (1 + (rng.random(n) < 0.05) * 2)).astype(np.float32))
     po = bpy.data.objects.new(pm.name, pm); coll.objects.link(po)
-    # thrown up and out: each droplet moving (the shutter streaks it)
-    sv = np.c_[rng.normal(0, 1.5, n), -np.abs(rng.normal(1.0, 1.5, n)), rng.normal(0.5, 2.0, n)]
-    pm.attributes.new("velocity", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", sv.astype(np.float32).ravel())
     plunge(f, rng, coll, L_)
     g = bpy.data.node_groups.get("falls_points") or _points_nodes(drop_mat)
     po.modifiers.new("points", "NODES").node_group = g
-    clumps(f, rng, coll, arcs)
-
-
-def clumps(f, rng, coll, arcs):
-    """The falling water itself as aerated clots (a real fall isn't a sheet: it breaks into jets and clumps that tear
-    apart as they speed up), each moving at its arc's speed so the camera's shutter streaks it: the water rushes.
-    Few at the lip (still one glassy tongue), more and bigger and looser toward the bottom."""
-    P, V, R = [], [], []
-    for x, y0, z0, v0, T, w, q in arcs:
-        n = int(CLUMPS * w * q * (0.5 + T))
-        t = T * (0.25 + 0.75 * rng.random(n) ** 0.6)                    # more low down (the tongue owns the lip)
-        k = t / T
-        ww = w * (1 + 0.5 * k ** 1.5)
-        dx = rng.normal(0, 0.3, n) * ww; dy = rng.normal(0, 0.05 + 0.25 * k, n)   # tears out of the sheet as it falls
-        P.append(np.c_[x + dx, y0 - v0 * t + dy, z0 - 0.5 * G * t * t + rng.normal(0, 0.05, n)])
-        V.append(np.c_[rng.normal(0, 0.3, n), -v0 + rng.normal(0, 0.3, n), -G * t + rng.normal(0, 0.4, n)])
-        R.append(rng.uniform(0.012, 0.035, n) * (1 + 1.6 * k) * (1 + (rng.random(n) < 0.08) * 1.5))
-    P, V, R = np.concatenate(P), np.concatenate(V), np.concatenate(R)
-    pm = bpy.data.meshes.new(f"falls_clumps_{f['name']}"); pm.vertices.add(len(P)); pm.vertices.foreach_set("co", P.astype(np.float32).ravel())
-    pm.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", R.astype(np.float32))
-    pm.attributes.new("velocity", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", V.astype(np.float32).ravel())
-    o = bpy.data.objects.new(pm.name, pm); coll.objects.link(o)
-    g = bpy.data.node_groups.get("falls_clump_points") or _points_nodes(None, "falls_clump_points", white=True)
-    o.modifiers.new("points", "NODES").node_group = g
-    print("falls clumps:", f["name"], len(P), flush=True)
 
 
 def plunge(f, rng, coll, land):
@@ -232,7 +188,7 @@ def plunge(f, rng, coll, land):
             h = 0.4 * near * (0.6 + 0.4 * math.sin(x * 2.3 + y * 1.7) * math.sin(x * 0.9 - y * 2.9))
             v = bm.verts.new((x, y, f["bot"] + 0.03 + h))
             v[fe] = sstep(min(x - x0, x1 - x) / 2.0) * sstep((y - ys[0]) / 6.0)
-            v[fl] = math.exp(-abs(y - yl) / 9.0) * (1.0 if abs(x - f["x"]) < f["hw"] * 1.05 else 0.45)   # (2.6 m: a thin line from a camera this low)
+            v[fl] = math.exp(-abs(y - yl) / 6.5) * (1.0 if abs(x - f["x"]) < f["hw"] * 1.05 else 0.45)   # (2.6 m: a thin line from a camera this low)
             row.append(v)
         vs.append(row)
     for j in range(ny - 1):
@@ -257,8 +213,7 @@ def foam_material():
     wn = N.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value = 1.2; wn.inputs["Detail"].default_value = 4
     L.new(gm.outputs["Position"], wn.inputs["Vector"])
     wv = N.new("ShaderNodeVectorMath"); wv.operation = "MULTIPLY_ADD"; L.new(wn.outputs["Color"], wv.inputs[0]); wv.inputs[1].default_value = (0.6, 0.6, 0.6)
-    fs = N.new("ShaderNodeVectorMath"); fs.operation = "MULTIPLY"; L.new(gm.outputs["Position"], fs.inputs[0]); fs.inputs[1].default_value = (1.0, 0.3, 1.0)   # clots drawn out downstream: the foam streams away
-    L.new(fs.outputs[0], wv.inputs[2]); L.new(wv.outputs[0], vo.inputs["Vector"])
+    L.new(gm.outputs["Position"], wv.inputs[2]); L.new(wv.outputs[0], vo.inputs["Vector"])
     nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 2.5; nz.inputs["Detail"].default_value = 8; L.new(gm.outputs["Position"], nz.inputs["Vector"])
     cl = N.new("ShaderNodeMath"); cl.operation = "MULTIPLY"; L.new(vo.outputs["Distance"], cl.inputs[0]); L.new(nz.outputs["Fac"], cl.inputs[1])
     # coverage: threshold falls as 'near' rises (solid white at the landing line, clots and lace further out)
@@ -277,10 +232,8 @@ def foam_material():
     return m
 
 
-def _points_nodes(mat, name="falls_points", white=False):
-    if white:
-        mat = clump_material()
-    g = bpy.data.node_groups.new(name, "GeometryNodeTree"); N, L = g.nodes, g.links
+def _points_nodes(mat):
+    g = bpy.data.node_groups.new("falls_points", "GeometryNodeTree"); N, L = g.nodes, g.links
     g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     gi, go = N.new("NodeGroupInput"), N.new("NodeGroupOutput")
@@ -313,22 +266,9 @@ def tongue_material():
     nb = N.new("ShaderNodeMath"); nb.operation = "ADD"; L.new(nz.outputs["Fac"], nb.inputs[0]); nb.inputs[1].default_value = 0.35
     L.new(nb.outputs[0], br.inputs[1])
     brc = N.new("ShaderNodeMath"); brc.operation = "MINIMUM"; L.new(br.outputs[0], brc.inputs[0]); brc.inputs[1].default_value = 0.92
-    fl = N.new("ShaderNodeAttribute"); fl.attribute_name = "flow"
-    bf = N.new("ShaderNodeMath"); bf.operation = "MULTIPLY"; L.new(brc.outputs[0], bf.inputs[0]); L.new(fl.outputs["Fac"], bf.inputs[1]); brc = bf
     tp = N.new("ShaderNodeBsdfTransparent")
     m3 = N.new("ShaderNodeMixShader"); L.new(brc.outputs[0], m3.inputs[0]); L.new(tp.outputs[0], m3.inputs[1]); L.new(m2.outputs[0], m3.inputs[2])
     L.new(m3.outputs[0], out.inputs["Surface"])
-    return m
-
-
-def clump_material():
-    """Aerated water in the air: white, scattering inside (bubbles), a little glassy sheen."""
-    m = bpy.data.materials.new("falls_clump"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.95, 0.97, 0.98, 1); b.inputs["Roughness"].default_value = 0.3
-    N, L = m.node_tree.nodes, m.node_tree.links
-    tl = N.new("ShaderNodeBsdfTranslucent"); tl.inputs["Color"].default_value = (0.9, 0.95, 0.95, 1)   # backlit, the light comes through (as Principled alone: grey gravel)
-    mx = N.new("ShaderNodeMixShader"); mx.inputs[0].default_value = 0.5; L.new(b.outputs[0], mx.inputs[1]); L.new(tl.outputs[0], mx.inputs[2])
-    L.new(mx.outputs[0], N["Material Output"].inputs["Surface"])
     return m
 
 
@@ -358,4 +298,3 @@ def apply(sc):
         build(f, rng, coll, mat, tmat, dmat); mist(f, coll)
     sc.cycles.transparent_max_bounces = max(sc.cycles.transparent_max_bounces, 64)
     sc.cycles.volume_bounces = max(sc.cycles.volume_bounces, 2)
-    sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = SHUTTER   # moving things carry a velocity: they streak
