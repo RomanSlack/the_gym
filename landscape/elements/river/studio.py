@@ -42,7 +42,21 @@ if lod:
 out = HERE / "renders"; out.mkdir(exist_ok=True)
 v = 1 + max([int(p.stem.rsplit("_v", 1)[1]) for p in out.glob(f"river_{CAM}_v*.jpg")] or [0])
 png = HERE / "work" / f"river_{CAM}.png"
-sc.render.filepath = str(png); bpy.ops.render.render(write_still=True)
+if "anim" in args:                                   # frames 1..RIVER_FRAMES to work/anim_<cam>_vNNN/, an mp4 in renders/, its middle frame as the still
+    import subprocess
+    nfr = int(os.environ.get("RIVER_FRAMES", 192)); fd = HERE / "work" / f"anim_{CAM}_v{v:03d}"; fd.mkdir(parents=True, exist_ok=True)
+    sc.frame_start, sc.frame_end = 1, nfr
+    sc.cycles.samples = int(os.environ.get("RIVER_SAMPLES", 48)); sc.cycles.use_denoising = True
+    sc.render.image_settings.file_format = "PNG"; sc.render.filepath = str(fd / "f_")
+    sc.render.use_overwrite = False; sc.render.use_placeholder = True    # a rerun resumes where it stopped
+    bpy.ops.render.render(animation=True)
+    mp4 = out / f"river_{CAM}_anim_v{v:03d}.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "24", "-start_number", "1", "-i", str(fd / "f_%04d.png"),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", str(mp4)], check=True)
+    print("kept", mp4.name, flush=True)
+    png = fd / f"f_{nfr // 2:04d}.png"
+else:
+    sc.render.filepath = str(png); bpy.ops.render.render(write_still=True)
 img = bpy.data.images.load(str(png)); vs = sc.view_settings
 vs.view_transform, vs.look, vs.exposure = "Standard", "None", 0.0          # the PNG is already graded: store it as is
 sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 92
