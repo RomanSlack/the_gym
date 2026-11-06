@@ -17,10 +17,11 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ABSORB = (0.75, 0.3, 0.3)          # absorbed per metre (R, G, B): red goes first -> green-teal
-DENSITY = 0.55
-SCATTER, SCATTER_D = (0.1, 0.6, 0.6), 0.08   # light scattered back out of the water: its colour
+DENSITY = 0.35                     # (0.55: the bed and its stones lost; falls_2 sees a metre down)
+BED_N = 160
+SCATTER, SCATTER_D = (0.1, 0.6, 0.6), 0.02   # light scattered back out of the water: its colour  (0.08: sunlit, the 9 m body went milky white)
 TRAIL, LACE = 22.0, 0.0          # foam carried downstream (m to fade); the lace's cover on calm water
-WAVE_CALM, WAVE_WHITE = 0.11, 0.45   # wave height (m, peak-to-peak-ish) on calm water / added where it's white
+WAVE_CALM, WAVE_WHITE = 0.07, 0.45   # (calm 0.11: the pool's chop turned to the sky, a white sheen hiding the bed)   # wave height (m, peak-to-peak-ish) on calm water / added where it's white
 FOAM_R = 12.0                          # foam ring round the foot of a falls (m)
 
 
@@ -118,6 +119,40 @@ def reach_rocks(ob, rng, n=34):
     if bpy.data.materials.get("gorge_rock"):
         rm.materials.append(bpy.data.materials["gorge_rock"])
     return np.array(out)
+
+
+def bed_stones(ob, rng, n=BED_N):
+    """Rounded stones on the bed, seen through the clear water (falls_2: the pool's floor shows, stones a metre down):
+    where the bed is 0.4-3 m under the surface, the stone tops 0.25-1.2 m under it."""
+    import bmesh
+    from mathutils import Vector
+    import rocks as R
+    H = np.load(ROOT / "construction" / "out" / "finished_1m.npy")
+    xs = np.array([v.co.x for v in ob.data.vertices]); ys = np.array([v.co.y for v in ob.data.vertices])
+    bm = bmesh.new(); k = 0
+    for _ in range(n * 20):
+        if k >= n:
+            break
+        i = rng.integers(len(xs)); x, y = xs[i] + rng.uniform(-0.5, 0.5), ys[i] + rng.uniform(-0.5, 0.5)
+        w = R.water_at(y); zb = float(H[int(np.floor(y)) + 1000, int(np.floor(x)) + 1000])
+        if not (0.4 < w - zb < 3.0):
+            continue
+        r = rng.uniform(0.25, 0.8); top = w - rng.uniform(0.25, 1.2)
+        g = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+        sq = (rng.uniform(1.0, 1.6), rng.uniform(0.9, 1.4), rng.uniform(0.45, 0.7))
+        for v in g["verts"]:
+            v.co = v.co * (1 + rng.normal(0, 0.07)); v.co = Vector((v.co.x * r * sq[0], v.co.y * r * sq[1], v.co.z * r * sq[2]))
+            v.co += Vector((x, y, min(top, zb + r * sq[2] * 0.8) - r * sq[2]))
+        k += 1
+    me = bpy.data.meshes.new("bed_stones"); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons:
+        p_.use_smooth = True
+    me.attributes.new("wet", "FLOAT", "POINT").data.foreach_set("value", np.ones(len(me.vertices), np.float32))
+    rock = bpy.data.materials.get("gorge_rock")
+    if rock:
+        me.materials.append(rock)
+    ob.users_collection[0].objects.link(bpy.data.objects.new("bed_stones", me))
+    print("bed stones:", k, flush=True)
 
 
 def waves(ob):
@@ -231,6 +266,7 @@ def apply(sc):
     ob = bpy.data.objects["river"]
     rk = cascade_rocks(ob, np.random.default_rng(11)); rr = reach_rocks(ob, np.random.default_rng(12))
     foam_attr(ob, np.concatenate([rk, rr]) if len(rr) else rk)
+    bed_stones(ob, np.random.default_rng(13))
     ob.data.materials.clear(); ob.data.materials.append(material())
     waves(ob)
     so = ob.modifiers.new("body", "SOLIDIFY"); so.thickness = 9.0; so.offset = -1.0; so.use_even_offset = False
