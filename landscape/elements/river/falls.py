@@ -22,7 +22,9 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 STRANDS, G, SPLASH = 110, 9.81, 30000   # (more drawn: the flow profile skips the gaps)
-LEDGES, BOULDERS = 3, 9   # rocks the water hits: ledges jutting out of the face, boulders at the foot
+FILM, FACE_LEAN, BOULDERS = True, 0.09, 4   # the water as a film down a rock face (FILM) leaning out 9 cm per m; boulders at the foot
+WAKE_M = 1.6                                  # a knob's dark wake fades over this many m of 0.6 bump below it
+FILM_FLOW, FILM_T = 0.55, 0.75                # the film's coverage: + flow in the pours, - the threshold
 LAYERS = ((0.0, 0.4, 1.6, 3.0, 1.1), (0.3, 0.3, 1.1, 2.4, 1.0), (0.65, 0.2, 0.8, 1.9, 0.85), (1.05, 0.12, 0.6, 1.4, 0.7),
           (1.5, 0.08, 0.4, 1.0, 0.6))   # (m behind the lip, share of the strands, launch speed m/s lo-hi, width x)
 
@@ -95,7 +97,7 @@ def mist_material(f):
     L.new(nz.outputs["Fac"], nr.inputs[0])
     d1 = N.new("ShaderNodeMath"); d1.operation = "MULTIPLY"; L.new(hz.outputs[0], d1.inputs[0]); L.new(dy.outputs[0], d1.inputs[1])
     d2 = N.new("ShaderNodeMath"); d2.operation = "MULTIPLY"; L.new(d1.outputs[0], d2.inputs[0]); L.new(nr.outputs[0], d2.inputs[1])
-    d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); d3.inputs[1].default_value = 0.9
+    d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); d3.inputs[1].default_value = 0.45   # (0.9 veiled the film milky)
     L.new(d3.outputs[0], pv.inputs["Density"]); L.new(pv.outputs[0], out.inputs["Volume"])
     return m
 
@@ -119,33 +121,38 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
     so the curtain fans out into a thick body as it falls instead of one plane; each leaves the lip at its notch."""
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
     drop = f["top"] - f["bot"]; notch = lip_profile(rng, f["hw"]); flow = flow_profile(rng, f["hw"]); land = []
-    boxes = rocks_in_fall(f, np.random.default_rng(len(f["name"]) * 7 + 1), coll, flow); hits = []   # own seed: the strands stay v050's
-    for dyl, share, vlo, vhi, wmul in LAYERS:
+    film_face(f, rng, coll, flow, land)                                  # the water runs down a rock face (falls_2), not free noodles
+    for dyl, share, vlo, vhi, wmul in (LAYERS if not FILM else ()):
         xs = np.sort(rng.uniform(-f["hw"] * 0.95, f["hw"] * 0.95, int(STRANDS * share)))
         for x0 in xs:
             q = flow(x0)
             if rng.random() > q or rng.random() < (abs(x0) / f["hw"]) ** 2 * 0.6:   # pours and gaps; thinner toward the sides
                 continue
             w = rng.uniform(0.35, 1.2) * wmul * (0.35 + 0.65 * q); v0 = rng.uniform(vlo, vhi); uoff = rng.uniform(0, 50)   # (w: a rivulet in a gap, a sheet in a pour)
-            z0 = f["top"] - notch(x0)
-            for seg in trace(f, rng, f["x"] + x0, f["y"] - dyl, z0, v0, w, boxes, hits, land):
-                n = len(seg) - 1
-                rows = [[bm.verts.new((x - ww / 2, y, z)), bm.verts.new((x + ww / 2, y, z))] for x, y, z, ww, _v in seg]
-                for k in range(n):
-                    face = bm.faces.new((rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]))
-                    va, vb = seg[k][4], seg[k + 1][4]
-                    for lp, (u, v) in zip(face.loops, ((0, va), (1, va), (1, vb), (0, vb))):
-                        lp[uvl].uv = (uoff + u * 0.999, v)
+            z0 = f["top"] - notch(x0); T = math.sqrt(2 * (z0 - f["bot"] + 0.3) / G)
+            sway = rng.normal(0, 0.12)                                  # a strand drifts sideways a little as it falls
+            rows = []
+            for k in range(33):
+                t = T * k / 32
+                y = f["y"] - dyl - v0 * t; z = z0 - 0.5 * G * t * t
+                wob = 0.06 * math.sin(k * 0.8 + uoff) + sway * (k / 32) ** 2
+                ww = w * (1 + 1.2 * (k / 32) ** 1.5)                   # spreads as it falls, faster near the bottom
+                rows.append([bm.verts.new((f["x"] + x0 - ww / 2 + wob, y, z)), bm.verts.new((f["x"] + x0 + ww / 2 + wob, y, z))])
+            land.append((f["x"] + x0, f["y"] - dyl - v0 * T))
+            for k in range(32):
+                face = bm.faces.new((rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]))
+                for lp, (u, v) in zip(face.loops, ((0, k / 32), (1, k / 32), (1, (k + 1) / 32), (0, (k + 1) / 32))):
+                    lp[uvl].uv = (uoff + u * 0.999, v)
     me = bpy.data.meshes.new(f"falls_strands_{f['name']}"); bm.to_mesh(me); bm.free()
     me.materials.append(mat)
     o = bpy.data.objects.new(me.name, me); coll.objects.link(o)
     # the tongue: one glassy sheet curling over the whole lip before it breaks into the strands
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); cols = 48; T0 = math.sqrt(2 * 1.4 / G); grid = []
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); cols = 48; T0 = math.sqrt(2 * (0.9 if FILM else 1.4) / G); grid = []; tv = 0.6 if FILM else 1.6
     for c in range(cols + 1):
         x = -f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * c / cols; z0 = f["top"] - notch(x); row = []
         for k in range(13):
             t = T0 * k / 12
-            row.append(bm.verts.new((f["x"] + x, f["y"] + 0.25 - 1.6 * t - (0.25 if k == 0 else 0.0), z0 + (0.02 if k == 0 else -0.5 * G * t * t))))
+            row.append(bm.verts.new((f["x"] + x, f["y"] + 0.25 - tv * t - (0.25 if k == 0 else 0.0), z0 + (0.02 if k == 0 else -0.5 * G * t * t))))
         grid.append(row)
     for c in range(cols):
         if flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
@@ -162,94 +169,142 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
     L_ = np.array(land); n = SPLASH
     pick = L_[rng.integers(len(L_), size=n)]
     P = np.c_[pick[:, 0] + rng.normal(0, 0.45, n), pick[:, 1] + rng.normal(0, 0.9, n), f["bot"] + np.abs(rng.normal(0, 0.55, n)) ** 1.4 * 1.6]
-    if hits:                                                            # bursts where the water smashes onto the rocks: thrown up and out, a cloud of drops
-        H_ = np.array(hits); m_ = int(SPLASH * 0.6); hk = H_[rng.integers(len(H_), size=m_)]
-        sz = hk[:, 3]                                                   # the burst's size: how far it fell before it hit
-        P = np.r_[P, np.c_[hk[:, 0] + rng.normal(0, 0.35, m_) * sz, hk[:, 1] - np.abs(rng.normal(0, 0.5, m_)) * sz,
-                           hk[:, 2] + np.abs(rng.normal(0, 0.45, m_)) ** 1.3 * sz]]
-        n = len(P)
     pm = bpy.data.meshes.new(f"falls_splash_{f['name']}"); pm.from_pydata([tuple(p_) for p_ in P], [], [])
-    r = pm.attributes.new("radius", "FLOAT", "POINT"); r.data.foreach_set("value", (rng.uniform(0.004, 0.02, n) * (1 + (rng.random(n) < 0.05) * 2)).astype(np.float32))
+    r = pm.attributes.new("radius", "FLOAT", "POINT"); r.data.foreach_set("value", (rng.uniform(0.003, 0.012, n) * (1 + (rng.random(n) < 0.05) * 2)).astype(np.float32))
     po = bpy.data.objects.new(pm.name, pm); coll.objects.link(po)
     plunge(f, rng, coll, L_)
     g = bpy.data.node_groups.get("falls_points") or _points_nodes(drop_mat)
     po.modifiers.new("points", "NODES").node_group = g
 
 
-def rocks_in_fall(f, rng, coll, flow):
-    """What the water hits (falls_2: it runs down a broken face and smashes on rock, not a clean drop): 2-3 ledges
-    jutting out of the face under the pours (each a granite block) and a pile of boulders at the foot, half out of the
-    plunge. Returns their boxes (x0, x1, y_front, y_back, z_top, kind)."""
-    import rocks as R
-    drop = f["top"] - f["bot"]; bm = bmesh.new(); boxes = []
-    wet = bm.verts.layers.float.new("wet")
-    def block(cx, cy, cz, sx, sy, sz, kind):
-        me_ = R.block_mesh(rng, "falls_blk")
-        co = np.array([v.co[:] for v in me_.vertices]); lo, hi = co.min(0), co.max(0)
-        co = (co - (lo + hi) / 2) / (hi - lo) * (sx, sy, sz) + (cx, cy, cz)
-        vs = [bm.verts.new(tuple(c)) for c in co]
-        for v in vs:
-            v[wet] = 1.0
-        for p_ in me_.polygons:
-            try:
-                bm.faces.new([vs[i] for i in p_.vertices])
-            except ValueError:
-                pass
-        bpy.data.meshes.remove(me_)
-        boxes.append((cx - sx / 2, cx + sx / 2, cy - sy / 2, cy + sy / 2, cz + sz / 2, kind))
-    # ledges: under the pours, at 30-75 % of the drop, jutting 0.8-2 m out of the face (the face: about the lip's line)
-    for k in range(LEDGES):
-        x = rng.uniform(-f["hw"] * 0.8, f["hw"] * 0.8)
-        if flow(x) < 0.4:
-            x = -x
-        zt = f["top"] - drop * rng.uniform(0.35, 0.7); wx = rng.uniform(1.4, 3.0); hz = rng.uniform(0.8, 1.6)
-        tf = math.sqrt(2 * (f["top"] - zt) / G); front = 2.6 * tf + rng.uniform(0.1, 0.5)   # out past the curtain's front there: the water lands ON it (inside the curtain it hid)
-        block(f["x"] + x, f["y"] + 0.5 - (front + 0.5) / 2, zt - hz / 2, wx, front + 0.5, hz, 0)
-    # boulders at the foot, where the curtain lands (1.5-3.5 m out from the lip), tops 0.2-1.2 m out of the pool
+def _field(rng, shape, sz, sx):
+    from scipy import ndimage
+    r = ndimage.gaussian_filter(rng.normal(size=shape), (sz, sx), mode="wrap"); return r / r.std()
+
+
+def film_face(f, rng, coll, flow, land):
+    """falls_2 read closely: a steep knobbly granite face under the lip (vertical columns + knobs, leaning out a little
+    toward the foot) and the water a thin lace film running down it: whiter where it pours over a knob, holes where the
+    rock shows, thin in the gaps between the pours. Then 3-5 boulders at the foot for it to smash on."""
+    drop = f["top"] - f["bot"]; nx, nz = 170, 130
+    xs = np.linspace(-f["hw"] - 0.6, f["hw"] + 0.6, nx); zs = np.linspace(f["top"] - 0.05, f["bot"] - 0.6, nz)
+    dzc = (zs[0] - zs[-1]) / nz; dxc = (xs[-1] - xs[0]) / nx
+    cols_ = _field(rng, (nz, nx), 1.4 / dzc, 0.35 / dxc); knobs = _field(rng, (nz, nx), 0.16 / dzc, 0.16 / dxc)   # (0.35 m knobs: a few big blobs)
+    fine = _field(rng, (nz, nx), 0.1 / dzc, 0.1 / dxc)
+    out = 0.28 * cols_ + 0.12 * knobs + 0.03 * fine                       # protrusion toward the camera (m)
+    from scipy import ndimage
+    bump = out - ndimage.gaussian_filter(out, (0.35 / dzc, 0.35 / dxc)); bump = np.clip(bump / (2 * bump.std()), -1, 1)
+    wake = bump.copy()                                                  # the water parts round a knob and leaves a dark trail under it (falls_2's long dark gaps)
+    for i in range(1, nz):
+        wake[i] = np.maximum(wake[i], wake[i - 1] - dzc / WAKE_M)
+    down = (f["top"] - zs)[:, None] / drop
+    yface = f["y"] - 0.3 - FACE_LEAN * down * drop - out                # (the lip's line, leaning out toward the foot)
+    X = np.broadcast_to(f["x"] + xs[None, :], (nz, nx)); Z = np.broadcast_to(zs[:, None], (nz, nx))
+    def grid_obj(name, Y, mat, attrs):
+        me = bpy.data.meshes.new(name); V = np.c_[X.ravel(), Y.ravel(), Z.ravel()]
+        idx = np.arange(nz * nx).reshape(nz, nx)
+        F = np.c_[idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel()]
+        me.from_pydata(V.tolist(), [], F.tolist())
+        for k, v in attrs.items():
+            me.attributes.new(k, "FLOAT", "POINT").data.foreach_set("value", np.ascontiguousarray(v, np.float32).ravel())
+        for p_ in me.polygons:
+            p_.use_smooth = True
+        if mat:
+            me.materials.append(mat)
+        o = bpy.data.objects.new(name, me); coll.objects.link(o); return o
+    grid_obj(f"falls_face_{f['name']}", yface, bpy.data.materials.get("gorge_rock"), {"wet": np.ones((nz, nx))})
+    fl = (0.3 + 0.7 * np.array([flow(x) for x in xs]))[None, :] * np.ones((nz, 1))   # thin lace even between the pours (falls_2: water across the whole face)
+    sep = 0.04 + 0.25 * down ** 1.5 * fl                                 # the film lifts off the rock as it speeds up
+    yfilm = yface - sep - 0.08 * np.clip(bump, 0, 1)                    # and boils up over the knobs
+    edge = np.clip((f["hw"] + 0.3 - np.abs(xs)) / 0.8, 0, 1)[None, :] * np.ones((nz, 1))
+    grid_obj(f"falls_film_{f['name']}", yfilm, film_material(), {"flow": fl * edge, "bump": bump, "wake": wake, "down": down * np.ones((1, nx))})
+    # where it lands: along the foot, in the pours
+    yb = float(np.median(yface[-1])) - 0.4
+    for x in rng.uniform(-f["hw"], f["hw"], 400):
+        if rng.random() < flow(x):
+            land.append((f["x"] + x, yb - abs(rng.normal(0, 0.4))))
+    boulders(f, rng, coll, yb, land)
+
+
+def boulders(f, rng, coll, yb, land):
+    """Rounded granite boulders at the foot, half out of the boil (falls_2: one dark boulder in the white); the water
+    smashes on them: more landing points (spray) round each."""
+    bm = bmesh.new(); from mathutils import Vector
     for k in range(BOULDERS):
-        x = rng.uniform(-f["hw"] * 0.9, f["hw"] * 0.9); s_ = rng.uniform(0.9, 2.2)
-        block(f["x"] + x, f["y"] - rng.uniform(1.2, 3.8), f["bot"] + rng.uniform(0.2, 1.0) - s_ * 0.4, s_ * rng.uniform(1.0, 1.5), s_, s_ * 0.8, 1)
-    me = bpy.data.meshes.new(f"falls_rocks_{f['name']}"); bm.to_mesh(me); bm.free()
+        x = f["x"] + rng.uniform(-f["hw"] * 0.85, f["hw"] * 0.85); y = yb - rng.uniform(0.3, 2.8); r = rng.uniform(0.45, 1.1)
+        g = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+        sq = (rng.uniform(1.0, 1.5), rng.uniform(0.9, 1.3), rng.uniform(0.6, 0.85))
+        for v in g["verts"]:
+            v.co = v.co * (1 + rng.normal(0, 0.06)); v.co = Vector((v.co.x * r * sq[0], v.co.y * r * sq[1], v.co.z * r * sq[2]))
+            v.co += Vector((x, y, f["bot"] + rng.uniform(0.15, 0.55) - r * sq[2] * 0.5))
+        for _ in range(int(160 * r)):
+            land.append((x + rng.normal(0, r * 0.6), y + rng.normal(0, r * 0.4)))
+    me = bpy.data.meshes.new(f"falls_boulders_{f['name']}"); bm.to_mesh(me); bm.free()
+    me.attributes.new("wet", "FLOAT", "POINT").data.foreach_set("value", np.ones(len(me.vertices), np.float32))
     for p_ in me.polygons:
-        p_.use_smooth = False
+        p_.use_smooth = True
     rock = bpy.data.materials.get("gorge_rock")
     if rock:
         me.materials.append(rock)
-    o = bpy.data.objects.new(me.name, me); coll.objects.link(o)
-    bv = o.modifiers.new("bevel", "BEVEL"); bv.width = 0.06; bv.segments = 2
-    return boxes
+    coll.objects.link(bpy.data.objects.new(me.name, me))
 
 
-def trace(f, rng, x, y, z, v0, w, boxes, hits, land, v_start=0.0):
-    """One strand down the fall: a ballistic arc until it meets a rock; there it bursts (a hit, for the spray) and what's
-    left spills off the rock's front edge, wider and white, slower; down to the pool. Returns its segments, each a list
-    of rows (x, y, z, width, v) with v the aeration (0 glassy at the lip .. 1 torn spray)."""
-    segs = []; sway = rng.normal(0, 0.1); fell = 0.0
-    while True:
-        rows = []; t = 0.0; dt = 0.03; hit = None
-        while True:
-            yy = y - v0 * t; zz = z - 0.5 * G * t * t
-            k = min(1.0, v_start + (fell + z - zz) / (f["top"] - f["bot"]) * (1 - v_start))
-            rows.append((x + sway * t * t, yy, zz, w * (1 + 1.0 * k ** 1.5), k))
-            if zz < f["bot"] - 0.3:
-                land.append((x, yy)); break
-            for bx in boxes:
-                if bx[0] < x < bx[1] and bx[2] < yy < bx[3] and zz <= bx[4] < zz + G * t * dt + 0.2 and t > 0.05:
-                    hit = bx; break
-            if hit:
-                break
-            t += dt
-        if len(rows) > 1:
-            segs.append(rows)
-        if not hit:
-            return segs
-        drop_h = (z - hit[4]) + 0.3
-        hits.append((x, rows[-1][1], hit[4], min(1.1, 0.35 + drop_h * 0.15)))   # (0.6 + 0.35 h: a white wall of spray)
-        if hit[5] == 1:                                                  # a boulder at the foot: it smashes there, the pool takes the rest
-            land.append((x, rows[-1][1])); return segs
-        fell += z - hit[4]; z = hit[4] + 0.05; y = hit[2] - 0.05      # spills off the ledge's front edge
-        v0 = rng.uniform(0.5, 1.3); w = w * rng.uniform(1.2, 1.6); v_start = max(rows[-1][4], 0.55)
-        x += rng.normal(0, 0.15)
+def film_material():
+    """The water film: aerated white (subsurface), its coverage = streams drawn down the face (noise stretched along z)
+    + a lace of holes (voronoi edges), thickest in the pours, whiter over the knobs, glassy over the first ~8 %."""
+    m = bpy.data.materials.get("falls_film")
+    if m:
+        return m
+    m = bpy.data.materials.new("falls_film"); m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links; out = N["Material Output"]; b = N["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.92, 0.95, 0.96, 1); b.inputs["Roughness"].default_value = 0.35
+    b.inputs["Subsurface Weight"].default_value = 0.5; b.inputs["Subsurface Radius"].default_value = (0.2, 0.3, 0.35)
+    M = lambda op, a_, b_=None: _m(N, L, op, a_, b_)
+    at = lambda n: (lambda a_: (setattr(a_, "attribute_name", n), a_.outputs["Fac"])[1])(N.new("ShaderNodeAttribute"))
+    fl, bu, dn, wk = at("flow"), at("bump"), at("down"), at("wake")
+    gm = N.new("ShaderNodeNewGeometry"); sp = N.new("ShaderNodeSeparateXYZ"); L.new(gm.outputs["Position"], sp.inputs[0])
+    def tex(sx, sz, kind="noise"):
+        cv = N.new("ShaderNodeCombineXYZ"); L.new(M("MULTIPLY", sp.outputs["X"], sx), cv.inputs[0]); L.new(M("MULTIPLY", sp.outputs["Z"], sz), cv.inputs[1])
+        if kind == "noise":
+            t_ = N.new("ShaderNodeTexNoise"); t_.inputs["Scale"].default_value = 1.0; t_.inputs["Detail"].default_value = 8; t_.inputs["Roughness"].default_value = 0.6
+            L.new(cv.outputs[0], t_.inputs["Vector"]); return t_.outputs["Fac"], t_.outputs["Color"]
+        wn = N.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value = 1.5; L.new(cv.outputs[0], wn.inputs["Vector"])
+        wv = N.new("ShaderNodeVectorMath"); wv.operation = "MULTIPLY_ADD"; L.new(wn.outputs["Color"], wv.inputs[0]); wv.inputs[1].default_value = (0.6, 0.6, 0.6); L.new(cv.outputs[0], wv.inputs[2])
+        t_ = N.new("ShaderNodeTexVoronoi"); t_.feature = "DISTANCE_TO_EDGE"; L.new(wv.outputs[0], t_.inputs["Vector"]); return t_.outputs["Distance"], None
+    s1, _ = tex(2.2, 0.22); s2, _ = tex(7.0, 0.6)                       # long streams down the face + finer threads
+    streams = M("ADD", M("MULTIPLY", s1, 0.6), M("MULTIPLY", s2, 0.4))
+    lace, _ = tex(2.6, 0.55, "voronoi")                                  # the net, its holes long down the face
+    # coverage: streams + flow + knobs - threshold; the lace cuts holes (wider down the face)
+    c1 = M("ADD", M("MULTIPLY", streams, 1.0), M("MULTIPLY", fl, FILM_FLOW))
+    c2 = M("ADD", c1, M("MULTIPLY", bu, -0.25))                        # thicker in the grooves between the knobs
+    cov = M("MULTIPLY", M("SUBTRACT", c2, FILM_T), 3.5); cov = _clamp(N, L, cov)   # (x6: solid white paint)
+    hole = _clamp(N, L, M("ADD", M("MULTIPLY", M("SUBTRACT", M("SUBTRACT", 0.4, M("MULTIPLY", dn, 0.2)), lace), 6.0), 0.15))   # small lace holes, soft (x14 cut them out like cookie dough)
+    kn = N.new("ShaderNodeMapRange"); kn.interpolation_type = "SMOOTHSTEP"; L.new(wk, kn.inputs[0]); kn.inputs[1].default_value = 0.4; kn.inputs[2].default_value = 0.55
+    kn.inputs[3].default_value = 1.0; kn.inputs[4].default_value = 0.0   # the big dark holes: where a knob of rock pushes through the water (falls_2)
+    a_ = _clamp(N, L, M("MULTIPLY", M("MULTIPLY", cov, _clamp(N, L, hole)), kn.outputs[0]))
+    gl = N.new("ShaderNodeBsdfPrincipled"); gl.inputs["Base Color"].default_value = (1, 1, 1, 1); gl.inputs["Roughness"].default_value = 0.05
+    gl.inputs["Transmission Weight"].default_value = 1.0; gl.inputs["IOR"].default_value = 1.333
+    ae = N.new("ShaderNodeMapRange"); ae.interpolation_type = "SMOOTHSTEP"; L.new(dn, ae.inputs[0]); ae.inputs[1].default_value = 0.0; ae.inputs[2].default_value = 0.12
+    wm = N.new("ShaderNodeMixShader"); L.new(ae.outputs[0], wm.inputs[0]); L.new(gl.outputs[0], wm.inputs[1]); L.new(b.outputs[0], wm.inputs[2])
+    tp = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader")
+    L.new(a_, mx.inputs[0]); L.new(tp.outputs[0], mx.inputs[1]); L.new(wm.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def _m(N, L, op, a_, b_=None):
+    n = N.new("ShaderNodeMath"); n.operation = op
+    for i, v in enumerate((a_, b_)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            L.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+def _clamp(N, L, s_):
+    n = N.new("ShaderNodeClamp"); L.new(s_, n.inputs[0]); return n.outputs[0]
 
 
 def plunge(f, rng, coll, land):
