@@ -219,6 +219,7 @@ CAMS = {
     "daycare_garden": ((46, 82, 24), (22, 38, -5), 26),
     "style_gorge": ((3, -88, -1.0), (-1, 0, -1.5), 24),      # compare docs/style/bdarksod_gorge.jpg
     "style_aerial": ((95, -120, 70), (2, 2, -6), 30),        # compare bdarksod_aerial.jpg
+    "gorge_falls": ((3.0, 4.0, -7.2), (-2.5, 36.0, -5.0), 30),   # falls 1 close, from the plunge pool's edge (Roman: "waterfall closer too")
     "style_arrival": ((60, -24, 2.0), (22, 4, 2.8), 22),     # compare bdarksod_arrival.jpg
     "west_garden": ((-62, -40, 4), (-26, -10, 2), 22),
     "garden_close": ((26, 45, -4.4), (23, 33.3, -2.4), 22),

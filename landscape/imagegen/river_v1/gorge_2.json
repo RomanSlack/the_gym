@@ -1,0 +1,13 @@
+{
+  "prompt": "Turn this 3D render into a real photograph, shot on a full-frame camera with a 24 mm lens on a bright, slightly cloudy late-summer afternoon in Elverum, Hedmark, Norway, with natural, realistic sunlight and soft shade inside the gorge. Keep the exact camera position, the line of the river, the depth and shape of the rock gorge, the dark-timber building with its sod roofs and glass, the enclosed bridge across the gorge and the waterfall under it, and the Norway spruce and Scots pine forest, exactly where they are. Redesign only the river, its rocks and the gorge sides, to the most beautiful, believable wild Norwegian forest river gorge imaginable: dark weathered grey granite walls, jointed and fractured into real ledges and blocks (not faceted, not crystal-like), wet and darker near the water, with thick green moss cushions on every ledge and top, grey and pale green lichen on the dry faces, ferns, wavy hair grass, blueberry and small young spruce rooting in the cracks and spilling over the rims, mossy boulders at the water's edge. The water is clear, cold and alive: deep dark green-teal in the pool, the riverbed stones visible in the shallows, a moving surface with current lines, small riffles and white water over the rocks, the waterfall a real white cascade with spray and foam spreading into the pool. Lush, evergreen, slightly mystical, no fog, nothing tropical. Perfectly photorealistic, not a render, no CGI look.",
+  "model": "gpt-image-2",
+  "provider": "openai",
+  "size": "1536x864",
+  "quality": "high",
+  "transparent": false,
+  "refs": [
+    "plate_gorge_v002.png"
+  ],
+  "filename": "gorge_2.png",
+  "generated_at": "2026-11-05T20:50:54"
+}
