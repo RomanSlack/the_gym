@@ -21,7 +21,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-STRANDS, G, SPLASH = 70, 9.81, 30000
+STRANDS, G, SPLASH = 110, 9.81, 30000   # (more drawn: the flow profile skips the gaps)
 LAYERS = ((0.0, 0.4, 1.6, 3.0, 1.1), (0.3, 0.3, 1.1, 2.4, 1.0), (0.65, 0.2, 0.8, 1.9, 0.85), (1.05, 0.12, 0.6, 1.4, 0.7),
           (1.5, 0.08, 0.4, 1.0, 0.6))   # (m behind the lip, share of the strands, launch speed m/s lo-hi, width x)
 
@@ -83,9 +83,9 @@ def mist_material(f):
     m = bpy.data.materials.new(f"falls_mist_{f['name']}"); m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links; out = N["Material Output"]
     N.remove(N["Principled BSDF"])
-    pv = N.new("ShaderNodeVolumePrincipled"); pv.inputs["Color"].default_value = (0.92, 0.95, 0.96, 1); pv.inputs["Anisotropy"].default_value = 0.35
+    pv = N.new("ShaderNodeVolumePrincipled"); pv.inputs["Color"].default_value = (0.92, 0.95, 0.96, 1); pv.inputs["Anisotropy"].default_value = 0.6   # forward scatter: the plume glows against the light
     pos = N.new("ShaderNodeNewGeometry"); sp = N.new("ShaderNodeSeparateXYZ"); L.new(pos.outputs["Position"], sp.inputs[0])
-    hz = N.new("ShaderNodeMapRange"); hz.inputs[1].default_value = f["bot"]; hz.inputs[2].default_value = f["bot"] + 4.5
+    hz = N.new("ShaderNodeMapRange"); hz.inputs[1].default_value = f["bot"]; hz.inputs[2].default_value = f["bot"] + 6.5
     hz.inputs[3].default_value = 1.0; hz.inputs[4].default_value = 0.0; L.new(sp.outputs["Z"], hz.inputs[0])
     dy = N.new("ShaderNodeMapRange"); dy.inputs[1].default_value = f["y"] - 1.0; dy.inputs[2].default_value = f["y"] - 9.0   # thins away from the falls
     dy.inputs[3].default_value = 1.0; dy.inputs[4].default_value = 0.0; L.new(sp.outputs["Y"], dy.inputs[0])
@@ -94,9 +94,17 @@ def mist_material(f):
     L.new(nz.outputs["Fac"], nr.inputs[0])
     d1 = N.new("ShaderNodeMath"); d1.operation = "MULTIPLY"; L.new(hz.outputs[0], d1.inputs[0]); L.new(dy.outputs[0], d1.inputs[1])
     d2 = N.new("ShaderNodeMath"); d2.operation = "MULTIPLY"; L.new(d1.outputs[0], d2.inputs[0]); L.new(nr.outputs[0], d2.inputs[1])
-    d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); d3.inputs[1].default_value = 0.6
+    d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); d3.inputs[1].default_value = 0.9
     L.new(d3.outputs[0], pv.inputs["Density"]); L.new(pv.outputs[0], out.inputs["Volume"])
     return m
+
+
+def flow_profile(rng, hw):
+    """How much water pours over each part of the lip: 4-5 main pours (Gaussian lobes) with dark wet rock between them
+    where only a few thin rivulets run (falls_2), 0.12 .. 1."""
+    cs = np.sort(rng.uniform(-hw * 0.8, hw * 0.8, rng.integers(3, 5)))
+    ws = rng.uniform(1.0, 1.7, len(cs)); amp = rng.uniform(0.75, 1.0, len(cs))
+    return lambda x: float(np.clip(0.07 + np.max(amp * np.exp(-((x - cs) / ws) ** 2)), 0, 1))   # (^4 cut the pours like pipes; base .12 + 5 lobes filled the lip)
 
 
 def lip_profile(rng, hw):
@@ -109,13 +117,14 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
     """Strands in LAYERS (depth behind the lip, share of strands, launch speed): the front ones are thrown farthest,
     so the curtain fans out into a thick body as it falls instead of one plane; each leaves the lip at its notch."""
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
-    drop = f["top"] - f["bot"]; notch = lip_profile(rng, f["hw"]); land = []
+    drop = f["top"] - f["bot"]; notch = lip_profile(rng, f["hw"]); flow = flow_profile(rng, f["hw"]); land = []
     for dyl, share, vlo, vhi, wmul in LAYERS:
         xs = np.sort(rng.uniform(-f["hw"] * 0.95, f["hw"] * 0.95, int(STRANDS * share)))
         for x0 in xs:
-            if rng.random() < (abs(x0) / f["hw"]) ** 2 * 0.8:          # thinner toward the sides: the wet rock shows between
+            q = flow(x0)
+            if rng.random() > q or rng.random() < (abs(x0) / f["hw"]) ** 2 * 0.6:   # pours and gaps; thinner toward the sides
                 continue
-            w = rng.uniform(0.35, 1.2) * wmul; v0 = rng.uniform(vlo, vhi); uoff = rng.uniform(0, 50)
+            w = rng.uniform(0.35, 1.2) * wmul * (0.35 + 0.65 * q); v0 = rng.uniform(vlo, vhi); uoff = rng.uniform(0, 50)   # (w: a rivulet in a gap, a sheet in a pour)
             z0 = f["top"] - notch(x0); T = math.sqrt(2 * (z0 - f["bot"] + 0.3) / G)
             sway = rng.normal(0, 0.12)                                  # a strand drifts sideways a little as it falls
             rows = []
@@ -142,6 +151,8 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
             row.append(bm.verts.new((f["x"] + x, f["y"] + 0.25 - 1.6 * t - (0.25 if k == 0 else 0.0), z0 + (0.02 if k == 0 else -0.5 * G * t * t))))
         grid.append(row)
     for c in range(cols):
+        if flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
+            continue                                                     # no tongue over the gaps: dark rock there
         for k in range(12):
             face = bm.faces.new((grid[c][k], grid[c + 1][k], grid[c + 1][k + 1], grid[c][k + 1]))
             for lp, (u, v) in zip(face.loops, ((c / cols, k / 12), ((c + 1) / cols, k / 12), ((c + 1) / cols, (k + 1) / 12), (c / cols, (k + 1) / 12))):
