@@ -36,8 +36,11 @@ def foam_attr(ob, rocks=np.zeros((0, 3))):
         slope[a] = max(slope[a], d); slope[b] = max(slope[b], d)
     f = 0.55 * np.clip((slope - 0.04) / 0.18, 0, 1)
     if len(rocks):                                              # white breaking round each rock, trailing downstream (-y)
-        dx = P[:, None, 0] - rocks[None, :, 0]; dy = (P[:, None, 1] - rocks[None, :, 1]) * np.where(P[:, None, 1] < rocks[None, :, 1], 0.45, 1.6)
-        f = np.maximum(f, np.clip(1.6 - np.hypot(dx, dy).min(1) / (rocks[:, 2].mean() * 1.8), 0, 1))
+        # a V trail streaming downstream (-y), widening as it goes; short and soft upstream (riffles read as dots otherwise)
+        dn = rocks[None, :, 1] - P[:, None, 1]                                     # metres downstream of the rock
+        dx = (P[:, None, 0] - rocks[None, :, 0]) / (1.0 + 0.12 * np.clip(dn, 0, None))
+        dy = np.where(dn > 0, dn * 0.16, -dn * 1.6)
+        f = np.maximum(f, np.clip(1.25 - (np.hypot(dx, dy) / (rocks[None, :, 2] * 1.6)).min(1), 0, 1))
     if len(feet):
         d = np.min(np.hypot(P[:, None, 0] - feet[None, :, 0], P[:, None, 1] - feet[None, :, 1]), 1)
         f = np.maximum(f, np.clip(1 - d / FOAM_R, 0, 1) ** 0.8)

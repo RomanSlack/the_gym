@@ -35,7 +35,7 @@ The elements:
 | `rims.py` | moss carpet on the forest floor; ferns / bilberry / grass on up-facing rock + ground within 12 m of the river (ray cast) |
 | `light.py` | the approach's approved light for the gorge: sky with its sun clipped + warm Sun lamp 250 / 38 deg, AgX High Contrast, grade 02 |
 
-Latest: `river_gorge_v024.jpg`, `river_falls_v036.jpg` (falls v9, backlit: `RIVER_SUN=300 RIVER_SUN_EL=22`; strip `side_falls_morning.jpg`) (all elements + light); strips `renders/side_*_night.jpg`
+Latest: `river_gorge_v027.jpg`, `river_falls_v039.jpg` (falls v9, backlit: `RIVER_SUN=300 RIVER_SUN_EL=22`; strip `side_falls_morning.jpg`) (all elements + light); strips `renders/side_*_night.jpg`
 (where we were when Roman went to sleep | now | target). Roman hasn't seen anything after the falls v1 / blocks v1 strips.
 
 ## Open (honest list)
