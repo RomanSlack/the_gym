@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(HERE.parent), str(HERE.parent / "ferns")]
 REGION = (-32.0, 32.0, -100.0, 48.0)                        # x0, x1, y0, y1: what the two river cameras see
-FERNS, BILBERRY = 420, 300
+FERNS, BILBERRY, CRACKS = 420, 300, 320
 GROUND = ("terrain_", "cliff_face", "granite_block_", "fallen_blocks")   # what plants root on (not the trees' canopies; a ray reports a block instance by its source block)
 
 
@@ -78,6 +78,27 @@ def surfaces(sc, Z, step=0.5):
     return np.array(out)
 
 
+def crack_points(sc, rng, n):
+    """Where the wall faces show to the river (and so to a camera in the gorge): cast sideways from the river's centre line
+    into both walls at random heights between the splash and the rim; a hit on rock = a crack a fern roots in, facing out."""
+    import rocks
+    from mathutils import Vector
+    st = sorted(rocks.stations(), key=lambda s_: s_["y"])
+    xc = lambda y: float(np.interp(y, [s_["y"] for s_ in st], [s_["x"] for s_ in st]))
+    dg = bpy.context.evaluated_depsgraph_get(); out = []; x0, x1, y0, y1 = REGION
+    for _ in range(n * 6):
+        if len(out) >= n:
+            break
+        y = rng.uniform(y0, y1); side = rng.choice([-1.0, 1.0]); w = rocks.water_at(y)
+        z = rng.uniform(w + 1.2, w + 9.0)
+        o_ = Vector((xc(y), y, z)); d_ = Vector((side, rng.normal(0, 0.25), 0)).normalized()
+        hit, loc, nrm, _i, ob, _m = sc.ray_cast(dg, o_, d_, distance=30.0)
+        if not hit or not ob.name.startswith(GROUND) or abs(nrm.z) > 0.6:
+            continue
+        out.append((loc.x - side * 0.08, loc.y, loc.z, math.atan2(-d_.y, -d_.x)))
+    return out
+
+
 def ground_fn(H):
     def g(x, y):
         j, i = x - 0.5 + 1000, y - 0.5 + 1000
@@ -107,6 +128,11 @@ def apply(sc):
         sp = rng.choice(["male", "lady", "buckler"], p=[0.5, 0.3, 0.2])
         fern.clump(rng, sp, rng.uniform(0.45, 1.05), f"rim_fern_{k:03d}", coll, loc=(x, y, z - 0.03),   # at its own hit (a jitter into the next cell fell back to the terrain, buried under the blocks)
                    lean_az=az, lean=rng.uniform(0.15, 0.4) if dist < 2.5 else 0.0)
+    # crack ferns on the faces (the ledge tops hide behind the nearer blocks from a camera at rim height: Roman's gorge_0
+    # has them growing out of the walls), leaning out over the river, a little smaller
+    for k, (x, y, z, az) in enumerate(crack_points(sc, rng, CRACKS)):
+        sp = rng.choice(["male", "lady", "buckler"], p=[0.4, 0.4, 0.2])
+        fern.clump(rng, sp, rng.uniform(0.35, 0.8), f"crack_fern_{k:03d}", coll, loc=(x, y, z - 0.1), lean_az=az, lean=rng.uniform(0.35, 0.7))
     for k, i in enumerate(rng.choice(len(band), min(BILBERRY, len(band)), replace=False)):
         x, y, z, *_ = band[i]
         understory.bilberry(rng, f"rim_bilberry_{k:03d}", coll, (x, y, z - 0.02))
