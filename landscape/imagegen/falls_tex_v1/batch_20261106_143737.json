@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-11-06T14:37:37",
+  "count": 2,
+  "succeeded": 2,
+  "failed": 0,
+  "total_cost_usd": 1.4,
+  "results": [
+    {
+      "ok": true,
+      "model": "Kling 2.5 Turbo Pro",
+      "endpoint": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+      "mode": "i2v",
+      "prompt": "Static locked-off tripod shot of this waterfall against a pure black background. The white water falls continuously and fast from the top edge to the bottom, threads and streams rushing downward, droplets flying, white spray and foam churning and billowing at the bottom. The camera does not move at all, no zoom, no pan. The black background stays completely black. Real waterfall footage, natural speed.",
+      "videos": [
+        "/home/roman/the_gym/landscape/imagegen/falls_tex_v1/wholeloop_0.mp4"
+      ],
+      "cost_usd": 0.7,
+      "error": null
+    },
+    {
+      "ok": true,
+      "model": "Kling 2.5 Turbo Pro",
+      "endpoint": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+      "mode": "i2v",
+      "prompt": "Static locked-off tripod shot of this curtain of falling white water against black. The water streams rush continuously downward at natural speed, fine threads and droplets falling, the pattern always changing. The camera does not move at all, no zoom, no pan. The black stays completely black. Real waterfall footage.",
+      "videos": [
+        "/home/roman/the_gym/landscape/imagegen/falls_tex_v1/curtainloop_0.mp4"
+      ],
+      "cost_usd": 0.7,
+      "error": null
+    }
+  ]
+}

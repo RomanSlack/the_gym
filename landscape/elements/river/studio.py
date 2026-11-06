@@ -54,7 +54,7 @@ if "anim" in args:                                   # frames 1..RIVER_FRAMES to
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "24", "-start_number", "1", "-i", str(fd / "f_%04d.png"),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", str(mp4)], check=True)
     print("kept", mp4.name, flush=True)
-    png = fd / f"f_{nfr // 2:04d}.png"
+    png = fd / f"f_{max(1, nfr // 2):04d}.png"
 else:
     sc.render.filepath = str(png); bpy.ops.render.render(write_still=True)
 img = bpy.data.images.load(str(png)); vs = sc.view_settings

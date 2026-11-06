@@ -1,0 +1,16 @@
+{
+  "prompt": "Static locked-off tripod shot of this waterfall against a pure black background. The white water falls continuously and fast from the top edge to the bottom, threads and streams rushing downward, droplets flying, white spray and foam churning and billowing at the bottom. The camera does not move at all, no zoom, no pan. The black background stays completely black. Real waterfall footage, natural speed.",
+  "model": "Kling 2.5 Turbo Pro",
+  "endpoint": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+  "mode": "i2v",
+  "duration_s": 10,
+  "aspect": null,
+  "resolution": null,
+  "audio": false,
+  "image": "element2_0_169.png",
+  "first": null,
+  "last": null,
+  "video_url": "https://v3b.fal.media/files/b/0ab16da8/_1Jy4bRtuF7u_X_Reu6xp_output.mp4",
+  "filename": "wholeloop_0.mp4",
+  "generated_at": "2026-11-06T14:37:31"
+}

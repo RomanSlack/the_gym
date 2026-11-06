@@ -1,0 +1,16 @@
+{
+  "prompt": "Static locked-off tripod shot of this curtain of falling white water against black. The water streams rush continuously downward at natural speed, fine threads and droplets falling, the pattern always changing. The camera does not move at all, no zoom, no pan. The black stays completely black. Real waterfall footage.",
+  "model": "Kling 2.5 Turbo Pro",
+  "endpoint": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+  "mode": "i2v",
+  "duration_s": 10,
+  "aspect": null,
+  "resolution": null,
+  "audio": false,
+  "image": "element0_0_169.png",
+  "first": null,
+  "last": null,
+  "video_url": "https://v3b.fal.media/files/b/0ab16da9/3etEpkJIAzQErwoulryqZ_output.mp4",
+  "filename": "curtainloop_0.mp4",
+  "generated_at": "2026-11-06T14:37:37"
+}

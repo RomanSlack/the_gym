@@ -12,6 +12,7 @@ studio.py renders frames 1..ANIM_FRAMES when called with `anim`.
 import bpy
 
 FPS = 24
+VIDEO_FRAMES = 241                   # the clips' length (10 s at 24 fps)
 FLOW_RATE, FLOW_STEP = 2.0, 0.22    # crossfade cycles per s; how far (UV) the photo slides per cycle (0.44 v/s ~ 3.7 m/s)
 DRIFT = 1.1                          # the river's waves drift downstream (m/s, toward -y)
 EVOLVE = 0.35                        # how fast the noise patterns change (W per s)
@@ -36,9 +37,33 @@ def _m(N, L, op, a, b=None):
     return n.outputs[0]
 
 
-def flow_plates():
+def video_plates():
+    """The tutorials' best way (Grant Abbitt, Artof JoseVega: real footage on the plane): our photo plates animated into
+    10 s clips (Kling i2v, padded 16:9: landscape/imagegen/falls_tex_v1/*loop_0.mp4), keyed the same way."""
+    from pathlib import Path
+    done = set(); maps = Path(__file__).resolve().parent / "maps"
     for m in bpy.data.materials:
         if not m.name.startswith("falls_plate_"):
+            continue
+        N, L = m.node_tree.nodes, m.node_tree.links
+        tx = next(n for n in N if n.bl_idname == "ShaderNodeTexImage")
+        mv = maps / (Path(tx.image.filepath).stem + ".mp4")
+        if not mv.exists():
+            continue
+        im = bpy.data.images.load(str(mv), check_existing=True); im.source = "MOVIE"
+        tx.image = im; iu = tx.image_user
+        iu.frame_duration = VIDEO_FRAMES; iu.frame_start = 1; iu.frame_offset = 0; iu.use_auto_refresh = True; iu.use_cyclic = True
+        uvsrc = tx.inputs["Vector"].links[0].from_socket                 # the photo sits in the middle 1536 of the padded 1820 px
+        sp = N.new("ShaderNodeSeparateXYZ"); L.new(uvsrc, sp.inputs[0]); cv = N.new("ShaderNodeCombineXYZ")
+        L.new(_m(N, L, "ADD", _m(N, L, "MULTIPLY", sp.outputs["X"], 1536 / 1820), 142 / 1820), cv.inputs[0]); L.new(sp.outputs["Y"], cv.inputs[1])
+        L.new(cv.outputs[0], tx.inputs["Vector"]); done.add(m.name)
+    print("video plates:", sorted(done), flush=True)
+    return done
+
+
+def flow_plates(skip=()):
+    for m in bpy.data.materials:
+        if not m.name.startswith("falls_plate_") or m.name in skip:
             continue
         N, L = m.node_tree.nodes, m.node_tree.links
         tx = next(n for n in N if n.bl_idname == "ShaderNodeTexImage")
@@ -63,7 +88,7 @@ def flow_plates():
 
 def evolve_shaders():
     for m in bpy.data.materials:
-        if not m.use_nodes or not (m.name.startswith(("falls_foam", "falls_mist", "river")) or m.name == "water"):
+        if not m.use_nodes or not m.name.startswith(("falls_foam", "falls_mist", "river_clear")):
             continue
         N, L = m.node_tree.nodes, m.node_tree.links; t = None
         for n in list(N):
@@ -86,7 +111,7 @@ def drift_waves():
     sh = N.new("ShaderNodeVectorMath"); sh.operation = "MULTIPLY_ADD"
     L.new(st.outputs["Seconds"], sh.inputs[0]); sh.inputs[1].default_value = (0.0, DRIFT, 0.0); L.new(pos.outputs[0], sh.inputs[2])
     for l_ in list(pos.outputs[0].links):
-        if l_.to_node.bl_idname == "ShaderNodeVectorMath":            # the noises' inputs (not Set Position)
+        if l_.to_node.bl_idname == "ShaderNodeVectorMath" and l_.to_node != sh:   # the noises' inputs (not Set Position; not the shift itself: a cycle emptied the river)
             to = l_.to_socket; L.remove(l_); L.new(sh.outputs[0], to)
     for n in N:
         if n.bl_idname == "ShaderNodeTexNoise":
@@ -167,5 +192,16 @@ def wind():
 
 
 def apply(sc):
-    flow_plates(); evolve_shaders(); drift_waves(); splash(); wind()
+    import os
+    on = os.environ.get("ANIM_ONLY", "plates,evolve,drift,splash,wind").split(",")   # (debug: which parts)
+    if "plates" in on:
+        flow_plates(video_plates())
+    if "evolve" in on:
+        evolve_shaders()
+    if "drift" in on:
+        drift_waves()
+    if "splash" in on:
+        splash()
+    if "wind" in on:
+        wind()
     sc.render.fps = FPS
