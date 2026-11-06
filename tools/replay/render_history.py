@@ -14,20 +14,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / ".capture" / "renders"; OUT.mkdir(parents=True, exist_ok=True)
+# the building renders, the landscape element studios (Roman 2026-11-05: "everything needs to be captured in replay mode")
+# and the gpt-image studies the landscape is matched to
+PATHS = ("construction/renders/", "landscape/elements/", "landscape/imagegen/")
 git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True).stdout
 
 log = git("log", "--reverse", "--format=%H%x1f%ad%x1f%s%x1f%(trailers:key=Prompt,valueonly)%x1f%(trailers:key=Also-Prompt,valueonly)%x1e",
-          "--date=format:%Y-%m-%d %H:%M", "--", "construction/renders/").decode(errors="ignore")
+          "--date=format:%Y-%m-%d %H:%M", "--", *PATHS).decode(errors="ignore")
 frames = {}
 for rec in log.split("\x1e"):
     if not rec.strip():
         continue
     h, date, subj, prompt, also = (rec.strip("\n").split("\x1f") + [""] * 5)[:5]
-    names = git("diff-tree", "--no-commit-id", "--name-only", "-r", "--diff-filter=AM", h, "--", "construction/renders/").decode().split()
+    names = git("diff-tree", "--no-commit-id", "--name-only", "-r", "--diff-filter=AM", h, "--", *PATHS).decode().split()
     for n in names:
-        if not n.endswith(".jpg"):
+        if not n.endswith((".jpg", ".png")) or ("/elements/" in n and "/renders/" not in n):
             continue
-        cam = re.sub(r"_v\d{3}$", "", Path(n).stem)
+        if n.startswith("landscape/imagegen/"):          # a study's generated versions play as one strip
+            if Path(n).name.startswith(("plate_", "compare_")):
+                continue
+            cam = "imagegen_" + Path(n).parent.name
+        else:
+            cam = re.sub(r"_v\d{3}$", "", Path(n).stem)
         dst = OUT / h[:8] / Path(n).name
         if not dst.exists():
             dst.parent.mkdir(parents=True, exist_ok=True)
