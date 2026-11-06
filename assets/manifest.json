@@ -273,6 +273,20 @@
    "res": "2k",
    "license": "CC0",
    "used_for": "entrance road, downloaded comparison (dark neutral)"
+  },
+  {
+   "source": "polyhaven",
+   "id": "aerial_rocks_02",
+   "res": "4k",
+   "license": "CC0",
+   "used_for": "gorge walls: the big fractured slab + block form (scan displacement at ~14 m a tile)"
+  },
+  {
+   "source": "polyhaven",
+   "id": "rock_face_03",
+   "res": "4k",
+   "license": "CC0",
+   "used_for": "gorge walls: fracture planes, chips and cracks (scan detail at 2.7 m a tile)"
   }
  ],
  "hdris": [

@@ -2,8 +2,11 @@
 wet near the water and the falls, moss cushions on every ledge and top).
 
 Replaces the scene's crystal-faceted cliff skin (bc.cliff_face: 12.5 cm flat-shaded facets) on the same base mesh:
-  shape  subdivided to ~6 cm and smooth-shaded; joint blocks from a Voronoi stretched tall (vertical joints JX apart,
-         bedding JZ apart), each block stepped out by its own depth, the joints rounded (weathered, not chipped)
+  shape  (Roman on the noise-block version: "look just like bumps and not actual rock that was formed"; "see tutorials for
+         realistic cliff walls"): the skin fused into one solid mass (points -> volume -> 10 cm mesh), smoothed, then pushed out
+         by two photo-scanned rock height maps (Poly Haven, CC0, via tools/assets.py) sampled triplanar in world space:
+         aerial_rocks_02 at 14 m a tile for the fractured slabs, blocks and ledges, rock_face_03 at 2.7 m for the planes,
+         chips and cracks; the scans' occlusion darkens the real joints in the shader
   colour two generated photos (maps/rockdry, maps/rockwet), box-projected so their streaks run down; wet = within WET_H of
          the local water level (the ravine stations' water, interpolated along y) or within FALLS_R of a falls' lip
   moss   the moss photo where the face looks up (ledges, block tops, the rim), broken by noise
@@ -18,7 +21,9 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 MAPS = HERE / "maps"
-JX, JZ, STEP, LIFT, VOXEL, TILT = 3.4, 6.0, 0.32, 0.0, 0.12, 0.9          # joint spacing across / up the face (m), how far a block can stand out
+VOXEL, LIFT = 0.07, 0.25
+SWELL, SWELL_AMP, MACRO, MACRO_AMP, DETAIL, DETAIL_AMP = 14.0, 1.4, 7.0, 0.6, 1.6, 0.1   # scan tiles (m) and their relief (m)
+SCAN = Path.home() / ".cache" / "the_gym" / "textures" / "polyhaven"   # tools/assets.py          # joint spacing across / up the face (m), how far a block can stand out
 WET_H, FALLS_R = 1.1, 22.0
 TILE = 2.2                              # metres per photo tile
 
@@ -63,39 +68,50 @@ def shape_nodes(mat):
     st = N.new("GeometryNodeStoreNamedAttribute"); st.data_type = "FLOAT"; st.domain = "POINT"; st.inputs["Name"].default_value = "wet"
     L.new(vm.outputs[0], st.inputs["Geometry"]); L.new(sn.outputs["Value"], st.inputs["Value"])
     sd = st
+    # smooth the remesh's sphere-union lumps away first (the "bumps" Roman saw); the 9 m drop survives 3 passes at 10 cm
+    pb = N.new("GeometryNodeInputPosition")
+    bb = N.new("GeometryNodeBlurAttribute"); bb.data_type = "FLOAT_VECTOR"; bb.inputs["Iterations"].default_value = 3
+    L.new(pb.outputs[0], bb.inputs["Value"])
+    spb = N.new("GeometryNodeSetPosition"); L.new(sd.outputs["Geometry"], spb.inputs["Geometry"]); L.new(bb.outputs[0], spb.inputs["Position"])
+    # the form from real rock: two photo-scanned height maps, sampled triplanar in world space, pushed out along the normal
+    #   aerial_rocks_02 at MACRO m a tile: the fractured slabs, blocks and ledges; rock_face_03 at DETAIL m: planes, chips, cracks
     pos, nrm = N.new("GeometryNodeInputPosition"), N.new("GeometryNodeInputNormal")
-    sc = N.new("ShaderNodeVectorMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = (1 / JX, 1 / JX, 1 / JZ)
-    L.new(pos.outputs[0], sc.inputs[0])
-    vor = N.new("ShaderNodeTexVoronoi"); vor.voronoi_dimensions = "3D"; vor.inputs["Randomness"].default_value = 0.8
-    L.new(sc.outputs[0], vor.inputs["Vector"])
-    cell = N.new("FunctionNodeSeparateColor"); L.new(vor.outputs["Color"], cell.inputs[0])
-    depth = N.new("ShaderNodeMath"); depth.operation = "MULTIPLY_ADD"; depth.inputs[1].default_value = STEP
-    depth.inputs[2].default_value = LIFT                                # the blurred skin sits inside the fins: lift it clear of the terrain
-    L.new(cell.outputs[0], depth.inputs[0])
-    edge = N.new("ShaderNodeTexVoronoi"); edge.voronoi_dimensions = "3D"; edge.feature = "DISTANCE_TO_EDGE"
-    edge.inputs["Randomness"].default_value = 0.8; L.new(sc.outputs[0], edge.inputs["Vector"])
-    rnd = N.new("ShaderNodeMapRange"); rnd.interpolation_type = "SMOOTHSTEP"          # rounded joints: the block eases in
-    rnd.inputs[1].default_value = 0.0; rnd.inputs[2].default_value = 0.07; rnd.inputs[3].default_value = 0.0; rnd.inputs[4].default_value = 1.0
-    L.new(edge.outputs["Distance"], rnd.inputs[0])
-    # each block's face its own tilted plane (granite breaks along flat fractures): + (G-.5) * along + (B-.5) * up, from the cell point
-    rel = N.new("ShaderNodeVectorMath"); rel.operation = "SUBTRACT"; L.new(sc.outputs[0], rel.inputs[0]); L.new(vor.outputs["Position"], rel.inputs[1])
-    rs = N.new("ShaderNodeSeparateXYZ"); L.new(rel.outputs[0], rs.inputs[0])
-    along = N.new("ShaderNodeMath"); along.operation = "ADD"; L.new(rs.outputs["X"], along.inputs[0]); L.new(rs.outputs["Y"], along.inputs[1])
-    def tilt(chan, axis):
-        c = N.new("ShaderNodeMath"); c.operation = "SUBTRACT"; L.new(cell.outputs[chan], c.inputs[0]); c.inputs[1].default_value = 0.5
-        t = N.new("ShaderNodeMath"); t.operation = "MULTIPLY"; L.new(c.outputs[0], t.inputs[0]); L.new(axis, t.inputs[1])
-        return t.outputs[0]
-    tl = N.new("ShaderNodeMath"); tl.operation = "ADD"; L.new(tilt("Green", along.outputs[0]), tl.inputs[0]); L.new(tilt("Blue", rs.outputs["Z"]), tl.inputs[1])
-    tk = N.new("ShaderNodeMath"); tk.operation = "MULTIPLY"; tk.inputs[1].default_value = TILT; L.new(tl.outputs[0], tk.inputs[0])
-    face = N.new("ShaderNodeMath"); face.operation = "ADD"; L.new(depth.outputs[0], face.inputs[0]); L.new(tk.outputs[0], face.inputs[1])
-    blk = N.new("ShaderNodeMath"); blk.operation = "MULTIPLY"; L.new(face.outputs[0], blk.inputs[0]); L.new(rnd.outputs[0], blk.inputs[1])
-    nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 2.2; nz.inputs["Detail"].default_value = 8
-    nz.inputs["Roughness"].default_value = 0.6; L.new(pos.outputs[0], nz.inputs["Vector"])
-    nzr = N.new("ShaderNodeMapRange"); nzr.inputs[3].default_value = -0.04; nzr.inputs[4].default_value = 0.04
-    L.new(nz.outputs["Fac"], nzr.inputs[0])
-    tot = N.new("ShaderNodeMath"); tot.operation = "ADD"; L.new(blk.outputs[0], tot.inputs[0]); L.new(nzr.outputs[0], tot.inputs[1])
-    off = N.new("ShaderNodeVectorMath"); off.operation = "SCALE"; L.new(nrm.outputs[0], off.inputs[0]); L.new(tot.outputs[0], off.inputs["Scale"])
-    sp = N.new("GeometryNodeSetPosition"); L.new(sd.outputs["Geometry"], sp.inputs["Geometry"]); L.new(off.outputs[0], sp.inputs["Offset"])
+
+    def triplanar(img_path, tile):
+        im = bpy.data.images.load(str(img_path), check_existing=True); im.colorspace_settings.name = "Non-Color"
+        sep_p = N.new("ShaderNodeSeparateXYZ"); L.new(pos.outputs[0], sep_p.inputs[0])
+        sep_n = N.new("ShaderNodeSeparateXYZ"); L.new(nrm.outputs[0], sep_n.inputs[0])
+        acc, wsum = None, None
+        for a, b_, w_ in (("Y", "Z", "X"), ("X", "Z", "Y"), ("X", "Y", "Z")):
+            cv = N.new("ShaderNodeCombineXYZ"); L.new(sep_p.outputs[a], cv.inputs["X"]); L.new(sep_p.outputs[b_], cv.inputs["Y"])
+            sc_ = N.new("ShaderNodeVectorMath"); sc_.operation = "SCALE"; sc_.inputs["Scale"].default_value = 1 / tile
+            L.new(cv.outputs[0], sc_.inputs[0])
+            tx = N.new("GeometryNodeImageTexture"); tx.inputs["Image"].default_value = im; tx.extension = "REPEAT"
+            L.new(sc_.outputs[0], tx.inputs["Vector"])
+            ab = N.new("ShaderNodeMath"); ab.operation = "ABSOLUTE"; L.new(sep_n.outputs[w_], ab.inputs[0])
+            pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; L.new(ab.outputs[0], pw.inputs[0]); pw.inputs[1].default_value = 4.0
+            sp_ = N.new("FunctionNodeSeparateColor"); L.new(tx.outputs["Color"], sp_.inputs[0])
+            mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(sp_.outputs[0], mu.inputs[0]); L.new(pw.outputs[0], mu.inputs[1])
+            if acc is None:
+                acc, wsum = mu.outputs[0], pw.outputs[0]
+            else:
+                a1 = N.new("ShaderNodeMath"); a1.operation = "ADD"; L.new(acc, a1.inputs[0]); L.new(mu.outputs[0], a1.inputs[1]); acc = a1.outputs[0]
+                a2 = N.new("ShaderNodeMath"); a2.operation = "ADD"; L.new(wsum, a2.inputs[0]); L.new(pw.outputs[0], a2.inputs[1]); wsum = a2.outputs[0]
+        dv = N.new("ShaderNodeMath"); dv.operation = "DIVIDE"; L.new(acc, dv.inputs[0]); L.new(wsum, dv.inputs[1])
+        return dv.outputs[0]
+
+    def scaled(h, amp, mid=0.5):
+        m1 = N.new("ShaderNodeMath"); m1.operation = "SUBTRACT"; L.new(h, m1.inputs[0]); m1.inputs[1].default_value = mid
+        m2 = N.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; L.new(m1.outputs[0], m2.inputs[0]); m2.inputs[1].default_value = amp
+        return m2.outputs[0]
+    swell = scaled(triplanar(SCAN / "aerial_rocks_02" / "disp.jpg", SWELL), SWELL_AMP)     # the big planes and slabs (v7)
+    big = scaled(triplanar(SCAN / "rock_face_03" / "disp.jpg", MACRO), MACRO_AMP)         # a real cliff face, scaled up: the form
+    fine = scaled(triplanar(SCAN / "rock_face_03" / "disp.jpg", DETAIL), DETAIL_AMP)      # the same face small: chips
+    t1 = N.new("ShaderNodeMath"); t1.operation = "ADD"; L.new(big, t1.inputs[0]); L.new(fine, t1.inputs[1])
+    tot = N.new("ShaderNodeMath"); tot.operation = "ADD"; L.new(t1.outputs[0], tot.inputs[0]); L.new(swell, tot.inputs[1])
+    lift = N.new("ShaderNodeMath"); lift.operation = "ADD"; L.new(tot.outputs[0], lift.inputs[0]); lift.inputs[1].default_value = LIFT
+    off = N.new("ShaderNodeVectorMath"); off.operation = "SCALE"; L.new(nrm.outputs[0], off.inputs[0]); L.new(lift.outputs[0], off.inputs["Scale"])
+    sp = N.new("GeometryNodeSetPosition"); L.new(spb.outputs[0], sp.inputs["Geometry"]); L.new(off.outputs[0], sp.inputs["Offset"])
     sm = N.new("GeometryNodeSetShadeSmooth"); sm.inputs["Shade Smooth"].default_value = True
     L.new(sp.outputs[0], sm.inputs["Geometry"])
     ms = N.new("GeometryNodeSetMaterial"); ms.inputs["Material"].default_value = mat          # (the volume mesh has none)
@@ -151,12 +167,22 @@ def material():
     nowet = N.new("ShaderNodeMath"); nowet.operation = "SUBTRACT"; nowet.inputs[0].default_value = 1.0; L.new(at.outputs["Fac"], nowet.inputs[1])
     mf = N.new("ShaderNodeMath"); mf.operation = "MULTIPLY"; L.new(moss_f, mf.inputs[0]); L.new(ramp(nowet.outputs[0], 0.2, 0.6), mf.inputs[1])
     rock_col = mix(wet_f, dry.outputs["Color"], wet.outputs["Color"])
+    # the scans' occlusion darkens the real cracks and joints (same world coordinates as the displacement)
+    ao_big, ao_fine = img(SCAN / "rock_face_03" / "ao.jpg", True, MACRO), img(SCAN / "rock_face_03" / "ao.jpg", True, DETAIL)
+    ao = N.new("ShaderNodeMix"); ao.data_type = "RGBA"; ao.blend_type = "MULTIPLY"; ao.inputs["Factor"].default_value = 1.0
+    L.new(ao_big.outputs["Color"], ao.inputs["A"]); L.new(ao_fine.outputs["Color"], ao.inputs["B"])
+    aoc = N.new("ShaderNodeGamma"); L.new(ao.outputs["Result"], aoc.inputs["Color"]); aoc.inputs["Gamma"].default_value = 1.6
+    rk = N.new("ShaderNodeMix"); rk.data_type = "RGBA"; rk.blend_type = "MULTIPLY"; rk.inputs["Factor"].default_value = 1.0
+    L.new(rock_col, rk.inputs["A"]); L.new(aoc.outputs["Color"], rk.inputs["B"]); rock_col = rk.outputs["Result"]
     col = mix(mf.outputs[0], rock_col, moss.outputs["Color"])
     L.new(col, b.inputs["Base Color"])
     rgh = mix(wet_f, 0.82, 0.22, rgba=False)
     L.new(mix(mf.outputs[0], rgh, 0.95, rgba=False), b.inputs["Roughness"])
     b.inputs["Specular IOR Level"].default_value = 0.3
-    hgt = mix(mf.outputs[0], mix(wet_f, drh.outputs["Color"], weh.outputs["Color"]), mh.outputs["Color"])
+    scan_h = img(SCAN / "rock_face_03" / "disp.jpg", True, DETAIL)
+    rh = N.new("ShaderNodeMix"); rh.data_type = "RGBA"; rh.inputs["Factor"].default_value = 0.6
+    L.new(mix(wet_f, drh.outputs["Color"], weh.outputs["Color"]), rh.inputs["A"]); L.new(scan_h.outputs["Color"], rh.inputs["B"])
+    hgt = mix(mf.outputs[0], rh.outputs["Result"], mh.outputs["Color"])
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.6; bp.inputs["Distance"].default_value = 0.03
     L.new(hgt, bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     return m
