@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-11-06T14:05:04",
+  "count": 2,
+  "succeeded": 0,
+  "failed": 2,
+  "total_cost_usd": 0.0,
+  "results": [
+    {
+      "ok": false,
+      "model": "Kling 2.5 Turbo Pro",
+      "endpoint": null,
+      "mode": "i2v",
+      "prompt": "Static locked-off tripod shot of this waterfall against a pure black background. The white water falls continuously and fast from the top edge to the bottom, threads and streams rushing downward, droplets flying, white spray and foam churning and billowing at the bottom. The camera does not move at all, no zoom, no pan. The black background stays completely black. Real waterfall footage, natural speed.",
+      "videos": [],
+      "cost_usd": 0.0,
+      "error": "Client error '403 Forbidden' for url 'https://rest.fal.ai/storage/auth/token?storage_type=fal-cdn-v3'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+    },
+    {
+      "ok": false,
+      "model": "Kling 2.5 Turbo Pro",
+      "endpoint": null,
+      "mode": "i2v",
+      "prompt": "Static locked-off tripod shot of this curtain of falling white water against black. The water streams rush continuously downward at natural speed, fine threads and droplets falling, the pattern always changing. The camera does not move at all, no zoom, no pan. The black stays completely black. Real waterfall footage.",
+      "videos": [],
+      "cost_usd": 0.0,
+      "error": "Client error '403 Forbidden' for url 'https://rest.fal.ai/storage/auth/token?storage_type=fal-cdn-v3'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+    }
+  ]
+}
