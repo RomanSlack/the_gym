@@ -154,10 +154,10 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
         x = -f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * c / cols; z0 = f["top"] - notch(x); row = []
         for k in range(13):
             t = T0 * k / 12
-            row.append(bm.verts.new((f["x"] + x, f["y"] + 0.25 - tv * t - (0.25 if k == 0 else 0.0), z0 + (0.02 if k == 0 else -0.5 * G * t * t))))
+            row.append(bm.verts.new((f["x"] + x, f["y"] + 0.25 - tv * t - ((1.3 if PLATE else 0.25) if k == 0 else 0.0), z0 + ((0.2 if PLATE else 0.02) if k == 0 else -0.5 * G * t * t))))   # (PLATE: back over the rock lip, which stands 0.17 m proud of the water: Roman's "black edge")
         grid.append(row)
     for c in range(cols):
-        if PLATE or flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
+        if not PLATE and flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
             continue                                                     # no tongue over the gaps: dark rock there
         for k in range(12):
             face = bm.faces.new((grid[c][k], grid[c + 1][k], grid[c + 1][k + 1], grid[c][k + 1]))

@@ -26,7 +26,7 @@ SWELL, SWELL_AMP, MACRO, MACRO_AMP, DETAIL, DETAIL_AMP = 14.0, 1.4, 7.0, 0.6, 1.
 SCAN = Path.home() / ".cache" / "the_gym" / "textures" / "polyhaven"   # tools/assets.py          # joint spacing across / up the face (m), how far a block can stand out
 WET_H, FALLS_R = 1.1, 22.0
 DAMP, ROCK_VAL = 0.5, 0.7   # the whole gorge half wet (spray, seeps); the granite's albedo down (ours read 1.7x falls_2's)
-MOSS_SAT, MOSS_VAL = 0.72, 0.62
+MOSS_SAT, MOSS_VAL = 0.9, 0.42   # wet moss: deeper, darker green (Roman: "splashed all the time ... darker green"; was 0.72, 0.62)
 TILE = 2.2                              # metres per photo tile
 
 
@@ -178,7 +178,7 @@ def material():
     up = N.new("ShaderNodeMath"); up.operation = "ADD"; L.new(sep.outputs["Z"], up.inputs[0])
     nm = N.new("ShaderNodeMapRange"); nm.inputs[3].default_value = -0.25; nm.inputs[4].default_value = 0.25; L.new(mn.outputs["Fac"], nm.inputs[0])
     L.new(nm.outputs[0], up.inputs[1])
-    moss_f = ramp(up.outputs[0], 0.22, 0.45)
+    moss_f = ramp(up.outputs[0], 0.12, 0.35)   # more of it (Roman: "not enough moss"; was 0.22-0.45)
     nowet = N.new("ShaderNodeMath"); nowet.operation = "SUBTRACT"; nowet.inputs[0].default_value = 1.0; L.new(at.outputs[0], nowet.inputs[1])
     mf = N.new("ShaderNodeMath"); mf.operation = "MULTIPLY"; L.new(moss_f, mf.inputs[0]); L.new(ramp(nowet.outputs[0], 0.2, 0.6), mf.inputs[1])
     rock_col = mix(wet_f, dry.outputs["Color"], wet.outputs["Color"])

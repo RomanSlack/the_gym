@@ -70,8 +70,12 @@ def cascade_rocks(ob, rng):
         return np.zeros((0, 3))
     pick = rng.choice(idx, min(len(idx) // 4, 40), replace=False)
     bm = bmesh.new(); out = []
+    import falls as F_
+    lips = F_.falls()
     for i in pick:
         x, y, z = P[i] + (rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), 0)
+        if any(abs(x - f["x"]) < f["hw"] + 1 and abs(y - f["y"]) < 2.5 for f in lips):
+            continue                                              # none on a falls' lip (dark lumps along its top edge)
         r = rng.uniform(0.5, 1.3)
         g = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
         for v in g["verts"]:

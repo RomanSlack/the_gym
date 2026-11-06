@@ -205,6 +205,10 @@ def apply(sc):
     P1, N1 = surface(skin)
     P2, N2 = ground_walls(json.loads((ROOT / "construction" / "out" / "voids.json").read_text()), rng)
     pl = placements(rng, np.concatenate([P1, P2]), np.concatenate([N1, N2]), avoid)
+    import falls as F_                                          # no big blocks standing above a falls' lip (Roman: "janky ... imposing ... out of place")
+    def above(c):
+        return any(abs(c.x - f["x"]) < f["hw"] + 4 and f["y"] - 3 < c.y < f["y"] + 8 and c.z > f["top"] - 0.5 for f in F_.falls())
+    pl = [(c - Vector((0, 0, s * 0.25)), R, s * 0.5, k) if above(c) else (c, R, s, k) for c, R, s, k in pl]   # toned down: half size, set lower (removed, the bare terrain showed brown)
     # the instancer: a point per block (attributes: proto, rotation, scale, water, spray) -> Instance on Points
     lips = np.array([(s["x"], s["y"]) for s in stations() if "lip" in s.get("note", "")])
     me = bpy.data.meshes.new("gorge_block_points"); me.from_pydata([tuple(c) for c, *_ in pl], [], [])

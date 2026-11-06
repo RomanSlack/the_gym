@@ -27,8 +27,10 @@ def moss_ground():
         return
     for n_ in tmat.node_tree.nodes:
         if n_.bl_idname == "ShaderNodeTexImage" and n_.image and n_.image.filepath.endswith("diff.jpg"):
-            if any(f"/{o}/" in n_.image.filepath for o in ("forest_leaves_04", "withered_grass", "forest_floor")):
+            if any(f"/{o}/" in n_.image.filepath for o in ("forest_leaves_04", "withered_grass", "forest_floor", "gravel_ground_01")):
                 n_.image = bpy.data.images.load(str(ROOT / "landscape" / "maps" / "moss_col.jpg"), check_existing=True)
+            elif "/dark_rock/" in n_.image.filepath:                    # the terrain's own steep faces: the gorge's wet granite (bare, they read brown beside the falls)
+                n_.image = bpy.data.images.load(str(HERE / "maps" / "rockwet_col.jpg"), check_existing=True)
         if n_.bl_idname == "ShaderNodeMix" and n_.blend_type == "MULTIPLY" and n_.data_type == "RGBA":
             b_ = tuple(n_.inputs["B"].default_value)[:3]
             if (abs(b_[0] - 0.45) < 1e-3 and abs(b_[1] - 0.55) < 1e-3) or (abs(b_[0] - 0.75) < 1e-3 and abs(b_[1] - 0.72) < 1e-3) or (abs(b_[0] - 0.7) < 1e-3 and abs(b_[1] - 0.68) < 1e-3):
