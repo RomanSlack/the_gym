@@ -19,6 +19,8 @@ ROOT = HERE.parents[2]
 ABSORB = (0.75, 0.3, 0.3)          # absorbed per metre (R, G, B): red goes first -> green-teal
 DENSITY = 0.55
 SCATTER, SCATTER_D = (0.1, 0.6, 0.6), 0.08   # light scattered back out of the water: its colour
+TRAIL, LACE = 22.0, 0.0          # foam carried downstream (m to fade); the lace's cover on calm water
+WAVE_CALM, WAVE_WHITE = 0.06, 0.35   # wave height (m, peak-to-peak-ish) on calm water / added where it's white
 FOAM_R = 12.0                          # foam ring round the foot of a falls (m)
 
 
@@ -41,6 +43,15 @@ def foam_attr(ob, rocks=np.zeros((0, 3))):
         f = np.maximum(f, np.clip(1 - d / FOAM_R, 0, 1) ** 0.8)
     a = me.attributes.get("foam") or me.attributes.new("foam", "FLOAT", "POINT")
     a.data.foreach_set("value", f.astype(np.float32))
+    # 'trail': the foam the current carries off downstream (the river runs to -y): from each falls' foot and each step,
+    # fading over TRAIL m, so the pools below them are laced with drifting foam (Roman: "the water feels too flat")
+    src = list(feet) + [tuple(P[i, :2]) for i in np.where(slope > 0.12)[0][::7]]
+    t = np.zeros(len(P))
+    for sx, sy in src:
+        down = sy - P[:, 1]
+        t = np.maximum(t, np.where((down > -2) & (np.abs(P[:, 0] - sx) < 9), np.exp(-np.clip(down, 0, None) / TRAIL), 0))
+    a2 = me.attributes.get("trail") or me.attributes.new("trail", "FLOAT", "POINT")
+    a2.data.foreach_set("value", t.astype(np.float32))
 
 
 def cascade_rocks(ob, rng):
@@ -74,6 +85,64 @@ def cascade_rocks(ob, rng):
     if rock:
         rm.materials.append(rock)
     return np.array(out)
+
+
+def reach_rocks(ob, rng, n=34):
+    """Boulders through the calm reaches (not only the cascade): tops from 0.12 m under to 0.35 m over the water. The ones
+    under make a riffle with no rock showing, as a real river does."""
+    import bmesh
+    from mathutils import Vector
+    me = ob.data; mw = ob.matrix_world
+    P = np.array([mw @ v.co for v in me.vertices])
+    ok = np.where((P[:, 1] > -100) & (P[:, 1] < 30))[0]
+    bm = bmesh.new(); out = []
+    for i in rng.choice(ok, min(n, len(ok)), replace=False):
+        x, y, z = P[i]; r = rng.uniform(0.3, 0.9); top = rng.uniform(-0.12, 0.35)
+        g = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+        for v in g["verts"]:
+            v.co = v.co * (1 + rng.normal(0, 0.12)); v.co.x *= r * rng.uniform(0.9, 1.4); v.co.y *= r * rng.uniform(0.9, 1.6); v.co.z *= r * 0.55
+            v.co += Vector((x, y, z - r * 0.55 + top))
+        out.append((x, y, r * (1.6 if top < 0 else 1.0)))
+    rm = bpy.data.meshes.new("reach_rocks"); bm.to_mesh(rm); bm.free()
+    for p_ in rm.polygons:
+        p_.use_smooth = True
+    ro = bpy.data.objects.new("reach_rocks", rm); ob.users_collection[0].objects.link(ro)
+    w = rm.attributes.new("wet", "FLOAT", "POINT"); w.data.foreach_set("value", np.ones(len(rm.vertices), np.float32))
+    if bpy.data.materials.get("gorge_rock"):
+        rm.materials.append(bpy.data.materials["gorge_rock"])
+    return np.array(out)
+
+
+def waves(ob):
+    """Real waves (a bump on a flat sheet reads flat): the 1 m sheet subdivided to 12.5 cm and its z displaced by long
+    swells stretched along the flow + chop, both scaled up where the water is white (boiling under a falls, standing
+    waves in a cascade)."""
+    ng = bpy.data.node_groups.new("river_waves", "GeometryNodeTree"); N, L = ng.nodes, ng.links
+    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    gi, go = N.new("NodeGroupInput"), N.new("NodeGroupOutput")
+    sd = N.new("GeometryNodeSubdivideMesh"); sd.inputs["Level"].default_value = 3; L.new(gi.outputs[0], sd.inputs["Mesh"])
+    pos = N.new("GeometryNodeInputPosition")
+    fo = N.new("GeometryNodeInputNamedAttribute"); fo.data_type = "FLOAT"; fo.inputs["Name"].default_value = "foam"
+
+    def nz(sx, sy, detail):
+        m = N.new("ShaderNodeVectorMath"); m.operation = "MULTIPLY"; m.inputs[1].default_value = (sx, sy, 0.0); L.new(pos.outputs[0], m.inputs[0])
+        t = N.new("ShaderNodeTexNoise"); t.inputs["Detail"].default_value = detail; t.inputs["Roughness"].default_value = 0.6
+        L.new(m.outputs[0], t.inputs["Vector"])
+        c = N.new("ShaderNodeMath"); c.operation = "SUBTRACT"; L.new(t.outputs["Fac"], c.inputs[0]); c.inputs[1].default_value = 0.5
+        return c.outputs[0]
+    swell, chop = nz(0.45, 0.12, 3), nz(1.8, 0.9, 6)
+    amp1 = N.new("ShaderNodeMath"); amp1.operation = "MULTIPLY_ADD"; L.new(fo.outputs["Attribute"], amp1.inputs[0])
+    amp1.inputs[1].default_value = WAVE_WHITE; amp1.inputs[2].default_value = WAVE_CALM
+    a = N.new("ShaderNodeMath"); a.operation = "MULTIPLY"; L.new(swell, a.inputs[0]); L.new(amp1.outputs[0], a.inputs[1])
+    amp2 = N.new("ShaderNodeMath"); amp2.operation = "MULTIPLY_ADD"; L.new(fo.outputs["Attribute"], amp2.inputs[0])
+    amp2.inputs[1].default_value = WAVE_WHITE * 0.6; amp2.inputs[2].default_value = WAVE_CALM * 0.5
+    b_ = N.new("ShaderNodeMath"); b_.operation = "MULTIPLY"; L.new(chop, b_.inputs[0]); L.new(amp2.outputs[0], b_.inputs[1])
+    h = N.new("ShaderNodeMath"); h.operation = "ADD"; L.new(a.outputs[0], h.inputs[0]); L.new(b_.outputs[0], h.inputs[1])
+    off = N.new("ShaderNodeCombineXYZ"); L.new(h.outputs[0], off.inputs["Z"])
+    sp = N.new("GeometryNodeSetPosition"); L.new(sd.outputs[0], sp.inputs["Geometry"]); L.new(off.outputs[0], sp.inputs["Offset"])
+    sm = N.new("GeometryNodeSetShadeSmooth"); L.new(sp.outputs[0], sm.inputs["Geometry"]); L.new(sm.outputs[0], go.inputs[0])
+    ob.modifiers.new("waves", "NODES").node_group = ng
 
 
 def material():
@@ -114,7 +183,29 @@ def material():
     dd = N.new("ShaderNodeMath"); dd.operation = "SUBTRACT"; L.new(st.outputs["Fac"], dd.inputs[0]); L.new(th.outputs[0], dd.inputs[1])
     sm = N.new("ShaderNodeMath"); sm.operation = "MULTIPLY"; L.new(dd.outputs[0], sm.inputs[0]); sm.inputs[1].default_value = 8.0
     sm2 = N.new("ShaderNodeMath"); sm2.operation = "MULTIPLY"; sm2.use_clamp = True; L.new(sm.outputs[0], sm2.inputs[0]); L.new(fo.outputs["Fac"], sm2.inputs[1])
-    mr = N.new("ShaderNodeMath"); mr.operation = "MULTIPLY"; L.new(sm2.outputs[0], mr.inputs[0]); mr.inputs[1].default_value = 0.9   # aerated: never solid
+    mr0 = N.new("ShaderNodeMath"); mr0.operation = "MULTIPLY"; L.new(sm2.outputs[0], mr0.inputs[0]); mr0.inputs[1].default_value = 0.9   # aerated: never solid
+    # foam lace: the drifting net of foam on moving water (Voronoi cell edges, stretched along the flow), thick under the
+    # falls and the steps (trail), a thin scatter everywhere else; broken into patches by a big noise
+    tr_ = N.new("ShaderNodeAttribute"); tr_.attribute_name = "trail"
+    lm = N.new("ShaderNodeMapping"); lm.inputs["Scale"].default_value = (2.6, 0.9, 2.6); L.new(tc.outputs["Object"], lm.inputs["Vector"])
+    lw = N.new("ShaderNodeTexNoise"); lw.inputs["Scale"].default_value = 1.5; lw.inputs["Detail"].default_value = 3; L.new(lm.outputs[0], lw.inputs["Vector"])
+    lwm = N.new("ShaderNodeVectorMath"); lwm.operation = "MULTIPLY_ADD"; L.new(lw.outputs["Color"], lwm.inputs[0]); lwm.inputs[1].default_value = (0.5, 0.5, 0.5)
+    L.new(lm.outputs[0], lwm.inputs[2])                                      # warped: the cells drawn out and bent, not a grid
+    vo = N.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 1.0; vo.inputs["Randomness"].default_value = 1.0; L.new(lwm.outputs[0], vo.inputs["Vector"])
+    ln = N.new("ShaderNodeMapRange"); ln.inputs[1].default_value = 0.0; ln.inputs[2].default_value = 0.035; ln.inputs[3].default_value = 1.0; ln.inputs[4].default_value = 0.0
+    L.new(vo.outputs["Distance"], ln.inputs[0])
+    cov = N.new("ShaderNodeMath"); cov.operation = "MULTIPLY_ADD"; L.new(tr_.outputs["Fac"], cov.inputs[0]); cov.inputs[1].default_value = 0.85; cov.inputs[2].default_value = LACE
+    pn = noise(0.25, 0.4, 2)
+    pm = N.new("ShaderNodeMapRange"); pm.interpolation_type = "SMOOTHSTEP"; pm.inputs[1].default_value = 0.42; pm.inputs[2].default_value = 0.62
+    L.new(pn.outputs["Fac"], pm.inputs[0])
+    c2 = N.new("ShaderNodeMath"); c2.operation = "MAXIMUM"; L.new(pm.outputs[0], c2.inputs[0]); L.new(tr_.outputs["Fac"], c2.inputs[1])
+    fr = noise(1.1, 0.5, 4)                                        # the lines torn into fragments (a whole net read as tiles)
+    frm = N.new("ShaderNodeMapRange"); frm.interpolation_type = "SMOOTHSTEP"; frm.inputs[1].default_value = 0.48; frm.inputs[2].default_value = 0.6
+    L.new(fr.outputs["Fac"], frm.inputs[0])
+    lnf = N.new("ShaderNodeMath"); lnf.operation = "MULTIPLY"; L.new(ln.outputs[0], lnf.inputs[0]); L.new(frm.outputs[0], lnf.inputs[1])
+    lace = N.new("ShaderNodeMath"); lace.operation = "MULTIPLY"; lace.use_clamp = True; L.new(lnf.outputs[0], lace.inputs[0]); L.new(cov.outputs[0], lace.inputs[1])
+    lace2 = N.new("ShaderNodeMath"); lace2.operation = "MULTIPLY"; L.new(lace.outputs[0], lace2.inputs[0]); L.new(c2.outputs[0], lace2.inputs[1])
+    mr = N.new("ShaderNodeMath"); mr.operation = "MAXIMUM"; L.new(mr0.outputs[0], mr.inputs[0]); L.new(lace2.outputs[0], mr.inputs[1])
     wf = N.new("ShaderNodeBsdfPrincipled"); wf.inputs["Base Color"].default_value = (0.86, 0.9, 0.9, 1)
     wf.inputs["Roughness"].default_value = 0.45; wf.inputs["Subsurface Weight"].default_value = 0.3
     L.new(n2, wf.inputs["Normal"])
@@ -131,8 +222,10 @@ def material():
 
 def apply(sc):
     ob = bpy.data.objects["river"]
-    foam_attr(ob, cascade_rocks(ob, np.random.default_rng(11)))
+    rk = cascade_rocks(ob, np.random.default_rng(11)); rr = reach_rocks(ob, np.random.default_rng(12))
+    foam_attr(ob, np.concatenate([rk, rr]) if len(rr) else rk)
     ob.data.materials.clear(); ob.data.materials.append(material())
+    waves(ob)
     so = ob.modifiers.new("body", "SOLIDIFY"); so.thickness = 9.0; so.offset = -1.0; so.use_even_offset = False
     so.use_rim = True; so.use_rim_only = False
     sc.cycles.volume_bounces = max(sc.cycles.volume_bounces, 2)
