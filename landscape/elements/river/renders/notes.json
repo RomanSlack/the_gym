@@ -106,5 +106,6 @@
  "falls_078": "walls,rocks,water,falls,light,anim",
  "falls_079": "walls,rocks,water,falls,light",
  "falls_080": "walls,rocks,water,falls,light,anim",
- "falls_081": "walls,rocks,water,falls,light,anim"
+ "falls_081": "walls,rocks,water,falls,light,anim",
+ "falls_082": "walls,rocks,water,falls,rims,light,anim"
 }
