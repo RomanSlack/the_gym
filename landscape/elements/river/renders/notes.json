@@ -34,5 +34,10 @@
  "falls_021": "falls v1: ~60 ballistic strands in 3 layers (glassy at the lip, white and streaked below, torn up at the bottom, thinning to the sides) + mist over the plunge; the flat sheets gone",
  "gorge_013": "falls v1: ~60 ballistic strands in 3 layers (glassy at the lip, white and streaked below, torn up at the bottom, thinning to the sides) + mist over the plunge; the flat sheets gone",
  "falls_022": "rocks v3: the skin flattened + pushed 1 m back, blocks also on the ground patch's natural faces (beside falls 1)",
- "falls_023": "rocks v3: + blocks on the ground patch's steep faces (by face, not vertex)"
+ "falls_023": "rocks v3: + blocks on the ground patch's steep faces (by face, not vertex)",
+ "gorge_014": "rims v1: moss carpet ground, ferns leaning over the lip, grass, bilberry",
+ "gorge_015": "rims v1: moss carpet ground, 260 ferns leaning over the lip, hair-grass, 220 bilberry",
+ "gorge_016": "rims v2: plants on every up-facing surface (ray-cast): rim ground + block tops + ledges down the walls",
+ "gorge_017": "rims v2: plants on every up-facing rock/ground surface (ray-cast through the canopies): rim + block tops + ledges",
+ "gorge_018": "rims v2: ferns, bilberry, grass on every up-facing rock/ground surface within 12 m of the river (ray-cast through the canopies): rim + block tops + ledges"
 }
