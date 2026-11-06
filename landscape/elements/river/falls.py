@@ -23,6 +23,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 STRANDS, G, SPLASH = 110, 9.81, 30000   # (more drawn: the flow profile skips the gaps)
 FILM, FACE_LEAN, BOULDERS = True, 0.09, 4   # the water as a film down a rock face (FILM) leaning out 9 cm per m; boulders at the foot
+PLATE, PLATE_EMIT, PLATE_KEY = True, 0.25, (0.07, 0.5)   # the water as photo plates (the tutorials' way); the photo's own light; the key (black .. white)
+FACE_DARK = 0.4                               # the soaked face behind the water, darker than the wet walls
 WAKE_M = 1.6                                  # a knob's dark wake fades over this many m of 0.6 bump below it
 FILM_FLOW, FILM_T = 0.55, 0.75                # the film's coverage: + flow in the pours, - the threshold
 LAYERS = ((0.0, 0.4, 1.6, 3.0, 1.1), (0.3, 0.3, 1.1, 2.4, 1.0), (0.65, 0.2, 0.8, 1.9, 0.85), (1.05, 0.12, 0.6, 1.4, 0.7),
@@ -97,7 +99,7 @@ def mist_material(f):
     L.new(nz.outputs["Fac"], nr.inputs[0])
     d1 = N.new("ShaderNodeMath"); d1.operation = "MULTIPLY"; L.new(hz.outputs[0], d1.inputs[0]); L.new(dy.outputs[0], d1.inputs[1])
     d2 = N.new("ShaderNodeMath"); d2.operation = "MULTIPLY"; L.new(d1.outputs[0], d2.inputs[0]); L.new(nr.outputs[0], d2.inputs[1])
-    d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); d3.inputs[1].default_value = 0.45   # (0.9 veiled the film milky)
+    d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); d3.inputs[1].default_value = 0.3   # (0.9 veiled the film milky)
     L.new(d3.outputs[0], pv.inputs["Density"]); L.new(pv.outputs[0], out.inputs["Volume"])
     return m
 
@@ -155,7 +157,7 @@ def build(f, rng, coll, mat, tongue_mat, drop_mat):
             row.append(bm.verts.new((f["x"] + x, f["y"] + 0.25 - tv * t - (0.25 if k == 0 else 0.0), z0 + (0.02 if k == 0 else -0.5 * G * t * t))))
         grid.append(row)
     for c in range(cols):
-        if flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
+        if PLATE or flow(-f["hw"] * 0.97 + 2 * f["hw"] * 0.97 * (c + 0.5) / cols) < 0.45:
             continue                                                     # no tongue over the gaps: dark rock there
         for k in range(12):
             face = bm.faces.new((grid[c][k], grid[c + 1][k], grid[c + 1][k + 1], grid[c][k + 1]))
@@ -186,14 +188,14 @@ def film_face(f, rng, coll, flow, land):
     """falls_2 read closely: a steep knobbly granite face under the lip (vertical columns + knobs, leaning out a little
     toward the foot) and the water a thin lace film running down it: whiter where it pours over a knob, holes where the
     rock shows, thin in the gaps between the pours. Then 3-5 boulders at the foot for it to smash on."""
-    drop = f["top"] - f["bot"]; nx, nz = 170, 130
+    drop = f["top"] - f["bot"]; nx, nz = 300, 220
     xs = np.linspace(-f["hw"] - 0.6, f["hw"] + 0.6, nx); zs = np.linspace(f["top"] - 0.05, f["bot"] - 0.6, nz)
     dzc = (zs[0] - zs[-1]) / nz; dxc = (xs[-1] - xs[0]) / nx
-    cols_ = _field(rng, (nz, nx), 1.4 / dzc, 0.35 / dxc); knobs = _field(rng, (nz, nx), 0.16 / dzc, 0.16 / dxc)   # (0.35 m knobs: a few big blobs)
+    cols_ = _field(rng, (nz, nx), 1.4 / dzc, 0.35 / dxc); knobs = _field(rng, (nz, nx), 0.09 / dzc, 0.09 / dxc)   # (0.35 m knobs: a few big blobs)
     fine = _field(rng, (nz, nx), 0.1 / dzc, 0.1 / dxc)
     out = 0.28 * cols_ + 0.12 * knobs + 0.03 * fine                       # protrusion toward the camera (m)
     from scipy import ndimage
-    bump = out - ndimage.gaussian_filter(out, (0.35 / dzc, 0.35 / dxc)); bump = np.clip(bump / (2 * bump.std()), -1, 1)
+    bump = out - ndimage.gaussian_filter(out, (0.25 / dzc, 0.25 / dxc)); bump = np.clip(bump / (2 * bump.std()), -1, 1)
     wake = bump.copy()                                                  # the water parts round a knob and leaves a dark trail under it (falls_2's long dark gaps)
     for i in range(1, nz):
         wake[i] = np.maximum(wake[i], wake[i - 1] - dzc / WAKE_M)
@@ -212,12 +214,15 @@ def film_face(f, rng, coll, flow, land):
         if mat:
             me.materials.append(mat)
         o = bpy.data.objects.new(name, me); coll.objects.link(o); return o
-    grid_obj(f"falls_face_{f['name']}", yface, bpy.data.materials.get("gorge_rock"), {"wet": np.ones((nz, nx))})
+    grid_obj(f"falls_face_{f['name']}", yface, face_material(), {"wet": np.ones((nz, nx))})
     fl = (0.3 + 0.7 * np.array([flow(x) for x in xs]))[None, :] * np.ones((nz, 1))   # thin lace even between the pours (falls_2: water across the whole face)
     sep = 0.04 + 0.25 * down ** 1.5 * fl                                 # the film lifts off the rock as it speeds up
     yfilm = yface - sep - 0.08 * np.clip(bump, 0, 1)                    # and boils up over the knobs
     edge = np.clip((f["hw"] + 0.3 - np.abs(xs)) / 0.8, 0, 1)[None, :] * np.ones((nz, 1))
-    grid_obj(f"falls_film_{f['name']}", yfilm, film_material(), {"flow": fl * edge, "bump": bump, "wake": wake, "down": down * np.ones((1, nx))})
+    if PLATE:
+        plates(f, xs, zs, yface, grid_obj)
+    else:
+        grid_obj(f"falls_film_{f['name']}", yfilm, film_material(), {"flow": fl * edge, "bump": bump, "wake": wake, "down": down * np.ones((1, nx))})
     # where it lands: along the foot, in the pours
     yb = float(np.median(yface[-1])) - 0.4
     for x in rng.uniform(-f["hw"], f["hw"], 400):
@@ -249,6 +254,65 @@ def boulders(f, rng, coll, yb, land):
     coll.objects.link(bpy.data.objects.new(me.name, me))
 
 
+def plates(f, xs, zs, yface, grid_obj):
+    """The way the waterfall tutorials do it (Grant Abbitt, Blender Shenanigans, Artof JoseVega): a photo of real falling
+    water on a dark background, its brightness as the alpha (colour ramp), on a plane hugging the rock and bent over the
+    lip; a second plate in front for depth. Our photos are generated (gpt-image-2 from falls_2: landscape/imagegen/falls_tex_v1)."""
+    from scipy import ndimage
+    nz, nx = yface.shape
+    u = (xs - xs[0]) / (xs[-1] - xs[0])
+    v = np.interp(zs, [f["bot"] - 0.15, f["top"] + 0.05], [0.07, 0.91])  # the photo's water: 9-93 % down the frame
+    UV = np.stack(np.broadcast_arrays(u[None, :], v[:, None]), -1)
+    ys = ndimage.gaussian_filter(yface, (6, 6))                          # over the columns, not into every knob
+    down = ((f["top"] - zs) / (f["top"] - f["bot"]))[:, None]
+    lip = np.clip(1 - (f["top"] - zs) / 0.5, 0, 1)[:, None]             # bent back over the lip
+    for name, img, dy, gain in (("whole", "falls_el_whole.png", 0.12, 1.0), ("curtain", "falls_el_curtain.png", 0.45, 0.45)):
+        Y = ys - dy - 0.25 * down ** 1.5 + lip * (0.35 + dy)
+        o = grid_obj(f"falls_plate_{name}_{f['name']}", Y, plate_material(img, gain), {})
+        uvl = o.data.uv_layers.new(name="UVMap"); lu = np.array([l_.vertex_index for l_ in o.data.loops])
+        uvl.data.foreach_set("uv", UV.reshape(-1, 2)[lu].astype(np.float32).ravel())
+
+
+def plate_material(img, gain):
+    m = bpy.data.materials.new(f"falls_plate_{img}"); m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links; out = N["Material Output"]; b = N["Principled BSDF"]
+    tx = N.new("ShaderNodeTexImage"); tx.image = bpy.data.images.load(str(HERE / "maps" / img), check_existing=True); tx.extension = "CLIP"
+    uv = N.new("ShaderNodeUVMap"); L.new(uv.outputs[0], tx.inputs["Vector"])
+    L.new(tx.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.45
+    L.new(tx.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = PLATE_EMIT   # (JoseVega: the photo's own light, so it reads in shade)
+    bw = N.new("ShaderNodeRGBToBW"); L.new(tx.outputs["Color"], bw.inputs[0])
+    cr = N.new("ShaderNodeMapRange"); L.new(bw.outputs[0], cr.inputs[0]); cr.inputs[1].default_value = PLATE_KEY[0]; cr.inputs[2].default_value = PLATE_KEY[1]
+    cr.inputs[4].default_value = gain                                    # the colour ramp: black -> clear, white -> water
+    # fade the plate's sides (Shenanigans: the edges of a plane give it away)
+    sp = N.new("ShaderNodeSeparateXYZ"); L.new(uv.outputs[0], sp.inputs[0])
+    e1 = N.new("ShaderNodeMapRange"); L.new(sp.outputs["X"], e1.inputs[0]); e1.inputs[1].default_value = 0.0; e1.inputs[2].default_value = 0.04
+    e2 = N.new("ShaderNodeMapRange"); L.new(sp.outputs["X"], e2.inputs[0]); e2.inputs[1].default_value = 1.0; e2.inputs[2].default_value = 0.96
+    a1 = _m(N, L, "MULTIPLY", cr.outputs[0], e1.outputs[0]); a2 = _m(N, L, "MULTIPLY", a1, e2.outputs[0])
+    tp = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader")
+    L.new(a2, mx.inputs[0]); L.new(tp.outputs[0], mx.inputs[1]); L.new(b.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def face_material():
+    """The rock behind the water: the gorge rock, soaked: near black and glossy (falls_2; as gorge_rock alone it read
+    pale grey behind the lace)."""
+    src = bpy.data.materials.get("gorge_rock")
+    if not src:
+        return None
+    m = bpy.data.materials.get("falls_face") or src.copy()
+    if m.name == "falls_face":
+        return m
+    m.name = "falls_face"; N, L = m.node_tree.nodes, m.node_tree.links
+    b = next(n for n in N if n.bl_idname == "ShaderNodeBsdfPrincipled")
+    lk = b.inputs["Base Color"].links[0]; src_s = lk.from_socket; L.remove(lk)
+    mul = N.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = 1.0
+    mul.inputs["B"].default_value = (FACE_DARK, FACE_DARK, FACE_DARK, 1); L.new(src_s, mul.inputs["A"]); L.new(mul.outputs["Result"], b.inputs["Base Color"])
+    for l_ in list(b.inputs["Roughness"].links):
+        L.remove(l_)
+    b.inputs["Roughness"].default_value = 0.12
+    return m
+
+
 def film_material():
     """The water film: aerated white (subsurface), its coverage = streams drawn down the face (noise stretched along z)
     + a lace of holes (voronoi edges), thickest in the pours, whiter over the knobs, glassy over the first ~8 %."""
@@ -271,13 +335,16 @@ def film_material():
         wn = N.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value = 1.5; L.new(cv.outputs[0], wn.inputs["Vector"])
         wv = N.new("ShaderNodeVectorMath"); wv.operation = "MULTIPLY_ADD"; L.new(wn.outputs["Color"], wv.inputs[0]); wv.inputs[1].default_value = (0.6, 0.6, 0.6); L.new(cv.outputs[0], wv.inputs[2])
         t_ = N.new("ShaderNodeTexVoronoi"); t_.feature = "DISTANCE_TO_EDGE"; L.new(wv.outputs[0], t_.inputs["Vector"]); return t_.outputs["Distance"], None
-    s1, _ = tex(2.2, 0.22); s2, _ = tex(7.0, 0.6)                       # long streams down the face + finer threads
-    streams = M("ADD", M("MULTIPLY", s1, 0.6), M("MULTIPLY", s2, 0.4))
+    s1, _ = tex(2.2, 0.22); s2, _ = tex(7.0, 0.6); s3, _ = tex(22.0, 0.9)   # long streams down the face + finer streams + threads (falls_2: hundreds of fine crisp threads)
+    streams = M("ADD", M("ADD", M("MULTIPLY", s1, 0.4), M("MULTIPLY", s2, 0.25)), M("MULTIPLY", s3, 0.35))
+    sh = N.new("ShaderNodeMapRange"); L.new(s3, sh.inputs[0]); sh.inputs[3].default_value = 0.6; sh.inputs[4].default_value = 1.0   # the white shaded thread by thread, not flat paint
+    shc = N.new("ShaderNodeMix"); shc.data_type = "RGBA"; shc.blend_type = "MULTIPLY"; shc.inputs["Factor"].default_value = 1.0
+    shc.inputs["A"].default_value = (0.92, 0.95, 0.96, 1); L.new(sh.outputs[0], shc.inputs["B"]); L.new(shc.outputs["Result"], b.inputs["Base Color"])
     lace, _ = tex(2.6, 0.55, "voronoi")                                  # the net, its holes long down the face
     # coverage: streams + flow + knobs - threshold; the lace cuts holes (wider down the face)
     c1 = M("ADD", M("MULTIPLY", streams, 1.0), M("MULTIPLY", fl, FILM_FLOW))
     c2 = M("ADD", c1, M("MULTIPLY", bu, -0.25))                        # thicker in the grooves between the knobs
-    cov = M("MULTIPLY", M("SUBTRACT", c2, FILM_T), 3.5); cov = _clamp(N, L, cov)   # (x6: solid white paint)
+    cov = M("MULTIPLY", M("SUBTRACT", c2, FILM_T), 5.0); cov = _clamp(N, L, cov)   # (x6: solid white paint)
     hole = _clamp(N, L, M("ADD", M("MULTIPLY", M("SUBTRACT", M("SUBTRACT", 0.4, M("MULTIPLY", dn, 0.2)), lace), 6.0), 0.15))   # small lace holes, soft (x14 cut them out like cookie dough)
     kn = N.new("ShaderNodeMapRange"); kn.interpolation_type = "SMOOTHSTEP"; L.new(wk, kn.inputs[0]); kn.inputs[1].default_value = 0.4; kn.inputs[2].default_value = 0.55
     kn.inputs[3].default_value = 1.0; kn.inputs[4].default_value = 0.0   # the big dark holes: where a knob of rock pushes through the water (falls_2)

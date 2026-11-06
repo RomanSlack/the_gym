@@ -1,0 +1,13 @@
+{
+  "prompt": "Photograph for a luminance key: a broad waterfall seen head-on, filling the entire frame, only the falling white water against a pitch black background. Water pours over a ledge at the very top edge of the frame and falls to the bottom edge, breaking into many vertical white ropes, fingers and lace with black gaps between, heavier white pours in places, thin trickles in others, foamy white churn and spray along the bottom edge. Nothing else in the image: no rocks visible, no sky, no vegetation, no water pool. Realistic, 1/250 s shutter, crisp detail.",
+  "model": "gpt-image-2",
+  "provider": "openai",
+  "size": "1536x1024",
+  "quality": "high",
+  "transparent": false,
+  "refs": [
+    "ref_falls_2.png"
+  ],
+  "filename": "element1_0.png",
+  "generated_at": "2026-11-06T12:13:18"
+}

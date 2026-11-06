@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-11-06T12:13:18",
+  "count": 3,
+  "succeeded": 3,
+  "failed": 0,
+  "total_cost_usd": 0.495,
+  "results": [
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Stock VFX element for compositing: the waterfall from the reference photo, shot straight-on and filling the whole frame edge to edge: a wide curtain of white aerated water pouring down a near-black wet rock face, the water in hundreds of fine streams and lacy threads, dark rock showing through the gaps, white spray at the bottom. The rock behind the water is pure deep black (no texture, no moss, no sky, no trees, no pool, no surrounding cliffs) so the water can be keyed out by brightness. Even soft daylight, sharp, high detail photograph.",
+      "images": [
+        "/home/roman/the_gym/landscape/imagegen/falls_tex_v1/element0_0.png"
+      ],
+      "cost_usd": 0.165,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Photograph for a luminance key: a broad waterfall seen head-on, filling the entire frame, only the falling white water against a pitch black background. Water pours over a ledge at the very top edge of the frame and falls to the bottom edge, breaking into many vertical white ropes, fingers and lace with black gaps between, heavier white pours in places, thin trickles in others, foamy white churn and spray along the bottom edge. Nothing else in the image: no rocks visible, no sky, no vegetation, no water pool. Realistic, 1/250 s shutter, crisp detail.",
+      "images": [
+        "/home/roman/the_gym/landscape/imagegen/falls_tex_v1/element1_0.png"
+      ],
+      "cost_usd": 0.165,
+      "error": null
+    },
+    {
+      "ok": true,
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "prompt": "Isolated waterfall texture plate on solid black: the white water of a 7 m tall, 11 m wide granite waterfall like the reference, front view, edge to edge. White aerated water streaming down in uneven vertical bands, torn into threads and droplets, clinging and spilling over unseen ledges (the water splits and leaves black gaps where it parts), a bright white turbulent boil and spray cloud at the bottom. Black background everywhere the water is not. Photoreal, natural light from above-front.",
+      "images": [
+        "/home/roman/the_gym/landscape/imagegen/falls_tex_v1/element2_0.png"
+      ],
+      "cost_usd": 0.165,
+      "error": null
+    }
+  ]
+}

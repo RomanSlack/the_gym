@@ -1,0 +1,13 @@
+{
+  "prompt": "Isolated waterfall texture plate on solid black: the white water of a 7 m tall, 11 m wide granite waterfall like the reference, front view, edge to edge. White aerated water streaming down in uneven vertical bands, torn into threads and droplets, clinging and spilling over unseen ledges (the water splits and leaves black gaps where it parts), a bright white turbulent boil and spray cloud at the bottom. Black background everywhere the water is not. Photoreal, natural light from above-front.",
+  "model": "gpt-image-2",
+  "provider": "openai",
+  "size": "1536x1024",
+  "quality": "high",
+  "transparent": false,
+  "refs": [
+    "ref_falls_2.png"
+  ],
+  "filename": "element2_0.png",
+  "generated_at": "2026-11-06T12:13:03"
+}

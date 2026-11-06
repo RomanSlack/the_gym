@@ -1,0 +1,13 @@
+{
+  "prompt": "Stock VFX element for compositing: the waterfall from the reference photo, shot straight-on and filling the whole frame edge to edge: a wide curtain of white aerated water pouring down a near-black wet rock face, the water in hundreds of fine streams and lacy threads, dark rock showing through the gaps, white spray at the bottom. The rock behind the water is pure deep black (no texture, no moss, no sky, no trees, no pool, no surrounding cliffs) so the water can be keyed out by brightness. Even soft daylight, sharp, high detail photograph.",
+  "model": "gpt-image-2",
+  "provider": "openai",
+  "size": "1536x1024",
+  "quality": "high",
+  "transparent": false,
+  "refs": [
+    "ref_falls_2.png"
+  ],
+  "filename": "element0_0.png",
+  "generated_at": "2026-11-06T12:13:09"
+}
