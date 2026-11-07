@@ -1273,6 +1273,14 @@ for x, rot, L_, z_, e0, e1, note in ((WF, -90, -4.2, F4, 0.3, 0.3, "lower flight
                                      (SPE, -90, 4.2, NS_MID, 0.0, 0.0, "upper flight, the spine side"), (EF, 90, -4.2, NS_MID, 0.3, 0.0, "upper flight, the wall side")):
     y0 = NS_N if z_ == F4 else round(NS_N + 4.2, 2)
     put("stair_rail", x, y0, rot=rot, zone="stair", level="F4", z=z_, L=L_, rise=round(2.81 - NS_R, 3), z0=NS_R, ext0=e0, ext1=e1, note=f"oak handrail: {note}")
+# the treads (Roman 2026-11-06: "the stairs shouldn't just be white"): oak treads + blackened-steel risers on the precast, the half
+# landing boarded in oak (lower flight: climbs north, rot 90 -> its local y is world -x; upper flight climbs south, rot -90)
+_cw = round(SPW - WF, 3)                                                                     # the clear width between the tile faces
+put("stair_finish", round((WF + SPW) / 2, 4), NS_N, rot=90, zone="stair", level="F4", z=F4, n=16, r=round(2.81 / 16, 4), g=0.28, w=_cw,
+    landing=round(11.85 - TL - (NS_N + 4.2), 3), landing_w=round(EF - WF, 3), landing_y=round(-((WF + EF) / 2 - (WF + SPW) / 2), 4),
+    note="oak treads, steel risers + the oak half landing (lower flight)")
+put("stair_finish", round((SPE + EF) / 2, 4), round(NS_N + 4.2, 2), rot=-90, zone="stair", level="F4", z=NS_MID, n=16, r=round(2.81 / 16, 4), g=0.28,
+    w=round(EF - SPE, 3), note="oak treads + steel risers (upper flight)")
 put("stair_rail", EF, 11.85 - TL, rot=180, zone="stair", level="F4", z=NS_MID, L=round(EF - WF, 3), rise=0.0, z0=0.0, ext0=0.0, ext1=0.0,
     note="oak handrail round the half landing (the north wall)")
 for x_, y_, dz in ((-23.78, 7.4, 2.74), (-23.78, 9.5, 4.15), (-22.12, 9.5, 5.48), (-22.12, 7.4, 6.89)):    # ~2 m over each flight's treads

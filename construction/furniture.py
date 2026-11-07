@@ -2888,6 +2888,25 @@ def stair_rail(P, L=4.2, rise=2.63, z0=0.176, h=0.9, ext0=0.3, ext1=0.3, off=0.0
         P.box(M["steel"], (x, 0.004, z - 0.075), (0.055, 0.008, 0.055))
 
 
+def stair_finish(P, n=16, r=0.1756, g=0.28, w=1.235, landing=0.0, landing_w=0.0, landing_y=0.0):
+    """The finish on a precast flight (the F3 -> F4 stair, 2026-11-06, Roman: "the stairs shouldn't just be white"): solid oiled-oak
+    treads 32 mm (flush with the concrete's step, a 20 mm nosing over the riser), blackened-steel riser plates, and the half landing
+    boarded in oak. Origin = the first riser's foot at the flight's centre line; the flight climbs along +x (n risers, n - 1 treads,
+    as scene.py builds it), local y across; `landing` = the oak landing's length past the last riser, `landing_y` its centre."""
+    oak, st = M["oak"], M["steel"]
+    for k in range(n):
+        x = k * g
+        P.box(st, (x - 0.006, 0, k * r + (r - 0.032) / 2), (0.012, w, r - 0.032))                     # riser plate
+        if k < n - 1:
+            P.box(oak, (x + g / 2 - 0.01, 0, (k + 1) * r - 0.015), (g + 0.02, w, 0.032))                 # tread + nosing
+    if landing > 0:
+        x = (n - 1) * g
+        for j in range(int(landing_w / 0.22) + 1):                                                      # boards across the landing
+            y0 = landing_y - landing_w / 2 + j * 0.22; y1 = min(y0 + 0.218, landing_y + landing_w / 2)
+            if y1 > y0 + 0.01:
+                P.box(oak, (x - 0.01 + landing / 2, (y0 + y1) / 2, n * r - 0.015), (landing + 0.02, y1 - y0, 0.032))
+
+
 def floor_strip(P, L=2.0, w=0.03, style="plain"):
     """Flush floor strips: 'plain' = a blackened-steel threshold / track line; 'grate' = a slot drain (blackened-steel grating
     over a channel) at the deck thresholds, so the deck can sit 15 mm lower and water never reaches the oak."""
@@ -6129,7 +6148,7 @@ BUILDERS = {
     "wall_sign": wall_sign, "exit_sign": exit_sign, "safety_point": safety_point, "ceiling_services": ceiling_services,
     "floor_drain": floor_drain, "amenity_tray": amenity_tray, "table_setting": table_setting, "water_station": water_station, "slat_canopy": slat_canopy, "eyelid_sconce": eyelid_sconce,
     "menu_board": menu_board, "high_chair": high_chair, "coat_rack": coat_rack, "floor_lamp": floor_lamp, "magazines": magazines,
-    "laksetrappa": laksetrappa, "glass_floor": glass_floor, "speed_gates": speed_gates, "glass_fence": glass_fence, "stair_rail": stair_rail, "floor_strip": floor_strip,
+    "laksetrappa": laksetrappa, "glass_floor": glass_floor, "speed_gates": speed_gates, "glass_fence": glass_fence, "stair_rail": stair_rail, "stair_finish": stair_finish, "floor_strip": floor_strip,
     "bridge_bench": bridge_bench, "standing_table": standing_table, "deck_sofa": deck_sofa, "deck_chair": deck_chair, "deck_table": deck_table,
     "blanket_basket": blanket_basket, "ir_heater": ir_heater, "gate_release": gate_release, "slide_wall": slide_wall, "kilden": kilden,
     "linear_light": linear_light, "floor_grazer": floor_grazer, "oculus": oculus,
@@ -6166,7 +6185,7 @@ PARAMS = {"eclipse_sconce": ("mount",), "gym_wc": ("men", "pool", "hand"), "scen
           "star_ceiling": ("size", "hang"), "pram": ("colour",), "gear_rack": ("length",), "log_bench": ("length",), "trike_loop": ("rx", "ry"),
           "terrace_slide": ("drop",), "stump": ("r", "h"),
           "laksetrappa": ("rails", "rungs", "cables", "fish"), "glass_floor": ("depth",), "speed_gates": ("cabs", "lanes", "open_"),
-          "glass_fence": ("length",), "stair_rail": ("L", "rise", "z0", "h", "ext0", "ext1"), "floor_strip": ("length", "w", "style"), "bridge_bench": ("length",), "deck_sofa": ("length",),
+          "glass_fence": ("length",), "stair_rail": ("L", "rise", "z0", "h", "ext0", "ext1"), "stair_finish": ("n", "r", "g", "w", "landing", "landing_w", "landing_y"), "floor_strip": ("length", "w", "style"), "bridge_bench": ("length",), "deck_sofa": ("length",),
           "deck_table": ("d", "h"), "ir_heater": ("z_top",), "slide_wall": ("length", "rise", "n", "state", "head"), "linear_light": ("length", "z_ceiling"),
           "floor_grazer": ("length",), "oculus": ("r", "z_ceiling"),
           "locker_hall": ("length", "D", "drums", "r_in", "r_out", "mouth", "n", "slots"), "round_seat": ("d",), "wall_waterfall": ("length", "d"),
