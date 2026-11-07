@@ -204,7 +204,7 @@ def dogleg(cid, lanes, axis, start, far, levels, landing=1.0, going=GOING, waist
                  "size": [lane[1], waist], "z": [round(za, 3), round(zb, 3)], "risers": n,
                  "note": f"precast flight, {n} risers {half / n:.3f}, going {g:.3f}"})
         lane_lo, lane_hi = min(l[0] - l[1] / 2 for l in lanes), max(l[0] + l[1] / 2 for l in lanes)
-        mid = sorted([s1, s1 + sgn * landing])
+        mid = sorted([s1, far if abs(far - s1) > landing else s1 + sgn * landing])  # to the end wall: W2 / W3 stopped short, a drop down the shaft (2026-11-06)
         r = [mid[0], lane_lo, mid[1], lane_hi] if axis == "x" else [lane_lo, mid[0], lane_hi, mid[1]]
         add({"id": f"ST3-landing-{cid}-{lo}", "type": "slab", "material": "precast", "rect": [round(v, 2) for v in r],
              "z": [round(zlo + half - slab, 3), round(zlo + half, 3)], "holes": [], "note": f"half landing, {int(slab * 1000)} mm"})

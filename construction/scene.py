@@ -229,6 +229,7 @@ CAMS = {
     "ex_w3_f3": ((-8.7, 12.7, -8.17), (-14.0, 14.2, -8.6), 14),            # W3 at F3, from the gym's door: up + down
     "ex_w3_rail": ((-10.6, 14.2, -13.1), (-12.0, 12.4, -13.3), 18),        # W3 at F4: the wall rail up close
     "ex_w2_mark": ((-29.85, -26.3, -8.2), (-31.9, -25.95, -8.4), 18),       # W2 at F3: the floor mark you face coming in
+    "ex_w2_turn": ((-30.8, -33.4, -5.6), (-30.8, -29.6, -6.9), 16),         # W2, the F3 -> F2 half landing: the rail round the well's end
     "gym_stair_pass": ((-14.0, -10.1, -3.7), (-16.6, -11.6, -4.95), 20),
     "spiral": ((-12.5, -22, -8.0), (-17.95, -14.85, -4.5), 16),
     "daycare_garden": ((46, 82, 24), (22, 38, -5), 26),

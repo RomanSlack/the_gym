@@ -1477,11 +1477,60 @@ for cid in ("W1", "W2", "W3"):
         n_ = e["risers"]; r_ = (e["z"][1] - e["z"][0]) / n_
         put("exit_flight", x0_, y0_, rot=round(math.degrees(math.atan2(dy_, dx_)), 3), zone="exit_stair", level=lo_, z=e["z"][0],
             n=n_, r=round(r_, 4), g=round(Lf / (n_ - 1), 4), w=e["size"][0], wall=side, gap=EX_GAP[cid],
-            note=f"core {cid}: rubber treads, glow nosings, oak rails both sides")
+            note=f"core {cid}: rubber treads, glow nosings, the wall rail's brackets, the well's posts + bars")
         zm = (e["z"][0] + e["z"][1]) / 2
         put("light_only", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=lo_, z=zm,
             light={"type": "POINT", "energy": 14, "radius": 0.15, "offset": [0, 0, 2.2], "color": [1.0, 0.8, 0.58]},
             note=f"core {cid}: the rails' LED lines (their light)")
+    # the rails, one continuous piece each (Roman 2026-11-06: "have them nicely curved so like they connect perfectly", with two
+    # reference photos: a dark rail bending round the well): the well rail runs F4 -> F1 without a break, a half circle round the
+    # well's end at every turn rising one riser; each storey's wall rail runs up its flight, round the half landing's end wall
+    # (rounded corners) and on up the next flight
+    FL = []
+    for e in sorted(fl_, key=lambda e: e["z"][0]):
+        (x0_, y0_), (x1_, y1_) = e["from"], e["to"]
+        Lf = math.hypot(x1_ - x0_, y1_ - y0_); d_ = ((x1_ - x0_) / Lf, (y1_ - y0_) / Lf); lf_ = (-d_[1], d_[0])
+        other = next(o for o in fl_ if o["id"][:-1] == e["id"][:-1] and o["id"] != e["id"])
+        side = 1 if lf_[0] * (x0_ - other["from"][0]) + lf_[1] * (y0_ - other["from"][1]) > 0 else -1
+        n_ = e["risers"]; r_ = (e["z"][1] - e["z"][0]) / n_; w_ = e["size"][0]
+        FL.append(dict(o=(x0_, y0_), d=d_, lf=lf_, L=Lf, za=e["z"][0] + 0.9 + r_, zb=e["z"][0] + 0.9 + n_ * r_, r=r_,
+                       yg=-side * (w_ / 2 - 0.035), yr=side * (w_ / 2 + EX_GAP[cid] - 0.07), side=side, j=e["id"][-1], lvl=e["id"].split("-")[-2]))
+    Wp = lambda f, x, t, z: [f["o"][0] + f["d"][0] * x + f["lf"][0] * t, f["o"][1] + f["d"][1] * x + f["lf"][1] * t, z]
+    f0 = FL[0]
+    pts = [Wp(f0, -0.3, f0["yg"], f0["za"]), Wp(f0, 0, f0["yg"], f0["za"])]; rad = [0, 0.08]
+    for fa, fb in zip(FL, FL[1:] + [None]):
+        PA = Wp(fa, fa["L"], fa["yg"], fa["zb"]); pts.append(PA); rad.append(0.04)
+        if fb is None:
+            pts.append(Wp(fa, fa["L"] + 0.3, fa["yg"], fa["zb"])); rad.append(0); break
+        PB = Wp(fb, 0, fb["yg"], fb["za"])
+        mx_, my_ = (PA[0] + PB[0]) / 2, (PA[1] + PB[1]) / 2; R_ = math.hypot(PA[0] - PB[0], PA[1] - PB[1]) / 2
+        ux, uy = (PA[0] - mx_) / R_, (PA[1] - my_) / R_; dx_, dy_ = fa["d"]
+        cx_, cy_ = mx_ + dx_ * 0.08, my_ + dy_ * 0.08
+        for k in range(17):                                                                    # the half circle round the well's end
+            th = math.pi * k / 16
+            pts.append([cx_ + R_ * (ux * math.cos(th) + dx_ * math.sin(th)), cy_ + R_ * (uy * math.cos(th) + dy_ * math.sin(th)),
+                        PA[2] + (PB[2] - PA[2]) * (1 - math.cos(th)) / 2]); rad.append(0)
+        pts.append(PB); rad.append(0.04)
+    o_ = pts[0]
+    put("rail_path", o_[0], o_[1], zone="exit_stair", level="F4", z=o_[2], pts=[[round(p[0] - o_[0], 4), round(p[1] - o_[1], 4), round(p[2] - o_[2], 4)] for p in pts],
+        rad=rad, brk=[], note=f"core {cid}: the well's handrail, one piece F4 -> F1, round every turn")
+    FAR = {"W1": -18.4, "W2": -33.95, "W3": -17.05}[cid]
+    for fa, fb in zip(FL[0::2], FL[1::2]):                                                     # each storey: lane 0 up, round the landing, lane 1 up
+        A0, A1 = Wp(fa, 0, fa["yr"], fa["za"]), Wp(fa, fa["L"], fa["yr"], fa["zb"])
+        s1 = A1[1] if abs(fa["d"][1]) > 0.5 else A1[0]
+        D_ = abs(FAR - s1) - 0.07
+        Ca, Cb = Wp(fa, fa["L"] + D_, fa["yr"], fa["zb"]), Wp(fb, -D_, fb["yr"], fb["za"])
+        B0, B1 = Wp(fb, 0, fb["yr"], fb["za"]), Wp(fb, fb["L"], fb["yr"], fb["zb"])
+        pts = [A0, A1, Ca, Cb, B0, B1]; rad = [0, 0.1, 0.18, 0.18, 0.1, 0]
+        aw = lambda f: (f["lf"][0] * f["side"] * 0.066, f["lf"][1] * f["side"] * 0.066)       # arm to the side wall
+        mid = lambda P_, Q_: [(P_[i] + Q_[i]) / 2 for i in range(3)]
+        brk = [mid(A1, Ca) + list(aw(fa)), mid(Ca, Cb) + [fa["d"][0] * 0.066, fa["d"][1] * 0.066], mid(Cb, B0) + list(aw(fb))]
+        brk = [b_ for b_, (P_, Q_) in zip(brk, ((A1, Ca), (Ca, Cb), (Cb, B0))) if math.dist(P_[:2], Q_[:2]) > 0.5]
+        o_ = A0
+        put("rail_path", o_[0], o_[1], zone="exit_stair", level=fa["lvl"], z=o_[2],
+            pts=[[round(p[0] - o_[0], 4), round(p[1] - o_[1], 4), round(p[2] - o_[2], 4)] for p in pts], rad=rad,
+            brk=[[round(b_[0] - o_[0], 4), round(b_[1] - o_[1], 4), round(b_[2] - o_[2], 4), round(b_[3], 4), round(b_[4], 4)] for b_ in brk],
+            note=f"core {cid}: the wall handrail, {fa['lvl']} storey, round the half landing")
     for e in [e for e in m["elements"] if e["id"].startswith(f"ST3-landing-{cid}-")]:
         x0_, y0_, x1_, y1_ = e["rect"]; floor_ = e["id"].endswith("-floor"); L_ = e["id"].split("-")[3]
         put("rubber_pad", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=L_, z=e["z"][1], size=[round(x1_ - x0_, 3), round(y1_ - y0_, 3)],
