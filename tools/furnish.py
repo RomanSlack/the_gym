@@ -932,6 +932,16 @@ put("spiral_planter", *_spe["center"], zone="gym-stair", level="F3", z=_sz0, ri=
 # N34): across the lower flight's well at the top, and down both long sides to the north wall's slats (you step on from the south)
 for x, y, rot, L in ((-23.775, 6.28, 0, 1.35), (-24.5, 9.02, 90, 5.44), (-21.4, 9.02, 90, 5.44)):
     put("glass_fence", x, y, rot=rot, zone="gym-f3", level="F3", z=lv["F3"], length=L, note="the stair to F4: glass guard on the opening's edge")
+# its light (Roman 2026-11-06 on the renders: "on f3 it seems dark too"): the den stays dark, the stair gets its own warm pool. A grazer
+# down the north wall's oak slats over the opening (from across the den it reads as a lit wall: the way down is there) and a spot
+# down each flight from the F2 soffit, 10 m over the F4 vestibule
+_zs3 = -5.26 - lv["F3"]                                                                    # the F2 slab's soffit over F3
+put("light_only", -22.95, 11.35, zone="gym-f3", level="F3", z=lv["F3"], note="grazer on the oak slats over the stair",
+    light={"type": "AREA", "energy": 160, "size": 2.9, "size_y": 0.06, "offset": [0, 0, round(_zs3 - 0.05, 2)], "aim": [-22.95, 11.8, lv["F3"] - 1.0], "color": [1.0, 0.76, 0.5]})
+for x_, y_, ay in ((-23.78, 8.0, 8.6), (-22.12, 8.6, 9.2)):
+    put("light_only", x_, y_, zone="gym-f3", level="F3", z=lv["F3"], note="spot down the flight",
+        light={"type": "SPOT", "energy": 220, "spot_deg": 38, "blend": 0.7, "radius": 0.04, "offset": [0, 0, round(_zs3 - 0.05, 2)],
+               "aim": [x_, ay, lv["F4"] + 1.4], "color": [1.0, 0.78, 0.55]})
 for lvl, x, wall in (("F2", -24.0, "N"), ("F2", -17.15, "S"), ("F3", -11.0, "N"), ("F3", -26.0, "S")):
     y, rot = (12.1 - 0.25 - 0.065, 180) if wall == "N" else (-34.1 + 0.25 + 0.065, 0)
     put("tap_station", x, y, rot=rot, zone=f"gym-{lvl.lower()}", level=lvl, z=lv[lvl], note="water station: chilled tap (bring your own bottle)")
@@ -1255,6 +1265,9 @@ p4("shoe_cubbies", -22.17, 7.85, rot=180, zone="stair", length=1.2, note="shoes,
 p4("gym_line", -22.95, 5.35, rot=0, zone="stair", L=2.4, z_ceiling=ZC4, temp="3000",
    light={"type": "AREA", "energy": 90, "size": 2.4, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [-22.95, 5.35, F4 - 1.0], "color": GYM_C["3000"]},
    note="linear line 3000 K (the stair's vestibule)")
+p4("wall_washer", -22.95, 4.495 + 0.6, rot=180, zone="stair", L=2.6, z_ceiling=ZC4, temp="3000",
+   light={"type": "AREA", "energy": 90, "size": 2.6, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [-22.95, 4.495, F4 + 1.0], "color": GYM_C["3000"]},
+   note="wall-washer on the bench wall (the vestibule read dark from the lobby)")
 WF, SPW, SPE, EF = -24.375 + TL, -23.1 - TL, -22.8 + TL, -21.525 - TL                                # the wall + spine faces either side of the flights
 for x, rot, L_, z_, e0, e1, note in ((WF, -90, -4.2, F4, 0.3, 0.3, "lower flight, the wall side"), (SPW, 90, 4.2, F4, 0.0, 0.0, "lower flight, the spine side"),
                                      (SPE, -90, 4.2, NS_MID, 0.0, 0.0, "upper flight, the spine side"), (EF, 90, -4.2, NS_MID, 0.3, 0.0, "upper flight, the wall side")):
