@@ -272,7 +272,7 @@ lift_front("ST3-core-E-E", [7.258, 8.458], [(lv["E1"], lv["E1"] + 2.4)], "core E
 for e in els:
     if e["id"].startswith(("FDN-membrane-W-west-A", "FDN-gravel-W-west-A")):
         (ax_, ay_), (bx_, by_) = e["from"], e["to"]; L_ = math.hypot(bx_ - ax_, by_ - ay_); uy_ = (by_ - ay_) / L_
-        for y0_, y1_ in ((-11.9, -9.7), (-3.975, -1.825), (4.825, 6.975), (-24.6, -19.05)):  # (+ the gym WCs' annex)
+        for y0_, y1_ in ((-18.55, -9.55), (-3.975, -1.825), (4.825, 6.975), (-24.6, -19.05), (-34.1, -25.1)):  # (+ the gym WCs' annex; the W1 + W2 cores whole, 2026-11-06: the gravel stood in both stairs)
             sa, sb = sorted(((y0_ - ay_) / uy_, (y1_ - ay_) / uy_)) if abs(uy_) > 0.5 else (None, None)
             if sa is not None and sb > 0 and sa < L_:
                 e.setdefault("openings", []).append({"s": [round(max(0.0, sa), 3), round(min(L_, sb), 3)], "z": list(e["z"]), "type": "opening",

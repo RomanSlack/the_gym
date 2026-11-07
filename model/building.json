@@ -3699,7 +3699,10 @@
       "z": [-15.99, -2.25],
       "note": "bentonite / bituminous waterproofing membrane",
       "phase": 1,
-      "seq": 85
+      "seq": 85,
+      "openings": [
+        {"s": [0.0, 0.983], "z": [-15.99, -2.25], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
     },
     {
       "id": "FDN-membrane-W-west-A-1",
@@ -3711,7 +3714,10 @@
       "z": [-15.99, -1.75],
       "note": "bentonite / bituminous waterproofing membrane",
       "phase": 1,
-      "seq": 85
+      "seq": 85,
+      "openings": [
+        {"s": [0.0, 0.983], "z": [-15.99, -1.75], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
     },
     {
       "id": "FDN-membrane-W-west-A-2",
@@ -3723,7 +3729,10 @@
       "z": [-15.99, -1.5],
       "note": "bentonite / bituminous waterproofing membrane",
       "phase": 1,
-      "seq": 85
+      "seq": 85,
+      "openings": [
+        {"s": [0.0, 0.983], "z": [-15.99, -1.5], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
     },
     {
       "id": "FDN-membrane-W-west-A-3",
@@ -3735,7 +3744,10 @@
       "z": [-15.99, -1.25],
       "note": "bentonite / bituminous waterproofing membrane",
       "phase": 1,
-      "seq": 85
+      "seq": 85,
+      "openings": [
+        {"s": [0.0, 0.983], "z": [-15.99, -1.25], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
     },
     {
       "id": "FDN-membrane-W-west-A-4",
@@ -3747,7 +3759,10 @@
       "z": [-15.99, -1.0],
       "note": "bentonite / bituminous waterproofing membrane",
       "phase": 1,
-      "seq": 85
+      "seq": 85,
+      "openings": [
+        {"s": [0.0, 3.932], "z": [-15.99, -1.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
     },
     {
       "id": "FDN-membrane-W-west-A-5",
@@ -3761,7 +3776,9 @@
       "phase": 1,
       "seq": 85,
       "openings": [
-        {"s": [1.636, 7.186], "z": [-15.99, -0.75], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+        {"s": [7.686, 8.847], "z": [-15.99, -0.75], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
+        {"s": [1.636, 7.186], "z": [-15.99, -0.75], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
+        {"s": [0.0, 1.136], "z": [-15.99, -0.75], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
       ]
     },
     {
@@ -3776,7 +3793,7 @@
       "phase": 1,
       "seq": 85,
       "openings": [
-        {"s": [5.489, 7.689], "z": [-15.99, -0.5], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
+        {"s": [0.0, 7.839], "z": [-15.99, -0.5], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
         {"s": [13.414, 15.564], "z": [-15.99, -0.5], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
       ]
     },
@@ -3795,10 +3812,66 @@
         {"s": [3.538, 5.688], "z": [-15.99, -0.25], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
       ]
     },
-    {"id": "FDN-gravel-W-west-A-0", "type": "drain_layer", "material": "gravel", "from": [-29.87, -34.1], "to": [-29.87, -33.117], "size": [0.3, 0], "z": [-15.99, -2.5], "note": "0.3 m free-draining gravel", "phase": 1, "seq": 90},
-    {"id": "FDN-gravel-W-west-A-1", "type": "drain_layer", "material": "gravel", "from": [-29.87, -33.117], "to": [-29.87, -32.134], "size": [0.3, 0], "z": [-15.99, -2.0], "note": "0.3 m free-draining gravel", "phase": 1, "seq": 90},
-    {"id": "FDN-gravel-W-west-A-2", "type": "drain_layer", "material": "gravel", "from": [-29.87, -32.134], "to": [-29.87, -31.151], "size": [0.3, 0], "z": [-15.99, -1.5], "note": "0.3 m free-draining gravel", "phase": 1, "seq": 90},
-    {"id": "FDN-gravel-W-west-A-3", "type": "drain_layer", "material": "gravel", "from": [-29.87, -31.151], "to": [-29.87, -28.202], "size": [0.3, 0], "z": [-15.99, -1.25], "note": "0.3 m free-draining gravel", "phase": 1, "seq": 90},
+    {
+      "id": "FDN-gravel-W-west-A-0",
+      "type": "drain_layer",
+      "material": "gravel",
+      "from": [-29.87, -34.1],
+      "to": [-29.87, -33.117],
+      "size": [0.3, 0],
+      "z": [-15.99, -2.5],
+      "note": "0.3 m free-draining gravel",
+      "phase": 1,
+      "seq": 90,
+      "openings": [
+        {"s": [0.0, 0.983], "z": [-15.99, -2.5], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
+    },
+    {
+      "id": "FDN-gravel-W-west-A-1",
+      "type": "drain_layer",
+      "material": "gravel",
+      "from": [-29.87, -33.117],
+      "to": [-29.87, -32.134],
+      "size": [0.3, 0],
+      "z": [-15.99, -2.0],
+      "note": "0.3 m free-draining gravel",
+      "phase": 1,
+      "seq": 90,
+      "openings": [
+        {"s": [0.0, 0.983], "z": [-15.99, -2.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
+    },
+    {
+      "id": "FDN-gravel-W-west-A-2",
+      "type": "drain_layer",
+      "material": "gravel",
+      "from": [-29.87, -32.134],
+      "to": [-29.87, -31.151],
+      "size": [0.3, 0],
+      "z": [-15.99, -1.5],
+      "note": "0.3 m free-draining gravel",
+      "phase": 1,
+      "seq": 90,
+      "openings": [
+        {"s": [0.0, 0.983], "z": [-15.99, -1.5], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
+    },
+    {
+      "id": "FDN-gravel-W-west-A-3",
+      "type": "drain_layer",
+      "material": "gravel",
+      "from": [-29.87, -31.151],
+      "to": [-29.87, -28.202],
+      "size": [0.3, 0],
+      "z": [-15.99, -1.25],
+      "note": "0.3 m free-draining gravel",
+      "phase": 1,
+      "seq": 90,
+      "openings": [
+        {"s": [0.0, 2.949], "z": [-15.99, -1.25], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+      ]
+    },
     {
       "id": "FDN-gravel-W-west-A-4",
       "type": "drain_layer",
@@ -3811,10 +3884,11 @@
       "phase": 1,
       "seq": 90,
       "openings": [
-        {"s": [16.302, 18.502], "z": [-15.99, -1.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
+        {"s": [9.652, 18.652], "z": [-15.99, -1.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
         {"s": [24.227, 26.377], "z": [-15.99, -1.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
         {"s": [33.027, 35.177], "z": [-15.99, -1.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
-        {"s": [3.602, 9.152], "z": [-15.99, -1.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
+        {"s": [3.602, 9.152], "z": [-15.99, -1.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"},
+        {"s": [0.0, 3.102], "z": [-15.99, -1.0], "type": "opening", "note": "lift shaft (no soil behind the wall here)"}
       ]
     },
     {
@@ -7036,7 +7110,9 @@
         {"s": [22.65, 24.85], "z": [-4.91, -1.2], "type": "opening", "note": "core W1 glass lift"},
         {"s": [30.575, 32.725], "z": [-15.39, -12.39], "type": "opening", "note": "men's express lift (glass)"},
         {"s": [39.375, 41.525], "z": [-15.39, -12.39], "type": "opening", "note": "women's express lift (glass)"},
-        {"s": [9.95, 15.5], "z": [-2.91, -0.6], "type": "opening", "note": "the gym WCs' annex (rooms, not ground, behind the wall)"}
+        {"s": [9.95, 15.5], "z": [-2.91, -0.6], "type": "opening", "note": "the gym WCs' annex (rooms, not ground, behind the wall)"},
+        {"s": [0.45, 9.45], "z": [-2.91, 0.0], "type": "opening", "note": "core W1 / W2 (rooms, not ground, behind the wall)"},
+        {"s": [16.0, 25.0], "z": [-2.91, 0.0], "type": "opening", "note": "core W1 / W2 (rooms, not ground, behind the wall)"}
       ],
       "phase": 4,
       "seq": 171
