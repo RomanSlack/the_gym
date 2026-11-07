@@ -1486,6 +1486,9 @@ for cid in ("W1", "W2", "W3"):
         x0_, y0_, x1_, y1_ = e["rect"]; floor_ = e["id"].endswith("-floor"); L_ = e["id"].split("-")[3]
         put("rubber_pad", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=L_, z=e["z"][1], size=[round(x1_ - x0_, 3), round(y1_ - y0_, 3)],
             note=f"core {cid}: rubber on the {'floor' if floor_ else 'half'} landing")
+        if floor_:                                                                             # the floor landings were left dark
+            put("light_only", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=L_, z=e["z"][1],
+                light={"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]}, note=f"core {cid}: floor landing light")
         if not floor_:
             put("light_only", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=L_, z=e["z"][1],
                 light={"type": "POINT", "energy": 10, "radius": 0.2, "offset": [0, 0, 2.3], "color": [1.0, 0.8, 0.58]}, note=f"core {cid}: half landing light")
