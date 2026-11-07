@@ -620,9 +620,10 @@ line_rooms("north-stair-F4", "tile_ink", [F4v, lv["F3"]], "ns", walls=_wall4)
 by_id["IN-N34-spine"] = next(e for e in new if e["id"] == "IN-N34-spine")
 for sg_ in (1, -1):
     lining("IN-N34-spine", "tile_ink", sg_, tag=f"-{'w' if sg_ == 1 else 'e'}", z=[lv["F4"], round(lv["F3"] + 1.1, 3)])
-for nm_, y0_, y1_ in (("s", 6.28, 6.3), ("n", 10.5, 10.52)):
-    add({"id": f"IN-N34-spine-end-{nm_}", "type": "slab", "material": "tile_ink", "rect": [-23.12, y0_, -22.78, y1_], "z": [lv["F4"], round(lv["F3"] + 1.1, 3)],
-         "holes": [], "note": "the spine wall's end, tiled"})
+for nm_, y_, sg_ in (("s", 6.3, -1), ("n", 10.5, 1)):                                    # (plain slabs rendered as glossy black: real tile)
+    by_id[f"IN-N34-spine-end-{nm_}"] = {"id": f"IN-N34-spine-end-{nm_}", "from": [-23.12, y_], "to": [-22.78, y_], "size": [0.0, 1.0],
+                                         "z": [lv["F4"], round(lv["F3"] + 1.1, 3)], "openings": []}
+    lining(f"IN-N34-spine-end-{nm_}", "tile_ink", sg_, tag="", z=[lv["F4"], round(lv["F3"] + 1.1, 3)])
 add({"id": "IN-N34-spine-cap", "type": "slab", "material": "oak_floor", "rect": [-23.13, 6.27, -22.77, 10.53], "z": [round(lv["F3"] + 1.1, 3), round(lv["F3"] + 1.14, 3)],
      "holes": [], "note": "oiled oak cap on the spine wall (at guard height on F3)"})
 # the recovery lounge (Roman 2026-10-17: look up real references; after Remedy Place LA): grey Venetian plaster, smoked oak boards

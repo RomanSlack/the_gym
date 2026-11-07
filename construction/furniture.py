@@ -2383,6 +2383,21 @@ def pictogram(P, figure="woman", size=0.3, mount=1.6):
     elif kind == "child":
         person(-0.03, 1.0); person(0.045, 0.6)
         f(_rect(-0.01, 0.0, 0.035, 0.008))
+    elif kind == "gym_up":                                      # the gym, up the stair (the pool lobby, 2026-11-06)
+        f(_rect(-0.085, 0.0, 0.035, 0.012))
+        for x in (-0.075, 0.025):
+            f(_rect(x - 0.012, -0.025, x + 0.012, 0.037))
+        f(_rect(0.066, -0.06, 0.078, 0.03)); f([(0.052, 0.03), (0.092, 0.03), (0.072, 0.065)])   # the arrow: up
+    elif kind == "pool":                                        # the pool + sauna floor, down (the F3 -> F4 stair, 2026-11-06)
+        f(_circle(-0.045, 0.035, 0.018))                        # a swimmer's head, the stroke arm, the body in the water
+        f([(-0.03, 0.045), (0.0, 0.07), (0.035, 0.06), (0.01, 0.05)])
+        f([(-0.07, 0.0), (0.04, 0.012), (0.04, 0.028), (-0.07, 0.016)])
+        for zz in (-0.035, -0.07):                              # two waves
+            for i in range(6):
+                xa = -0.09 + i * 0.03
+                f([(xa, zz + (0.0 if i % 2 else 0.012)), (xa + 0.03, zz + (0.012 if i % 2 else 0.0)),
+                   (xa + 0.03, zz + (0.022 if i % 2 else 0.01)), (xa, zz + (0.01 if i % 2 else 0.022))])
+        f(_rect(0.072, 0.0, 0.082, 0.07)); f([(0.06, 0.0), (0.094, 0.0), (0.077, -0.025)])   # the arrow: down
     elif kind == "lift":
         f(_rect(-0.05, -0.09, 0.05, 0.09)); P.box(M["steel"], (0, 0.0095, z), (0.07 * s_, 0.001, 0.15 * s_))
         f([(-0.025, 0.01), (0.025, 0.01), (0.0, 0.05)]); f([(-0.025, -0.01), (0.025, -0.01), (0.0, -0.05)])
@@ -2899,6 +2914,7 @@ def stair_finish(P, n=16, r=0.1756, g=0.28, w=1.235, landing=0.0, landing_w=0.0,
         P.box(st, (x - 0.006, 0, k * r + (r - 0.032) / 2), (0.012, w, r - 0.032))                     # riser plate
         if k < n - 1:
             P.box(oak, (x + g / 2 - 0.01, 0, (k + 1) * r - 0.015), (g + 0.02, w, 0.032))                 # tread + nosing
+            P.box(M["brass"], (x + 0.012, 0, (k + 1) * r + 0.0015), (0.01, w - 0.12, 0.002))            # brass anti-slip inlay: the edge you see
     if landing > 0:
         x = (n - 1) * g
         for j in range(int(landing_w / 0.22) + 1):                                                      # boards across the landing

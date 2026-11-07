@@ -932,6 +932,8 @@ put("spiral_planter", *_spe["center"], zone="gym-stair", level="F3", z=_sz0, ri=
 # N34): across the lower flight's well at the top, and down both long sides to the north wall's slats (you step on from the south)
 for x, y, rot, L in ((-23.775, 6.28, 0, 1.35), (-24.5, 9.02, 90, 5.44), (-21.4, 9.02, 90, 5.44)):
     put("glass_fence", x, y, rot=rot, zone="gym-f3", level="F3", z=lv["F3"], length=L, note="the stair to F4: glass guard on the opening's edge")
+# its sign: a brass pictogram on the spine's end at the top (the pool + sauna, down), seen as you walk up to it
+put("pictogram", -22.95, 6.3 - 0.02, rot=180, zone="gym-f3", level="F3", z=lv["F3"], figure="pool", size=0.3, mount=0.72, note="the pool + sauna, down the stair")
 # its light (Roman 2026-11-06 on the renders: "on f3 it seems dark too"): the den stays dark, the stair gets its own warm pool. A grazer
 # down the north wall's oak slats over the opening (from across the den it reads as a lit wall: the way down is there) and a spot
 # down each flight from the F2 soffit, 10 m over the F4 vestibule
@@ -1260,6 +1262,7 @@ l4((ST0 + ST1) / 2, (STY + YT) / 2, 18, 1.6, 1.6, 2.38, color=(1.0, 0.8, 0.55), 
 # down from the den in your shoes and land in a small vestibule open onto the pool lobby: a bench to sit on, the cubbies tucked under
 # the upper flight; barefoot from there (F4 is a robe + bare-feet floor). Oak handrails on both sides of both flights + the landing.
 NS_R, NS_N, NS_MID = 0.176, 6.3, round(F4 + 2.81, 2)                                       # one riser, the flights' foot line, the half landing
+p4("pictogram", -24.45 - 0.075 - TL, 6.45, rot=90, zone="lobby", figure="gym_up", size=0.3, mount=1.62, note="the gym, up the stair")
 p4("stone_bench", -22.3, 4.495 + 0.21, zone="stair", length=1.6, note="sit, shoes off: barefoot from here into the pool lobby")
 p4("shoe_cubbies", -22.17, 7.85, rot=180, zone="stair", length=1.2, note="shoes, in the alcove under the upper flight")
 p4("gym_line", -22.95, 5.35, rot=0, zone="stair", L=2.4, z_ceiling=ZC4, temp="3000",
