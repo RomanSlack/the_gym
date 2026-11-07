@@ -220,6 +220,7 @@ CAMS = {
     "n34_landing": ((-22.9, 11.6, -10.98), (-23.8, 6.3, -14.6), 16),      # on the half landing, looking down the lower flight
     "n34_foot": ((-27.8, 5.0, -13.79), (-22.5, 6.6, -13.3), 18),          # F4: from the pool lobby into the vestibule + up the stair
     "n34_f3_side": ((-15.5, 8.6, -8.17), (-23.0, 8.6, -9.2), 20),         # F3: across the atlas stones to the opening
+    "n34_vest": ((-23.75, 7.0, -13.3), (-22.6, 4.6, -14.9), 18),          # F4: from the bottom steps onto the vestibule: the bench, the shoe line
     "gym_stair_pass": ((-14.0, -10.1, -3.7), (-16.6, -11.6, -4.95), 20),
     "spiral": ((-12.5, -22, -8.0), (-17.95, -14.85, -4.5), 16),
     "daycare_garden": ((46, 82, 24), (22, 38, -5), 26),
