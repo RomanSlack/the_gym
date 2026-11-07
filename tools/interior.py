@@ -615,6 +615,16 @@ add({"id": "IN-F4-sauna-steam-wall", "type": "wall", "kind": "partition", "mater
      "size": [0.15, round(zt4 - F4v, 3)], "z": [F4v, zt4], "openings": [], "note": "between the sauna and the steam room"})
 # the stairwell + its vestibule in the pool lobby's ink tile, up to the F3 floor (the tile covers the opening's slab edges)
 line_rooms("north-stair-F4", "tile_ink", [F4v, lv["F3"]], "ns", walls=_wall4)
+# the stair's spine wall (above): its faces in the stairwell's ink tile (bare precast read as a white block in the den, 2026-11-06 renders), an oak cap where it stands
+# 1.1 m over F3, its two ends tiled too
+by_id["IN-N34-spine"] = next(e for e in new if e["id"] == "IN-N34-spine")
+for sg_ in (1, -1):
+    lining("IN-N34-spine", "tile_ink", sg_, tag=f"-{'w' if sg_ == 1 else 'e'}", z=[lv["F4"], round(lv["F3"] + 1.1, 3)])
+for nm_, y0_, y1_ in (("s", 6.28, 6.3), ("n", 10.5, 10.52)):
+    add({"id": f"IN-N34-spine-end-{nm_}", "type": "slab", "material": "tile_ink", "rect": [-23.12, y0_, -22.78, y1_], "z": [lv["F4"], round(lv["F3"] + 1.1, 3)],
+         "holes": [], "note": "the spine wall's end, tiled"})
+add({"id": "IN-N34-spine-cap", "type": "slab", "material": "oak_floor", "rect": [-23.13, 6.27, -22.77, 10.53], "z": [round(lv["F3"] + 1.1, 3), round(lv["F3"] + 1.14, 3)],
+     "holes": [], "note": "oiled oak cap on the spine wall (at guard height on F3)"})
 # the recovery lounge (Roman 2026-10-17: look up real references; after Remedy Place LA): grey Venetian plaster, smoked oak boards
 FINISH["plaster_venetian"] = {"kind": "skin", "depth": 0.015, "material": "plaster_venetian"}
 lining("W-west-A", "plaster_venetian", -1, s_range=(0.0, REC4[3] - REC4[1]), tag="-F4-rec", z=[F4v, zt4])

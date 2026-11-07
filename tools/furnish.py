@@ -1253,9 +1253,9 @@ NS_R, NS_N, NS_MID = 0.176, 6.3, round(F4 + 2.81, 2)                            
 p4("stone_bench", -22.3, 4.495 + 0.21, zone="stair", length=1.6, note="sit, shoes off: barefoot from here into the pool lobby")
 p4("shoe_cubbies", -22.17, 7.85, rot=180, zone="stair", length=1.2, note="shoes, in the alcove under the upper flight")
 p4("gym_line", -22.95, 5.35, rot=0, zone="stair", L=2.4, z_ceiling=ZC4, temp="3000",
-   light={"type": "AREA", "energy": 30, "size": 2.4, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [-22.95, 5.35, F4 - 1.0], "color": GYM_C["3000"]},
+   light={"type": "AREA", "energy": 90, "size": 2.4, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [-22.95, 5.35, F4 - 1.0], "color": GYM_C["3000"]},
    note="linear line 3000 K (the stair's vestibule)")
-WF, SPW, SPE, EF = -24.375 + TL, -23.1, -22.8, -21.525 - TL                                 # the wall + spine faces either side of the flights
+WF, SPW, SPE, EF = -24.375 + TL, -23.1 - TL, -22.8 + TL, -21.525 - TL                                # the wall + spine faces either side of the flights
 for x, rot, L_, z_, e0, e1, note in ((WF, -90, -4.2, F4, 0.3, 0.3, "lower flight, the wall side"), (SPW, 90, 4.2, F4, 0.0, 0.0, "lower flight, the spine side"),
                                      (SPE, -90, 4.2, NS_MID, 0.0, 0.0, "upper flight, the spine side"), (EF, 90, -4.2, NS_MID, 0.3, 0.0, "upper flight, the wall side")):
     y0 = NS_N if z_ == F4 else round(NS_N + 4.2, 2)
