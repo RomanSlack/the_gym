@@ -930,8 +930,12 @@ put("spiral_planter", *_spe["center"], zone="gym-stair", level="F3", z=_sz0, ri=
     step_deg=_sst, a0=_sa0, head=2.1, note="under the spiral's low first turn: a raised bed, smoked oak staves 0.45 high, moss, stones, shrubs + grass-like clumps")
 # the stair F3 -> F4's open edges on F3 (the spine wall between its flights: tools/interior.py; redone 2026-11-06, tools/structure_stage.py
 # N34): across the lower flight's well at the top, and down both long sides to the north wall's slats (you step on from the south)
-for x, y, rot, L in ((-23.775, 6.28, 0, 1.35), (-24.5, 9.02, 90, 5.44), (-21.4, 9.02, 90, 5.44)):
-    put("glass_fence", x, y, rot=rot, zone="gym-f3", level="F3", z=lv["F3"], length=L, note="the stair to F4: glass guard on the opening's edge")
+# (pass 2: the spiral ring's family, not a plain glass fence: steel fascia + shoe, glass, an oak cap rail meeting the spine's oak cap)
+for x, y, rot, L, pe in ((-23.785, 6.3, 180, 1.33, 0), (-24.45, 9.02, 90, 5.44, 0), (-21.45, 9.02, -90, 5.44, 1)):
+    put("edge_guard", x, y, rot=rot, zone="gym-f3", level="F3", z=lv["F3"], L=L, h=1.1, band=0.39, post_end=pe,
+        note="the stair to F4: the opening's edge (steel fascia, glass in a steel shoe, oak cap)")
+put("floor_strip", -22.115, 6.3 + 0.015, zone="gym-f3", level="F3", z=lv["F3"], length=1.33, w=0.03, style="plain",
+    note="the top step's edge in the rubber floor: a flush blackened-steel line")
 # its sign: a brass pictogram on the spine's end at the top (the pool + sauna, down), seen as you walk up to it
 put("pictogram", -22.95, 6.3 - 0.02, rot=180, zone="gym-f3", level="F3", z=lv["F3"], figure="pool", size=0.3, mount=0.72, note="the pool + sauna, down the stair")
 # its light (Roman 2026-11-06 on the renders: "on f3 it seems dark too"): the den stays dark, the stair gets its own warm pool. A grazer

@@ -4375,6 +4375,21 @@ def ring_guard(P, r=3.5, gap_a=135.0, gap_b=160.0, h=1.1, band=0.39):
         P.box(st, ((r + 0.04) * math.cos(t), (r + 0.04) * math.sin(t), h / 2), (0.05, 0.05, h), rz=t)
 
 
+def edge_guard(P, L=4.0, h=1.1, band=0.39, post_end=0):
+    """A straight opening's edge in the spiral ring's family (ring_guard; the F3 -> F4 stair, 2026-11-06): a blackened-steel
+    fascia band down the slab edge, a frameless glass guard in a steel base shoe on the slab, an oiled-oak cap rail. Origin = the
+    opening's edge at floor level, mid-length, the guard running along local x, the slab on +y, the opening on -y; post_end = +1 /
+    -1 puts a steel end post at that end (a free end), 0 none."""
+    st, oak = M["steel"], M["oak"]
+    P.box(st, (0, -0.006, (0.012 - band) / 2), (L, 0.012, band + 0.012))
+    P.box(st, (0, 0.04, 0.055), (L, 0.07, 0.11))
+    P.box(M["glass"], (0, 0.04, (0.09 + h - 0.045) / 2), (L - 0.01, 0.012, h - 0.135))
+    P.box(st, (0, 0.04, h - 0.0575), (L, 0.008, 0.015))
+    P.box(oak, (0, 0.04, h - 0.025), (L + 0.01, 0.07, 0.05))
+    if post_end:
+        P.box(st, (post_end * (L / 2 - 0.025), 0.04, h / 2), (0.05, 0.05, h))
+
+
 def spiral_planter(P, ri=1.26, ro=3.4, rise=9.77, risers=56, step_deg=15.0, a0=90.0, head=2.1):
     """The space under the spiral's low first turn as a planted bed (Roman 2026-10-31 on F3: "someone could hit their head";
     a glass ring round it read as clipping, then bars down from the stringers "like a jail prison cell ... think of a much
@@ -6164,7 +6179,7 @@ BUILDERS = {
     "wall_sign": wall_sign, "exit_sign": exit_sign, "safety_point": safety_point, "ceiling_services": ceiling_services,
     "floor_drain": floor_drain, "amenity_tray": amenity_tray, "table_setting": table_setting, "water_station": water_station, "slat_canopy": slat_canopy, "eyelid_sconce": eyelid_sconce,
     "menu_board": menu_board, "high_chair": high_chair, "coat_rack": coat_rack, "floor_lamp": floor_lamp, "magazines": magazines,
-    "laksetrappa": laksetrappa, "glass_floor": glass_floor, "speed_gates": speed_gates, "glass_fence": glass_fence, "stair_rail": stair_rail, "stair_finish": stair_finish, "floor_strip": floor_strip,
+    "laksetrappa": laksetrappa, "glass_floor": glass_floor, "speed_gates": speed_gates, "glass_fence": glass_fence, "stair_rail": stair_rail, "edge_guard": edge_guard, "stair_finish": stair_finish, "floor_strip": floor_strip,
     "bridge_bench": bridge_bench, "standing_table": standing_table, "deck_sofa": deck_sofa, "deck_chair": deck_chair, "deck_table": deck_table,
     "blanket_basket": blanket_basket, "ir_heater": ir_heater, "gate_release": gate_release, "slide_wall": slide_wall, "kilden": kilden,
     "linear_light": linear_light, "floor_grazer": floor_grazer, "oculus": oculus,
@@ -6201,7 +6216,7 @@ PARAMS = {"eclipse_sconce": ("mount",), "gym_wc": ("men", "pool", "hand"), "scen
           "star_ceiling": ("size", "hang"), "pram": ("colour",), "gear_rack": ("length",), "log_bench": ("length",), "trike_loop": ("rx", "ry"),
           "terrace_slide": ("drop",), "stump": ("r", "h"),
           "laksetrappa": ("rails", "rungs", "cables", "fish"), "glass_floor": ("depth",), "speed_gates": ("cabs", "lanes", "open_"),
-          "glass_fence": ("length",), "stair_rail": ("L", "rise", "z0", "h", "ext0", "ext1"), "stair_finish": ("n", "r", "g", "w", "landing", "landing_w", "landing_y"), "floor_strip": ("length", "w", "style"), "bridge_bench": ("length",), "deck_sofa": ("length",),
+          "glass_fence": ("length",), "stair_rail": ("L", "rise", "z0", "h", "ext0", "ext1"), "edge_guard": ("L", "h", "band", "post_end"), "stair_finish": ("n", "r", "g", "w", "landing", "landing_w", "landing_y"), "floor_strip": ("length", "w", "style"), "bridge_bench": ("length",), "deck_sofa": ("length",),
           "deck_table": ("d", "h"), "ir_heater": ("z_top",), "slide_wall": ("length", "rise", "n", "state", "head"), "linear_light": ("length", "z_ceiling"),
           "floor_grazer": ("length",), "oculus": ("r", "z_ceiling"),
           "locker_hall": ("length", "D", "drums", "r_in", "r_out", "mouth", "n", "slots"), "round_seat": ("d",), "wall_waterfall": ("length", "d"),
