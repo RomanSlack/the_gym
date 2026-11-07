@@ -286,6 +286,15 @@ for e in els:
             if sb > 0 and sa < L_:
                 e.setdefault("openings", []).append({"s": [round(max(0.0, sa), 3), round(min(L_, sb), 3)], "z": [e["z"][0], by_id["S-SA-roof"]["z"][1]],
                                                      "type": "opening", "note": "the south rock annex (no soil behind the wall here)"})
+# wall N's ran down its back through core W3 (it lies outside wall N: the gravel stood in the stair as its south wall and swallowed
+# the handrail, found 2026-11-06): open them across the core
+for e in els:
+    if e["id"].startswith(("FDN-membrane-W-west-N", "FDN-gravel-W-west-N")):
+        (ax_, ay_), (bx_, by_) = e["from"], e["to"]; L_ = math.hypot(bx_ - ax_, by_ - ay_); ux_ = (bx_ - ax_) / L_
+        sa, sb = sorted(((-17.2 - ax_) / ux_, (-8.2 - ax_) / ux_))
+        if sb > 0 and sa < L_:
+            e.setdefault("openings", []).append({"s": [round(max(0.0, sa), 3), round(min(L_, sb), 3)], "z": list(e["z"]), "type": "opening",
+                                                 "note": "core W3 (no soil behind the wall here)"})
 els[:] = [e for e in els if e["id"] not in ("C-A3-F4", "C-A3-F1", "C-A4-F4", "C-A4-F1")]
 for b_ in ("B-3-RF-west", "B-4-RF-west"):
     by_id[b_]["from"][0] = -28.85

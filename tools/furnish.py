@@ -1497,7 +1497,10 @@ for cid in ("W1", "W2", "W3"):
             xs_, ys_, rot_ = (x0_ + x1_) / 2, 15.4, 180
         else:                                                                                  # the gym's door east, the wall you face west
             xs_, ys_, rot_ = -31.9, (y0_ + y1_) / 2, -90
-        if L_ == "F1":
+        if L_ == "F1":                                                                          # the door out: a steel leaf with a push bar
+            dx_, dy_, dr_ = {"W1": (-32.05, -12.85, -90), "W2": (-32.05, -26.1, -90), "W3": (-9.05, 15.55, 180)}[cid]
+            put("core_door", dx_, dy_, rot=dr_, zone="exit_stair", level="F1", z=lv["F1"], width=1.2, height=2.3, finish="steel", exit_=True,
+                note=f"core {cid}: the door out (push bar)")
             put("exit_sign", xs_, ys_, rot=rot_, zone="exit_stair", level="F1", z=lv["F1"], mount=2.45, note=f"nødutgang: core {cid}, the door out")
         else:
             put("level_mark", xs_, ys_, rot=rot_, zone="exit_stair", level=L_, z=lv[L_], num=L_[1], label=(EX_NAME_W3 if cid == "W3" else {}).get(L_, EX_NAME[L_]),

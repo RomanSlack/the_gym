@@ -3851,10 +3851,27 @@
       "z": [-15.99, -0.25],
       "note": "bentonite / bituminous waterproofing membrane",
       "phase": 1,
-      "seq": 85
+      "seq": 85,
+      "openings": [
+        {"s": [0.25, 9.25], "z": [-15.99, -0.25], "type": "opening", "note": "core W3 (no soil behind the wall here)"}
+      ]
     },
     {"id": "FDN-gravel-W-west-N-0", "type": "drain_layer", "material": "gravel", "from": [-29.45, 12.52], "to": [-26.45, 12.52], "size": [0.3, 0], "z": [-15.99, -1.25], "note": "0.3 m free-draining gravel", "phase": 1, "seq": 90},
-    {"id": "FDN-gravel-W-west-N-1", "type": "drain_layer", "material": "gravel", "from": [-26.45, 12.52], "to": [-6.45, 12.52], "size": [0.3, 0], "z": [-15.99, -1.0], "note": "0.3 m free-draining gravel", "phase": 1, "seq": 90},
+    {
+      "id": "FDN-gravel-W-west-N-1",
+      "type": "drain_layer",
+      "material": "gravel",
+      "from": [-26.45, 12.52],
+      "to": [-6.45, 12.52],
+      "size": [0.3, 0],
+      "z": [-15.99, -1.0],
+      "note": "0.3 m free-draining gravel",
+      "phase": 1,
+      "seq": 90,
+      "openings": [
+        {"s": [9.25, 18.25], "z": [-15.99, -1.0], "type": "opening", "note": "core W3 (no soil behind the wall here)"}
+      ]
+    },
     {
       "id": "FDN-drain-W-west-N",
       "type": "drain_pipe",
@@ -7037,7 +7054,8 @@
       "openings": [
         {"s": [20.25, 21.45], "z": [-15.39, -13.09], "type": "door", "note": "core W3 (north exit stair, floor landing)"},
         {"s": [20.25, 21.45], "z": [-9.77, -7.47], "type": "door", "note": "core W3 (north exit stair, floor landing)"},
-        {"s": [20.25, 21.45], "z": [-4.91, -2.61], "type": "door", "note": "core W3 (north exit stair, floor landing)"}
+        {"s": [20.25, 21.45], "z": [-4.91, -2.61], "type": "door", "note": "core W3 (north exit stair, floor landing)"},
+        {"s": [12.7, 21.7], "z": [-4.4, 0.0], "type": "opening", "note": "core W3 (a room, not ground, behind the wall)"}
       ],
       "phase": 4,
       "seq": 156
@@ -29692,15 +29710,73 @@
       "note": "core W1: half landing light"
     },
     {"id": "rubber_pad-1657", "kind": "rubber_pad", "level": "F4", "at": [-30.8, -12.85], "z": -15.39, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.3], "note": "core W1: rubber on the floor landing"},
-    {"id": "level_mark-1658", "kind": "level_mark", "level": "F4", "at": [-31.9, -12.85], "z": -15.39, "rot_deg": -90, "zone": "exit_stair", "num": "4", "label": "BASSENG · POOL", "note": "core W1: floor F4, up to the exit"},
-    {"id": "rubber_pad-1659", "kind": "rubber_pad", "level": "F3", "at": [-30.8, -12.85], "z": -9.77, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.3], "note": "core W1: rubber on the floor landing"},
-    {"id": "level_mark-1660", "kind": "level_mark", "level": "F3", "at": [-31.9, -12.85], "z": -9.77, "rot_deg": -90, "zone": "exit_stair", "num": "3", "label": "TRENING · GYM", "note": "core W1: floor F3, up to the exit"},
-    {"id": "rubber_pad-1661", "kind": "rubber_pad", "level": "F2", "at": [-30.8, -12.85], "z": -4.91, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.3], "note": "core W1: rubber on the floor landing"},
-    {"id": "level_mark-1662", "kind": "level_mark", "level": "F2", "at": [-31.9, -12.85], "z": -4.91, "rot_deg": -90, "zone": "exit_stair", "num": "2", "label": "TRENING · GYM", "note": "core W1: floor F2, up to the exit"},
-    {"id": "rubber_pad-1663", "kind": "rubber_pad", "level": "F1", "at": [-30.8, -12.85], "z": 0.0, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.3], "note": "core W1: rubber on the floor landing"},
-    {"id": "exit_sign-1664", "kind": "exit_sign", "level": "F1", "at": [-31.9, -12.85], "z": 0.0, "rot_deg": -90, "zone": "exit_stair", "mount": 2.45, "note": "nødutgang: core W1, the door out"},
     {
-      "id": "exit_flight-1665",
+      "id": "light_only-1658",
+      "kind": "light_only",
+      "level": "F4",
+      "at": [-30.8, -12.85],
+      "z": -15.39,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W1: floor landing light"
+    },
+    {"id": "level_mark-1659", "kind": "level_mark", "level": "F4", "at": [-31.9, -12.85], "z": -15.39, "rot_deg": -90, "zone": "exit_stair", "num": "4", "label": "BASSENG · POOL", "note": "core W1: floor F4, up to the exit"},
+    {"id": "rubber_pad-1660", "kind": "rubber_pad", "level": "F3", "at": [-30.8, -12.85], "z": -9.77, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.3], "note": "core W1: rubber on the floor landing"},
+    {
+      "id": "light_only-1661",
+      "kind": "light_only",
+      "level": "F3",
+      "at": [-30.8, -12.85],
+      "z": -9.77,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W1: floor landing light"
+    },
+    {"id": "level_mark-1662", "kind": "level_mark", "level": "F3", "at": [-31.9, -12.85], "z": -9.77, "rot_deg": -90, "zone": "exit_stair", "num": "3", "label": "TRENING · GYM", "note": "core W1: floor F3, up to the exit"},
+    {"id": "rubber_pad-1663", "kind": "rubber_pad", "level": "F2", "at": [-30.8, -12.85], "z": -4.91, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.3], "note": "core W1: rubber on the floor landing"},
+    {
+      "id": "light_only-1664",
+      "kind": "light_only",
+      "level": "F2",
+      "at": [-30.8, -12.85],
+      "z": -4.91,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W1: floor landing light"
+    },
+    {"id": "level_mark-1665", "kind": "level_mark", "level": "F2", "at": [-31.9, -12.85], "z": -4.91, "rot_deg": -90, "zone": "exit_stair", "num": "2", "label": "TRENING · GYM", "note": "core W1: floor F2, up to the exit"},
+    {"id": "rubber_pad-1666", "kind": "rubber_pad", "level": "F1", "at": [-30.8, -12.85], "z": 0.0, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.3], "note": "core W1: rubber on the floor landing"},
+    {
+      "id": "light_only-1667",
+      "kind": "light_only",
+      "level": "F1",
+      "at": [-30.8, -12.85],
+      "z": 0.0,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W1: floor landing light"
+    },
+    {
+      "id": "core_door-1668",
+      "kind": "core_door",
+      "level": "F1",
+      "at": [-32.05, -12.85],
+      "z": 0.0,
+      "rot_deg": -90,
+      "zone": "exit_stair",
+      "width": 1.2,
+      "height": 2.3,
+      "finish": "steel",
+      "exit_": true,
+      "note": "core W1: the door out (push bar)"
+    },
+    {"id": "exit_sign-1669", "kind": "exit_sign", "level": "F1", "at": [-31.9, -12.85], "z": 0.0, "rot_deg": -90, "zone": "exit_stair", "mount": 2.45, "note": "nødutgang: core W1, the door out"},
+    {
+      "id": "exit_flight-1670",
       "kind": "exit_flight",
       "level": "F4",
       "at": [-31.38, -26.65],
@@ -29716,7 +29792,7 @@
       "note": "core W2: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1666",
+      "id": "light_only-1671",
       "kind": "light_only",
       "level": "F4",
       "at": [-31.38, -28.75],
@@ -29727,7 +29803,7 @@
       "note": "core W2: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1667",
+      "id": "exit_flight-1672",
       "kind": "exit_flight",
       "level": "F4",
       "at": [-30.22, -30.85],
@@ -29743,7 +29819,7 @@
       "note": "core W2: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1668",
+      "id": "light_only-1673",
       "kind": "light_only",
       "level": "F4",
       "at": [-30.22, -28.75],
@@ -29754,7 +29830,7 @@
       "note": "core W2: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1669",
+      "id": "exit_flight-1674",
       "kind": "exit_flight",
       "level": "F3",
       "at": [-31.38, -26.65],
@@ -29770,7 +29846,7 @@
       "note": "core W2: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1670",
+      "id": "light_only-1675",
       "kind": "light_only",
       "level": "F3",
       "at": [-31.38, -28.47],
@@ -29781,7 +29857,7 @@
       "note": "core W2: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1671",
+      "id": "exit_flight-1676",
       "kind": "exit_flight",
       "level": "F3",
       "at": [-30.22, -30.29],
@@ -29797,7 +29873,7 @@
       "note": "core W2: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1672",
+      "id": "light_only-1677",
       "kind": "light_only",
       "level": "F3",
       "at": [-30.22, -28.47],
@@ -29808,7 +29884,7 @@
       "note": "core W2: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1673",
+      "id": "exit_flight-1678",
       "kind": "exit_flight",
       "level": "F2",
       "at": [-31.38, -26.65],
@@ -29824,7 +29900,7 @@
       "note": "core W2: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1674",
+      "id": "light_only-1679",
       "kind": "light_only",
       "level": "F2",
       "at": [-31.38, -28.47],
@@ -29835,7 +29911,7 @@
       "note": "core W2: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1675",
+      "id": "exit_flight-1680",
       "kind": "exit_flight",
       "level": "F2",
       "at": [-30.22, -30.29],
@@ -29851,7 +29927,7 @@
       "note": "core W2: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1676",
+      "id": "light_only-1681",
       "kind": "light_only",
       "level": "F2",
       "at": [-30.22, -28.47],
@@ -29861,9 +29937,9 @@
       "light": {"type": "POINT", "energy": 14, "radius": 0.15, "offset": [0, 0, 2.2], "color": [1.0, 0.8, 0.58]},
       "note": "core W2: the rails' LED lines (their light)"
     },
-    {"id": "rubber_pad-1677", "kind": "rubber_pad", "level": "F4", "at": [-30.8, -31.55], "z": -12.58, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the half landing"},
+    {"id": "rubber_pad-1682", "kind": "rubber_pad", "level": "F4", "at": [-30.8, -31.55], "z": -12.58, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the half landing"},
     {
-      "id": "light_only-1678",
+      "id": "light_only-1683",
       "kind": "light_only",
       "level": "F4",
       "at": [-30.8, -31.55],
@@ -29873,9 +29949,9 @@
       "light": {"type": "POINT", "energy": 10, "radius": 0.2, "offset": [0, 0, 2.3], "color": [1.0, 0.8, 0.58]},
       "note": "core W2: half landing light"
     },
-    {"id": "rubber_pad-1679", "kind": "rubber_pad", "level": "F3", "at": [-30.8, -30.99], "z": -7.34, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the half landing"},
+    {"id": "rubber_pad-1684", "kind": "rubber_pad", "level": "F3", "at": [-30.8, -30.99], "z": -7.34, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the half landing"},
     {
-      "id": "light_only-1680",
+      "id": "light_only-1685",
       "kind": "light_only",
       "level": "F3",
       "at": [-30.8, -30.99],
@@ -29885,9 +29961,9 @@
       "light": {"type": "POINT", "energy": 10, "radius": 0.2, "offset": [0, 0, 2.3], "color": [1.0, 0.8, 0.58]},
       "note": "core W2: half landing light"
     },
-    {"id": "rubber_pad-1681", "kind": "rubber_pad", "level": "F2", "at": [-30.8, -30.99], "z": -2.455, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the half landing"},
+    {"id": "rubber_pad-1686", "kind": "rubber_pad", "level": "F2", "at": [-30.8, -30.99], "z": -2.455, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the half landing"},
     {
-      "id": "light_only-1682",
+      "id": "light_only-1687",
       "kind": "light_only",
       "level": "F2",
       "at": [-30.8, -30.99],
@@ -29897,16 +29973,74 @@
       "light": {"type": "POINT", "energy": 10, "radius": 0.2, "offset": [0, 0, 2.3], "color": [1.0, 0.8, 0.58]},
       "note": "core W2: half landing light"
     },
-    {"id": "rubber_pad-1683", "kind": "rubber_pad", "level": "F4", "at": [-30.8, -25.95], "z": -15.39, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the floor landing"},
-    {"id": "level_mark-1684", "kind": "level_mark", "level": "F4", "at": [-31.9, -25.95], "z": -15.39, "rot_deg": -90, "zone": "exit_stair", "num": "4", "label": "BASSENG · POOL", "note": "core W2: floor F4, up to the exit"},
-    {"id": "rubber_pad-1685", "kind": "rubber_pad", "level": "F3", "at": [-30.8, -25.95], "z": -9.77, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the floor landing"},
-    {"id": "level_mark-1686", "kind": "level_mark", "level": "F3", "at": [-31.9, -25.95], "z": -9.77, "rot_deg": -90, "zone": "exit_stair", "num": "3", "label": "TRENING · GYM", "note": "core W2: floor F3, up to the exit"},
-    {"id": "rubber_pad-1687", "kind": "rubber_pad", "level": "F2", "at": [-30.8, -25.95], "z": -4.91, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the floor landing"},
-    {"id": "level_mark-1688", "kind": "level_mark", "level": "F2", "at": [-31.9, -25.95], "z": -4.91, "rot_deg": -90, "zone": "exit_stair", "num": "2", "label": "TRENING · GYM", "note": "core W2: floor F2, up to the exit"},
-    {"id": "rubber_pad-1689", "kind": "rubber_pad", "level": "F1", "at": [-30.8, -25.95], "z": 0.0, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the floor landing"},
-    {"id": "exit_sign-1690", "kind": "exit_sign", "level": "F1", "at": [-31.9, -25.95], "z": 0.0, "rot_deg": -90, "zone": "exit_stair", "mount": 2.45, "note": "nødutgang: core W2, the door out"},
+    {"id": "rubber_pad-1688", "kind": "rubber_pad", "level": "F4", "at": [-30.8, -25.95], "z": -15.39, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the floor landing"},
     {
-      "id": "exit_flight-1691",
+      "id": "light_only-1689",
+      "kind": "light_only",
+      "level": "F4",
+      "at": [-30.8, -25.95],
+      "z": -15.39,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W2: floor landing light"
+    },
+    {"id": "level_mark-1690", "kind": "level_mark", "level": "F4", "at": [-31.9, -25.95], "z": -15.39, "rot_deg": -90, "zone": "exit_stair", "num": "4", "label": "BASSENG · POOL", "note": "core W2: floor F4, up to the exit"},
+    {"id": "rubber_pad-1691", "kind": "rubber_pad", "level": "F3", "at": [-30.8, -25.95], "z": -9.77, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the floor landing"},
+    {
+      "id": "light_only-1692",
+      "kind": "light_only",
+      "level": "F3",
+      "at": [-30.8, -25.95],
+      "z": -9.77,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W2: floor landing light"
+    },
+    {"id": "level_mark-1693", "kind": "level_mark", "level": "F3", "at": [-31.9, -25.95], "z": -9.77, "rot_deg": -90, "zone": "exit_stair", "num": "3", "label": "TRENING · GYM", "note": "core W2: floor F3, up to the exit"},
+    {"id": "rubber_pad-1694", "kind": "rubber_pad", "level": "F2", "at": [-30.8, -25.95], "z": -4.91, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the floor landing"},
+    {
+      "id": "light_only-1695",
+      "kind": "light_only",
+      "level": "F2",
+      "at": [-30.8, -25.95],
+      "z": -4.91,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W2: floor landing light"
+    },
+    {"id": "level_mark-1696", "kind": "level_mark", "level": "F2", "at": [-31.9, -25.95], "z": -4.91, "rot_deg": -90, "zone": "exit_stair", "num": "2", "label": "TRENING · GYM", "note": "core W2: floor F2, up to the exit"},
+    {"id": "rubber_pad-1697", "kind": "rubber_pad", "level": "F1", "at": [-30.8, -25.95], "z": 0.0, "rot_deg": 0.0, "zone": "exit_stair", "size": [2.16, 1.4], "note": "core W2: rubber on the floor landing"},
+    {
+      "id": "light_only-1698",
+      "kind": "light_only",
+      "level": "F1",
+      "at": [-30.8, -25.95],
+      "z": 0.0,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W2: floor landing light"
+    },
+    {
+      "id": "core_door-1699",
+      "kind": "core_door",
+      "level": "F1",
+      "at": [-32.05, -26.1],
+      "z": 0.0,
+      "rot_deg": -90,
+      "zone": "exit_stair",
+      "width": 1.2,
+      "height": 2.3,
+      "finish": "steel",
+      "exit_": true,
+      "note": "core W2: the door out (push bar)"
+    },
+    {"id": "exit_sign-1700", "kind": "exit_sign", "level": "F1", "at": [-31.9, -25.95], "z": 0.0, "rot_deg": -90, "zone": "exit_stair", "mount": 2.45, "note": "nødutgang: core W2, the door out"},
+    {
+      "id": "exit_flight-1701",
       "kind": "exit_flight",
       "level": "F4",
       "at": [-9.75, 13.1],
@@ -29922,7 +30056,7 @@
       "note": "core W3: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1692",
+      "id": "light_only-1702",
       "kind": "light_only",
       "level": "F4",
       "at": [-11.85, 13.1],
@@ -29933,7 +30067,7 @@
       "note": "core W3: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1693",
+      "id": "exit_flight-1703",
       "kind": "exit_flight",
       "level": "F4",
       "at": [-13.95, 14.65],
@@ -29949,7 +30083,7 @@
       "note": "core W3: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1694",
+      "id": "light_only-1704",
       "kind": "light_only",
       "level": "F4",
       "at": [-11.85, 14.65],
@@ -29960,7 +30094,7 @@
       "note": "core W3: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1695",
+      "id": "exit_flight-1705",
       "kind": "exit_flight",
       "level": "F3",
       "at": [-9.75, 13.1],
@@ -29976,7 +30110,7 @@
       "note": "core W3: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1696",
+      "id": "light_only-1706",
       "kind": "light_only",
       "level": "F3",
       "at": [-11.57, 13.1],
@@ -29987,7 +30121,7 @@
       "note": "core W3: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1697",
+      "id": "exit_flight-1707",
       "kind": "exit_flight",
       "level": "F3",
       "at": [-13.39, 14.65],
@@ -30003,7 +30137,7 @@
       "note": "core W3: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1698",
+      "id": "light_only-1708",
       "kind": "light_only",
       "level": "F3",
       "at": [-11.57, 14.65],
@@ -30014,7 +30148,7 @@
       "note": "core W3: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1699",
+      "id": "exit_flight-1709",
       "kind": "exit_flight",
       "level": "F2",
       "at": [-9.75, 13.1],
@@ -30030,7 +30164,7 @@
       "note": "core W3: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1700",
+      "id": "light_only-1710",
       "kind": "light_only",
       "level": "F2",
       "at": [-11.57, 13.1],
@@ -30041,7 +30175,7 @@
       "note": "core W3: the rails' LED lines (their light)"
     },
     {
-      "id": "exit_flight-1701",
+      "id": "exit_flight-1711",
       "kind": "exit_flight",
       "level": "F2",
       "at": [-13.39, 14.65],
@@ -30057,7 +30191,7 @@
       "note": "core W3: rubber treads, glow nosings, oak rails both sides"
     },
     {
-      "id": "light_only-1702",
+      "id": "light_only-1712",
       "kind": "light_only",
       "level": "F2",
       "at": [-11.57, 14.65],
@@ -30067,9 +30201,9 @@
       "light": {"type": "POINT", "energy": 14, "radius": 0.15, "offset": [0, 0, 2.2], "color": [1.0, 0.8, 0.58]},
       "note": "core W3: the rails' LED lines (their light)"
     },
-    {"id": "rubber_pad-1703", "kind": "rubber_pad", "level": "F4", "at": [-14.65, 13.875], "z": -12.58, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the half landing"},
+    {"id": "rubber_pad-1713", "kind": "rubber_pad", "level": "F4", "at": [-14.65, 13.875], "z": -12.58, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the half landing"},
     {
-      "id": "light_only-1704",
+      "id": "light_only-1714",
       "kind": "light_only",
       "level": "F4",
       "at": [-14.65, 13.875],
@@ -30079,9 +30213,9 @@
       "light": {"type": "POINT", "energy": 10, "radius": 0.2, "offset": [0, 0, 2.3], "color": [1.0, 0.8, 0.58]},
       "note": "core W3: half landing light"
     },
-    {"id": "rubber_pad-1705", "kind": "rubber_pad", "level": "F3", "at": [-14.09, 13.875], "z": -7.34, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the half landing"},
+    {"id": "rubber_pad-1715", "kind": "rubber_pad", "level": "F3", "at": [-14.09, 13.875], "z": -7.34, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the half landing"},
     {
-      "id": "light_only-1706",
+      "id": "light_only-1716",
       "kind": "light_only",
       "level": "F3",
       "at": [-14.09, 13.875],
@@ -30091,9 +30225,9 @@
       "light": {"type": "POINT", "energy": 10, "radius": 0.2, "offset": [0, 0, 2.3], "color": [1.0, 0.8, 0.58]},
       "note": "core W3: half landing light"
     },
-    {"id": "rubber_pad-1707", "kind": "rubber_pad", "level": "F2", "at": [-14.09, 13.875], "z": -2.455, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the half landing"},
+    {"id": "rubber_pad-1717", "kind": "rubber_pad", "level": "F2", "at": [-14.09, 13.875], "z": -2.455, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the half landing"},
     {
-      "id": "light_only-1708",
+      "id": "light_only-1718",
       "kind": "light_only",
       "level": "F2",
       "at": [-14.09, 13.875],
@@ -30103,13 +30237,71 @@
       "light": {"type": "POINT", "energy": 10, "radius": 0.2, "offset": [0, 0, 2.3], "color": [1.0, 0.8, 0.58]},
       "note": "core W3: half landing light"
     },
-    {"id": "rubber_pad-1709", "kind": "rubber_pad", "level": "F4", "at": [-9.05, 13.875], "z": -15.39, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the floor landing"},
-    {"id": "level_mark-1710", "kind": "level_mark", "level": "F4", "at": [-9.05, 15.4], "z": -15.39, "rot_deg": 180, "zone": "exit_stair", "num": "4", "label": "SPA · THERMAL", "note": "core W3: floor F4, up to the exit"},
-    {"id": "rubber_pad-1711", "kind": "rubber_pad", "level": "F3", "at": [-9.05, 13.875], "z": -9.77, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the floor landing"},
-    {"id": "level_mark-1712", "kind": "level_mark", "level": "F3", "at": [-9.05, 15.4], "z": -9.77, "rot_deg": 180, "zone": "exit_stair", "num": "3", "label": "TRENING · GYM", "note": "core W3: floor F3, up to the exit"},
-    {"id": "rubber_pad-1713", "kind": "rubber_pad", "level": "F2", "at": [-9.05, 13.875], "z": -4.91, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the floor landing"},
-    {"id": "level_mark-1714", "kind": "level_mark", "level": "F2", "at": [-9.05, 15.4], "z": -4.91, "rot_deg": 180, "zone": "exit_stair", "num": "2", "label": "TRENING · GYM", "note": "core W3: floor F2, up to the exit"},
-    {"id": "rubber_pad-1715", "kind": "rubber_pad", "level": "F1", "at": [-9.05, 13.875], "z": 0.0, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the floor landing"},
-    {"id": "exit_sign-1716", "kind": "exit_sign", "level": "F1", "at": [-9.05, 15.4], "z": 0.0, "rot_deg": 180, "zone": "exit_stair", "mount": 2.45, "note": "nødutgang: core W3, the door out"}
+    {"id": "rubber_pad-1719", "kind": "rubber_pad", "level": "F4", "at": [-9.05, 13.875], "z": -15.39, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the floor landing"},
+    {
+      "id": "light_only-1720",
+      "kind": "light_only",
+      "level": "F4",
+      "at": [-9.05, 13.875],
+      "z": -15.39,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W3: floor landing light"
+    },
+    {"id": "level_mark-1721", "kind": "level_mark", "level": "F4", "at": [-9.05, 15.4], "z": -15.39, "rot_deg": 180, "zone": "exit_stair", "num": "4", "label": "SPA · THERMAL", "note": "core W3: floor F4, up to the exit"},
+    {"id": "rubber_pad-1722", "kind": "rubber_pad", "level": "F3", "at": [-9.05, 13.875], "z": -9.77, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the floor landing"},
+    {
+      "id": "light_only-1723",
+      "kind": "light_only",
+      "level": "F3",
+      "at": [-9.05, 13.875],
+      "z": -9.77,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W3: floor landing light"
+    },
+    {"id": "level_mark-1724", "kind": "level_mark", "level": "F3", "at": [-9.05, 15.4], "z": -9.77, "rot_deg": 180, "zone": "exit_stair", "num": "3", "label": "TRENING · GYM", "note": "core W3: floor F3, up to the exit"},
+    {"id": "rubber_pad-1725", "kind": "rubber_pad", "level": "F2", "at": [-9.05, 13.875], "z": -4.91, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the floor landing"},
+    {
+      "id": "light_only-1726",
+      "kind": "light_only",
+      "level": "F2",
+      "at": [-9.05, 13.875],
+      "z": -4.91,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W3: floor landing light"
+    },
+    {"id": "level_mark-1727", "kind": "level_mark", "level": "F2", "at": [-9.05, 15.4], "z": -4.91, "rot_deg": 180, "zone": "exit_stair", "num": "2", "label": "TRENING · GYM", "note": "core W3: floor F2, up to the exit"},
+    {"id": "rubber_pad-1728", "kind": "rubber_pad", "level": "F1", "at": [-9.05, 13.875], "z": 0.0, "rot_deg": 0.0, "zone": "exit_stair", "size": [1.4, 2.75], "note": "core W3: rubber on the floor landing"},
+    {
+      "id": "light_only-1729",
+      "kind": "light_only",
+      "level": "F1",
+      "at": [-9.05, 13.875],
+      "z": 0.0,
+      "rot_deg": 0.0,
+      "zone": "exit_stair",
+      "light": {"type": "POINT", "energy": 12, "radius": 0.2, "offset": [0, 0, 2.4], "color": [1.0, 0.8, 0.58]},
+      "note": "core W3: floor landing light"
+    },
+    {
+      "id": "core_door-1730",
+      "kind": "core_door",
+      "level": "F1",
+      "at": [-9.05, 15.55],
+      "z": 0.0,
+      "rot_deg": 180,
+      "zone": "exit_stair",
+      "width": 1.2,
+      "height": 2.3,
+      "finish": "steel",
+      "exit_": true,
+      "note": "core W3: the door out (push bar)"
+    },
+    {"id": "exit_sign-1731", "kind": "exit_sign", "level": "F1", "at": [-9.05, 15.4], "z": 0.0, "rot_deg": 180, "zone": "exit_stair", "mount": 2.45, "note": "nødutgang: core W3, the door out"}
   ]
 }
