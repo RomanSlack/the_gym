@@ -615,6 +615,14 @@ add({"id": "IN-F4-sauna-steam-wall", "type": "wall", "kind": "partition", "mater
      "size": [0.15, round(zt4 - F4v, 3)], "z": [F4v, zt4], "openings": [], "note": "between the sauna and the steam room"})
 # the stairwell + its vestibule in the pool lobby's ink tile, up to the F3 floor (the tile covers the opening's slab edges)
 line_rooms("north-stair-F4", "tile_ink", [F4v, lv["F3"]], "ns", walls=_wall4)
+# (pass 3: the den's smoked oak slats run on down the stairwell's north wall from F3 to the half landing, one wall from the F3
+# ceiling to your hand on the landing; the ink tile stays below the landing and on the other walls)
+_NS_MID = round(F4v + 2.81, 3)
+for e_ in new:
+    if e_["id"].startswith("IN-lining-W-west-N-ns"):
+        e_["z"] = [e_["z"][0], _NS_MID]; e_["size"][1] = round(_NS_MID - e_["z"][0], 3)
+        e_["openings"] = [o_ for o_ in e_.get("openings", []) if o_["z"][0] < _NS_MID]
+lining("W-west-N", "oak_slats_smoked", -1, s_range=(5.073, 7.927), tag="-ns-slats", z=[_NS_MID, lv["F3"]])
 # the stair's spine wall (above): its faces in the stairwell's ink tile (bare precast read as a white block in the den, 2026-11-06 renders), an oak cap where it stands
 # 1.1 m over F3, its two ends tiled too
 by_id["IN-N34-spine"] = next(e for e in new if e["id"] == "IN-N34-spine")

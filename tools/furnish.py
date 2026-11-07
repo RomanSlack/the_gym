@@ -1268,6 +1268,11 @@ l4((ST0 + ST1) / 2, (STY + YT) / 2, 18, 1.6, 1.6, 2.38, color=(1.0, 0.8, 0.55), 
 NS_R, NS_N, NS_MID = 0.176, 6.3, round(F4 + 2.81, 2)                                       # one riser, the flights' foot line, the half landing
 p4("pictogram", -24.45 - 0.075 - TL, 6.45, rot=90, zone="lobby", figure="gym_up", size=0.3, mount=1.62, note="the gym, up the stair")
 p4("stone_bench", -22.3, 4.495 + 0.21, zone="stair", length=1.6, note="sit, shoes off: barefoot from here into the pool lobby")
+# (pass 4: the shoe line made visible, as the locker rooms': a flush blackened-steel threshold across the opening onto the lobby,
+# and the bench floats on a warm glow that lights the floor where the shoes come off)
+p4("floor_strip", -24.45, 5.35, rot=90, zone="stair", length=1.5, w=0.04, style="plain", note="the shoe line: shoes off on the stair side")
+p4("light_only", -22.3, 4.495 + 0.3, zone="stair", note="the bench's glow (a warm LED line under its seat)",
+   light={"type": "AREA", "energy": 14, "size": 1.4, "size_y": 0.05, "offset": [0, 0, 0.36], "aim": [-22.3, 4.495 + 0.55, F4], "color": [1.0, 0.72, 0.45]})
 p4("shoe_cubbies", -22.17, 7.85, rot=180, zone="stair", length=1.2, note="shoes, in the alcove under the upper flight")
 p4("gym_line", -22.95, 5.35, rot=0, zone="stair", L=2.4, z_ceiling=ZC4, temp="3000",
    light={"type": "AREA", "energy": 90, "size": 2.4, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [-22.95, 5.35, F4 - 1.0], "color": GYM_C["3000"]},
@@ -1288,7 +1293,7 @@ put("stair_finish", round((WF + SPW) / 2, 4), NS_N, rot=90, zone="stair", level=
     note="oak treads, steel risers + the oak half landing (lower flight)")
 put("stair_finish", round((SPE + EF) / 2, 4), round(NS_N + 4.2, 2), rot=-90, zone="stair", level="F4", z=NS_MID, n=16, r=round(2.81 / 16, 4), g=0.28,
     w=round(EF - SPE, 3), note="oak treads + steel risers (upper flight)")
-put("stair_rail", EF, 11.85 - TL, rot=180, zone="stair", level="F4", z=NS_MID, L=round(EF - WF, 3), rise=0.0, z0=0.0, ext0=0.0, ext1=0.0,
+put("stair_rail", EF, 11.85 - 0.065, rot=180, zone="stair", level="F4", z=NS_MID, L=round(EF - WF, 3), rise=0.0, z0=0.0, ext0=0.0, ext1=0.0,
     note="oak handrail round the half landing (the north wall)")
 for x_, y_, dz in ((-23.78, 7.4, 2.74), (-23.78, 9.5, 4.15), (-22.12, 9.5, 5.48), (-22.12, 7.4, 6.89)):    # ~2 m over each flight's treads
     p4("light_only", x_, y_, zone="stair", light={"type": "POINT", "energy": 12, "radius": 0.15, "offset": [0, 0, dz], "color": [1.0, 0.8, 0.58]},

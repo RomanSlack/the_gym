@@ -12957,8 +12957,8 @@
       "material": "tile_ink",
       "from": [-24.377, 11.84],
       "to": [-21.523, 11.84],
-      "size": [0.02, 5.62],
-      "z": [-15.39, -9.77],
+      "size": [0.02, 2.81],
+      "z": [-15.39, -12.58],
       "pattern": {"kind": "tiles", "w": 0.065, "h": 0.26, "gap": 0.002, "d": 0.012},
       "openings": [],
       "face_normal": [0.0, -1.0],
@@ -13015,6 +13015,22 @@
       "note": "interior lining: tile_ink",
       "phase": 5,
       "seq": 46
+    },
+    {
+      "id": "IN-lining-W-west-N-ns-slats",
+      "type": "wall",
+      "kind": "lining",
+      "material": "oak_slat_smoked",
+      "from": [-24.377, 11.817],
+      "to": [-21.523, 11.817],
+      "size": [0.065, 2.81],
+      "z": [-12.58, -9.77],
+      "pattern": {"kind": "slats", "w": 0.045, "d": 0.02, "pitch": 0.065, "dir": "z"},
+      "openings": [],
+      "face_normal": [0.0, -1.0],
+      "note": "interior lining: oak_slats_smoked",
+      "phase": 5,
+      "seq": 74
     },
     {
       "id": "IN-lining-IN-N34-spine-w",
@@ -27533,9 +27549,21 @@
     },
     {"id": "pictogram-1422", "kind": "pictogram", "level": "F4", "at": [-24.545, 6.45], "z": -15.39, "rot_deg": 90, "zone": "lobby", "figure": "gym_up", "size": 0.3, "mount": 1.62, "note": "the gym, up the stair"},
     {"id": "stone_bench-1423", "kind": "stone_bench", "level": "F4", "at": [-22.3, 4.705], "z": -15.39, "rot_deg": 0.0, "zone": "stair", "length": 1.6, "note": "sit, shoes off: barefoot from here into the pool lobby"},
-    {"id": "shoe_cubbies-1424", "kind": "shoe_cubbies", "level": "F4", "at": [-22.17, 7.85], "z": -15.39, "rot_deg": 180, "zone": "stair", "length": 1.2, "note": "shoes, in the alcove under the upper flight"},
+    {"id": "floor_strip-1424", "kind": "floor_strip", "level": "F4", "at": [-24.45, 5.35], "z": -15.39, "rot_deg": 90, "zone": "stair", "length": 1.5, "w": 0.04, "style": "plain", "note": "the shoe line: shoes off on the stair side"},
     {
-      "id": "gym_line-1425",
+      "id": "light_only-1425",
+      "kind": "light_only",
+      "level": "F4",
+      "at": [-22.3, 4.795],
+      "z": -15.39,
+      "rot_deg": 0.0,
+      "zone": "stair",
+      "note": "the bench's glow (a warm LED line under its seat)",
+      "light": {"type": "AREA", "energy": 14, "size": 1.4, "size_y": 0.05, "offset": [0, 0, 0.36], "aim": [-22.3, 5.045, -15.39], "color": [1.0, 0.72, 0.45]}
+    },
+    {"id": "shoe_cubbies-1426", "kind": "shoe_cubbies", "level": "F4", "at": [-22.17, 7.85], "z": -15.39, "rot_deg": 180, "zone": "stair", "length": 1.2, "note": "shoes, in the alcove under the upper flight"},
+    {
+      "id": "gym_line-1427",
       "kind": "gym_line",
       "level": "F4",
       "at": [-22.95, 5.35],
@@ -27549,7 +27577,7 @@
       "note": "linear line 3000 K (the stair's vestibule)"
     },
     {
-      "id": "wall_washer-1426",
+      "id": "wall_washer-1428",
       "kind": "wall_washer",
       "level": "F4",
       "at": [-22.145, 5.35],
@@ -27563,7 +27591,7 @@
       "note": "wall-washer on the vestibule's east wall: the wall you face coming in from the lobby (it read dark)"
     },
     {
-      "id": "stair_rail-1427",
+      "id": "stair_rail-1429",
       "kind": "stair_rail",
       "level": "F4",
       "at": [-24.355, 6.3],
@@ -27578,7 +27606,7 @@
       "note": "oak handrail: lower flight, the wall side"
     },
     {
-      "id": "stair_rail-1428",
+      "id": "stair_rail-1430",
       "kind": "stair_rail",
       "level": "F4",
       "at": [-23.12, 6.3],
@@ -27593,7 +27621,7 @@
       "note": "oak handrail: lower flight, the spine side"
     },
     {
-      "id": "stair_rail-1429",
+      "id": "stair_rail-1431",
       "kind": "stair_rail",
       "level": "F4",
       "at": [-22.78, 10.5],
@@ -27608,7 +27636,7 @@
       "note": "oak handrail: upper flight, the spine side"
     },
     {
-      "id": "stair_rail-1430",
+      "id": "stair_rail-1432",
       "kind": "stair_rail",
       "level": "F4",
       "at": [-21.545, 10.5],
@@ -27623,7 +27651,7 @@
       "note": "oak handrail: upper flight, the wall side"
     },
     {
-      "id": "stair_finish-1431",
+      "id": "stair_finish-1433",
       "kind": "stair_finish",
       "level": "F4",
       "at": [-23.738, 6.3],
@@ -27640,7 +27668,7 @@
       "note": "oak treads, steel risers + the oak half landing (lower flight)"
     },
     {
-      "id": "stair_finish-1432",
+      "id": "stair_finish-1434",
       "kind": "stair_finish",
       "level": "F4",
       "at": [-22.163, 10.5],
@@ -27654,10 +27682,10 @@
       "note": "oak treads + steel risers (upper flight)"
     },
     {
-      "id": "stair_rail-1433",
+      "id": "stair_rail-1435",
       "kind": "stair_rail",
       "level": "F4",
-      "at": [-21.545, 11.83],
+      "at": [-21.545, 11.785],
       "z": -12.58,
       "rot_deg": 180,
       "zone": "stair",
@@ -27669,7 +27697,7 @@
       "note": "oak handrail round the half landing (the north wall)"
     },
     {
-      "id": "light_only-1434",
+      "id": "light_only-1436",
       "kind": "light_only",
       "level": "F4",
       "at": [-23.78, 7.4],
@@ -27680,7 +27708,7 @@
       "note": "the handrails' LED lines (their light)"
     },
     {
-      "id": "light_only-1435",
+      "id": "light_only-1437",
       "kind": "light_only",
       "level": "F4",
       "at": [-23.78, 9.5],
@@ -27691,7 +27719,7 @@
       "note": "the handrails' LED lines (their light)"
     },
     {
-      "id": "light_only-1436",
+      "id": "light_only-1438",
       "kind": "light_only",
       "level": "F4",
       "at": [-22.12, 9.5],
@@ -27702,7 +27730,7 @@
       "note": "the handrails' LED lines (their light)"
     },
     {
-      "id": "light_only-1437",
+      "id": "light_only-1439",
       "kind": "light_only",
       "level": "F4",
       "at": [-22.12, 7.4],
@@ -27712,17 +27740,17 @@
       "light": {"type": "POINT", "energy": 12, "radius": 0.15, "offset": [0, 0, 6.89], "color": [1.0, 0.8, 0.58]},
       "note": "the handrails' LED lines (their light)"
     },
-    {"id": "breath_mat-1438", "kind": "breath_mat", "level": "F4", "at": [-21.491, -36.442], "z": -15.39, "rot_deg": 112.5, "zone": "breathwork", "colour": "oat", "note": "breathwork mat, bolster, blanket, eye pillow"},
-    {"id": "breath_mat-1439", "kind": "breath_mat", "level": "F4", "at": [-22.492, -35.441], "z": -15.39, "rot_deg": 157.5, "zone": "breathwork", "colour": "moss", "note": "breathwork mat, bolster, blanket, eye pillow"},
-    {"id": "breath_mat-1440", "kind": "breath_mat", "level": "F4", "at": [-23.908, -35.441], "z": -15.39, "rot_deg": 202.5, "zone": "breathwork", "colour": "fjord", "note": "breathwork mat, bolster, blanket, eye pillow"},
-    {"id": "breath_mat-1441", "kind": "breath_mat", "level": "F4", "at": [-24.909, -36.442], "z": -15.39, "rot_deg": 247.5, "zone": "breathwork", "colour": "heather", "note": "breathwork mat, bolster, blanket, eye pillow"},
-    {"id": "breath_mat-1442", "kind": "breath_mat", "level": "F4", "at": [-24.909, -37.858], "z": -15.39, "rot_deg": 292.5, "zone": "breathwork", "colour": "oat", "note": "breathwork mat, bolster, blanket, eye pillow"},
-    {"id": "breath_mat-1443", "kind": "breath_mat", "level": "F4", "at": [-23.908, -38.859], "z": -15.39, "rot_deg": 337.5, "zone": "breathwork", "colour": "moss", "note": "breathwork mat, bolster, blanket, eye pillow"},
-    {"id": "breath_mat-1444", "kind": "breath_mat", "level": "F4", "at": [-22.492, -38.859], "z": -15.39, "rot_deg": 382.5, "zone": "breathwork", "colour": "fjord", "note": "breathwork mat, bolster, blanket, eye pillow"},
-    {"id": "breath_mat-1445", "kind": "breath_mat", "level": "F4", "at": [-21.491, -37.858], "z": -15.39, "rot_deg": 427.5, "zone": "breathwork", "colour": "heather", "note": "breathwork mat, bolster, blanket, eye pillow"},
-    {"id": "mat_shelf-1446", "kind": "mat_shelf", "level": "F4", "at": [-28.835, -37.1], "z": -15.39, "rot_deg": -90, "zone": "breathwork", "length": 2.4, "note": "spare mats + bolsters"},
+    {"id": "breath_mat-1440", "kind": "breath_mat", "level": "F4", "at": [-21.491, -36.442], "z": -15.39, "rot_deg": 112.5, "zone": "breathwork", "colour": "oat", "note": "breathwork mat, bolster, blanket, eye pillow"},
+    {"id": "breath_mat-1441", "kind": "breath_mat", "level": "F4", "at": [-22.492, -35.441], "z": -15.39, "rot_deg": 157.5, "zone": "breathwork", "colour": "moss", "note": "breathwork mat, bolster, blanket, eye pillow"},
+    {"id": "breath_mat-1442", "kind": "breath_mat", "level": "F4", "at": [-23.908, -35.441], "z": -15.39, "rot_deg": 202.5, "zone": "breathwork", "colour": "fjord", "note": "breathwork mat, bolster, blanket, eye pillow"},
+    {"id": "breath_mat-1443", "kind": "breath_mat", "level": "F4", "at": [-24.909, -36.442], "z": -15.39, "rot_deg": 247.5, "zone": "breathwork", "colour": "heather", "note": "breathwork mat, bolster, blanket, eye pillow"},
+    {"id": "breath_mat-1444", "kind": "breath_mat", "level": "F4", "at": [-24.909, -37.858], "z": -15.39, "rot_deg": 292.5, "zone": "breathwork", "colour": "oat", "note": "breathwork mat, bolster, blanket, eye pillow"},
+    {"id": "breath_mat-1445", "kind": "breath_mat", "level": "F4", "at": [-23.908, -38.859], "z": -15.39, "rot_deg": 337.5, "zone": "breathwork", "colour": "moss", "note": "breathwork mat, bolster, blanket, eye pillow"},
+    {"id": "breath_mat-1446", "kind": "breath_mat", "level": "F4", "at": [-22.492, -38.859], "z": -15.39, "rot_deg": 382.5, "zone": "breathwork", "colour": "fjord", "note": "breathwork mat, bolster, blanket, eye pillow"},
+    {"id": "breath_mat-1447", "kind": "breath_mat", "level": "F4", "at": [-21.491, -37.858], "z": -15.39, "rot_deg": 427.5, "zone": "breathwork", "colour": "heather", "note": "breathwork mat, bolster, blanket, eye pillow"},
+    {"id": "mat_shelf-1448", "kind": "mat_shelf", "level": "F4", "at": [-28.835, -37.1], "z": -15.39, "rot_deg": -90, "zone": "breathwork", "length": 2.4, "note": "spare mats + bolsters"},
     {
-      "id": "floor_grazer-1447",
+      "id": "floor_grazer-1449",
       "kind": "floor_grazer",
       "level": "F4",
       "at": [-23.2, -34.415],
@@ -27734,7 +27762,7 @@
       "note": "a warm wash up the plaster from a slot in the floor"
     },
     {
-      "id": "floor_grazer-1448",
+      "id": "floor_grazer-1450",
       "kind": "floor_grazer",
       "level": "F4",
       "at": [-23.2, -39.835],
@@ -27745,9 +27773,9 @@
       "light": {"type": "AREA", "energy": 60, "size": 10.4, "size_y": 0.04, "offset": [0, 0, 0.03], "aim": [-23.2, -39.885, -13.39], "color": [1.0, 0.72, 0.48]},
       "note": "a warm wash up the plaster from a slot in the floor"
     },
-    {"id": "gym_wc-1449", "kind": "gym_wc", "level": "F2", "at": [-29.72, -21.705], "z": -4.91, "rot_deg": 90, "zone": "gym-wc", "men": true, "pool": false, "hand": 1, "note": "F2 men's WC"},
+    {"id": "gym_wc-1451", "kind": "gym_wc", "level": "F2", "at": [-29.72, -21.705], "z": -4.91, "rot_deg": 90, "zone": "gym-wc", "men": true, "pool": false, "hand": 1, "note": "F2 men's WC"},
     {
-      "id": "light_only-1450",
+      "id": "light_only-1452",
       "kind": "light_only",
       "level": "F2",
       "at": [-30.795, -19.13],
@@ -27758,7 +27786,7 @@
       "note": "F2 men's WC: the mirror's halo"
     },
     {
-      "id": "light_only-1451",
+      "id": "light_only-1453",
       "kind": "light_only",
       "level": "F2",
       "at": [-31.02, -19.37],
@@ -27769,7 +27797,7 @@
       "note": "F2 men's WC: the glow under the vanity"
     },
     {
-      "id": "light_only-1452",
+      "id": "light_only-1454",
       "kind": "light_only",
       "level": "F2",
       "at": [-30.72, -20.505],
@@ -27780,7 +27808,7 @@
       "note": "F2 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1453",
+      "id": "light_only-1455",
       "kind": "light_only",
       "level": "F2",
       "at": [-33.12, -20.405],
@@ -27791,7 +27819,7 @@
       "note": "F2 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1454",
+      "id": "light_only-1456",
       "kind": "light_only",
       "level": "F2",
       "at": [-36.92, -20.405],
@@ -27802,7 +27830,7 @@
       "note": "F2 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1455",
+      "id": "light_only-1457",
       "kind": "light_only",
       "level": "F2",
       "at": [-33.57, -19.39],
@@ -27813,7 +27841,7 @@
       "note": "F2 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1456",
+      "id": "light_only-1458",
       "kind": "light_only",
       "level": "F2",
       "at": [-35.47, -19.39],
@@ -27824,7 +27852,7 @@
       "note": "F2 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1457",
+      "id": "light_only-1459",
       "kind": "light_only",
       "level": "F2",
       "at": [-37.37, -19.39],
@@ -27835,7 +27863,7 @@
       "note": "F2 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1458",
+      "id": "light_only-1460",
       "kind": "light_only",
       "level": "F2",
       "at": [-33.187, -17.92],
@@ -27846,7 +27874,7 @@
       "note": "F2 men's WC: the cupboard's downlight"
     },
     {
-      "id": "light_only-1459",
+      "id": "light_only-1461",
       "kind": "light_only",
       "level": "F2",
       "at": [-34.32, -17.92],
@@ -27857,7 +27885,7 @@
       "note": "F2 men's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1460",
+      "id": "light_only-1462",
       "kind": "light_only",
       "level": "F2",
       "at": [-35.454, -17.92],
@@ -27868,7 +27896,7 @@
       "note": "F2 men's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1461",
+      "id": "light_only-1463",
       "kind": "light_only",
       "level": "F2",
       "at": [-36.87, -18.12],
@@ -27879,7 +27907,7 @@
       "note": "F2 men's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1462",
+      "id": "light_only-1464",
       "kind": "light_only",
       "level": "F2",
       "at": [-37.72, -18.37],
@@ -27890,7 +27918,7 @@
       "note": "F2 men's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1463",
+      "id": "light_only-1465",
       "kind": "light_only",
       "level": "F2",
       "at": [-36.07, -18.17],
@@ -27901,7 +27929,7 @@
       "note": "F2 men's WC: the accessible mirror's halo"
     },
     {
-      "id": "light_only-1464",
+      "id": "light_only-1466",
       "kind": "light_only",
       "level": "F2",
       "at": [-33.72, -21.585],
@@ -27912,7 +27940,7 @@
       "note": "F2 men's WC: grazing the tile over the urinals"
     },
     {
-      "id": "light_only-1465",
+      "id": "light_only-1467",
       "kind": "light_only",
       "level": "F2",
       "at": [-35.32, -21.585],
@@ -27923,7 +27951,7 @@
       "note": "F2 men's WC: grazing the tile over the urinals"
     },
     {
-      "id": "ceiling_services-1466",
+      "id": "ceiling_services-1468",
       "kind": "ceiling_services",
       "level": "F2",
       "at": [-34.519999999999996, -20.404999999999998],
@@ -27934,10 +27962,10 @@
       "ceiling": 2.7,
       "note": "F2 men's WC: sprinkler + smoke detector"
     },
-    {"id": "far_uvc-1467", "kind": "far_uvc", "level": "F2", "at": [-35.72, -20.404999999999998], "z": -4.91, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F2 men's WC: far-UVC (222 nm)"},
-    {"id": "gym_wc-1468", "kind": "gym_wc", "level": "F2", "at": [-29.72, -21.945], "z": -4.91, "rot_deg": 90, "zone": "gym-wc", "men": false, "pool": false, "hand": -1, "note": "F2 women's WC"},
+    {"id": "far_uvc-1469", "kind": "far_uvc", "level": "F2", "at": [-35.72, -20.404999999999998], "z": -4.91, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F2 men's WC: far-UVC (222 nm)"},
+    {"id": "gym_wc-1470", "kind": "gym_wc", "level": "F2", "at": [-29.72, -21.945], "z": -4.91, "rot_deg": 90, "zone": "gym-wc", "men": false, "pool": false, "hand": -1, "note": "F2 women's WC"},
     {
-      "id": "light_only-1469",
+      "id": "light_only-1471",
       "kind": "light_only",
       "level": "F2",
       "at": [-30.795, -24.52],
@@ -27948,7 +27976,7 @@
       "note": "F2 women's WC: the mirror's halo"
     },
     {
-      "id": "light_only-1470",
+      "id": "light_only-1472",
       "kind": "light_only",
       "level": "F2",
       "at": [-31.02, -24.28],
@@ -27959,7 +27987,7 @@
       "note": "F2 women's WC: the glow under the vanity"
     },
     {
-      "id": "light_only-1471",
+      "id": "light_only-1473",
       "kind": "light_only",
       "level": "F2",
       "at": [-30.72, -23.145],
@@ -27970,7 +27998,7 @@
       "note": "F2 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1472",
+      "id": "light_only-1474",
       "kind": "light_only",
       "level": "F2",
       "at": [-33.12, -23.245],
@@ -27981,7 +28009,7 @@
       "note": "F2 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1473",
+      "id": "light_only-1475",
       "kind": "light_only",
       "level": "F2",
       "at": [-36.92, -23.245],
@@ -27992,7 +28020,7 @@
       "note": "F2 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1474",
+      "id": "light_only-1476",
       "kind": "light_only",
       "level": "F2",
       "at": [-33.57, -24.26],
@@ -28003,7 +28031,7 @@
       "note": "F2 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1475",
+      "id": "light_only-1477",
       "kind": "light_only",
       "level": "F2",
       "at": [-35.47, -24.26],
@@ -28014,7 +28042,7 @@
       "note": "F2 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1476",
+      "id": "light_only-1478",
       "kind": "light_only",
       "level": "F2",
       "at": [-37.37, -24.26],
@@ -28025,7 +28053,7 @@
       "note": "F2 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1477",
+      "id": "light_only-1479",
       "kind": "light_only",
       "level": "F2",
       "at": [-33.187, -25.73],
@@ -28036,7 +28064,7 @@
       "note": "F2 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1478",
+      "id": "light_only-1480",
       "kind": "light_only",
       "level": "F2",
       "at": [-34.32, -25.73],
@@ -28047,7 +28075,7 @@
       "note": "F2 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1479",
+      "id": "light_only-1481",
       "kind": "light_only",
       "level": "F2",
       "at": [-35.454, -25.73],
@@ -28058,7 +28086,7 @@
       "note": "F2 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1480",
+      "id": "light_only-1482",
       "kind": "light_only",
       "level": "F2",
       "at": [-36.87, -25.53],
@@ -28069,7 +28097,7 @@
       "note": "F2 women's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1481",
+      "id": "light_only-1483",
       "kind": "light_only",
       "level": "F2",
       "at": [-37.72, -25.28],
@@ -28080,7 +28108,7 @@
       "note": "F2 women's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1482",
+      "id": "light_only-1484",
       "kind": "light_only",
       "level": "F2",
       "at": [-36.07, -25.48],
@@ -28091,7 +28119,7 @@
       "note": "F2 women's WC: the accessible mirror's halo"
     },
     {
-      "id": "light_only-1483",
+      "id": "light_only-1485",
       "kind": "light_only",
       "level": "F2",
       "at": [-34.32, -22.005],
@@ -28102,7 +28130,7 @@
       "note": "F2 women's WC: the grooming mirror's halo"
     },
     {
-      "id": "ceiling_services-1484",
+      "id": "ceiling_services-1486",
       "kind": "ceiling_services",
       "level": "F2",
       "at": [-34.519999999999996, -23.245],
@@ -28113,10 +28141,10 @@
       "ceiling": 2.7,
       "note": "F2 women's WC: sprinkler + smoke detector"
     },
-    {"id": "far_uvc-1485", "kind": "far_uvc", "level": "F2", "at": [-35.72, -23.245], "z": -4.91, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F2 women's WC: far-UVC (222 nm)"},
-    {"id": "gym_wc-1486", "kind": "gym_wc", "level": "F3", "at": [-29.72, -21.705], "z": -9.77, "rot_deg": 90, "zone": "gym-wc", "men": true, "pool": false, "hand": 1, "note": "F3 men's WC"},
+    {"id": "far_uvc-1487", "kind": "far_uvc", "level": "F2", "at": [-35.72, -23.245], "z": -4.91, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F2 women's WC: far-UVC (222 nm)"},
+    {"id": "gym_wc-1488", "kind": "gym_wc", "level": "F3", "at": [-29.72, -21.705], "z": -9.77, "rot_deg": 90, "zone": "gym-wc", "men": true, "pool": false, "hand": 1, "note": "F3 men's WC"},
     {
-      "id": "light_only-1487",
+      "id": "light_only-1489",
       "kind": "light_only",
       "level": "F3",
       "at": [-30.795, -19.13],
@@ -28127,7 +28155,7 @@
       "note": "F3 men's WC: the mirror's halo"
     },
     {
-      "id": "light_only-1488",
+      "id": "light_only-1490",
       "kind": "light_only",
       "level": "F3",
       "at": [-31.02, -19.37],
@@ -28138,7 +28166,7 @@
       "note": "F3 men's WC: the glow under the vanity"
     },
     {
-      "id": "light_only-1489",
+      "id": "light_only-1491",
       "kind": "light_only",
       "level": "F3",
       "at": [-30.72, -20.505],
@@ -28149,7 +28177,7 @@
       "note": "F3 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1490",
+      "id": "light_only-1492",
       "kind": "light_only",
       "level": "F3",
       "at": [-33.12, -20.405],
@@ -28160,7 +28188,7 @@
       "note": "F3 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1491",
+      "id": "light_only-1493",
       "kind": "light_only",
       "level": "F3",
       "at": [-36.92, -20.405],
@@ -28171,7 +28199,7 @@
       "note": "F3 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1492",
+      "id": "light_only-1494",
       "kind": "light_only",
       "level": "F3",
       "at": [-33.57, -19.39],
@@ -28182,7 +28210,7 @@
       "note": "F3 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1493",
+      "id": "light_only-1495",
       "kind": "light_only",
       "level": "F3",
       "at": [-35.47, -19.39],
@@ -28193,7 +28221,7 @@
       "note": "F3 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1494",
+      "id": "light_only-1496",
       "kind": "light_only",
       "level": "F3",
       "at": [-37.37, -19.39],
@@ -28204,7 +28232,7 @@
       "note": "F3 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1495",
+      "id": "light_only-1497",
       "kind": "light_only",
       "level": "F3",
       "at": [-33.187, -17.92],
@@ -28215,7 +28243,7 @@
       "note": "F3 men's WC: the cupboard's downlight"
     },
     {
-      "id": "light_only-1496",
+      "id": "light_only-1498",
       "kind": "light_only",
       "level": "F3",
       "at": [-34.32, -17.92],
@@ -28226,7 +28254,7 @@
       "note": "F3 men's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1497",
+      "id": "light_only-1499",
       "kind": "light_only",
       "level": "F3",
       "at": [-35.454, -17.92],
@@ -28237,7 +28265,7 @@
       "note": "F3 men's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1498",
+      "id": "light_only-1500",
       "kind": "light_only",
       "level": "F3",
       "at": [-36.87, -18.12],
@@ -28248,7 +28276,7 @@
       "note": "F3 men's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1499",
+      "id": "light_only-1501",
       "kind": "light_only",
       "level": "F3",
       "at": [-37.72, -18.37],
@@ -28259,7 +28287,7 @@
       "note": "F3 men's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1500",
+      "id": "light_only-1502",
       "kind": "light_only",
       "level": "F3",
       "at": [-36.07, -18.17],
@@ -28270,7 +28298,7 @@
       "note": "F3 men's WC: the accessible mirror's halo"
     },
     {
-      "id": "light_only-1501",
+      "id": "light_only-1503",
       "kind": "light_only",
       "level": "F3",
       "at": [-33.72, -21.585],
@@ -28281,7 +28309,7 @@
       "note": "F3 men's WC: grazing the tile over the urinals"
     },
     {
-      "id": "light_only-1502",
+      "id": "light_only-1504",
       "kind": "light_only",
       "level": "F3",
       "at": [-35.32, -21.585],
@@ -28292,7 +28320,7 @@
       "note": "F3 men's WC: grazing the tile over the urinals"
     },
     {
-      "id": "ceiling_services-1503",
+      "id": "ceiling_services-1505",
       "kind": "ceiling_services",
       "level": "F3",
       "at": [-34.519999999999996, -20.404999999999998],
@@ -28303,10 +28331,10 @@
       "ceiling": 2.7,
       "note": "F3 men's WC: sprinkler + smoke detector"
     },
-    {"id": "far_uvc-1504", "kind": "far_uvc", "level": "F3", "at": [-35.72, -20.404999999999998], "z": -9.77, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F3 men's WC: far-UVC (222 nm)"},
-    {"id": "gym_wc-1505", "kind": "gym_wc", "level": "F3", "at": [-29.72, -21.945], "z": -9.77, "rot_deg": 90, "zone": "gym-wc", "men": false, "pool": false, "hand": -1, "note": "F3 women's WC"},
+    {"id": "far_uvc-1506", "kind": "far_uvc", "level": "F3", "at": [-35.72, -20.404999999999998], "z": -9.77, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F3 men's WC: far-UVC (222 nm)"},
+    {"id": "gym_wc-1507", "kind": "gym_wc", "level": "F3", "at": [-29.72, -21.945], "z": -9.77, "rot_deg": 90, "zone": "gym-wc", "men": false, "pool": false, "hand": -1, "note": "F3 women's WC"},
     {
-      "id": "light_only-1506",
+      "id": "light_only-1508",
       "kind": "light_only",
       "level": "F3",
       "at": [-30.795, -24.52],
@@ -28317,7 +28345,7 @@
       "note": "F3 women's WC: the mirror's halo"
     },
     {
-      "id": "light_only-1507",
+      "id": "light_only-1509",
       "kind": "light_only",
       "level": "F3",
       "at": [-31.02, -24.28],
@@ -28328,7 +28356,7 @@
       "note": "F3 women's WC: the glow under the vanity"
     },
     {
-      "id": "light_only-1508",
+      "id": "light_only-1510",
       "kind": "light_only",
       "level": "F3",
       "at": [-30.72, -23.145],
@@ -28339,7 +28367,7 @@
       "note": "F3 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1509",
+      "id": "light_only-1511",
       "kind": "light_only",
       "level": "F3",
       "at": [-33.12, -23.245],
@@ -28350,7 +28378,7 @@
       "note": "F3 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1510",
+      "id": "light_only-1512",
       "kind": "light_only",
       "level": "F3",
       "at": [-36.92, -23.245],
@@ -28361,7 +28389,7 @@
       "note": "F3 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1511",
+      "id": "light_only-1513",
       "kind": "light_only",
       "level": "F3",
       "at": [-33.57, -24.26],
@@ -28372,7 +28400,7 @@
       "note": "F3 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1512",
+      "id": "light_only-1514",
       "kind": "light_only",
       "level": "F3",
       "at": [-35.47, -24.26],
@@ -28383,7 +28411,7 @@
       "note": "F3 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1513",
+      "id": "light_only-1515",
       "kind": "light_only",
       "level": "F3",
       "at": [-37.37, -24.26],
@@ -28394,7 +28422,7 @@
       "note": "F3 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1514",
+      "id": "light_only-1516",
       "kind": "light_only",
       "level": "F3",
       "at": [-33.187, -25.73],
@@ -28405,7 +28433,7 @@
       "note": "F3 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1515",
+      "id": "light_only-1517",
       "kind": "light_only",
       "level": "F3",
       "at": [-34.32, -25.73],
@@ -28416,7 +28444,7 @@
       "note": "F3 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1516",
+      "id": "light_only-1518",
       "kind": "light_only",
       "level": "F3",
       "at": [-35.454, -25.73],
@@ -28427,7 +28455,7 @@
       "note": "F3 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1517",
+      "id": "light_only-1519",
       "kind": "light_only",
       "level": "F3",
       "at": [-36.87, -25.53],
@@ -28438,7 +28466,7 @@
       "note": "F3 women's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1518",
+      "id": "light_only-1520",
       "kind": "light_only",
       "level": "F3",
       "at": [-37.72, -25.28],
@@ -28449,7 +28477,7 @@
       "note": "F3 women's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1519",
+      "id": "light_only-1521",
       "kind": "light_only",
       "level": "F3",
       "at": [-36.07, -25.48],
@@ -28460,7 +28488,7 @@
       "note": "F3 women's WC: the accessible mirror's halo"
     },
     {
-      "id": "light_only-1520",
+      "id": "light_only-1522",
       "kind": "light_only",
       "level": "F3",
       "at": [-34.32, -22.005],
@@ -28471,7 +28499,7 @@
       "note": "F3 women's WC: the grooming mirror's halo"
     },
     {
-      "id": "ceiling_services-1521",
+      "id": "ceiling_services-1523",
       "kind": "ceiling_services",
       "level": "F3",
       "at": [-34.519999999999996, -23.245],
@@ -28482,10 +28510,10 @@
       "ceiling": 2.7,
       "note": "F3 women's WC: sprinkler + smoke detector"
     },
-    {"id": "far_uvc-1522", "kind": "far_uvc", "level": "F3", "at": [-35.72, -23.245], "z": -9.77, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F3 women's WC: far-UVC (222 nm)"},
-    {"id": "gym_wc-1523", "kind": "gym_wc", "level": "F4", "at": [-29.72, -21.705], "z": -15.38, "rot_deg": 90, "zone": "gym-wc", "men": true, "pool": true, "hand": 1, "note": "F4 men's WC (the pool floor: grip, rail, drains)"},
+    {"id": "far_uvc-1524", "kind": "far_uvc", "level": "F3", "at": [-35.72, -23.245], "z": -9.77, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F3 women's WC: far-UVC (222 nm)"},
+    {"id": "gym_wc-1525", "kind": "gym_wc", "level": "F4", "at": [-29.72, -21.705], "z": -15.38, "rot_deg": 90, "zone": "gym-wc", "men": true, "pool": true, "hand": 1, "note": "F4 men's WC (the pool floor: grip, rail, drains)"},
     {
-      "id": "light_only-1524",
+      "id": "light_only-1526",
       "kind": "light_only",
       "level": "F4",
       "at": [-30.795, -19.13],
@@ -28496,7 +28524,7 @@
       "note": "F4 men's WC: the mirror's halo"
     },
     {
-      "id": "light_only-1525",
+      "id": "light_only-1527",
       "kind": "light_only",
       "level": "F4",
       "at": [-31.02, -19.37],
@@ -28507,7 +28535,7 @@
       "note": "F4 men's WC: the glow under the vanity"
     },
     {
-      "id": "light_only-1526",
+      "id": "light_only-1528",
       "kind": "light_only",
       "level": "F4",
       "at": [-30.72, -20.505],
@@ -28518,7 +28546,7 @@
       "note": "F4 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1527",
+      "id": "light_only-1529",
       "kind": "light_only",
       "level": "F4",
       "at": [-33.12, -20.405],
@@ -28529,7 +28557,7 @@
       "note": "F4 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1528",
+      "id": "light_only-1530",
       "kind": "light_only",
       "level": "F4",
       "at": [-36.92, -20.405],
@@ -28540,7 +28568,7 @@
       "note": "F4 men's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1529",
+      "id": "light_only-1531",
       "kind": "light_only",
       "level": "F4",
       "at": [-33.57, -19.39],
@@ -28551,7 +28579,7 @@
       "note": "F4 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1530",
+      "id": "light_only-1532",
       "kind": "light_only",
       "level": "F4",
       "at": [-35.47, -19.39],
@@ -28562,7 +28590,7 @@
       "note": "F4 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1531",
+      "id": "light_only-1533",
       "kind": "light_only",
       "level": "F4",
       "at": [-37.37, -19.39],
@@ -28573,7 +28601,7 @@
       "note": "F4 men's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1532",
+      "id": "light_only-1534",
       "kind": "light_only",
       "level": "F4",
       "at": [-33.187, -17.92],
@@ -28584,7 +28612,7 @@
       "note": "F4 men's WC: the cupboard's downlight"
     },
     {
-      "id": "light_only-1533",
+      "id": "light_only-1535",
       "kind": "light_only",
       "level": "F4",
       "at": [-34.32, -17.92],
@@ -28595,7 +28623,7 @@
       "note": "F4 men's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1534",
+      "id": "light_only-1536",
       "kind": "light_only",
       "level": "F4",
       "at": [-35.454, -17.92],
@@ -28606,7 +28634,7 @@
       "note": "F4 men's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1535",
+      "id": "light_only-1537",
       "kind": "light_only",
       "level": "F4",
       "at": [-36.87, -18.12],
@@ -28617,7 +28645,7 @@
       "note": "F4 men's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1536",
+      "id": "light_only-1538",
       "kind": "light_only",
       "level": "F4",
       "at": [-37.72, -18.37],
@@ -28628,7 +28656,7 @@
       "note": "F4 men's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1537",
+      "id": "light_only-1539",
       "kind": "light_only",
       "level": "F4",
       "at": [-36.07, -18.17],
@@ -28639,7 +28667,7 @@
       "note": "F4 men's WC: the accessible mirror's halo"
     },
     {
-      "id": "light_only-1538",
+      "id": "light_only-1540",
       "kind": "light_only",
       "level": "F4",
       "at": [-33.72, -21.585],
@@ -28650,7 +28678,7 @@
       "note": "F4 men's WC: grazing the tile over the urinals"
     },
     {
-      "id": "light_only-1539",
+      "id": "light_only-1541",
       "kind": "light_only",
       "level": "F4",
       "at": [-35.32, -21.585],
@@ -28661,7 +28689,7 @@
       "note": "F4 men's WC: grazing the tile over the urinals"
     },
     {
-      "id": "ceiling_services-1540",
+      "id": "ceiling_services-1542",
       "kind": "ceiling_services",
       "level": "F4",
       "at": [-34.519999999999996, -20.404999999999998],
@@ -28672,10 +28700,10 @@
       "ceiling": 2.7,
       "note": "F4 men's WC: sprinkler + smoke detector"
     },
-    {"id": "far_uvc-1541", "kind": "far_uvc", "level": "F4", "at": [-35.72, -20.404999999999998], "z": -15.38, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F4 men's WC: far-UVC (222 nm)"},
-    {"id": "gym_wc-1542", "kind": "gym_wc", "level": "F4", "at": [-29.72, -21.945], "z": -15.38, "rot_deg": 90, "zone": "gym-wc", "men": false, "pool": true, "hand": -1, "note": "F4 women's WC (the pool floor: grip, rail, drains)"},
+    {"id": "far_uvc-1543", "kind": "far_uvc", "level": "F4", "at": [-35.72, -20.404999999999998], "z": -15.38, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F4 men's WC: far-UVC (222 nm)"},
+    {"id": "gym_wc-1544", "kind": "gym_wc", "level": "F4", "at": [-29.72, -21.945], "z": -15.38, "rot_deg": 90, "zone": "gym-wc", "men": false, "pool": true, "hand": -1, "note": "F4 women's WC (the pool floor: grip, rail, drains)"},
     {
-      "id": "light_only-1543",
+      "id": "light_only-1545",
       "kind": "light_only",
       "level": "F4",
       "at": [-30.795, -24.52],
@@ -28686,7 +28714,7 @@
       "note": "F4 women's WC: the mirror's halo"
     },
     {
-      "id": "light_only-1544",
+      "id": "light_only-1546",
       "kind": "light_only",
       "level": "F4",
       "at": [-31.02, -24.28],
@@ -28697,7 +28725,7 @@
       "note": "F4 women's WC: the glow under the vanity"
     },
     {
-      "id": "light_only-1545",
+      "id": "light_only-1547",
       "kind": "light_only",
       "level": "F4",
       "at": [-30.72, -23.145],
@@ -28708,7 +28736,7 @@
       "note": "F4 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1546",
+      "id": "light_only-1548",
       "kind": "light_only",
       "level": "F4",
       "at": [-33.12, -23.245],
@@ -28719,7 +28747,7 @@
       "note": "F4 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1547",
+      "id": "light_only-1549",
       "kind": "light_only",
       "level": "F4",
       "at": [-36.92, -23.245],
@@ -28730,7 +28758,7 @@
       "note": "F4 women's WC: a downlight (neck, aisle)"
     },
     {
-      "id": "light_only-1548",
+      "id": "light_only-1550",
       "kind": "light_only",
       "level": "F4",
       "at": [-33.57, -24.26],
@@ -28741,7 +28769,7 @@
       "note": "F4 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1549",
+      "id": "light_only-1551",
       "kind": "light_only",
       "level": "F4",
       "at": [-35.47, -24.26],
@@ -28752,7 +28780,7 @@
       "note": "F4 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1550",
+      "id": "light_only-1552",
       "kind": "light_only",
       "level": "F4",
       "at": [-37.37, -24.26],
@@ -28763,7 +28791,7 @@
       "note": "F4 women's WC: the cove grazing the cell fronts"
     },
     {
-      "id": "light_only-1551",
+      "id": "light_only-1553",
       "kind": "light_only",
       "level": "F4",
       "at": [-33.187, -25.73],
@@ -28774,7 +28802,7 @@
       "note": "F4 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1552",
+      "id": "light_only-1554",
       "kind": "light_only",
       "level": "F4",
       "at": [-34.32, -25.73],
@@ -28785,7 +28813,7 @@
       "note": "F4 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1553",
+      "id": "light_only-1555",
       "kind": "light_only",
       "level": "F4",
       "at": [-35.454, -25.73],
@@ -28796,7 +28824,7 @@
       "note": "F4 women's WC: the cell's downlight"
     },
     {
-      "id": "light_only-1554",
+      "id": "light_only-1556",
       "kind": "light_only",
       "level": "F4",
       "at": [-36.87, -25.53],
@@ -28807,7 +28835,7 @@
       "note": "F4 women's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1555",
+      "id": "light_only-1557",
       "kind": "light_only",
       "level": "F4",
       "at": [-37.72, -25.28],
@@ -28818,7 +28846,7 @@
       "note": "F4 women's WC: the accessible WC's downlight"
     },
     {
-      "id": "light_only-1556",
+      "id": "light_only-1558",
       "kind": "light_only",
       "level": "F4",
       "at": [-36.07, -25.48],
@@ -28829,7 +28857,7 @@
       "note": "F4 women's WC: the accessible mirror's halo"
     },
     {
-      "id": "light_only-1557",
+      "id": "light_only-1559",
       "kind": "light_only",
       "level": "F4",
       "at": [-34.32, -22.005],
@@ -28840,7 +28868,7 @@
       "note": "F4 women's WC: the grooming mirror's halo"
     },
     {
-      "id": "ceiling_services-1558",
+      "id": "ceiling_services-1560",
       "kind": "ceiling_services",
       "level": "F4",
       "at": [-34.519999999999996, -23.245],
@@ -28851,9 +28879,9 @@
       "ceiling": 2.7,
       "note": "F4 women's WC: sprinkler + smoke detector"
     },
-    {"id": "far_uvc-1559", "kind": "far_uvc", "level": "F4", "at": [-35.72, -23.245], "z": -15.38, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F4 women's WC: far-UVC (222 nm)"},
+    {"id": "far_uvc-1561", "kind": "far_uvc", "level": "F4", "at": [-35.72, -23.245], "z": -15.38, "rot_deg": 0, "zone": "gym-wc", "z_ceiling": 2.7, "note": "F4 women's WC: far-UVC (222 nm)"},
     {
-      "id": "posing_wall-1560",
+      "id": "posing_wall-1562",
       "kind": "posing_wall",
       "level": "F2",
       "at": [-22.69, -37.125],
@@ -28865,9 +28893,9 @@
       "H": 3.375,
       "note": "the mirror wall: 3-way mirror, camera + playback screen, cabinet"
     },
-    {"id": "posing_stage-1561", "kind": "posing_stage", "level": "F2", "at": [-25.36, -37.125], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "w": 1.8, "d": 1.8, "h": 0.2, "note": "the posing stage: fumed oak, floating on a glow"},
+    {"id": "posing_stage-1563", "kind": "posing_stage", "level": "F2", "at": [-25.36, -37.125], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "w": 1.8, "d": 1.8, "h": 0.2, "note": "the posing stage: fumed oak, floating on a glow"},
     {
-      "id": "stage_rig-1562",
+      "id": "stage_rig-1564",
       "kind": "stage_rig",
       "level": "F2",
       "at": [-25.36, -37.125],
@@ -28879,32 +28907,10 @@
       "hang": 0.55,
       "note": "the light rig: top light + 4 spots (2700 / 5000 K)"
     },
-    {"id": "velvet_backdrop-1563", "kind": "velvet_backdrop", "level": "F2", "at": [-28.635, -37.125], "z": -4.91, "rot_deg": -90, "zone": "posing", "L": 5.52, "H": 3.375, "note": "charcoal velvet backdrop, wall to wall"},
-    {"id": "bench-1564", "kind": "bench", "level": "F2", "at": [-27.85, -34.565], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "length": 1.2, "note": "the coach's bench"},
-    {"id": "scene_keypad-1565", "kind": "scene_keypad", "level": "F2", "at": [-25.45, -34.365], "z": -4.91, "rot_deg": 180, "zone": "posing", "note": "scenes: stage warm / stage cool / photo / house"},
-    {"id": "light_boom-1566", "kind": "light_boom", "level": "F2", "at": [-25.01, -34.815], "z": -4.91, "rot_deg": 171.4, "zone": "posing", "H": 3.375, "note": "side light: a tall LED bar behind a honeycomb"},
-    {
-      "id": "light_only-1567",
-      "kind": "light_only",
-      "level": "F2",
-      "at": [-25.02, -34.884],
-      "z": -4.91,
-      "rot_deg": 0.0,
-      "zone": "posing",
-      "light": {"type": "AREA", "energy": 7, "offset": [0, 0, 0.9], "aim": [-25.36, -37.125, -3.66], "color": [1.0, 0.92, 0.84], "size": 0.09, "size_y": 0.09},
-      "note": "side light"
-    },
-    {
-      "id": "light_only-1568",
-      "kind": "light_only",
-      "level": "F2",
-      "at": [-25.02, -34.884],
-      "z": -4.91,
-      "rot_deg": 0.0,
-      "zone": "posing",
-      "light": {"type": "AREA", "energy": 7, "offset": [0, 0, 1.6], "aim": [-25.36, -37.125, -3.66], "color": [1.0, 0.92, 0.84], "size": 0.09, "size_y": 0.09},
-      "note": "side light"
-    },
+    {"id": "velvet_backdrop-1565", "kind": "velvet_backdrop", "level": "F2", "at": [-28.635, -37.125], "z": -4.91, "rot_deg": -90, "zone": "posing", "L": 5.52, "H": 3.375, "note": "charcoal velvet backdrop, wall to wall"},
+    {"id": "bench-1566", "kind": "bench", "level": "F2", "at": [-27.85, -34.565], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "length": 1.2, "note": "the coach's bench"},
+    {"id": "scene_keypad-1567", "kind": "scene_keypad", "level": "F2", "at": [-25.45, -34.365], "z": -4.91, "rot_deg": 180, "zone": "posing", "note": "scenes: stage warm / stage cool / photo / house"},
+    {"id": "light_boom-1568", "kind": "light_boom", "level": "F2", "at": [-25.01, -34.815], "z": -4.91, "rot_deg": 171.4, "zone": "posing", "H": 3.375, "note": "side light: a tall LED bar behind a honeycomb"},
     {
       "id": "light_only-1569",
       "kind": "light_only",
@@ -28913,12 +28919,34 @@
       "z": -4.91,
       "rot_deg": 0.0,
       "zone": "posing",
+      "light": {"type": "AREA", "energy": 7, "offset": [0, 0, 0.9], "aim": [-25.36, -37.125, -3.66], "color": [1.0, 0.92, 0.84], "size": 0.09, "size_y": 0.09},
+      "note": "side light"
+    },
+    {
+      "id": "light_only-1570",
+      "kind": "light_only",
+      "level": "F2",
+      "at": [-25.02, -34.884],
+      "z": -4.91,
+      "rot_deg": 0.0,
+      "zone": "posing",
+      "light": {"type": "AREA", "energy": 7, "offset": [0, 0, 1.6], "aim": [-25.36, -37.125, -3.66], "color": [1.0, 0.92, 0.84], "size": 0.09, "size_y": 0.09},
+      "note": "side light"
+    },
+    {
+      "id": "light_only-1571",
+      "kind": "light_only",
+      "level": "F2",
+      "at": [-25.02, -34.884],
+      "z": -4.91,
+      "rot_deg": 0.0,
+      "zone": "posing",
       "light": {"type": "AREA", "energy": 7, "offset": [0, 0, 2.3], "aim": [-25.36, -37.125, -3.66], "color": [1.0, 0.92, 0.84], "size": 0.09, "size_y": 0.09},
       "note": "side light"
     },
-    {"id": "light_boom-1570", "kind": "light_boom", "level": "F2", "at": [-25.01, -39.435], "z": -4.91, "rot_deg": 8.6, "zone": "posing", "H": 3.375, "note": "side light: a tall LED bar behind a honeycomb"},
+    {"id": "light_boom-1572", "kind": "light_boom", "level": "F2", "at": [-25.01, -39.435], "z": -4.91, "rot_deg": 8.6, "zone": "posing", "H": 3.375, "note": "side light: a tall LED bar behind a honeycomb"},
     {
-      "id": "light_only-1571",
+      "id": "light_only-1573",
       "kind": "light_only",
       "level": "F2",
       "at": [-25.02, -39.366],
@@ -28929,7 +28957,7 @@
       "note": "side light"
     },
     {
-      "id": "light_only-1572",
+      "id": "light_only-1574",
       "kind": "light_only",
       "level": "F2",
       "at": [-25.02, -39.366],
@@ -28940,7 +28968,7 @@
       "note": "side light"
     },
     {
-      "id": "light_only-1573",
+      "id": "light_only-1575",
       "kind": "light_only",
       "level": "F2",
       "at": [-25.02, -39.366],
@@ -28951,7 +28979,7 @@
       "note": "side light"
     },
     {
-      "id": "light_only-1574",
+      "id": "light_only-1576",
       "kind": "light_only",
       "level": "F2",
       "at": [-25.36, -37.125],
@@ -28962,7 +28990,7 @@
       "note": "the top light over the stage"
     },
     {
-      "id": "light_only-1575",
+      "id": "light_only-1577",
       "kind": "light_only",
       "level": "F2",
       "at": [-26.66, -38.425],
@@ -28973,7 +29001,7 @@
       "note": "rim spot"
     },
     {
-      "id": "light_only-1576",
+      "id": "light_only-1578",
       "kind": "light_only",
       "level": "F2",
       "at": [-26.66, -35.825],
@@ -28984,7 +29012,7 @@
       "note": "rim spot"
     },
     {
-      "id": "light_only-1577",
+      "id": "light_only-1579",
       "kind": "light_only",
       "level": "F2",
       "at": [-24.06, -38.425],
@@ -28995,7 +29023,7 @@
       "note": "key spot"
     },
     {
-      "id": "light_only-1578",
+      "id": "light_only-1580",
       "kind": "light_only",
       "level": "F2",
       "at": [-24.06, -35.825],
@@ -29006,7 +29034,7 @@
       "note": "key spot"
     },
     {
-      "id": "light_only-1579",
+      "id": "light_only-1581",
       "kind": "light_only",
       "level": "F2",
       "at": [-23.09, -37.125],
@@ -29017,7 +29045,7 @@
       "note": "the mirror niche's front fill"
     },
     {
-      "id": "light_only-1580",
+      "id": "light_only-1582",
       "kind": "light_only",
       "level": "F2",
       "at": [-28.135, -37.125],
@@ -29027,14 +29055,14 @@
       "light": {"type": "AREA", "energy": 20, "offset": [0, 0, 3.325], "aim": [-28.634999999999998, -37.125, -3.5100000000000002], "color": [1.0, 0.82, 0.62], "size": 0.06, "size_y": 5.2},
       "note": "a dim warm wash down the velvet"
     },
-    {"id": "ceiling_speaker-1581", "kind": "ceiling_speaker", "level": "F2", "at": [-27.6, -35.4], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "z_ceiling": 3.375, "note": "ceiling speaker"},
-    {"id": "ceiling_speaker-1582", "kind": "ceiling_speaker", "level": "F2", "at": [-27.6, -38.85], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "z_ceiling": 3.375, "note": "ceiling speaker"},
-    {"id": "ceiling_speaker-1583", "kind": "ceiling_speaker", "level": "F2", "at": [-23.8, -35.15], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "z_ceiling": 3.375, "note": "ceiling speaker"},
-    {"id": "ceiling_speaker-1584", "kind": "ceiling_speaker", "level": "F2", "at": [-23.8, -39.1], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "z_ceiling": 3.375, "note": "ceiling speaker"},
-    {"id": "ceiling_services-1585", "kind": "ceiling_services", "level": "F2", "at": [-27.6, -37.125], "z": -4.91, "rot_deg": 0.0, "zone": "services", "z_local": 3.335, "ceiling": 3.375, "device": "smoke", "note": "smoke detector"},
-    {"id": "ceiling_services-1586", "kind": "ceiling_services", "level": "F2", "at": [-23.6, -37.125], "z": -4.91, "rot_deg": 0.0, "zone": "services", "z_local": 3.335, "ceiling": 3.375, "device": "sprinkler", "note": "sprinkler"},
+    {"id": "ceiling_speaker-1583", "kind": "ceiling_speaker", "level": "F2", "at": [-27.6, -35.4], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1584", "kind": "ceiling_speaker", "level": "F2", "at": [-27.6, -38.85], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1585", "kind": "ceiling_speaker", "level": "F2", "at": [-23.8, -35.15], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1586", "kind": "ceiling_speaker", "level": "F2", "at": [-23.8, -39.1], "z": -4.91, "rot_deg": 0.0, "zone": "posing", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "ceiling_services-1587", "kind": "ceiling_services", "level": "F2", "at": [-27.6, -37.125], "z": -4.91, "rot_deg": 0.0, "zone": "services", "z_local": 3.335, "ceiling": 3.375, "device": "smoke", "note": "smoke detector"},
+    {"id": "ceiling_services-1588", "kind": "ceiling_services", "level": "F2", "at": [-23.6, -37.125], "z": -4.91, "rot_deg": 0.0, "zone": "services", "z_local": 3.335, "ceiling": 3.375, "device": "sprinkler", "note": "sprinkler"},
     {
-      "id": "pod_wall-1587",
+      "id": "pod_wall-1589",
       "kind": "pod_wall",
       "level": "F2",
       "at": [-22.46, -37.125],
@@ -29047,7 +29075,7 @@
       "note": "the joinery wall: water + towels, the screen, the kit wall"
     },
     {
-      "id": "platform_inlay-1588",
+      "id": "platform_inlay-1590",
       "kind": "platform_inlay",
       "level": "F2",
       "at": [-19.65, -38.33],
@@ -29058,7 +29086,7 @@
       "note": "the lifting platform, flush (oak centre, rubber drop zones); the rack goes on it"
     },
     {
-      "id": "gym_line-1589",
+      "id": "gym_line-1591",
       "kind": "gym_line",
       "level": "F2",
       "at": [-21.45, -37.125],
@@ -29072,7 +29100,7 @@
       "note": "linear line, tunable 2700-5000 K (the pod)"
     },
     {
-      "id": "gym_line-1590",
+      "id": "gym_line-1592",
       "kind": "gym_line",
       "level": "F2",
       "at": [-18.6, -37.125],
@@ -29086,7 +29114,7 @@
       "note": "linear line, tunable 2700-5000 K (the pod)"
     },
     {
-      "id": "wall_washer-1591",
+      "id": "wall_washer-1593",
       "kind": "wall_washer",
       "level": "F2",
       "at": [-19.623, -39.235],
@@ -29100,7 +29128,7 @@
       "note": "wall-washer on the smoked oak behind the platform"
     },
     {
-      "id": "light_only-1592",
+      "id": "light_only-1594",
       "kind": "light_only",
       "level": "F2",
       "at": [-22.16, -35.215],
@@ -29111,7 +29139,7 @@
       "note": "the towel niche's light"
     },
     {
-      "id": "light_only-1593",
+      "id": "light_only-1595",
       "kind": "light_only",
       "level": "F2",
       "at": [-22.16, -38.885],
@@ -29121,11 +29149,11 @@
       "light": {"type": "AREA", "energy": 7, "offset": [0, 0, 2.4], "aim": [-22.16, -38.885, -4.41], "color": [1.0, 0.82, 0.62], "size": 0.2, "size_y": 1.7},
       "note": "the kit wall's light"
     },
-    {"id": "scene_keypad-1594", "kind": "scene_keypad", "level": "F2", "at": [-19.0, -34.415], "z": -4.91, "rot_deg": 180, "zone": "pod-1", "note": "scenes: train / focus / cool-down; the screen + sound; climate"},
-    {"id": "ceiling_speaker-1595", "kind": "ceiling_speaker", "level": "F2", "at": [-19.65, -35.525], "z": -4.91, "rot_deg": 0.0, "zone": "pod-1", "z_ceiling": 3.375, "note": "ceiling speaker"},
-    {"id": "ceiling_speaker-1596", "kind": "ceiling_speaker", "level": "F2", "at": [-19.65, -38.725], "z": -4.91, "rot_deg": 0.0, "zone": "pod-1", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "scene_keypad-1596", "kind": "scene_keypad", "level": "F2", "at": [-19.0, -34.415], "z": -4.91, "rot_deg": 180, "zone": "pod-1", "note": "scenes: train / focus / cool-down; the screen + sound; climate"},
+    {"id": "ceiling_speaker-1597", "kind": "ceiling_speaker", "level": "F2", "at": [-19.65, -35.525], "z": -4.91, "rot_deg": 0.0, "zone": "pod-1", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1598", "kind": "ceiling_speaker", "level": "F2", "at": [-19.65, -38.725], "z": -4.91, "rot_deg": 0.0, "zone": "pod-1", "z_ceiling": 3.375, "note": "ceiling speaker"},
     {
-      "id": "ceiling_services-1597",
+      "id": "ceiling_services-1599",
       "kind": "ceiling_services",
       "level": "F2",
       "at": [-19.65, -37.125],
@@ -29138,7 +29166,7 @@
       "note": "sprinkler / smoke detector"
     },
     {
-      "id": "pod_wall-1598",
+      "id": "pod_wall-1600",
       "kind": "pod_wall",
       "level": "F2",
       "at": [-17.06, -37.125],
@@ -29151,7 +29179,7 @@
       "note": "the joinery wall: water + towels, the screen, the kit wall"
     },
     {
-      "id": "platform_inlay-1599",
+      "id": "platform_inlay-1601",
       "kind": "platform_inlay",
       "level": "F2",
       "at": [-14.25, -38.33],
@@ -29162,7 +29190,7 @@
       "note": "the lifting platform, flush (oak centre, rubber drop zones); the rack goes on it"
     },
     {
-      "id": "gym_line-1600",
+      "id": "gym_line-1602",
       "kind": "gym_line",
       "level": "F2",
       "at": [-16.05, -37.125],
@@ -29176,7 +29204,7 @@
       "note": "linear line, tunable 2700-5000 K (the pod)"
     },
     {
-      "id": "gym_line-1601",
+      "id": "gym_line-1603",
       "kind": "gym_line",
       "level": "F2",
       "at": [-13.2, -37.125],
@@ -29190,7 +29218,7 @@
       "note": "linear line, tunable 2700-5000 K (the pod)"
     },
     {
-      "id": "wall_washer-1602",
+      "id": "wall_washer-1604",
       "kind": "wall_washer",
       "level": "F2",
       "at": [-14.223, -39.235],
@@ -29204,7 +29232,7 @@
       "note": "wall-washer on the smoked oak behind the platform"
     },
     {
-      "id": "light_only-1603",
+      "id": "light_only-1605",
       "kind": "light_only",
       "level": "F2",
       "at": [-16.76, -35.215],
@@ -29215,7 +29243,7 @@
       "note": "the towel niche's light"
     },
     {
-      "id": "light_only-1604",
+      "id": "light_only-1606",
       "kind": "light_only",
       "level": "F2",
       "at": [-16.76, -38.885],
@@ -29225,11 +29253,11 @@
       "light": {"type": "AREA", "energy": 7, "offset": [0, 0, 2.4], "aim": [-16.759999999999998, -38.885, -4.41], "color": [1.0, 0.82, 0.62], "size": 0.2, "size_y": 1.7},
       "note": "the kit wall's light"
     },
-    {"id": "scene_keypad-1605", "kind": "scene_keypad", "level": "F2", "at": [-13.6, -34.415], "z": -4.91, "rot_deg": 180, "zone": "pod-2", "note": "scenes: train / focus / cool-down; the screen + sound; climate"},
-    {"id": "ceiling_speaker-1606", "kind": "ceiling_speaker", "level": "F2", "at": [-14.25, -35.525], "z": -4.91, "rot_deg": 0.0, "zone": "pod-2", "z_ceiling": 3.375, "note": "ceiling speaker"},
-    {"id": "ceiling_speaker-1607", "kind": "ceiling_speaker", "level": "F2", "at": [-14.25, -38.725], "z": -4.91, "rot_deg": 0.0, "zone": "pod-2", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "scene_keypad-1607", "kind": "scene_keypad", "level": "F2", "at": [-13.6, -34.415], "z": -4.91, "rot_deg": 180, "zone": "pod-2", "note": "scenes: train / focus / cool-down; the screen + sound; climate"},
+    {"id": "ceiling_speaker-1608", "kind": "ceiling_speaker", "level": "F2", "at": [-14.25, -35.525], "z": -4.91, "rot_deg": 0.0, "zone": "pod-2", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1609", "kind": "ceiling_speaker", "level": "F2", "at": [-14.25, -38.725], "z": -4.91, "rot_deg": 0.0, "zone": "pod-2", "z_ceiling": 3.375, "note": "ceiling speaker"},
     {
-      "id": "ceiling_services-1608",
+      "id": "ceiling_services-1610",
       "kind": "ceiling_services",
       "level": "F2",
       "at": [-14.25, -37.125],
@@ -29242,7 +29270,7 @@
       "note": "sprinkler / smoke detector"
     },
     {
-      "id": "pod_wall-1609",
+      "id": "pod_wall-1611",
       "kind": "pod_wall",
       "level": "F2",
       "at": [-11.66, -37.125],
@@ -29255,7 +29283,7 @@
       "note": "the joinery wall: water + towels, the screen, the kit wall"
     },
     {
-      "id": "platform_inlay-1610",
+      "id": "platform_inlay-1612",
       "kind": "platform_inlay",
       "level": "F2",
       "at": [-8.938, -38.33],
@@ -29266,7 +29294,7 @@
       "note": "the lifting platform, flush (oak centre, rubber drop zones); the rack goes on it"
     },
     {
-      "id": "gym_line-1611",
+      "id": "gym_line-1613",
       "kind": "gym_line",
       "level": "F2",
       "at": [-10.738, -37.125],
@@ -29280,7 +29308,7 @@
       "note": "linear line, tunable 2700-5000 K (the pod)"
     },
     {
-      "id": "gym_line-1612",
+      "id": "gym_line-1614",
       "kind": "gym_line",
       "level": "F2",
       "at": [-7.888, -37.125],
@@ -29294,7 +29322,7 @@
       "note": "linear line, tunable 2700-5000 K (the pod)"
     },
     {
-      "id": "wall_washer-1613",
+      "id": "wall_washer-1615",
       "kind": "wall_washer",
       "level": "F2",
       "at": [-8.911, -39.235],
@@ -29308,7 +29336,7 @@
       "note": "wall-washer on the smoked oak behind the platform"
     },
     {
-      "id": "light_only-1614",
+      "id": "light_only-1616",
       "kind": "light_only",
       "level": "F2",
       "at": [-11.36, -35.215],
@@ -29319,7 +29347,7 @@
       "note": "the towel niche's light"
     },
     {
-      "id": "light_only-1615",
+      "id": "light_only-1617",
       "kind": "light_only",
       "level": "F2",
       "at": [-11.36, -38.885],
@@ -29329,11 +29357,11 @@
       "light": {"type": "AREA", "energy": 7, "offset": [0, 0, 2.4], "aim": [-11.360000000000001, -38.885, -4.41], "color": [1.0, 0.82, 0.62], "size": 0.2, "size_y": 1.7},
       "note": "the kit wall's light"
     },
-    {"id": "scene_keypad-1616", "kind": "scene_keypad", "level": "F2", "at": [-8.2, -34.415], "z": -4.91, "rot_deg": 180, "zone": "pod-3", "note": "scenes: train / focus / cool-down; the screen + sound; climate"},
-    {"id": "ceiling_speaker-1617", "kind": "ceiling_speaker", "level": "F2", "at": [-8.938, -35.525], "z": -4.91, "rot_deg": 0.0, "zone": "pod-3", "z_ceiling": 3.375, "note": "ceiling speaker"},
-    {"id": "ceiling_speaker-1618", "kind": "ceiling_speaker", "level": "F2", "at": [-8.938, -38.725], "z": -4.91, "rot_deg": 0.0, "zone": "pod-3", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "scene_keypad-1618", "kind": "scene_keypad", "level": "F2", "at": [-8.2, -34.415], "z": -4.91, "rot_deg": 180, "zone": "pod-3", "note": "scenes: train / focus / cool-down; the screen + sound; climate"},
+    {"id": "ceiling_speaker-1619", "kind": "ceiling_speaker", "level": "F2", "at": [-8.938, -35.525], "z": -4.91, "rot_deg": 0.0, "zone": "pod-3", "z_ceiling": 3.375, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1620", "kind": "ceiling_speaker", "level": "F2", "at": [-8.938, -38.725], "z": -4.91, "rot_deg": 0.0, "zone": "pod-3", "z_ceiling": 3.375, "note": "ceiling speaker"},
     {
-      "id": "ceiling_services-1619",
+      "id": "ceiling_services-1621",
       "kind": "ceiling_services",
       "level": "F2",
       "at": [-8.938, -37.125],
@@ -29346,7 +29374,7 @@
       "note": "sprinkler / smoke detector"
     },
     {
-      "id": "airlock-1620",
+      "id": "airlock-1622",
       "kind": "airlock",
       "level": "F3",
       "at": [-22.45, -34.365],
@@ -29360,7 +29388,7 @@
       "note": "the airlock: glass lobby, interlocked sliding doors"
     },
     {
-      "id": "sky_coffer-1621",
+      "id": "sky_coffer-1623",
       "kind": "sky_coffer",
       "level": "F3",
       "at": [-21.55, -37.125],
@@ -29373,15 +29401,15 @@
       "z_ceiling": 4.1,
       "note": "the sky: a backlit ceiling coffer + the slot diffusers"
     },
-    {"id": "altitude_display-1622", "kind": "altitude_display", "level": "F3", "at": [-28.635, -37.117], "z": -9.77, "rot_deg": -90, "zone": "altitude", "mount": 1.9, "note": "the altitude display: 2 800 m, O2, CO2"},
-    {"id": "altitude_station-1623", "kind": "altitude_station", "level": "F3", "at": [-20.3, -34.365], "z": -9.77, "rot_deg": 180, "zone": "altitude", "note": "control screen, O2 + CO2 sensor, fresh-air purge, pulse oximeters"},
-    {"id": "vent_grille-1624", "kind": "vent_grille", "level": "F3", "at": [-14.565, -36.6], "z": -9.77, "rot_deg": 90, "zone": "altitude", "w": 1.6, "note": "return air to the generators"},
-    {"id": "tap_station-1625", "kind": "tap_station", "level": "F3", "at": [-27.6, -34.365], "z": -9.77, "rot_deg": 180, "zone": "altitude", "note": "water (bring your own bottle); clear of the bikes"},
-    {"id": "exit_sign-1626", "kind": "exit_sign", "level": "F3", "at": [-22.45, -36.435], "z": -9.77, "rot_deg": 180, "zone": "altitude", "mount": 2.5, "note": "nødutgang: through the airlock"},
-    {"id": "core_door-1627", "kind": "core_door", "level": "F3", "at": [-14.565, -38.9], "z": -9.77, "rot_deg": 90, "zone": "altitude", "width": 1.0, "height": 2.1, "finish": "steel", "note": "the altitude plant (staff)"},
-    {"id": "hypoxic_plant-1628", "kind": "hypoxic_plant", "level": "F3", "at": [-10.5, -37.125], "z": -9.77, "rot_deg": 0.0, "zone": "services", "note": "hypoxic generators, buffer tank, control cabinet, ducts"},
+    {"id": "altitude_display-1624", "kind": "altitude_display", "level": "F3", "at": [-28.635, -37.117], "z": -9.77, "rot_deg": -90, "zone": "altitude", "mount": 1.9, "note": "the altitude display: 2 800 m, O2, CO2"},
+    {"id": "altitude_station-1625", "kind": "altitude_station", "level": "F3", "at": [-20.3, -34.365], "z": -9.77, "rot_deg": 180, "zone": "altitude", "note": "control screen, O2 + CO2 sensor, fresh-air purge, pulse oximeters"},
+    {"id": "vent_grille-1626", "kind": "vent_grille", "level": "F3", "at": [-14.565, -36.6], "z": -9.77, "rot_deg": 90, "zone": "altitude", "w": 1.6, "note": "return air to the generators"},
+    {"id": "tap_station-1627", "kind": "tap_station", "level": "F3", "at": [-27.6, -34.365], "z": -9.77, "rot_deg": 180, "zone": "altitude", "note": "water (bring your own bottle); clear of the bikes"},
+    {"id": "exit_sign-1628", "kind": "exit_sign", "level": "F3", "at": [-22.45, -36.435], "z": -9.77, "rot_deg": 180, "zone": "altitude", "mount": 2.5, "note": "nødutgang: through the airlock"},
+    {"id": "core_door-1629", "kind": "core_door", "level": "F3", "at": [-14.565, -38.9], "z": -9.77, "rot_deg": 90, "zone": "altitude", "width": 1.0, "height": 2.1, "finish": "steel", "note": "the altitude plant (staff)"},
+    {"id": "hypoxic_plant-1630", "kind": "hypoxic_plant", "level": "F3", "at": [-10.5, -37.125], "z": -9.77, "rot_deg": 0.0, "zone": "services", "note": "hypoxic generators, buffer tank, control cabinet, ducts"},
     {
-      "id": "light_only-1629",
+      "id": "light_only-1631",
       "kind": "light_only",
       "level": "F3",
       "at": [-21.55, -37.125],
@@ -29392,7 +29420,7 @@
       "note": "the sky's light"
     },
     {
-      "id": "wall_washer-1630",
+      "id": "wall_washer-1632",
       "kind": "wall_washer",
       "level": "F3",
       "at": [-21.6, -39.27],
@@ -29405,11 +29433,11 @@
       "light": {"type": "AREA", "energy": 151, "size": 12.6, "size_y": 0.06, "offset": [0, 0, 4.01], "aim": [-21.6, -39.87, -8.57], "color": [1.0, 0.82, 0.62]},
       "note": "warm grazing light down the slate"
     },
-    {"id": "ceiling_speaker-1631", "kind": "ceiling_speaker", "level": "F3", "at": [-27.0, -39.4], "z": -9.77, "rot_deg": 0.0, "zone": "altitude", "z_ceiling": 4.1, "note": "ceiling speaker"},
-    {"id": "ceiling_speaker-1632", "kind": "ceiling_speaker", "level": "F3", "at": [-22.0, -39.4], "z": -9.77, "rot_deg": 0.0, "zone": "altitude", "z_ceiling": 4.1, "note": "ceiling speaker"},
-    {"id": "ceiling_speaker-1633", "kind": "ceiling_speaker", "level": "F3", "at": [-17.0, -39.4], "z": -9.77, "rot_deg": 0.0, "zone": "altitude", "z_ceiling": 4.1, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1633", "kind": "ceiling_speaker", "level": "F3", "at": [-27.0, -39.4], "z": -9.77, "rot_deg": 0.0, "zone": "altitude", "z_ceiling": 4.1, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1634", "kind": "ceiling_speaker", "level": "F3", "at": [-22.0, -39.4], "z": -9.77, "rot_deg": 0.0, "zone": "altitude", "z_ceiling": 4.1, "note": "ceiling speaker"},
+    {"id": "ceiling_speaker-1635", "kind": "ceiling_speaker", "level": "F3", "at": [-17.0, -39.4], "z": -9.77, "rot_deg": 0.0, "zone": "altitude", "z_ceiling": 4.1, "note": "ceiling speaker"},
     {
-      "id": "ceiling_services-1634",
+      "id": "ceiling_services-1636",
       "kind": "ceiling_services",
       "level": "F3",
       "at": [-26.0, -34.85],
@@ -29422,7 +29450,7 @@
       "note": "sprinkler / smoke detector"
     },
     {
-      "id": "ceiling_services-1635",
+      "id": "ceiling_services-1637",
       "kind": "ceiling_services",
       "level": "F3",
       "at": [-21.0, -34.85],
@@ -29435,7 +29463,7 @@
       "note": "sprinkler / smoke detector"
     },
     {
-      "id": "ceiling_services-1636",
+      "id": "ceiling_services-1638",
       "kind": "ceiling_services",
       "level": "F3",
       "at": [-16.0, -34.85],
