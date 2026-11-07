@@ -654,7 +654,8 @@ for xl in (-10.1, -7.95):  # two recessed linear lines along the gallery, one ru
         putb("linear_light", xl, (a_ + b_) / 2, rot=90, zone="gallery", z=F1, length=round(b_ - a_, 3), z_ceiling=5.58,
              light={"type": "AREA", "energy": round(18 * (b_ - a_)), "size": round(b_ - a_, 2), "size_y": 0.05, "offset": [0, 0, 5.5],
                     "aim": [xl, (a_ + b_) / 2, 0.0], "color": [1.0, 0.92, 0.82]}, note="recessed linear light, 3500 K")
-put("exit_sign", -9.5, 12.35 - 0.125, rot=180, zone="gallery", level="F1", z=F1, mount=2.45, note="nødutgang: core W3 (north exit stair)")
+put("exit_sign", -9.15, 12.35 - 0.125, rot=180, zone="gallery", level="F1", z=F1, mount=2.45, note="nødutgang: core W3 (north exit stair)")
+put("core_door", -9.15, 12.35 - 0.125, rot=180, zone="gallery", level="F1", z=F1, width=1.2, height=2.3, finish="oak", exit_=True, note="core W3: the gallery door (push bar)")
 services(-10.9, -7.0, -8.6, 11.9, "F1", 5.48, 5.6)
 
 # ---- the F1 locker rooms, phase 1: the shell's own pieces (the stream channels, the oculi) + the basic light; the facilities come
@@ -1482,6 +1483,16 @@ for cid in ("W1", "W2", "W3"):
         put("light_only", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=lo_, z=zm,
             light={"type": "POINT", "energy": 14, "radius": 0.15, "offset": [0, 0, 2.2], "color": [1.0, 0.8, 0.58]},
             note=f"core {cid}: the rails' LED lines (their light)")
+    # safety on every floor landing (Roman 2026-11-06: "a fire extinguisher in each too and aed stuff like that"): AED, 6 kg
+    # extinguisher + first aid on W2's north wall and W3's east wall (free of rails + doors); W1's landing is tight (the lift one
+    # side, the doors the other): extinguisher + first aid beside its floor mark, the gym's AED is ~3 m outside its door
+    for L_ in ("F1", "F2", "F3", "F4"):
+        if cid == "W2":
+            put("safety_point", -30.88, -25.25, rot=180, zone="exit_stair", level=L_, z=lv[L_], note=f"core {cid}: AED, extinguisher, first aid")
+        elif cid == "W3":
+            put("safety_point", -8.35, 13.955, rot=90, zone="exit_stair", level=L_, z=lv[L_], note=f"core {cid}: AED, extinguisher, first aid")
+        elif L_ != "F1":
+            put("safety_point", -31.9, -12.25, rot=-90, zone="exit_stair", level=L_, z=lv[L_], aed=False, note=f"core {cid}: extinguisher + first aid")
     # the rails, one continuous piece each (Roman 2026-11-06: "have them nicely curved so like they connect perfectly", with two
     # reference photos: a dark rail bending round the well): the well rail runs F4 -> F1 without a break, a half circle round the
     # well's end at every turn rising one riser; each storey's wall rail runs up its flight, round the half landing's end wall
@@ -1552,6 +1563,8 @@ for cid in ("W1", "W2", "W3"):
                 note=f"core {cid}: the door out (push bar)")
             put("exit_sign", xs_, ys_, rot=rot_, zone="exit_stair", level="F1", z=lv["F1"], mount=2.45, note=f"nødutgang: core {cid}, the door out")
         else:
+            if cid == "W1":                                                                    # (the extinguisher beside it)
+                ys_ = -13.15
             put("level_mark", xs_, ys_, rot=rot_, zone="exit_stair", level=L_, z=lv[L_], num=L_[1], label=(EX_NAME_W3 if cid == "W3" else {}).get(L_, EX_NAME[L_]),
                 note=f"core {cid}: floor {L_}, up to the exit")
 

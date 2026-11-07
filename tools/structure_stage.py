@@ -182,7 +182,7 @@ for n_, (a_, b_) in {"W": ([20.8, 6.8], [20.8, 16.2]), "E": ([24.0, 6.8], [24.0,
 
 # ---- core W3 at F1: lies outside the north facade, so its south side needs its own wall (the gallery door goes in it)
 add({"id": "ST3-core-W3-S-F1", "type": "wall", "kind": "core", "material": "concrete", "from": [-17.2, 12.35], "to": [-8.2, 12.35], "size": [0.25, 0],
-     "z": [lv["F1"], 2.6], "openings": [{"s": [7.1, 8.3], "z": [lv["F1"], 2.3], "type": "door", "swing": -1, "note": "discreet flush door: gallery -> core W3"}],
+     "z": [lv["F1"], 2.6], "openings": [{"s": [7.45, 8.65], "z": [lv["F1"], 2.3], "type": "door", "swing": -1, "note": "discreet flush door: gallery -> core W3 (onto its floor landing; it was 0.35 m over the top step)"}],
      "note": "250 mm concrete: the W3 core's south wall at F1 (below F1 it is wall W-west-N)"})
 
 # ---- stairs
