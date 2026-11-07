@@ -241,6 +241,7 @@ door("W-west-A", [7.55, 8.75], below, "core W2 door (floor landing)", "core W2")
 door("W-west-N", [19.8, 21.0], below, "core W3 (north exit stair, floor landing)", "core W3")
 door("CS-W2-W", [7.55, 8.75], [lv["F1"]], "exit to outside", "exit")
 door("CS-W3-N", [7.55, 8.75], [lv["F1"]], "exit to outside (north, by the sauna path)", "exit")
+door("CS-W1-W", [5.25, 6.45], [lv["F1"]], "exit to outside (2026-11-06: W1 topped out back inside the gym)", "exit")  # onto its F1 floor landing
 door("P-F1-30b", [5.05, 6.25], [lv["F1"]], "core W1 door (floor landing)")
 door("P-F1-31", [7.55, 8.75], [lv["F1"]], "core W2 door (floor landing)")
 for wid, z in (("P-E1-2", lv["E1"]), ("P-E2-19", lv["E2"])):

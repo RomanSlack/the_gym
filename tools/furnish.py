@@ -1457,6 +1457,49 @@ for x in (-27.0, -22.0, -17.0):
 for x, dev in ((-26.0, "sprinkler"), (-21.0, "smoke"), (-16.0, "sprinkler")):
     pa("ceiling_services", x, -34.85, lvl="F3", zone="services", z_local=HA - 0.04, ceiling=HA, device=dev, note="sprinkler / smoke detector")
 
+# ---- the exit stairs W1, W2, W3 (2026-11-06, Roman: "where else can we improve like the emergency stairwells next" / "bro do it"):
+# they were bare precast in the dark. Every flight: charcoal rubber treads, steel nosings with a photoluminescent insert, oak
+# handrails on the wall and along the well (LED lines under both: the running light, battery-backed); rubber on every landing;
+# on each floor landing the floor's number in brass and "up to the exit" (underground, the way out is up); an exit sign over the
+# door out at F1 (W1 got its own door out through its west wall: it used to top out back inside the gym)
+EX_GAP = {"W1": 0.02, "W2": 0.02, "W3": 0.15}                                                 # flight edge -> wall face
+EX_NAME = {"F2": "TRENING · GYM", "F3": "TRENING · GYM", "F4": "BASSENG · POOL"}
+EX_NAME_W3 = {"F4": "SPA · THERMAL"}
+for cid in ("W1", "W2", "W3"):
+    fl_ = [e for e in m["elements"] if e["id"].startswith(f"ST3-stair-{cid}-")]
+    for e in fl_:
+        (x0_, y0_), (x1_, y1_) = e["from"], e["to"]
+        Lf = math.hypot(x1_ - x0_, y1_ - y0_); dx_, dy_ = (x1_ - x0_) / Lf, (y1_ - y0_) / Lf
+        lo_, j_ = e["id"].split("-")[-2:]
+        other = next(o for o in fl_ if o["id"] == e["id"][:-1] + ("1" if j_ == "0" else "0"))
+        ox, oy = other["from"]
+        side = 1 if (-dy_) * (x0_ - ox) + dx_ * (y0_ - oy) > 0 else -1                        # the wall is on the side away from the other lane
+        n_ = e["risers"]; r_ = (e["z"][1] - e["z"][0]) / n_
+        put("exit_flight", x0_, y0_, rot=round(math.degrees(math.atan2(dy_, dx_)), 3), zone="exit_stair", level=lo_, z=e["z"][0],
+            n=n_, r=round(r_, 4), g=round(Lf / (n_ - 1), 4), w=e["size"][0], wall=side, gap=EX_GAP[cid],
+            note=f"core {cid}: rubber treads, glow nosings, oak rails both sides")
+        zm = (e["z"][0] + e["z"][1]) / 2
+        put("light_only", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=lo_, z=zm,
+            light={"type": "POINT", "energy": 14, "radius": 0.15, "offset": [0, 0, 2.2], "color": [1.0, 0.8, 0.58]},
+            note=f"core {cid}: the rails' LED lines (their light)")
+    for e in [e for e in m["elements"] if e["id"].startswith(f"ST3-landing-{cid}-")]:
+        x0_, y0_, x1_, y1_ = e["rect"]; floor_ = e["id"].endswith("-floor"); L_ = e["id"].split("-")[3]
+        put("rubber_pad", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=L_, z=e["z"][1], size=[round(x1_ - x0_, 3), round(y1_ - y0_, 3)],
+            note=f"core {cid}: rubber on the {'floor' if floor_ else 'half'} landing")
+        if not floor_:
+            put("light_only", (x0_ + x1_) / 2, (y0_ + y1_) / 2, zone="exit_stair", level=L_, z=e["z"][1],
+                light={"type": "POINT", "energy": 10, "radius": 0.2, "offset": [0, 0, 2.3], "color": [1.0, 0.8, 0.58]}, note=f"core {cid}: half landing light")
+            continue
+        if cid == "W3":                                                                        # the gym's door south, the wall you face north
+            xs_, ys_, rot_ = (x0_ + x1_) / 2, 15.4, 180
+        else:                                                                                  # the gym's door east, the wall you face west
+            xs_, ys_, rot_ = -31.9, (y0_ + y1_) / 2, -90
+        if L_ == "F1":
+            put("exit_sign", xs_, ys_, rot=rot_, zone="exit_stair", level="F1", z=lv["F1"], mount=2.45, note=f"nødutgang: core {cid}, the door out")
+        else:
+            put("level_mark", xs_, ys_, rot=rot_, zone="exit_stair", level=L_, z=lv[L_], num=L_[1], label=(EX_NAME_W3 if cid == "W3" else {}).get(L_, EX_NAME[L_]),
+                note=f"core {cid}: floor {L_}, up to the exit")
+
 m["furnishings"] = F
 # the old schematic fixtures for E1 are replaced by real pieces (drawings keep them as symbols)
 for f in m.get("fixtures", []):

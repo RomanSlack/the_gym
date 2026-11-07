@@ -225,6 +225,8 @@ CAMS = {
     "ex_w2_f3": ((-29.95, -25.45, -8.17), (-31.2, -31.0, -9.6), 14),       # W2, from its F3 door: down the flight beside the wall
     "ex_w2_up": ((-31.4, -29.8, -6.0), (-30.3, -26.0, -4.2), 14),          # W2, on the F3 -> F2 flight looking up to the F2 landing
     "ex_w3_f4": ((-8.6, 14.9, -13.79), (-14.5, 13.2, -14.4), 14),          # W3, from its F4 door (thermal suite): the first flight
+    "ex_w1_out": ((-29.85, -13.35, 1.6), (-32.0, -12.6, 1.1), 16),          # W1 at F1: its new door out through the west wall
+    "ex_w3_f3": ((-8.7, 12.7, -8.17), (-14.0, 14.2, -8.6), 14),            # W3 at F3, from the gym's door: up + down
     "gym_stair_pass": ((-14.0, -10.1, -3.7), (-16.6, -11.6, -4.95), 20),
     "spiral": ((-12.5, -22, -8.0), (-17.95, -14.85, -4.5), 16),
     "daycare_garden": ((46, 82, 24), (22, 38, -5), 26),

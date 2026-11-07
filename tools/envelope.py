@@ -222,8 +222,8 @@ for e in els:
     pb = [round(pb[0] + (bx - ax) / L * r_, 3), round(pb[1] + (by - ay) / L * r_, 3)]
     st = {"id": f"EN-stone-{e['id']}", "type": "wall", "kind": "stone", "material": "stone", "from": pa, "to": pb, "size": [0.15, round(z1 - z0, 2)],
           "z": [z0, z1], "note": "150 mm dry-laid granite plinth on a 50 mm cavity, tied back to the concrete"}
-    if e.get("openings"):
-        st["openings"] = e["openings"]
+    if e.get("openings"):  # the stone starts r_ before the wall: shift the doors with it (the W2 / W3 exits' cut-outs sat 0.35 m off)
+        st["openings"] = [{**o, "s": [round(o["s"][0] + r_, 3), round(o["s"][1] + r_, 3)]} for o in e["openings"]]
     if e["id"] == "W-west-A":  # the gym WCs' annex is dug against its back between the towers: no stone in there (it showed in the WCs)
         st["openings"] = st.get("openings", []) + [{"s": [round(9.5 + r_, 2), round(15.05 + r_, 2)], "z": [z0, -0.6], "type": "opening",
                                                     "note": "the gym WCs' annex (rooms, not ground, behind the wall)"}]

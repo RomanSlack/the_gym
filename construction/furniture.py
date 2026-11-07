@@ -2923,6 +2923,67 @@ def stair_finish(P, n=16, r=0.1756, g=0.28, w=1.235, landing=0.0, landing_w=0.0,
                 P.box(oak, (x - 0.01 + landing / 2, (y0 + y1) / 2, n * r - 0.015), (landing + 0.02, y1 - y0, 0.032))
 
 
+def _glow():
+    """Photoluminescent strip (the exit stairs): pale green-yellow, a faint glow of its own so the edge still reads if the power fails."""
+    return M.setdefault("glow_strip", bc.material("glow_strip", (0.62, 0.7, 0.5), 0.5, emit=((0.75, 1.0, 0.55), 0.8)))
+
+
+def _rubber_c():
+    return M.setdefault("rubber_charcoal", bc.material("rubber_charcoal", (0.045, 0.045, 0.047), 0.75))
+
+
+def exit_flight(P, n=14, r=0.175, g=0.28, w=1.0, wall=1, gap=0.02, h=0.9, ext0=0.3, ext1=0.3):
+    """One flight of an exit stair (W1 / W2 / W3, 2026-11-06, Roman: "where else can we improve like the emergency stairwells"):
+    charcoal rubber tread covers on the precast (the concrete risers stay light: the step edges read in any light), a blackened-steel
+    nosing with a photoluminescent insert on every step, a 45 mm oak handrail on the wall (brackets, level runs at both ends) and a
+    second one on blackened-steel balusters along the well, both with a warm LED line underneath (the stair's running light, battery
+    backed). Origin = the first riser's foot at the flight's centre line, the flight climbs along +x (n risers, n - 1 treads, as
+    scene.py builds it); `wall` = the local-y side the wall is on (+1 / -1), `gap` = from the flight's edge to the wall face."""
+    rub, st, led = _rubber_c(), M["steel"], _led("rail_led", (1.0, 0.78, 0.52), 6.0)
+    for k in range(n - 1):
+        x, z = k * g, (k + 1) * r
+        P.box(rub, (x + g / 2 + 0.01, 0, z + 0.003), (g - 0.02, w - 0.02, 0.006))                  # rubber tread cover
+        P.box(st, (x + 0.02, 0, z + 0.004), (0.05, w - 0.02, 0.008))                               # nosing
+        P.box(st, (x - 0.002, 0, z - 0.012), (0.004, w - 0.02, 0.032))                             # its lip over the riser
+        P.box(_glow(), (x + 0.02, 0, z + 0.0085), (0.018, w - 0.1, 0.002))                         # glow insert
+    L = (n - 1) * g
+    za, zb = h + r, h + n * r                                                                       # rail over the nosing line
+    yw = wall * (w / 2 + gap)                                                                       # the wall face
+    yr = yw - wall * 0.07
+    pts = [(-ext0, yr, za), (0.0, yr, za), (L, yr, zb), (L + ext1, yr, zb)]
+    _tube(P, M["oak"], pts, 0.0225, seg=20)
+    _tube(P, led, [(x, y, z - 0.021) for x, y, z in pts], 0.006, seg=8)
+    nb = max(2, int((L + ext0 + ext1) / 1.1) + 1)
+    for k in range(nb):
+        x = -ext0 + (L + ext0 + ext1) * (k + 0.5) / nb
+        z = za + (zb - za) * min(1.0, max(0.0, x / L))
+        P.rod(st, (x, yr, z - 0.022), (x, yr, z - 0.075), 0.006, seg=8)
+        P.rod(st, (x, yr, z - 0.075), (x, yw - wall * 0.004, z - 0.075), 0.006, seg=8)
+        P.box(st, (x, yw - wall * 0.004, z - 0.075), (0.055, 0.008, 0.055))
+    yg = -wall * (w / 2 - 0.035)                                                                    # the well side
+    gp = [(0.0, yg, za), (L, yg, zb)]
+    _tube(P, M["oak"], gp, 0.0225, seg=20)
+    _tube(P, led, [(x, y, z - 0.021) for x, y, z in gp], 0.006, seg=8)
+    xs = [k * g + g / 2 for k in range(n - 1)]                                                       # one baluster per tread
+    P.rods(st, [(x, yg, (k + 1) * r + 0.006) for k, x in enumerate(xs)], [(x, yg, za + (zb - za) * x / L - 0.022) for x in xs], 0.007)
+
+
+def rubber_pad(P, size=(1.0, 1.0)):
+    """Charcoal rubber sheet (6 mm) on an exit stair's landing, a blackened-steel edge where it meets a flight."""
+    P.box(_rubber_c(), (0, 0, 0.003), (size[0] - 0.02, size[1] - 0.02, 0.006))
+
+
+def level_mark(P, num="3", label="TRENING · GYM", arrow=True, mount=1.55):
+    """Floor mark on an exit stair's landing (2026-11-06): a blackened-steel plate with the floor number in brass, the floor's name
+    under it, and "↑ UTGANG · EXIT" (underground, the way out is up). Origin = the wall at its centre on the floor, front +y."""
+    st, br = M["steel"], M["brass"]
+    P.box(st, (0, 0.006, mount), (0.46, 0.012, 0.7))
+    P.text(br, num, (0, 0.0125, mount + 0.1), 0.36, depth=0.003)
+    P.text(br, label, (0, 0.0125, mount - 0.15), 0.042, depth=0.002)
+    if arrow:
+        P.text(_glow(), "↑ UTGANG · EXIT", (0, 0.0125, mount - 0.25), 0.04, depth=0.002)
+
+
 def floor_strip(P, L=2.0, w=0.03, style="plain"):
     """Flush floor strips: 'plain' = a blackened-steel threshold / track line; 'grate' = a slot drain (blackened-steel grating
     over a channel) at the deck thresholds, so the deck can sit 15 mm lower and water never reaches the oak."""
@@ -6179,7 +6240,7 @@ BUILDERS = {
     "wall_sign": wall_sign, "exit_sign": exit_sign, "safety_point": safety_point, "ceiling_services": ceiling_services,
     "floor_drain": floor_drain, "amenity_tray": amenity_tray, "table_setting": table_setting, "water_station": water_station, "slat_canopy": slat_canopy, "eyelid_sconce": eyelid_sconce,
     "menu_board": menu_board, "high_chair": high_chair, "coat_rack": coat_rack, "floor_lamp": floor_lamp, "magazines": magazines,
-    "laksetrappa": laksetrappa, "glass_floor": glass_floor, "speed_gates": speed_gates, "glass_fence": glass_fence, "stair_rail": stair_rail, "edge_guard": edge_guard, "stair_finish": stair_finish, "floor_strip": floor_strip,
+    "laksetrappa": laksetrappa, "glass_floor": glass_floor, "speed_gates": speed_gates, "glass_fence": glass_fence, "stair_rail": stair_rail, "edge_guard": edge_guard, "stair_finish": stair_finish, "floor_strip": floor_strip, "exit_flight": exit_flight, "rubber_pad": rubber_pad, "level_mark": level_mark,
     "bridge_bench": bridge_bench, "standing_table": standing_table, "deck_sofa": deck_sofa, "deck_chair": deck_chair, "deck_table": deck_table,
     "blanket_basket": blanket_basket, "ir_heater": ir_heater, "gate_release": gate_release, "slide_wall": slide_wall, "kilden": kilden,
     "linear_light": linear_light, "floor_grazer": floor_grazer, "oculus": oculus,
@@ -6216,7 +6277,7 @@ PARAMS = {"eclipse_sconce": ("mount",), "gym_wc": ("men", "pool", "hand"), "scen
           "star_ceiling": ("size", "hang"), "pram": ("colour",), "gear_rack": ("length",), "log_bench": ("length",), "trike_loop": ("rx", "ry"),
           "terrace_slide": ("drop",), "stump": ("r", "h"),
           "laksetrappa": ("rails", "rungs", "cables", "fish"), "glass_floor": ("depth",), "speed_gates": ("cabs", "lanes", "open_"),
-          "glass_fence": ("length",), "stair_rail": ("L", "rise", "z0", "h", "ext0", "ext1"), "edge_guard": ("L", "h", "band", "post_end"), "stair_finish": ("n", "r", "g", "w", "landing", "landing_w", "landing_y"), "floor_strip": ("length", "w", "style"), "bridge_bench": ("length",), "deck_sofa": ("length",),
+          "glass_fence": ("length",), "stair_rail": ("L", "rise", "z0", "h", "ext0", "ext1"), "edge_guard": ("L", "h", "band", "post_end"), "stair_finish": ("n", "r", "g", "w", "landing", "landing_w", "landing_y"), "floor_strip": ("length", "w", "style"), "exit_flight": ("n", "r", "g", "w", "wall", "gap", "h", "ext0", "ext1"), "rubber_pad": ("size",), "level_mark": ("num", "label", "arrow", "mount"), "bridge_bench": ("length",), "deck_sofa": ("length",),
           "deck_table": ("d", "h"), "ir_heater": ("z_top",), "slide_wall": ("length", "rise", "n", "state", "head"), "linear_light": ("length", "z_ceiling"),
           "floor_grazer": ("length",), "oculus": ("r", "z_ceiling"),
           "locker_hall": ("length", "D", "drums", "r_in", "r_out", "mouth", "n", "slots"), "round_seat": ("d",), "wall_waterfall": ("length", "d"),
