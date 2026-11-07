@@ -2980,6 +2980,7 @@ def rail_path(P, pts=(), rad=(), brk=(), mat="steel"):
             out.append(Pc); continue
         P1, P2 = Pc + (A - Pc).normalized() * rr, Pc + (B - Pc).normalized() * rr
         for t in np.linspace(0, 1, 9):
+            t = float(t)
             out.append((1 - t) ** 2 * P1 + 2 * (1 - t) * t * Pc + t * t * P2)
     out.append(Vector(pts[-1]))
     clean = [out[0]]
