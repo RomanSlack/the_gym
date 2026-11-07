@@ -1557,6 +1557,16 @@ for cid in ("W1", "W2", "W3"):
             xs_, ys_, rot_ = (x0_ + x1_) / 2, 15.4, 180
         else:                                                                                  # the gym's door east, the wall you face west
             xs_, ys_, rot_ = -31.9, (y0_ + y1_) / 2, -90
+        if L_ == "F1":                                                                          # outside the door out: a steel portal, a lantern, a stone apron
+            ox_, oy_, orot_, ux_, uy_ = {"W1": (-32.405, -12.85, 90, -1, 0), "W2": (-32.405, -26.1, 90, -1, 0), "W3": (-9.05, 15.905, 0, 0, 1)}[cid]
+            ax_, ay_ = (uy_, -ux_) if cid != "W3" else (-1, 0)                                   # along the wall, to the lantern's side
+            put("portal_frame", ox_, oy_, rot=orot_, zone="exit_stair", level="F1", z=lv["F1"], width=1.24, height=2.32, depth=0.505,
+                note=f"core {cid}: blackened-steel portal round the door out")
+            put("porch_lantern", ox_ + ax_ * 0.95, oy_ + ay_ * 0.95, rot=orot_, zone="exit_stair", level="F1", z=lv["F1"], note=f"core {cid}: lantern by the door out")
+            put("light_only", ox_ + ax_ * 0.95 + ux_ * 0.16, oy_ + ay_ * 0.95 + uy_ * 0.16, zone="exit_stair", level="F1", z=lv["F1"],
+                light={"type": "POINT", "energy": 25, "radius": 0.05, "offset": [0, 0, 1.9], "color": [1.0, 0.78, 0.5]}, note=f"core {cid}: the lantern's light")
+            put("porch_floor", ox_ + ux_ * 0.8, oy_ + uy_ * 0.8, rot=orot_, zone="exit_stair", level="F1", z=lv["F1"], size=[2.2, 1.6],
+                note=f"core {cid}: honed stone apron outside the door out (no grass through it)")
         if L_ == "F1":                                                                          # the door out: a steel leaf with a push bar
             dx_, dy_, dr_ = {"W1": (-32.05, -12.85, -90), "W2": (-32.05, -26.1, -90), "W3": (-9.05, 15.55, 180)}[cid]
             put("core_door", dx_, dy_, rot=dr_, zone="exit_stair", level="F1", z=lv["F1"], width=1.2, height=2.3, finish="steel", exit_=True,

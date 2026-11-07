@@ -66,17 +66,21 @@ def build(e, MAT, coll, prng=None, ROOF_BEAMS_E=(), STAGE=5):
         mx_, my_ = (wx0 + wx1) / 2, (wy0 + wy1) / 2
         cx_, cy_ = min(((-17.95, -11.0), (21.25, 11.9)), key=lambda c_: math.hypot(c_[0] - mx_, c_[1] - my_))
         out_side = 1 if ((-uy) * (mx_ - cx_) + ux * (my_ - cy_)) > 0 else -1  # boards on the outside face only
+        boards_ = []
         for side in (out_side,):
             nx_, ny_ = -uy * side * (e["size"][0] / 2 + 0.011), ux * side * (e["size"][0] / 2 + 0.011)
             bd = bc.oriented_box(f"{e['id']}_boards{side}", (wx0 + nx_, wy0 + ny_), (wx0 + nx_ + ux * 0.1, wy0 + ny_ + uy * 0.1), 0.022, z0, z1, mat, coll)
             arr = bd.modifiers.new("boards", "ARRAY"); arr.use_relative_offset = False; arr.use_constant_offset = True
             arr.constant_offset_displace = (ux * 0.3, uy * 0.3, 0); arr.count = max(1, int(WL / 0.3))
+            boards_.append(bd)
         if e.get("openings"):
             for k, op in enumerate(e["openings"]):
                 cut_ob = bc.oriented_box(f"{e['id']}_op{k}", (wx0 + ux * op["s"][0], wy0 + uy * op["s"][0]), (wx0 + ux * op["s"][1], wy0 + uy * op["s"][1]),
                                          e["size"][0] + 1.0, op["z"][0], op["z"][1], mat, coll)
                 cut_ob.hide_render = True; cut_ob.hide_viewport = True
                 md = ob.modifiers.new(f"op{k}", "BOOLEAN"); md.operation = "DIFFERENCE"; md.object = cut_ob
+                for bd in boards_:  # the boards too (they ran across the W1 / W2 exit doors, 2026-11-06)
+                    md = bd.modifiers.new(f"op{k}", "BOOLEAN"); md.operation = "DIFFERENCE"; md.object = cut_ob
     elif e["type"] == "column":
         (x, y), (w, d) = e["at"], e["size"]; bc.box(e["id"], x - w / 2, y - d / 2, z0, x + w / 2, y + d / 2, z1, mat, coll)
     elif e["type"] == "beam":

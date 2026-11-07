@@ -236,6 +236,17 @@ for e in els:
     if e["id"] == "W-west-S":  # nor in the south rock annex (the posing room, the pods, the altitude room, breathwork, the pool store)
         st["openings"] = st.get("openings", []) + [{"s": [round(0.6 + r_, 2), round(23.0 + r_, 2)], "z": [z0, -1.1], "type": "opening",
                                                     "note": "the south rock annex (rooms, not ground, behind the wall)"}]
+    if e["id"].startswith("CS-W3-"):  # the low north exit is stone by design: real split granite, not a flat grey box (2026-11-06)
+        st["material"] = "stone_split"
+    if e["id"].startswith(("CS-W1-", "CS-W2-")) and z1 > 1.0:
+        # the W1 / W2 towers stand 6.4 m out of the ground: the "stone plinth" ran the full height (two blank grey boxes, a bare hole
+        # for the exit door; Roman 2026-11-06: "exit door areas look fucked"). VISION: tarred timber over a stone plinth, as the rest
+        st["z"] = [z0, 0.6]; st["size"] = [0.15, round(0.6 - z0, 2)]
+        add(st)
+        add({"id": f"EN-clad-{e['id']}", "type": "wall", "kind": "clad", "material": "timber_clad", "from": pa, "to": pb, "size": [0.15, round(z1 - 0.6, 2)],
+             "z": [0.6, z1], **({"openings": st["openings"]} if st.get("openings") else {}),
+             "note": "black tarred board-on-board over the stone plinth (the tower above ground)"})
+        continue
     add(st)
 
 # ---- the sauna-lobby annex sits on a low granite plinth (no gap under its timber walls)
@@ -302,7 +313,8 @@ for r in ROOFS:
 EDGE_GAPS = {"S-WA-roof": {"E": (-24.75, -18.9)}, "S-WA-roof-n": {"W": (-24.75, -18.9)}}  # the WC annex's two roofs meet: no edge between them
 for rid in ("S-SA-roof", "S-WA-roof", "S-WA-roof-n"):
     r = by_id[rid]
-    add({"id": f"EN-sod-{rid}", "type": "slab", "material": "sod", "rect": r["rect"], "z": [r["z"][1], round(r["z"][1] + SOD, 2)], "holes": [],
+    add({"id": f"EN-sod-{rid}", "type": "slab", "material": "sod", "rect": r["rect"], "z": [r["z"][1], round(r["z"][1] + SOD, 2)],
+         "holes": [{"rect": [-34.0, -26.9, -32.45, -25.0], "note": "the stone apron outside core W2's door out (it opens onto this roof)"}] if rid == "S-WA-roof" else [],
          "note": "sod roof over the rock annex: membrane, insulation, drainage, substrate + turf, flush with the meadow"})
     x0, y0, x1, y1 = r["rect"]; zt = round(r["z"][1] + SOD + 0.05, 2)
     for sd, (pa, pb) in {"S": ([x0, y0 - 0.025], [x1, y0 - 0.025]), "N": ([x0, y1 + 0.025], [x1, y1 + 0.025]),

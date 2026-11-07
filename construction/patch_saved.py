@@ -86,7 +86,7 @@ for i, e in old_e.items():
 
 class MatMap(dict):
     """The scene's materials by the full build's MAT keys: what the saved elements use, then by name (frame / oak / felt...)."""
-    NAMES = {"felt_black": "felt_black", "oak": "oak_slat", "timber_clad": "tarred_timber"}
+    NAMES = {"felt_black": "felt_black", "oak": "oak_slat", "timber_clad": "tarred_timber", "stone_split": "granite_split_dark"}
 
     def get(self, k, default=None):
         if k in mat_of:
@@ -150,6 +150,24 @@ for nm, o in moved.items():
 mats = {m.name: m for m in bpy.data.materials}
 n_add = furniture.build_all({**model, "furnishings": add}, mats, fcoll) if add else 0
 print(f"patch: furnishings {len(keep)} kept, {len(stale)} removed, {n_add} placed ({time.time() - T0:.0f} s)")
+
+# ---- no lawn through a porch floor (the full build masks the lawn under them; a new one here cuts its faces out of the lawn surface)
+lawn = bpy.data.objects.get("lawn_ground")
+if lawn is not None:
+    import bmesh  # noqa: E402
+    boxes = []
+    for f in model.get("furnishings", []):
+        if f["kind"] == "porch_floor":
+            r_ = math.radians(f.get("rot_deg", 0)); hx, hy = f["size"][0] / 2 + 0.3, f["size"][1] / 2 + 0.3
+            boxes.append((f["at"][0], f["at"][1], math.cos(r_), math.sin(r_), hx, hy))
+    bm_ = bmesh.new(); bm_.from_mesh(lawn.data)
+    def _under(c):
+        return any(abs((c.x - bx) * ca + (c.y - by) * sa) <= hx and abs(-(c.x - bx) * sa + (c.y - by) * ca) <= hy for bx, by, ca, sa, hx, hy in boxes)
+    cut = [fa for fa in bm_.faces if _under(fa.calc_center_median())]
+    if cut:
+        bmesh.ops.delete(bm_, geom=cut, context="FACES"); bm_.to_mesh(lawn.data); lawn.data.update()
+    bm_.free()
+    print(f"patch: lawn faces cut under porch floors: {len(cut)}")
 
 # ---- the gym equipment: every instance re-placed from the layouts, the prototypes reused
 ecoll = bpy.data.collections["5b · gym equipment"]

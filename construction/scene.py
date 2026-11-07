@@ -231,6 +231,9 @@ CAMS = {
     "ex_w3_rail": ((-10.6, 14.2, -13.1), (-12.0, 12.4, -13.3), 18),        # W3 at F4: the wall rail up close
     "ex_w2_mark": ((-29.85, -26.3, -8.2), (-31.9, -25.95, -8.4), 18),       # W2 at F3: the floor mark you face coming in
     "ex_w3_safety": ((-9.4, 12.65, -8.17), (-8.35, 14.0, -8.5), 16),        # W3 at F3: the safety point on the landing's east wall
+    "ex_w1_ext": ((-39.0, -8.5, 1.7), (-32.3, -12.85, 1.6), 22),           # outside: W1's door out (west face)
+    "ex_w2_ext": ((-39.0, -21.5, 1.7), (-32.3, -26.1, 1.6), 22),           # outside: W2's door out (west face)
+    "ex_w3_ext": ((-4.5, 22.5, 1.7), (-9.05, 15.85, 1.4), 22),             # outside: W3's door out (north face)
     "ex_w2_turn": ((-30.8, -33.4, -5.6), (-30.8, -29.6, -6.9), 16),         # W2, the F3 -> F2 half landing: the rail round the well's end
     "gym_stair_pass": ((-14.0, -10.1, -3.7), (-16.6, -11.6, -4.95), 20),
     "spiral": ((-12.5, -22, -8.0), (-17.95, -14.85, -4.5), 16),
@@ -496,6 +499,7 @@ MAT = {
     "oak": bc.material("oak", (0.42, 0.28, 0.15), 0.5),
     "timber_clad": bc.stained_timber("tarred_timber"),
     "stone": bc.material("granite_plinth", (0.075, 0.073, 0.07), 0.9),
+    "stone_split": bc.pbr_material("granite_split_dark", "quarry_wall", 1.8, box=True, tint=(0.8, 0.82, 0.85), sat=0.2, val=0.12, rough_mul=0.5, piece_var=0.1),  # (= furniture._split_granite)
     "glass": bc.material("glass", (0.05, 0.07, 0.08), 0.05, alpha=0.28),
     "glass_obscured": bc.material("glass_obscured", (0.55, 0.58, 0.6), 0.35, alpha=0.75),
     "acrylic": bc.material("acrylic", (0.05, 0.08, 0.09), 0.03, alpha=0.2),
