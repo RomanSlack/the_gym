@@ -27468,15 +27468,15 @@
       "id": "wall_washer-1423",
       "kind": "wall_washer",
       "level": "F4",
-      "at": [-22.95, 5.095],
+      "at": [-22.145, 5.35],
       "z": -15.39,
-      "rot_deg": 180,
+      "rot_deg": -90,
       "zone": "stair",
-      "L": 2.6,
+      "L": 1.8,
       "z_ceiling": 5.235,
       "temp": "3000",
-      "light": {"type": "AREA", "energy": 90, "size": 2.6, "size_y": 0.06, "offset": [0, 0, 5.175000000000001], "aim": [-22.95, 4.495, -14.39], "color": [1.0, 0.85, 0.68]},
-      "note": "wall-washer on the bench wall (the vestibule read dark from the lobby)"
+      "light": {"type": "AREA", "energy": 110, "size": 0.06, "size_y": 1.8, "offset": [0, 0, 5.175000000000001], "aim": [-21.545, 5.35, -14.39], "color": [1.0, 0.85, 0.68]},
+      "note": "wall-washer on the vestibule's east wall: the wall you face coming in from the lobby (it read dark)"
     },
     {
       "id": "stair_rail-1424",

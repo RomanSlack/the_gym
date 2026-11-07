@@ -1265,9 +1265,9 @@ p4("shoe_cubbies", -22.17, 7.85, rot=180, zone="stair", length=1.2, note="shoes,
 p4("gym_line", -22.95, 5.35, rot=0, zone="stair", L=2.4, z_ceiling=ZC4, temp="3000",
    light={"type": "AREA", "energy": 90, "size": 2.4, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [-22.95, 5.35, F4 - 1.0], "color": GYM_C["3000"]},
    note="linear line 3000 K (the stair's vestibule)")
-p4("wall_washer", -22.95, 4.495 + 0.6, rot=180, zone="stair", L=2.6, z_ceiling=ZC4, temp="3000",
-   light={"type": "AREA", "energy": 90, "size": 2.6, "size_y": 0.06, "offset": [0, 0, ZC4 - 0.06], "aim": [-22.95, 4.495, F4 + 1.0], "color": GYM_C["3000"]},
-   note="wall-washer on the bench wall (the vestibule read dark from the lobby)")
+p4("wall_washer", -21.545 - 0.6, 5.35, rot=-90, zone="stair", L=1.8, z_ceiling=ZC4, temp="3000",
+   light={"type": "AREA", "energy": 110, "size": 0.06, "size_y": 1.8, "offset": [0, 0, ZC4 - 0.06], "aim": [-21.545, 5.35, F4 + 1.0], "color": GYM_C["3000"]},
+   note="wall-washer on the vestibule's east wall: the wall you face coming in from the lobby (it read dark)")
 WF, SPW, SPE, EF = -24.375 + TL, -23.1 - TL, -22.8 + TL, -21.525 - TL                                # the wall + spine faces either side of the flights
 for x, rot, L_, z_, e0, e1, note in ((WF, -90, -4.2, F4, 0.3, 0.3, "lower flight, the wall side"), (SPW, 90, 4.2, F4, 0.0, 0.0, "lower flight, the spine side"),
                                      (SPE, -90, 4.2, NS_MID, 0.0, 0.0, "upper flight, the spine side"), (EF, 90, -4.2, NS_MID, 0.3, 0.0, "upper flight, the wall side")):
