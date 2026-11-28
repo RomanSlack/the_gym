@@ -36,6 +36,9 @@ for o in bpy.data.objects:
 scene.render.engine = "BLENDER_EEVEE"
 bpy.context.preferences.system.gl_texture_limit = opt.get("tex", "CLAMP_2048")  # Eevee holds every texture at full size
 scene.render.use_simplify = True; scene.render.simplify_subdivision_render = int(opt.get("subd", 2))
+w = scene.world  # the sun lives in the HDRI: let Eevee pull it out as a real shadow-casting sun
+w.use_sun_shadow = True; w.sun_threshold = float(opt.get("sun_thr", 5.0)); w.sun_angle = 0.02
+w.sun_shadow_maximum_resolution = 0.002
 ee = scene.eevee
 ee.taa_render_samples = int(opt.get("samples", 32))
 for k, v in (("use_raytracing", True), ("use_shadows", True)):
