@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.expanduser("~/.claude/skills/fal-video/scripts"))
-os.environ.setdefault("FAL_KEY_FILE", os.path.expanduser("~/.config/fal/key"))
+os.environ.setdefault("FAL_KEY_FILE", os.path.expanduser("~/.config/fal/key_anishot"))  # the anishot key (Roman); the Design_Mockup one is out of balance
 from fal_client import download, poll_and_fetch, submit, upload  # noqa: E402
 from PIL import Image  # noqa: E402
 
