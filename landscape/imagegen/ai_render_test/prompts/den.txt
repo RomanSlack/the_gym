@@ -1,0 +1,12 @@
+Image 1 is the ONLY source of truth for geometry and composition. Repaint surfaces only. Do not reframe, recenter or zoom. Do not add, remove or move any window, column, rack, bench, machine, light, the stair or the stone ledge.
+
+What image 1 shows: an indoor strength gym on a lower floor of the building, its left wall built against the river. The left half of the frame is that wall: tall windows set into thick dark plaster piers, running away from us in perspective toward the centre. Through the windows the river sits at waist height: the upper part of each window shows the river surface and the granite walls of the gorge across the water with trees above; the lower part is UNDER the river surface, looking into green-brown water with rocks. In front of the windows a long low wall of stacked dark slate runs from the bottom-left corner away into the distance, and beside it a narrow indoor channel of river stones and water lit by small linear lights. To the right of it, a row of dumbbell racks recedes into the room; in the right foreground two black adjustable benches, and the red padded end of a machine at the bottom centre. Far back on the right a sculptural spiral stair with oak treads and a black rail rises inside a planted ring; machines stand behind it against an oak slat wall. Dark ceiling with long linear lights. No people.
+
+Make it real:
+- THE RIVER WINDOWS are the hero: a crisp, real waterline across each window at waist height. Above it, the sunlit river surface and the real granite gorge wall across the water, mossy, with spruce at the top. Below it, the real underwater world of a clear tea-brown Norwegian river: sun rays and caustics slanting down, suspended particles, rounded stones and boulders on the riverbed, a few bubbles, slight green tint with distance. The glass is thick structural acrylic with faint reflections of the gym lights.
+- THE INDOOR STREAM: real shallow moving water over wet river stones, catching the linear lights.
+- THE GYM: real rubber flooring, real matte black steel, real chrome dumbbells, real oak, soft even interior light with the cool daylight from the river windows; keep every object exactly.
+
+STYLE_BLOCK
+
+Self-check: overlaid at 50% on image 1 there are no double edges on the windows, the piers, the slate wall, the dumbbell racks or the spiral stair.
