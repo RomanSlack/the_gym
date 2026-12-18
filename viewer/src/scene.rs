@@ -75,6 +75,47 @@ fn instance(m: Mat4, mid: Vec3, half: Vec3) -> (Mat4, Vec3, Vec3) {
     (m, m.transform_point3(mid), extent + Vec3::splat(0.16))
 }
 
+// Highest solid surface in each 5 cm column of a waterfall domain.
+const BED: usize = 240 * 140;
+fn rasterize(bed: &mut [f32], points: [Vec3; 3]) {
+    let [a, b, c] = points.map(|p| p * Vec3::new(20., 20., 1.));
+    let lo = a.min(b).min(c);
+    let hi = a.max(b).max(c);
+    if hi.z <= 0. || hi.x < 0. || hi.y < 0. || lo.x >= 240. || lo.y >= 140. {
+        return;
+    }
+    let u = b - a;
+    let v = c - a;
+    let det = u.truncate().perp_dot(v.truncate());
+    if det.abs() < 1e-7 {
+        return;
+    }
+    for y in lo.y as usize..(hi.y.ceil() as usize).min(140) {
+        for x in lo.x as usize..(hi.x.ceil() as usize).min(240) {
+            let d = glam::Vec2::new(x as f32 + 0.5, y as f32 + 0.5) - a.truncate();
+            let s = d.perp_dot(v.truncate()) / det;
+            let t = u.truncate().perp_dot(d) / det;
+            if s >= -1e-5 && t >= -1e-5 && s + t <= 1.00001 {
+                let h = &mut bed[x + 240 * y];
+                *h = h.max(a.z + s * u.z + t * v.z);
+            }
+        }
+    }
+}
+
+#[test]
+fn sloping_rock_occludes_only_its_footprint() {
+    let mut bed = vec![0.; BED];
+    for z in [2., 1.] {
+        rasterize(
+            &mut bed,
+            [Vec3::Z * z, Vec3::new(1., 0., z + 1.), Vec3::new(0., 1., z)],
+        );
+    }
+    assert!((bed[10] - 2.525).abs() < 1e-5);
+    assert_eq!(bed[240 * 15 + 15], 0.);
+}
+
 pub struct Batch {
     pub indices: std::ops::Range<u32>,
     pub base: i32,
@@ -88,6 +129,7 @@ pub struct Batch {
 
 pub struct Scene {
     pub falls: [Vec4; 2],
+    pub bed: Vec<f32>,
     pub jets: Vec<[f32; 4]>,
     pub panels: Vec<[Vec3; 3]>,
     pub studio: bool,
@@ -134,6 +176,13 @@ impl Scene {
     }
 
     pub fn load(gpu: &GpuContext, root: &Path, data: &Value) -> Self {
+        let origins: Vec<_> = data["falls"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|f| point(&f["origin"]))
+            .collect();
+        let mut bed = vec![0.; BED * origins.len()];
         let mut verts = Vec::new();
         let mut indices = Vec::new();
         let mut batches = Vec::new();
@@ -172,6 +221,30 @@ impl Scene {
                             .iter()
                             .map(|world| instance(*world * local, mid, half)),
                     );
+                }
+                if name == "landscape.bin" && matches!(kind, 6 | 11 | 12) {
+                    for (&origin, surface) in origins.iter().zip(bed.chunks_exact_mut(BED)) {
+                        for &(m, center, extent) in &instances {
+                            let mid = center - origin;
+                            if (mid + extent).min_element() < 0.
+                                || (mid - extent).cmpgt(Vec3::new(12., 7., 9.)).any()
+                            {
+                                continue;
+                            }
+                            for tri in indices[start as usize * 4..].chunks_exact(12) {
+                                let ids: [u32; 3] = bytemuck::pod_read_unaligned(tri);
+                                rasterize(
+                                    surface,
+                                    ids.map(|i| {
+                                        let pos = 48 * (base as usize + i as usize);
+                                        let xyz =
+                                            bytemuck::pod_read_unaligned(&verts[pos..pos + 12]);
+                                        m.transform_point3(Vec3::from_array(xyz)) - origin
+                                    }),
+                                );
+                            }
+                        }
+                    }
                 }
                 count += instances.len();
                 triangles += instances.len() * ni as usize / 3;
@@ -235,6 +308,7 @@ impl Scene {
             .map(|raw| Vec3::from_array(bytemuck::pod_read_unaligned(&raw[..12])))
             .collect();
         Self {
+            bed,
             falls: std::array::from_fn(|i| {
                 let origin = &data["falls"][i]["origin"];
                 if origin.is_array() {

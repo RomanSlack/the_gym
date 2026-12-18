@@ -51,7 +51,8 @@ viewer/bench gym_f3_floor 620
 ```
 
 Choose unused filenames for shots or --clip file.mp4. PNGs settle temporal
-history over 12 frames. Benchmark the built binary with no open viewer sharing
+history over 12 frames. Clips from `gorge_falls` and `frame_gorge` keep
+the camera fixed. History reprojection uses unjittered camera matrices. Benchmark the built binary with no open viewer sharing
 the GPU lock. The bench saves pass statistics and 100 ms clock samples.
 Short headless runs exclude scene upload, initial shadow maps, vsync and encoding.
 
@@ -130,16 +131,20 @@ The bank contour grid is 48 mm. Discontinuous bed and joint offsets displace
 the surface. Smaller splits perturb shading with a surface gradient.
 The river mesh terminates at each sill. The two drops use 6.5 and 8 metres
 from the station elevations. Each spillway has 256 inlets weighted by notch
-depth. The GPU advances 32,768 parcels per fall at 120 Hz. Gravity, a
+depth. The GPU advances 65,536 parcels per fall at 120 Hz. Gravity, a
 pressure gradient and local velocity exchange drive the flow. The density
-and momentum grid uses 12.5 cm cells. The camera and water reflections
+and momentum grid has 144 x 56 x 108 cells per fall, 8.33 cm across
+and vertically and 12.5 cm along the river. The viewer rasterizes local
+terrain, rock and sill triangles into a 5 cm height field. This represents
+overhangs as solid down to the pool. It can close small passages under
+ledges and miss features narrower than one cell. The camera and water reflections
 integrate this volume along their rays. Impacts drive spray, foam and a
 128 x 128 damped wave grid in each pool. Use Space to pause.
 
 The solver is local. Inlet speeds, spray fraction, small air pockets,
 mist and flow outside the pools are estimates. There is no full river
 pressure solve or collision handling for arbitrary objects. Startup and
-time jumps over 0.2 s seed a ballistic state and run 24 settling steps.
+time jumps over 0.2 s fill from empty with 240 inlet steps.
 Seeking to a timestamp can differ from continuous playback. The earlier
 ribbon version is available locally via
 `construction/out/water-v66/launch --camera gorge_falls`. That launcher
@@ -191,3 +196,8 @@ moving frames at 1920x1080. GPU p99 was 9.287 and 4.746 ms respectively,
 including 0.359 and 0.371 ms p99 for the compute pass. Submit interval
 p99 was 10.922 and 6.691 ms. See experiments.jsonl for clock ranges.
 This is a viewer check, separate from the full Dive.
+
+For v75 under the same short test, style_gorge averaged 111.57 FPS and
+gorge_falls 212.60 FPS. GPU p99 rose to 9.581 and 5.197 ms respectively.
+Submit interval p99 reached 10.862 and 6.792 ms. Both GPU times remain
+under 10 ms, but the wide view still misses that target for submission.

@@ -38,6 +38,7 @@ struct Uniform {
     view: Mat4,
     inv: Mat4,
     previous: Mat4,
+    reprojection: Mat4,
     light: Mat4,
     mirror: Mat4,
     eye: Vec4,
@@ -546,6 +547,7 @@ pub struct Renderer {
     dirty: bool,
     history: [wgpu::Texture; 2],
     panels: [wgpu::Texture; 2],
+    stable_view: Mat4,
     frame: usize,
 }
 
@@ -569,6 +571,7 @@ impl Renderer {
             view: Mat4::IDENTITY,
             inv: Mat4::IDENTITY,
             previous: Mat4::IDENTITY,
+            reprojection: Mat4::IDENTITY,
             light: light_matrix(sun),
             mirror: Mat4::IDENTITY,
             eye: Vec4::ZERO,
@@ -598,7 +601,7 @@ impl Renderer {
         let capture = !scene.panels.is_empty();
         let secondary = scene.polished || !scene.studio;
         let mut graph = FrameGraph::new(gpu, 8 + u32::from(capture) + u32::from(secondary));
-        let fluid = Water::new(gpu, &mut graph, &scene.jets);
+        let fluid = Water::new(gpu, &mut graph, &scene.jets, &scene.bed);
         let (fw, fh) = if !scene.studio {
             (w, h)
         } else if secondary {
@@ -1076,6 +1079,7 @@ impl Renderer {
             dirty: true,
             history,
             panels,
+            stable_view: Mat4::IDENTITY,
             frame: 0,
         }
     }
@@ -1118,6 +1122,13 @@ impl Renderer {
             (self.frame % 8 + 1) as f32
         };
         let view = camera.matrix(self.size[0] as f32 / self.size[1] as f32);
+        // Temporal history is resolved on the display grid, without sample jitter.
+        u.reprojection = if self.stable_view == view {
+            Mat4::IDENTITY
+        } else {
+            self.stable_view * view.inverse()
+        };
+        self.stable_view = view;
         u.view = Mat4::from_translation(Vec3::new(2. * x / u.size.x, 2. * y / u.size.y, 0.)) * view;
         u.inv = u.view.inverse();
         let old_panel = u.panel;

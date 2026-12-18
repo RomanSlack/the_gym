@@ -2,6 +2,7 @@ struct Camera {
     view: mat4x4f,
     inv: mat4x4f,
     previous: mat4x4f,
+    reprojection: mat4x4f,
     light: mat4x4f,
     mirror: mat4x4f,
     eye: vec4f, // xyz position, simulation seconds
@@ -367,7 +368,12 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let r=distance(eye,p);
     var n=normalize(i.n);
     if dot(n,v)<0. {n=-n;}
-    let k=u32(i.surface.z+.5);
+    var k=u32(i.surface.z+.5);
+    // Exposed terrain between the banks and sill is the same wet stone.
+    if k==6u && cam.plane.z>0. {
+        let origin=cam.falls[u32(p.y< -110.)].xyz;
+        if all(abs(p-origin-vec3f(6.,5.,4.))<vec3f(6.,3.,5.)) {k=12u;}
+    }
     let metal=select(i.surface.y,0.,k==11u || k==6u);
     var rough=select(max(.065,i.surface.x),.88,k==9u);
     var base=i.albedo;
@@ -453,7 +459,8 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let warp=bed+.084*(weather-.5)+.031*(seep-.5);
         let band=noise(vec2f(warp*3.8,along*.17));
         let lamina=noise(vec2f(warp*28.,along*1.3));
-        let strata=vec2f(along,warp);
+        // Keep cross-grain variation on faces transverse to the river.
+        let strata=vec2f(along+.69*p.x,warp);
         let grain=fbm(strata*vec2f(9.,13.));
         let grit=noise(strata*94.);
         let split=abs(fract(along*.44+.27*p.z+.38*weather+.04*grain)-.5);
@@ -857,18 +864,19 @@ fn cascade(bg:vec3f,eye:vec3f,ray:vec3f,far:f32,id:u32)->vec3f {
     let first=max(0.,max(lo.x,max(lo.y,lo.z)));
     let end=min(far,min(hi.x,min(hi.y,hi.z)));
     if end<=first {return bg;}
-    let step_m=clamp((end-first)/80.,.09,.20);
+    let step_m=clamp((end-first)/112.,.061,.16);
     var dist=first+.5*step_m;
     var remaining=1.;
     var light=vec3f(0.);
     let center=source+vec3f(6.,4.,4.);
     let sun=daylight()*transmission(center)*visibility(center,vec3f(0.,0.,1.));
     let head=cam.falls[id].w;
-    for(var j=0;j<81;j++){
+    for(var j=0;j<113;j++){
         if dist>=end || remaining<.015 {break;}
         let p=start+ray*dist;
         let uvw=vec3f(p.xy/size.xy,(clamp(p.z,.063,8.937)+9.*f32(id))/18.);
         let cell=textureSampleLevel(density_map,linear_sampler,uvw,0.);
+        if cell.g+cell.b+cell.a<.48 {break;}
         if cell.r>.008 {
             // Advect unresolved air pockets with the accelerating flow.
             // Positive vertical momentum is spray rebounding from the pool.
@@ -876,8 +884,8 @@ fn cascade(bg:vec3f,eye:vec3f,ray:vec3f,far:f32,id:u32)->vec3f {
             let age=sqrt(max(0.,2.*(head+.12-p.z)/9.81));
             let phase=cam.eye.w-age;
             let churn=noise(vec2f(p.x*3.+p.y,phase*7.));
-            let filament=noise(vec2f(p.x*15.+p.y*1.7,phase*12.)+2.4*churn);
-            let froth=noise(vec2f(p.x*41.,phase*46.)+p.y*7.);
+            let filament=noise(vec2f(p.x*24.+p.y*1.7,phase*10.)+2.4*churn);
+            let froth=noise(vec2f(p.x*57.,phase*36.)+p.y*7.);
             let spray=smoothstep(-2.,1.,vel.z)*(1.-smoothstep(1.,2.4,p.z));
             let air=smoothstep(.08,.74,age)*smoothstep(.45,3.7,-vel.z);
             let white=max(air,spray);
@@ -887,14 +895,14 @@ fn cascade(bg:vec3f,eye:vec3f,ray:vec3f,far:f32,id:u32)->vec3f {
             let before=textureSampleLevel(density_map,linear_sampler,uvw-offset,0.).r;
             let after=textureSampleLevel(density_map,linear_sampler,uvw+offset,0.).r;
             let mass=.46*cell.r+.27*(before+after);
-            let density=mass*(.31+1.21*filament+.56*froth);
+            let density=mass*(.10+1.48*filament*filament+.55*froth);
             let falloff=smoothstep(.0,.8,p.z);
             let edge=smoothstep(.003,.105,density+.10*spray);
             let extinction=1.-exp(-density*edge*step_m*(4.6+(1.-falloff)*12.+11.*white));
             let scatter=mix(vec3f(.023,.074,.088),vec3f(.74,.81,.86),
-                saturate(.11+.81*white+.50*(filament-.5)+.45*(froth-.5)));
+                saturate(.09+.77*white+.72*(filament-.5)+.59*(froth-.5)));
             let up=textureSampleLevel(density_map,linear_sampler,uvw+vec3f(0.,0.,.011),0.).r;
-            let rim=1.-.24*mass-.29*up+.60*(churn-.5);
+            let rim=1.-.33*mass-.33*up+.47*(churn-.5)+.29*(froth-.5);
             light+=remaining*extinction*scatter*rim*(.02+1.7*daylight()+.63*sun);
             remaining*=1.-extinction;
         }
@@ -1078,20 +1086,24 @@ fn film(col:vec3f)->vec3f {
         }
         col+=glow*select(.008,.022,cam.plane.z==0.);
     }
-    let world=cam.inv*vec4f(uv*vec2f(2,-2)+vec2f(-1,1),textureLoad(depth,px,0),1.);
+    let clip=vec4f(uv*vec2f(2,-2)+vec2f(-1,1),textureLoad(depth,px,0),1.);
+    let world=cam.inv*clip;
+    var flow_change=0.;
     if cam.plane.z>0. {
         let delta=world.xyz-world.w*cam.eye.xyz;
         let ray=normalize(delta);
         let far=z*length(delta);
         for(var i=0u;i<2u;i++){
+            let behind=col;
             col=cascade(col,cam.eye.xyz,ray,far,i);
+            flow_change=max(flow_change,smoothstep(.015,.14,length(col-behind)));
             col=spray(col,ray*far,cam.falls[i].xyz+vec3f(6.,2.6,0.));
         }
     }
     let lens=uv-.5;
     let exposure=cam.size.z*(1.-.38*dot(lens,lens));
     var result=film(col*exposure);
-    let prev=cam.previous*world;
+    let prev=cam.reprojection*clip;
     let at=prev.xy/prev.w*vec2f(.5,-.5)+.5;
     if cam.size.w>0. && prev.w>0. && all(abs(at-.5)<vec2f(.5)) {
         let old=sample_history(at);
@@ -1107,7 +1119,7 @@ fn film(col:vec3f)->vec3f {
         let confidence=1.-smoothstep(.01,.065,abs(old.a-prev.w*z)/max(.25,z));
         let moving=smoothstep(1.,5.,motion);
         let weight=mix(.81,select(.68,.15,scene.a<0.),moving)*mix(1.,confidence,moving);
-        result=mix(result,clamp(old.rgb,lo-.018,hi+.018),weight);
+        result=mix(result,clamp(old.rgb,lo-.018,hi+.018),weight*(1.-.74*flow_change));
     }
     return Resolve(vec4f(result,1.),vec4f(result,z));
 }

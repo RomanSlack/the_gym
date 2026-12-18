@@ -5,8 +5,8 @@ use wgpu::{BindingResource as Res, BufferUsages as U, util::DeviceExt};
 
 pub const VOLUME: ResourceId = ResourceId::Shared("gym.water_density");
 pub const WAVES: ResourceId = ResourceId::Shared("gym.plunge_pool");
-const PARTICLES: u32 = 65536;
-const WARMUP: u32 = 24;
+const PARTICLES: u32 = 131072;
+const WARMUP: u32 = 240;
 
 pub struct Water {
     pub volume: wgpu::TextureView,
@@ -26,7 +26,7 @@ struct Flow {
 }
 type Kernel = (wgpu::ComputePipeline, wgpu::BindGroup);
 impl Water {
-    pub fn new(gpu: &GpuContext, graph: &mut FrameGraph, jets: &[[f32; 4]]) -> Self {
+    pub fn new(gpu: &GpuContext, graph: &mut FrameGraph, jets: &[[f32; 4]], bed: &[f32]) -> Self {
         let device = &gpu.device;
         let tick = Rc::new(Cell::new(0));
         let active = !jets.is_empty();
@@ -59,9 +59,9 @@ impl Water {
             "falls.density",
             wgpu::TextureDimension::D3,
             wgpu::TextureFormat::Rgba8Unorm,
-            96,
-            56,
             144,
+            56,
+            216,
         );
         graph.import_texture(VOLUME, t);
         let (t, waves) = texture(
@@ -96,7 +96,13 @@ impl Water {
             contents: bytemuck::cast_slice(jets),
             usage: U::STORAGE,
         });
-        let grid = buffer("falls.momentum", 96 * 56 * 144 * 16, U::STORAGE);
+        assert_eq!(bed.len(), 2 * 240 * 140);
+        let rocks = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("falls.rocks"),
+            contents: bytemuck::cast_slice(bed),
+            usage: U::STORAGE,
+        });
+        let grid = buffer("falls.momentum", 144 * 56 * 216 * 16, U::STORAGE);
         let impacts = buffer("falls.impacts", 128 * 256 * 4, U::STORAGE);
         let pool: [_; 2] =
             std::array::from_fn(|_| buffer("falls.waves", 128 * 256 * 16, U::STORAGE));
@@ -133,7 +139,6 @@ impl Water {
             "init",
             &[
                 (0, parcels.as_entire_binding()),
-                (1, sources.as_entire_binding()),
                 (7, pool[0].as_entire_binding()),
                 (9, start.as_entire_binding()),
             ],
@@ -145,6 +150,7 @@ impl Water {
                 (1, sources.as_entire_binding()),
                 (2, grid.as_entire_binding()),
                 (3, Res::TextureView(&volume)),
+                (10, rocks.as_entire_binding()),
                 (5, impacts.as_entire_binding()),
             ],
         );
@@ -153,6 +159,7 @@ impl Water {
             &[
                 (2, grid.as_entire_binding()),
                 (4, Res::TextureView(&volume)),
+                (10, rocks.as_entire_binding()),
             ],
         );
         let ripple = pipeline("ripple");
@@ -202,7 +209,7 @@ impl Pass for Flow {
             .previous
             .replace(now)
             .and_then(|old| now.checked_sub(old));
-        let reset = !matches!(elapsed, Some(n) if (0..=WARMUP as i32).contains(&n));
+        let reset = !matches!(elapsed, Some(n) if (0..=24).contains(&n));
         let count = if reset {
             WARMUP
         } else {
@@ -224,7 +231,7 @@ impl Pass for Flow {
             // Rewind without retaining the previous density or wave history.
             pass.set_pipeline(&self.resolve.0);
             pass.set_bind_group(0, &self.resolve.1, &[]);
-            pass.dispatch_workgroups(12, 14, 36);
+            pass.dispatch_workgroups(18, 14, 54);
             pass.set_pipeline(&self.init.0);
             pass.set_bind_group(0, &self.init.1, &[]);
             pass.dispatch_workgroups(PARTICLES / 128, 1, 1);
@@ -235,7 +242,7 @@ impl Pass for Flow {
             pass.dispatch_workgroups(PARTICLES / 128, 1, 1);
             pass.set_pipeline(&self.resolve.0);
             pass.set_bind_group(0, &self.resolve.1, &[]);
-            pass.dispatch_workgroups(12, 14, 36);
+            pass.dispatch_workgroups(18, 14, 54);
             pass.set_pipeline(&self.ripple);
             pass.set_bind_group(0, &self.pools[self.side], &[]);
             pass.dispatch_workgroups(16, 32, 1);
@@ -258,7 +265,7 @@ fn both_pools_respond_pause_and_replay() {
             ]
         })
         .collect();
-    let water = Water::new(&gpu, &mut graph, &jets);
+    let water = Water::new(&gpu, &mut graph, &jets, &vec![0.; 2 * 240 * 140]);
     let mut sample = |tick| {
         water.tick.set(tick);
         graph.run_frame(&gpu).unwrap();
@@ -279,4 +286,17 @@ fn both_pools_respond_pause_and_replay() {
         assert!(after.chunks_exact(2).all(|p| p[1] & 0x7c != 0x7c));
     }
     assert!(first == sample(0));
+
+    // A solid bank across one domain must stop every impact in that pool.
+    let mut bed = vec![0.; 2 * 240 * 140];
+    bed[..240 * 140].fill(9.);
+    let mut blocked = FrameGraph::new(&gpu, 1);
+    let masked = Water::new(&gpu, &mut blocked, &jets, &bed);
+    blocked.run_frame(&gpu).unwrap();
+    blocked.finish(&gpu);
+    crate::render::check(&gpu);
+    let waves = crate::readback(&gpu, masked.waves.texture());
+    let half = waves.len() / 2;
+    assert!(waves[..half].iter().all(|&b| b == 0));
+    assert!(waves[half..] == first[half..]);
 }
