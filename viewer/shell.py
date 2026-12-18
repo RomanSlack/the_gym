@@ -3,6 +3,7 @@
 Local metres, z up. Match construction/elements.py naming down to each mullion:
 viewer_export.py clipped individual objects, sometimes halfway along a facade.
 """
+import ast
 import json
 import math
 import struct
@@ -13,6 +14,12 @@ import shapely as sh
 
 def material(name):
     # Linear reflectance, roughness, metalness and shader family.
+    if name == "water_sheet":
+        return (.93, .94, .94, .02, 0, 7)
+    if name == "granite_split":
+        return (.054, .047, .043, .32, 0, 2)
+    if name == "black_sand":
+        return (.012, .012, .013, .7, 0, 2)
     if name.startswith("glass"):
         return (.69, .85, .86, .09, 0, 7)
     if name == "steel_dark":
@@ -201,6 +208,8 @@ def build(root, emit):
                 mesh.prism("oak", [(x+r*math.cos(t),y+r*math.sin(t)) for r,t in
                                    ((ri,a),(ro,a),(ro,(a+b)/2),(ro,b),(ri,b))], z-.06, z)
     for f in model["furnishings"]:
+        if f["kind"] == "den_stream" and f["id"] not in names:
+            den_stream(mesh, root, f["z"], emit)
         if f["id"] not in names and f.get("zone") in ("bridge", "deck", "reception", "cafe"):
             furnish(mesh, f)
     mesh.flush(emit)
@@ -326,3 +335,86 @@ def rod(mesh, mat, origin, a, b, radius):
     p, q = ring + a, ring + b
     for i in range(len(p)):
         mesh.face(mat, [p[i-1], p[i], q[i], q[i-1]])
+
+
+def den_stream(mesh, root, z, emit):
+    """The den is modelled at (0,0,F3), outside the viewer export's selection.
+    Read its dimensions directly without importing Blender's Python modules.
+    """
+    source = ast.parse((root / "construction/furniture.py").read_text())
+    d = next(ast.literal_eval(n.value) for n in source.body if isinstance(n, ast.Assign)
+             and any(isinstance(t, ast.Name) and t.id == "DEN" for t in n.targets))
+    xs, xr, c = d["xs"], d["xr"], d["cope"]
+    yn, ys, yw = d["y_n"], d["y_s"], d["y_w"]
+    a, b = d["slit"]
+    bottom = z + d["z_bot"]
+    heights = d["courses"]
+    front = xs - d["top_d"] - d["step"] * np.arange(len(heights)-1, -1, -1)
+    rng = np.random.default_rng(17)
+
+    def block(mat, x0, x1, y0, y1, z0, z1):
+        mesh.prism(mat, [(x0,y0),(x1,y0),(x1,y1),(x0,y1)], z0, z1)
+
+    low = bottom
+    for k, height in enumerate(heights):
+        y = yw
+        high = low + height
+        while y < yn-.01:
+            end = y + rng.uniform(1.4, 3.2)
+            if yn-end < .6:
+                end = yn
+            x = front[k] + rng.uniform(-.014, .014)
+            block("granite_split", x, xs, y+.0025, end-.0025, low+.002, high-.002)
+            y = end
+        # One transparent skin over each ledge and down its lip, facing west.
+        x = front[k]-.008
+        back = xs if k == len(heights)-1 else front[k+1]-.008
+        h = high+.005
+        if h > z+d["zw_s"]:
+            mesh.face("water_sheet", [(x,a,h),(back,a,h),(back,b,h),(x,b,h)])
+            base = max(low+.005, z+d["zw_s"])
+            mesh.face("water_sheet", [(x,b,base),(x,a,base),(x,a,h),(x,b,h)])
+            rod(mesh, "water_sheet", (0,0,0), (x,a,h), (x,b,h), .007)
+        low = high
+    block("felt_black", xs, d["xg"], yw, yn, low-.12, low)
+    ex = front[0]
+    for y in np.arange(ys, yn, 1.2):
+        block("stone", xr-c, xr, y+.002, min(yn,y+1.2)-.002, bottom,z)
+    block("stone", xr-c, ex, yw, ys-.096, bottom,z)
+    block("stone", xr, ex, yn-.02, yn, bottom,z)
+    block("black_sand", xr, ex, ys, yn, bottom, bottom+.02)
+    block("light", xr+.002, xr+.010, ys+.05, yn-.05, z-.08, z-.07)
+    south, north = z+d["zw_s"], z+d["zw_n"]
+    mesh.face("water_sheet", [(xr,ys,south),(ex,ys,south),(ex,yn,north),(xr,yn,north)])
+    block("felt_black", xr, ex, ys-.096, ys, bottom-.10, z)
+    block("steel_dark", xr, ex, ys, ys+.016, bottom, south-.012)
+    rod(mesh, "water_sheet", (0,0,0), (xr,ys,south), (ex,ys,south), .009)
+
+    # Match construction/furniture.py's 320 pebbles/m² using four instanced
+    # ellipsoids. Bake the flattening into the normals as well as the vertices.
+    count = int((ex-xr)*(yn-ys)*320)
+    r = .015 + .06*rng.random(count)**1.8
+    pos = np.column_stack((rng.uniform(xr+.02, ex-.01, count),
+                           rng.uniform(ys+.02, yn-.02, count), bottom+.02+r*.3))
+    yaw = rng.uniform(0, math.tau, count)
+    which = rng.integers(0, 4, count)
+    for j, value in enumerate((.06,.10,.035,.15)):
+        shape = np.array([1.02+j*.15,1,.42+j*.05])
+        angles = np.arange(8)*math.tau/8
+        ring = np.column_stack((np.cos(angles), np.sin(angles), np.zeros(8)))
+        points = np.vstack((ring, ring*.76+[0,0,.65], [0,0,1], [0,0,-1]))
+        normal = points/shape
+        normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+        vertices = np.column_stack((points*shape, normal, np.tile([value,value*.95,value*.93,.28,0,2],(18,1))))
+        idx = []
+        for i in range(8):
+            k = (i+1)%8
+            idx.extend((i,k,k+8, i,k+8,i+8, i+8,k+8,16, k,i,17))
+        mask = which == j
+        transforms = np.tile(np.eye(4,dtype=np.float32),(mask.sum(),1,1))
+        cs, sn = r[mask]*np.cos(yaw[mask]), r[mask]*np.sin(yaw[mask])
+        transforms[:,0,0], transforms[:,1,1] = cs, cs
+        transforms[:,1,0], transforms[:,0,1] = sn, -sn
+        transforms[:,2,2] = r[mask]
+        transforms[:,:3,3] = pos[mask]
+        emit(vertices.astype(np.float32), np.array(idx,np.uint32), transforms)
