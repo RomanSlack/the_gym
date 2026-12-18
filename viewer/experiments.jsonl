@@ -317,3 +317,4 @@
 {"run":"gorge-v152","hypothesis":"Slope the shoulder and move it to one side.","verdict":"Promising impact asymmetry. Side view still needs work. Reverted."}
 {"run":"gorge-v153","hypothesis":"Redirect inlet samples around exposed rock.","verdict":"Sparse stream shows clumps. Reverted."}
 {"run":"gorge-v154","hypothesis":"Exaggerate the inlet gap at the same total parcel count.","verdict":"Two spouts look artificial. Keep as diagnostic only. Reverted."}
+{"run":"gorge-v155","hypothesis":"Test the 4.14 m lower camera with direct morning light.","verdict":"Keep falls_low as an optional view. At 08:30 UTC the right wall and left wall averaged 85 and 50 byte luma vs 61 and 54 at 14:30. The 5 s clip retained direct light. No change to defaults."}

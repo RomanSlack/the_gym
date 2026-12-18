@@ -258,6 +258,7 @@ fn headless(c: Config, data: &Value) {
                         | "forest_edge"
                         | "pine_bark"
                         | "plunge_pool"
+                        | "falls_low"
                         | "falls_bank"
                 ) {
                     pose.eye += camera.forward() * (travel * ease);
@@ -292,7 +293,7 @@ fn headless(c: Config, data: &Value) {
             match c.camera.as_str() {
                 "pine_walk" => pose.eye -= camera.forward() * (2. * (1. + phase.cos())),
                 // The generic forward sweep would pass through the trunk.
-                "pine_bark" | "forest_edge" => {}
+                "pine_bark" | "forest_edge" | "falls_low" => {}
                 _ => {
                     pose.yaw += phase.sin() * 0.27;
                     pose.eye += camera.forward() * (1. - phase.cos()) * 0.55;

@@ -491,3 +491,37 @@
 - v154-gorge_falls.png Evaluation only. Live Gym viewer at 1920x1080.
 - look-shape-study.png Evaluation only. Waterfall geometry tests with the same lens and daylight. The split inlet is deliberately exaggerated.
 - look-check-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- v155-0830-falls_low.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v155-0830-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- sun-0630-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-0630-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-0730-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-0730-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-0900-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-0900-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1000-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1000-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1130-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1130-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1330-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1330-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1545-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1545-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1800-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1800-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-0500-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-0500-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1930-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- sun-1930-falls_bank.png Live Gym viewer, GPU particle flow at 1280x720.
+- gorge-references-01.jpg Evaluation only. Ten real waterfall photographs. See gorge-references-01.md for sources.
+- pick-0810-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- pick-0820-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- pick-0840-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- pick-0850-falls_low.png Live Gym viewer, GPU particle flow at 1280x720.
+- falls-daylight-01.png Evaluation only. Norway local summer time on 21 June at falls_low, fixed exposure, lens and simulation time.
+- 155-0830-falls_low.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- qa155-360x780-falls_low.png Live Gym viewer, GPU particle flow at 360x780.
+- qa155-390x844-falls_low.png Live Gym viewer, GPU particle flow at 390x844.
+- qa155-430x932-falls_low.png Live Gym viewer, GPU particle flow at 430x932.
+- qa155-768x1024-falls_low.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa155-1024x768-falls_low.png Live Gym viewer, GPU particle flow at 1024x768.

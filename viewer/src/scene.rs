@@ -34,8 +34,9 @@ impl Camera {
                 probe = serde_json::json!([[-5.7, 36.3, 1.35], [-8.47, 39.28, 2.35], 32]);
                 &probe
             }
-            "falls_bank" => {
-                probe = serde_json::json!([[1.95, 17.2, -3.0], [-2.85, 35., -5.07], 27]);
+            "falls_low" | "falls_bank" => {
+                let z = if name == "falls_low" { -7.14 } else { -3.0 };
+                probe = serde_json::json!([[1.95, 17.2, z], [-2.85, 35., -5.07], 27]);
                 &probe
             }
             "plunge_pool" => {
