@@ -16,7 +16,7 @@ def vertices(pos, normals, rgb, kind, rough=.84):
     return v.reshape(-1, 12)
 
 
-def grid(emit, x, y, z, rgb, kind, keep, rough=.84):
+def grid(emit, x, y, z, rgb, kind, keep, rough=.84, woodland=None):
     """One regular surface patch with holes between samples."""
     dy, dx = np.gradient(z, y[:, 0], x[0])
     n = np.stack((-dx, -dy, np.ones_like(z)), -1)
@@ -27,7 +27,10 @@ def grid(emit, x, y, z, rgb, kind, keep, rough=.84):
     if len(ids):
         # Compact strips along the river, so their bounds exclude unused cells.
         used, remap = np.unique(ids.ravel(), return_inverse=True)
-        emit(vertices(p, n, rgb, kind, rough)[used], remap.astype(np.uint32), None)
+        v = vertices(p, n, rgb, kind, rough)[used]
+        if woodland is not None:
+            v[:,10] = woodland.ravel()[used]
+        emit(v, remap.astype(np.uint32), None)
 
 
 def transforms(pos, angle, scale):
@@ -278,9 +281,15 @@ def cliffs(emit, h, water, voids):
         ledges = p[active & (n[...,2]>.57) & (z>surface+.48) & (moss>.31)]
         plants = np.random.default_rng(101+sign)
         if len(ledges):
-            roots = ledges[plants.choice(len(ledges),len(ledges)//85,replace=False)]
+            roots = ledges[plants.choice(len(ledges),len(ledges)//46,replace=False)]
             scatter(emit,fronds(plants,True),transforms(roots,plants.uniform(0,6.28,len(roots)),plants.uniform(.3,1.,(len(roots),1))))
-            grasses(emit,plants,roots[::2])
+            grasses(emit,plants,roots)
+            grass = p[active & (n[...,2]>.61) & (z>surface+.29) & (moss>.10)]
+            grasses(emit,plants,grass[::19])
+        # Short, dense tussocks live in the damp seam above the splash line.
+        pockets = p[active & (n[...,2]>.46) & (z>surface+.35) & (moss>.22)]
+        if len(pockets):
+            grasses(emit,plants,pockets[::7],.39)
         # Rockfall collects in pockets at the foot of the cut. Place chips
         # on the wet contour and leave the designed spillway and voids open.
         toe = np.argmin(abs(z-surface),axis=1)
@@ -342,7 +351,7 @@ def granite(emit, rng, xyz, size):
         scatter(emit, mesh, transforms(xyz[pick], rng.uniform(-.6,.6,len(xyz[pick])), size[pick]))
 
 
-def grasses(emit, rng, roots):
+def grasses(emit, rng, roots, scale=1.):
     tufts = []
     for i in range(25):
         a = i*2.39996
@@ -352,7 +361,7 @@ def grasses(emit, rng, roots):
         tip = base + d * rng.uniform(.06,.21) + [0,0,rng.uniform(.13,.41)]
         rgb = np.array([.16,.21,.042]) * rng.uniform(.63,1.36)
         tufts.append(facets([base - .011*side, base + .011*side, tip], [(0,1,2)], rgb, 10))
-    scatter(emit, np.vstack(tufts), transforms(roots, rng.uniform(0,6.28,len(roots)), rng.uniform(.55,1.3,(len(roots),1))))
+    scatter(emit, np.vstack(tufts), transforms(roots, rng.uniform(0,6.28,len(roots)), scale*rng.uniform(.55,1.3,(len(roots),1))))
 
 
 def turf(emit, elements):
@@ -445,6 +454,42 @@ def fronds(rng, fern):
     return np.vstack(parts)
 
 
+def forest_grass(emit, ground, available, patches, cover):
+    """One square metre of tufted grass follows the local ground tangent."""
+    rng = np.random.default_rng(764)
+    gy,gx = np.gradient(ground)
+    j,i = np.nonzero(available)
+    pos = np.c_[i-87.5,j-119.5,ground[j,i]-.025]
+    height = np.clip(1.04+.31*patches[j,i]-.51*cover[j,i],.38,1.45)
+    scale = np.ones_like(pos)
+    scale[:,2] = height
+    mats = transforms(pos,rng.uniform(0,2*np.pi,len(pos)),scale)
+    mats[:,2,:2] = gx[j,i,None]*mats[:,0,:2]+gy[j,i,None]*mats[:,1,:2]
+    for variant in range(4):
+        blades = []
+        for tuft in range(18):
+            root = np.r_[rng.uniform(-.49,.49,2),0.]
+            h = rng.uniform(.105,.34)
+            color = np.array([.121,.162,.034])*rng.uniform(.64,1.14)
+            if tuft%6==0:
+                color = np.array([.183,.127,.046])
+            for k in range(16):
+                a = k*2.39996
+                d = np.array([np.cos(a),np.sin(a),0])
+                side = np.array([-d[1],d[0],0])*rng.uniform(.004,.011)
+                base = root+d*rng.uniform(0,.11)
+                tip = base+d*rng.uniform(.055,.205)+[0,0,h*rng.uniform(.58,1.28)]
+                if k%4 == 0:
+                    mid = .5*(base+tip)+[0,0,.28*h]-.026*d
+                    blade = facets([base-side,base+side,mid-.67*side,mid+.67*side,tip],
+                                   [(0,1,2),(1,3,2),(2,3,4)],color,26)
+                else:
+                    blade = facets([base-side,base+side,tip],[(0,1,2)],color,26)
+                blade[:,6:9] *= .21+.84*np.clip(blade[:,2:3]/h,0,1.)
+                blades.append(blade)
+        scatter(emit,np.vstack(blades),mats[variant::4])
+
+
 def understory(emit, h, flags, water, rock, voids, site, sr):
     """Forest-floor plants follow the local shade, wet margins and model clearances."""
     rng = np.random.default_rng(713)
@@ -466,6 +511,7 @@ def understory(emit, h, flags, water, rock, voids, site, sr):
     # Correlated patches leave bare moss and dry litter visible between clumps.
     patches = ndimage.gaussian_filter(rng.normal(size=ground.shape),1.7) * 5.8
     available = ~ndimage.binary_dilation(avoid,structure=np.ones((3,3)))
+    forest_grass(emit,ground,available,patches,cover)
     fern = np.clip(.14+.49*(stream < 15)+.22*cover-.19*pine+.20*patches,0,.86)
     berry = np.clip(.21+.29*cover-.17*patches,0,.79)
     hair = np.clip(.65+.21*pine-.55*cover+.16*patches,0,.92)
@@ -652,7 +698,7 @@ def build(root, emit):
     for i in range(0,len(ys)-1,128):
         for j in range(0,len(xs)-1,128):
             s = np.s_[i:i+129,j:j+129]
-            grid(emit, x[s], y[s], z[s], colour[s], 6, keep[i:i+128,j:j+128])
+            grid(emit, x[s], y[s], z[s], colour[s], 6, keep[i:i+128,j:j+128], woodland=woodland[s])
 
     # Extend wet samples under the bank by one cell to seal shoreline seams.
     # At the gym wall the channel must stop exactly at the submerged windows.

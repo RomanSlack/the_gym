@@ -61,12 +61,14 @@ fn local(v:Vertex, view:mat4x4f)->Varying{
     let mat=mat3x3f(v.x.xyz,v.y.xyz,v.z.xyz);
     var p=mat*v.p+v.origin.xyz;
     let k=u32(v.surface.z+.5);
-    if k==23u || k==24u {
+    if k==23u || k==24u || k==26u {
         let h=max(0.,v.p.z);
         let t=cam.eye.w;
         let gust=sin(p.x*.83+p.y*.51-t*2.)+.54*sin(p.y*2.9+p.x*1.7-t*3.4);
         p+=vec3f(.12+.26*gust,.10*gust,0.)*h*h;
-        if k==24u {
+        if k==26u {
+            p.z-=h*v.z.z*smoothstep(25.,37.,distance(cam.eye.xyz,v.origin.xyz));
+        } else if k==24u {
             p.z-=h*v.z.z*smoothstep(10.,17.,distance(cam.eye.xyz,v.origin.xyz));
         }
     } else if k==4u {
@@ -267,9 +269,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     var n=normalize(i.n);
     if dot(n,v)<0. {n=-n;}
     let k=u32(i.surface.z+.5);
-    let metal=select(i.surface.y,0.,k==11u);
+    let metal=select(i.surface.y,0.,k==11u || k==6u);
     var rough=select(max(.065,i.surface.x),.88,k==9u);
     var base=i.albedo;
+    var specular=1.;
     if cam.plane.z==0. && base.r>.3 && base.g<.026 && k!=8u {
         base=vec3f(.027,.028,.034);
     }
@@ -283,7 +286,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let py=dpdy(p);
     let footprint=max(length(px),length(py));
     let detail=1.-smoothstep(.016,.11,footprint);
-    if k==23u || k==24u {
+    if k==23u || k==24u || k==26u {
         let dry=smoothstep(.25,.88,fbm(p.xy*.26)+.39*(noise(p.xy*2.6)-.5));
         let tint=mix(vec3f(.58,.72,.86),vec3f(1.52,1.03,1.48),dry);
         let sun=visibility(p,vec3f(0.,0.,1.))*daylight();
@@ -368,19 +371,27 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let wet=1.-smoothstep(-.045,.33+.56*seep,p.z-water-wash);
         let runoff=smoothstep(.53,.74,seep)*smoothstep(.32,.64,weather);
         let shelf=smoothstep(.14,.88,n.z);
-        let moss=smoothstep(.47,.67,weather+.16*shelf+.16*(grain-.5))*shelf*(1.-wet);
+        // Moist shelves and seepage lines support colonies above the wash.
+        let tuft=fbm(strata*vec2f(27.,39.)+grain);
+        let colony=fbm(strata*vec2f(.71,1.26)+.42*seep);
+        let mat=weather+.195*shelf+.25*(seep-.5)+.23*(tuft-.5)+.24*(grain-.5)+.59*(colony-.5);
+        let moss=smoothstep(.56,.67,mat)*(1.-wet)*smoothstep(-.28,.17,n.z);
+        let fiber=(tuft-.5)+detail*.38*(grit-.5);
         let patina=fbm(strata*3.5+.31*grain)+.36*(grain-.5);
         let lichen=smoothstep(.64,.682,patina)*(1.-wet);
         let tone=mix(vec3f(.88,.92,.98),vec3f(1.08,1.02,.94),smoothstep(.14,.86,band));
         base*=tone*(.86+.28*weather+.34*(grain-.5)+detail*(.24*(grit-.5)+.09*(lamina-.5))-.58*joint);
         base=mix(base,vec3f(.26,.26,.22),lichen*.17);
-        base=mix(base,vec3f(.072,.091,.033)*(.47+grain),moss*.25);
+        let cushion=mix(vec3f(.018,.032,.009),vec3f(.082,.104,.029),saturate(.41+1.85*fiber+.48*(shelf-.5)));
+        base=mix(base,cushion,moss*.95);
+        base*=1.-.24*moss*(1.-moss)*4.;
         base*=(1.-.55*wet-.26*runoff)*(.48+.52*smoothstep(.18,.215,patina));
-        rough=.82-.5*wet-.19*runoff;
+        rough=mix(.91-.52*wet-.22*runoff+.12*(grain-.5),.97,moss);
+        specular=mix(.32,1.,max(wet,runoff))*(1.-.82*moss);
         let plane=normalize(cross(px,py));
         n=normalize(n+.48*plane*sign(dot(plane,n)));
         // Surface gradient of mineral chips and recesses, in metres.
-        let height=.011*grain+.003*lamina-.018*joint+.003*grit;
+        let height=.011*grain+.003*lamina-.018*joint+.003*grit+.019*moss*(.65+fiber);
         let r1=cross(py,n);
         let r2=cross(n,px);
         let det=dot(px,r1);
@@ -419,6 +430,14 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         if k==25u {
             let dry=smoothstep(.25,.88,fbm(p.xy*.26)+.39*(noise(p.xy*2.6)-.5));
             base=mix(vec3f(.05,.081,.021),vec3f(.122,.11,.036),dry)*(.84+.32*grit);
+        }
+        if k==6u && i.surface.y>0. {
+            let clump=fbm(p.xy*5.7+cloud);
+            let litter=smoothstep(.48,.71,clump+.22*(grit-.5)+.32*(coarse-.5));
+            let mulch=vec3f(.076,.044,.019)*(.43+.83*grit);
+            base=mix(base,base*(.36+1.13*clump)+litter*(mulch-.65*base),i.surface.y);
+            rough=.94;
+            specular=1.-.82*i.surface.y;
         }
         if k==6u && n.z<.7 {
             base=mix(base,vec3f(.15,.147,.138)*(.36+cloud),1.-smoothstep(.25,.7,n.z));
@@ -487,7 +506,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let env=select(vec3f(.036,.038,.048),mix(mix(vec3f(.075,.078,.066),vec3f(.55,.72,.91),smoothstep(-.1,.55,reflected.z))*(.01+daylight()),
                 vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*ceiling_fill+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing),cam.plane.z>0.);
     let leaf=select(0.,.11*abs(dot(n,sun)),k==3u||k==10u||k==11u);
-    var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + f*(env*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
+    var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + specular*f*(env*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
     if k!=25u && k!=12u && k!=3u && k!=6u && k!=10u && k!=11u {
         result+=lamps(p,n,v,rough,base*(1.-metal),f0,budget);
     }

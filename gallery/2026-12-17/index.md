@@ -489,3 +489,43 @@ These are live STW render-core viewer captures from the gym project. Compare aga
 - qav51-1024x768-frame_gorge.png Live rock comparison viewport check at 1024x768.
 - qav51-1024x768-gym_den_fall.png Live rock comparison viewport check at 1024x768.
 - v51-frame_gorge.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
+- v51-west_garden.png Forest floor baseline at 1600x900.
+- v51-style_arrival.png Forest floor baseline at 1600x900.
+- v52-frame_gorge.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v52-forest_floor.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v52-west_garden.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v52-style_arrival.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v52-gorge_falls.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v52-gym_den_fall.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v52-style_gorge.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v52-gym_river_glass.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v53-frame_gorge.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v53-forest_floor.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v53-west_garden.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v53-style_arrival.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v53-gorge_falls.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v53-gym_den_fall.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v53-style_gorge.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- v53-gym_river_glass.png Live viewer moss, mineral relief and woodland grass at 1600x900.
+- qa53-360x780-frame_gorge.png Moss and undergrowth viewport check at 360x780.
+- qa53-360x780-forest_floor.png Moss and undergrowth viewport check at 360x780.
+- qa53-360x780-style_arrival.png Moss and undergrowth viewport check at 360x780.
+- qa53-360x780-gym_den_fall.png Moss and undergrowth viewport check at 360x780.
+- qa53-390x844-frame_gorge.png Moss and undergrowth viewport check at 390x844.
+- qa53-390x844-forest_floor.png Moss and undergrowth viewport check at 390x844.
+- qa53-390x844-style_arrival.png Moss and undergrowth viewport check at 390x844.
+- qa53-390x844-gym_den_fall.png Moss and undergrowth viewport check at 390x844.
+- qa53-430x932-frame_gorge.png Moss and undergrowth viewport check at 430x932.
+- qa53-430x932-forest_floor.png Moss and undergrowth viewport check at 430x932.
+- qa53-430x932-style_arrival.png Moss and undergrowth viewport check at 430x932.
+- qa53-430x932-gym_den_fall.png Moss and undergrowth viewport check at 430x932.
+- qa53-768x1024-frame_gorge.png Moss and undergrowth viewport check at 768x1024.
+- qa53-768x1024-forest_floor.png Moss and undergrowth viewport check at 768x1024.
+- qa53-768x1024-style_arrival.png Moss and undergrowth viewport check at 768x1024.
+- qa53-768x1024-gym_den_fall.png Moss and undergrowth viewport check at 768x1024.
+- qa53-1024x768-frame_gorge.png Moss and undergrowth viewport check at 1024x768.
+- qa53-1024x768-forest_floor.png Moss and undergrowth viewport check at 1024x768.
+- qa53-1024x768-style_arrival.png Moss and undergrowth viewport check at 1024x768.
+- qa53-1024x768-gym_den_fall.png Moss and undergrowth viewport check at 1024x768.
+- v53-frame_gorge.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
+- v53-forest_floor.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.

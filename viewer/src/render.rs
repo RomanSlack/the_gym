@@ -294,12 +294,16 @@ impl Pass for Draw {
             if matches!(b.kind, 23 | 24) && (self.stage != Stage::Solid || u.eye.z < -1.0) {
                 continue;
             }
+            if b.kind == 26 && self.stage != Stage::Solid {
+                continue;
+            }
             if !use_batch {
                 continue;
             }
             let first = self.visible.len() as u32;
             for &(m, center, extent) in b.instances.borrow().iter() {
-                if (b.kind == 24 && center.distance_squared(u.eye.truncate()) > 18. * 18.)
+                if (b.kind == 26 && center.distance_squared(u.eye.truncate()) > 39. * 39.)
+                    || (b.kind == 24 && center.distance_squared(u.eye.truncate()) > 18. * 18.)
                     || (matches!(b.kind, 23 | 24) && center.z > u.eye.z + 1.)
                 {
                     continue;

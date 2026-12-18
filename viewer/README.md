@@ -139,3 +139,18 @@ is a visual comparison for exposed faces and wet ledges.
 is the local river colour reference. No reference pixels feed the renderer.
 The v51 cut resolves each slip over 14 cm on the 48 mm mesh. Keep that
 transition wider than two samples to avoid stair steps on diagonal ledges.
+
+## Forest floor and moss
+
+Use `viewer/live --camera forest_floor` for the near grass, `west_garden`
+for the wider understory and `frame_gorge` for the rock surface.
+The woodland mask in terrain material 6 uses surface.y for litter coverage.
+Grass material 26 follows local slope, stand cover and the existing plant
+exclusions. Four instanced meshes put 288 blades on each of 32,985 occupied
+cells. The main view fades them from 25 to 37 m before culling at 39 m.
+Secondary views use the ground material and existing understory. The new
+blades receive shadows but do not cast individual shadows.
+
+Moss is a shading layer over the original rock mesh. It follows slope,
+seepage and wash height, with extra grass and ferns on suitable ledges.
+Dry stone and moss have less specular reflection than wet stone.
