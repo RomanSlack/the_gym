@@ -6,6 +6,9 @@ use wgpu::{BindingResource as Res, BufferUsages as U, util::DeviceExt};
 pub const VOLUME: ResourceId = ResourceId::Shared("gym.water_density");
 pub const AERATION: ResourceId = ResourceId::Shared("gym.aeration");
 pub const WAVES: ResourceId = ResourceId::Shared("gym.plunge_pool");
+pub const CURRENT: ResourceId = ResourceId::Shared("gym.river_current");
+pub const WIDTH: usize = 192;
+pub const HEIGHT: usize = 1024;
 pub const PARTICLES: u32 = 131072;
 // Fill the channel through impact and roughly three foam decay times.
 const WARMUP: u32 = 432;
@@ -15,6 +18,7 @@ pub struct Water {
     pub volume: wgpu::TextureView,
     pub aeration: wgpu::TextureView,
     pub waves: wgpu::TextureView,
+    pub current: wgpu::TextureView,
     pub tick: Rc<Cell<i32>>,
 }
 struct Flow {
@@ -27,10 +31,20 @@ struct Flow {
     ripple: wgpu::ComputePipeline,
     pools: [wgpu::BindGroup; 2],
     side: usize,
+    fill: Kernel,
+    stream: wgpu::ComputePipeline,
+    reaches: [wgpu::BindGroup; 2],
+    reach_side: usize,
 }
 type Kernel = (wgpu::ComputePipeline, wgpu::BindGroup);
 impl Water {
-    pub fn new(gpu: &GpuContext, graph: &mut FrameGraph, jets: &[[f32; 4]], bed: &[f32]) -> Self {
+    pub fn new(
+        gpu: &GpuContext,
+        graph: &mut FrameGraph,
+        jets: &[[f32; 4]],
+        bed: &[f32],
+        channel: &[u32],
+    ) -> Self {
         let device = &gpu.device;
         let tick = Rc::new(Cell::new(0));
         let active = !jets.is_empty();
@@ -86,12 +100,22 @@ impl Water {
             1,
         );
         graph.import_texture(WAVES, t);
+        let (t, current) = texture(
+            "river.current",
+            wgpu::TextureDimension::D2,
+            wgpu::TextureFormat::Rgba16Float,
+            WIDTH as u32,
+            HEIGHT as u32,
+            1,
+        );
+        graph.import_texture(CURRENT, t);
         if !active {
             return Self {
                 parcels: None,
                 volume,
                 aeration,
                 waves,
+                current,
                 tick,
             };
         }
@@ -191,7 +215,49 @@ impl Water {
                 ],
             )
         });
+        assert_eq!(channel.len(), WIDTH * HEIGHT);
+        // Pack the unobstructed upstream fetch in the high bits once.
+        // A ledge shelters the surface from downstream forcing for 3 m.
+        let mut wet_cells = channel.to_vec();
+        for i in (0..channel.len()).rev() {
+            if channel[i] != 0 {
+                let fetch = match wet_cells.get(i + WIDTH) {
+                    None => 24,
+                    Some(0) => 0,
+                    Some(upstream) => ((upstream >> 16) + 1).min(24),
+                };
+                wet_cells[i] |= fetch << 16;
+            }
+        }
+        let wet = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("river.wet"),
+            contents: bytemuck::cast_slice(&wet_cells),
+            usage: U::STORAGE,
+        });
+        let reach: [_; 2] = std::array::from_fn(|_| {
+            buffer("river.lattice", (WIDTH * HEIGHT * 40) as u64, U::STORAGE)
+        });
+        let fill = kernel("fill_channel", &[(14, reach[0].as_entire_binding())]);
+        let stream = pipeline("stream_channel");
+        let reaches = std::array::from_fn(|i| {
+            bind(
+                &stream,
+                &[
+                    // Channel dispatch always follows an even number
+                    // of pool steps, so the latest state is in pool 0.
+                    (6, pool[0].as_entire_binding()),
+                    (12, wet.as_entire_binding()),
+                    (13, reach[i].as_entire_binding()),
+                    (14, reach[1 - i].as_entire_binding()),
+                    (15, Res::TextureView(&current)),
+                ],
+            )
+        });
         graph.add_pass(Box::new(Flow {
+            fill,
+            stream,
+            reaches,
+            reach_side: 0,
             tick: tick.clone(),
             previous: None,
             start,
@@ -207,6 +273,7 @@ impl Water {
             volume,
             aeration,
             waves,
+            current,
             tick,
         }
     }
@@ -218,8 +285,8 @@ impl Pass for Flow {
             name: "gym.fluid",
             kind: PassKind::Compute,
             reads: &[],
-            writes: &[VOLUME, WAVES, AERATION],
-            max_dispatches: 2 + 3 * WARMUP,
+            writes: &[VOLUME, WAVES, AERATION, CURRENT],
+            max_dispatches: 3 + 3 * WARMUP + WARMUP / 2,
         }
     }
     fn record(&mut self, ctx: &mut PassContext) {
@@ -247,6 +314,10 @@ impl Pass for Flow {
         let mut pass = ctx.compute();
         if reset {
             self.side = 0;
+            self.reach_side = 0;
+            pass.set_pipeline(&self.fill.0);
+            pass.set_bind_group(0, &self.fill.1, &[]);
+            pass.dispatch_workgroups(WIDTH as u32 / 8, HEIGHT as u32 / 8, 1);
             // Rewind without retaining the previous density or wave history.
             pass.set_pipeline(&self.resolve.0);
             pass.set_bind_group(0, &self.resolve.1, &[]);
@@ -266,6 +337,13 @@ impl Pass for Flow {
             pass.set_bind_group(0, &self.pools[self.side], &[]);
             pass.dispatch_workgroups(16, 32, 1);
             self.side ^= 1;
+            // One river step per pair of 120 Hz waterfall steps.
+            if self.side == 0 {
+                pass.set_pipeline(&self.stream);
+                pass.set_bind_group(0, &self.reaches[self.reach_side], &[]);
+                pass.dispatch_workgroups(WIDTH as u32 / 8, HEIGHT as u32 / 8, 1);
+                self.reach_side ^= 1;
+            }
         }
     }
 }
@@ -284,7 +362,11 @@ fn both_pools_respond_pause_and_replay() {
             ]
         })
         .collect();
-    let water = Water::new(&gpu, &mut graph, &jets, &vec![0.; 2 * 240 * 140]);
+    let mut channel = vec![1u32; WIDTH * HEIGHT];
+    for y in 490..525 {
+        channel[y * WIDTH + 80..y * WIDTH + 112].fill(0);
+    }
+    let water = Water::new(&gpu, &mut graph, &jets, &vec![0.; 2 * 240 * 140], &channel);
     let mut sample = |tick| {
         water.tick.set(tick);
         graph.run_frame(&gpu).unwrap();
@@ -293,7 +375,25 @@ fn both_pools_respond_pause_and_replay() {
         crate::readback(&gpu, water.waves.texture())
     };
     let first = sample(0);
+    let reach = crate::readback(&gpu, water.current.texture());
+    let cell = |x: usize, y: usize, component: usize| {
+        let i = 8 * (x + y * WIDTH) + 2 * component;
+        i16::from_le_bytes([reach[i], reach[i + 1]])
+    };
+    assert!(reach.chunks_exact(2).all(|p| p[1] & 0x7c != 0x7c));
+    for y in 490..525 {
+        let offset = 8 * (WIDTH * y + 80);
+        assert!(reach[offset..offset + 32 * 8].iter().all(|&v| v == 0));
+    }
+    // Signed half floats. Split on the upstream face, turn inward
+    // again behind the obstruction, slow in its lee.
+    assert!(cell(82, 483, 0) > 0 && cell(109, 483, 0) < 0);
+    assert!(cell(82, 483, 2) > 0 && cell(109, 483, 2) > 0);
+    assert!(cell(82, 525, 0) < 0 && cell(109, 525, 0) > 0);
+    assert!(cell(72, 505, 1) < 0 && cell(119, 505, 1) < 0);
+    assert!((cell(96, 486, 1) & 0x7fff) < (cell(72, 505, 1) & 0x7fff));
     assert!(first == sample(0));
+    assert!(reach == crate::readback(&gpu, water.current.texture()));
     let air = crate::readback(&gpu, water.aeration.texture());
     // Each channel contains a mass-weighted fraction. The clear crown
     // should be younger and less aerated than the falling stream below it.
@@ -359,6 +459,7 @@ fn both_pools_respond_pause_and_replay() {
         assert!(psi(72) > 0 && psi(115) < 0);
     }
     assert!(first == sample(0));
+    assert!(reach == crate::readback(&gpu, water.current.texture()));
 
     assert!(air == crate::readback(&gpu, water.aeration.texture()));
 
@@ -370,7 +471,7 @@ fn both_pools_respond_pause_and_replay() {
         bed[row * 240..(row + 1) * 240].fill(9.);
     }
     let mut blocked = FrameGraph::new(&gpu, 1);
-    let masked = Water::new(&gpu, &mut blocked, &jets, &bed);
+    let masked = Water::new(&gpu, &mut blocked, &jets, &bed, &channel);
     blocked.run_frame(&gpu).unwrap();
     blocked.finish(&gpu);
     crate::render::check(&gpu);

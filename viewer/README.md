@@ -160,9 +160,19 @@ viewer refines the two stem rings of each nearby tree into a tapered
 trunk with a wider root collar. Its crown shares the sweep of the trunk.
 Reflections omit branch stubs and use fewer rings.
 
-The solver is local. Inlet speeds, spray fraction, small air pockets,
-mist and flow outside the pools are estimates. There is no full river
-pressure solve or collision handling for arbitrary objects. Startup and
+Use `river_bend`, `river_wall`, `river_eddy`, `river_spur` or `river_rocks`
+with `--utc 08:30`
+for fixed views downstream. A 60 Hz D2Q9 surface current covers x from
+-11 to 13 m and y from -92 to 36 m. Each 12.5 cm cell uses the highest
+terrain or rock triangle relative to the river mesh. Blocked links reflect
+momentum. The upper plunge pool supplies agitation and bubbles. Foam
+moves between wet neighbours and surface detail follows the local velocity.
+
+This is a horizontal surface layer. Pressure relaxes towards ambient to
+approximate exchange with deeper water. It does not conserve discharge
+through the full water column. Overhangs can block open water below them.
+Inlet speeds, spray fraction, mist and flow outside the simulation grids
+are estimates. Startup and
 time jumps over 0.2 s fill from empty with 432 inlet steps (3.6 s of simulated time).
 Seeking to a timestamp can differ from continuous playback. The earlier
 ribbon version is available locally via

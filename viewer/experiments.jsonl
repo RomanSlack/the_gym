@@ -367,3 +367,16 @@
 {"run":"gorge-v194","hypothesis":"Apply channel exclusion to cached grasses and cutouts.","verdict":"13 fewer instances. Clear side view. 12.79. 1080p GPU p99 for 1200 frames, wide 9.106 ms, low 5.760 ms, shrub approach 2.686 ms, forest 3.775 ms."}
 {"run":"gorge-v194g","hypothesis":"Test one group of pictures per five seconds of encoded footage.","verdict":"At frame 250 close foliage grey delta fell from 2.71 to 0.73."}
 {"run":"gorge-v195","hypothesis":"Use 300-frame keyframe interval for exported clips.","verdict":"All ten 1080p stills identical to v194. Fixed close and medium median grey delta fell from 2.050 and 1.244 at v177b to 0.761 and 0.923. Peak change of median flow magnitude along the approach rose from 0.318 to 0.454 pixels."}
+{"run":"gorge-v196","hypothesis":"Rasterize rock and terrain obstacles and solve a D2Q9 current.","verdict":"Flow splits. Too much foam across the rapids."}
+{"run":"gorge-v197","hypothesis":"Generate bubbles from shear and wall contact.","verdict":"Kept local wake source. Wide GPU p99 10.541 ms in 240 frames."}
+{"run":"gorge-v198","hypothesis":"Connect impact aeration to the lattice and skip obsolete water noise.","verdict":"Wide GPU p99 9.770 ms over 1200 frames. Median speed dropped 0.685 to 0.596 m/s between 5 and 20 s."}
+{"run":"gorge-v199","hypothesis":"Relax pressure and compress the visual displacement smoothly.","verdict":"Stable median 0.729 m/s. No cells faster than 0.08 m/s upstream after 30 s."}
+{"run":"gorge-v200","hypothesis":"Reduce forcing and drag, initialize moving water.","verdict":"One cell moving upstream above 0.08 m/s at 30 s."}
+{"run":"gorge-v201","hypothesis":"Reduce viscosity to preserve vortices.","verdict":"25 upstream cells at 30 s, none in the wall band."}
+{"run":"gorge-v202","hypothesis":"Reduce forcing behind obstructions for 3 m and weaken pressure relaxation.","verdict":"1496 upstream cells at 30 s. Median fell to 0.594 m/s."}
+{"run":"gorge-v203","hypothesis":"Remove shelter and adjust pressure relaxation.","verdict":"111 upstream cells at 30 s, none in the wall band."}
+{"run":"gorge-v204","hypothesis":"Test lower relaxation without shelter.","verdict":"47 upstream cells at 30 s. Rejected."}
+{"run":"gorge-v205","hypothesis":"Restore shelter with moderate damping.","verdict":"1040 upstream cells at 30 s. Peak upstream 0.17 m/s beside wall."}
+{"run":"gorge-v206","hypothesis":"Transfer transient vertical impulses from pool.","verdict":"1015 upstream cells after 30 s. Peak lateral velocity difference at y=10 m versus v205 was 0.0037 m/s."}
+{"run":"gorge-v207","hypothesis":"Precompute fetch, transport foam longer and give wave packets distinct origins.","verdict":"16 tests passed. Bright smudges along wall."}
+{"run":"gorge-v208","hypothesis":"Retain variance through crossfades and thin the wake foam.","verdict":"1015 upstream cells at 30 s. Wide GPU p99 9.665 ms vs 9.192 at v195, 1200 frames at 1080p. Wall 4.196 ms, spur 3.449 ms, falls 6.434 ms."}

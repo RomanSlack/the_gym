@@ -833,3 +833,75 @@
 - v195-t175-falls_low.png Live Gym viewer, morning waterfall at 1.75 seconds, 1920x1080.
 - v195-t325-falls_low.png Live Gym viewer, morning waterfall at 3.25 seconds, 1920x1080.
 - v195-t485-falls_low.png Live Gym viewer, morning waterfall at 4.85 seconds, 1920x1080.
+- approach-check-0-falls_low.png Live Gym viewer, approach path 0 seconds at 960x540.
+- approach-check-10-falls_low.png Live Gym viewer, approach path 10 seconds at 960x540.
+- approach-check-20-falls_low.png Live Gym viewer, approach path 20 seconds at 960x540.
+- waterfall-approach-20s.mp4 Live Gym viewer. 20 second waterfall approach, 27 mm lens, morning light at 08:30 UTC, 1920x1080 at 60 FPS.
+- waterfall-approach-review.png Evaluation only. Twelve frames sampled from the 20 second waterfall approach.
+- v196-river_rocks.png Live Gym viewer, GPU particle flow at 1600x900.
+- v196-river_wall.png Live Gym viewer, GPU particle flow at 1600x900.
+- v196-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v196-falls_low.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v196-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v197-river_rocks.png Live Gym viewer, GPU particle flow at 1600x900.
+- v197-river_wall.png Live Gym viewer, GPU particle flow at 1600x900.
+- v197-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v197-falls_low.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v197-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v198-river_rocks.png Live Gym viewer, GPU particle flow at 1600x900.
+- v198-river_wall.png Live Gym viewer, GPU particle flow at 1600x900.
+- v198-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v198-falls_low.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v198-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v198-river_bend.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v199-river_rocks.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v199-river_wall.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v199-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v199-falls_low.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v199-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v199-river_bend.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v199-current-map.png Evaluation only. Simulated surface velocities at frame 1199, 12 m by 10 m per panel. Grey indicates dry cells.
+- waterfall-approach-current-v199.mp4 Live Gym viewer. Simulated bank currents, 20 second waterfall approach, 27 mm lens, morning light at 08:30 UTC, 1920x1080 at 60 FPS.
+- v199-river_wall.mp4 Live Gym viewer GPU current at river_wall, 300 frames at 1920x1080.
+- v199-river_rocks.mp4 Live Gym viewer GPU current at river_rocks, 300 frames at 1920x1080.
+- v199-river_bend.mp4 Live Gym viewer GPU current at river_bend, 300 frames at 1920x1080.
+- v195-base-river_wall.mp4 Live Gym viewer baseline before the current solver, 300 frames at 1920x1080.
+- v195-base-river_rocks.mp4 Live Gym viewer baseline before the current solver, 300 frames at 1920x1080.
+- v207-river_eddy.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v207-river_rocks.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v207-river_wall.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v207-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v207-falls_low.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v207-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v207-river_bend.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-river_spur.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-river_eddy.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-river_rocks.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-river_wall.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-falls_low.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-river_bend.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v208-current-map.png Evaluation only. Simulated surface velocities at 20 seconds, 12 m by 10 m per panel. Grey indicates dry cells.
+- v208-river_wall.mp4 Live Gym viewer GPU canyon current at river_wall, 300 frames at 1920x1080.
+- v208-river_spur.mp4 Live Gym viewer GPU canyon current at river_spur, 300 frames at 1920x1080.
+- v208-river_rocks.mp4 Live Gym viewer GPU canyon current at river_rocks, 300 frames at 1920x1080.
+- v208-river_eddy.mp4 Live Gym viewer GPU canyon current at river_eddy, 300 frames at 1920x1080.
+- waterfall-approach-current-v208.mp4 Live Gym viewer. Sheltered currents and reflected pressure waves, 20 second waterfall approach, 27 mm lens, morning light at 08:30 UTC, 1920x1080 at 60 FPS.
+- v208-approach-review.png Evaluation only. Twelve frames sampled from the 20 second approach.
+- v208-current-comparison.mp4 Evaluation only. Matched morning views in the live viewer, old on left and v208 on right. Wall then rapids.
+- qa208-360x780-river_wall.png Live Gym viewer, GPU particle flow at 360x780.
+- qa208-360x780-river_rocks.png Live Gym viewer, GPU particle flow at 360x780.
+- qa208-360x780-gorge_falls.png Live Gym viewer, GPU particle flow at 360x780.
+- qa208-390x844-river_wall.png Live Gym viewer, GPU particle flow at 390x844.
+- qa208-390x844-river_rocks.png Live Gym viewer, GPU particle flow at 390x844.
+- qa208-390x844-gorge_falls.png Live Gym viewer, GPU particle flow at 390x844.
+- qa208-430x932-river_wall.png Live Gym viewer, GPU particle flow at 430x932.
+- qa208-430x932-river_rocks.png Live Gym viewer, GPU particle flow at 430x932.
+- qa208-430x932-gorge_falls.png Live Gym viewer, GPU particle flow at 430x932.
+- qa208-768x1024-river_wall.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa208-768x1024-river_rocks.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa208-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa208-1024x768-river_wall.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa208-1024x768-river_rocks.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa208-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.

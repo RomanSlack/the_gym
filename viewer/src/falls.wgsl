@@ -283,3 +283,101 @@ fn ripple(@builtin(global_invocation_id) c:vec3u) {
     // the stream function to advect short waves with the same flux.
     textureStore(waves,c.xy,vec4f(value.x,psi,value.zw));
 }
+
+// D2Q9 lattice, 12.5 cm cells at 60 Hz. Store populations in planes so
+// adjacent invocations read contiguous memory. The tenth plane holds foam.
+@group(0) @binding(12) var<storage,read> wet:array<u32>;
+@group(0) @binding(13) var<storage,read> incoming:array<f32>;
+@group(0) @binding(14) var<storage,read_write> outgoing:array<f32>;
+@group(0) @binding(15) var current:texture_storage_2d<rgba16float,write>;
+const cells=192u*1024u;
+const dirs=array<vec2i,9>(vec2i(0),vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1),
+    vec2i(1,1),vec2i(-1,-1),vec2i(-1,1),vec2i(1,-1));
+const opposite=array<u32,9>(0,2,1,4,3,6,5,8,7);
+const weights=array<f32,9>(4./9.,1./9.,1./9.,1./9.,1./9.,1./36.,1./36.,1./36.,1./36.);
+@compute @workgroup_size(8,8)
+fn fill_channel(@builtin(global_invocation_id) c:vec3u) {
+    let i=c.x+c.y*192u;
+    // Start with downstream momentum so the long reach does not
+    // need a large driving force in sheltered coves during warmup.
+    for(var k=0u;k<9u;k++){
+        let du=-.10*f32(dirs[k].y);
+        outgoing[k*cells+i]=weights[k]*(1.+3.*du+4.5*du*du-.015);
+    }
+    outgoing[9u*cells+i]=0.;
+}
+
+@compute @workgroup_size(8,8)
+fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
+    let i=c.x+c.y*192u;
+    if wet[i]==0u {
+        textureStore(current,c.xy,vec4f(0.));
+        return;
+    }
+    var population:array<f32,9>;
+    var momentum=vec2f(0.);
+    var rho=0.;
+    var wall=0.;
+    for(var k=0u;k<9u;k++){
+        let d=dirs[k];
+        let upstream=vec2i(c.xy)-d;
+        let q=clamp(upstream,vec2i(0),vec2i(191,1023));
+        let j=u32(q.x+q.y*192);
+        // Reflect each blocked link, including diagonals at tight corners.
+        let solid=wet[j]==0u || upstream.x!=q.x ||
+            (k>4u && (wet[u32(q.x)+c.y*192u]==0u || wet[c.x+u32(q.y)*192u]==0u));
+        let f=incoming[select(k*cells+j,opposite[k]*cells+i,solid)];
+        population[k]=f;
+        rho+=f;
+        momentum+=f*vec2f(d);
+        wall+=select(0.,weights[k],solid);
+    }
+    let u=momentum/max(.01,rho);
+    let y=(f32(c.y)+.5)*.125-92.;
+    let slope=smoothstep(60.,66.,-y)*(1.-smoothstep(70.,79.,-y));
+    // A downhill body force balanced by bed drag. Leave transverse
+    // momentum free to turn around spurs and recirculate in their wakes.
+    let clear=f32(wet[i]>>16u)/24.;
+    var velocity=u*.9987+vec2f(0.,-.00015-.00056*slope)*clear;
+    var impulse=0.;
+    var entrained=0.;
+    let link=wet[i]&65535u;
+    if link>1u {
+        let pool=last[link-2u];
+        // Newly aerated impact cells push water downstream and supply
+        // bubbles to the same lattice that flows between the banks.
+        velocity.y-=.0024*pool.w;
+        // Transfer transient pool displacement into travelling pressure waves.
+        impulse=clamp(.55*pool.y,-.008,.008);
+        entrained=.024*pool.z;
+    }
+    velocity*=min(1.,.205/max(.001,length(velocity)));
+    // Relax surface pressure towards the deeper reservoir over ~3 s.
+    // Without exchange, density drifts in the long constricted reach.
+    let pressure=rho+impulse;
+    let boundary=c.y==0u || c.y==1023u;
+    let density=select(mix(pressure,1.,.0026),1.,boundary);
+    let speed2=dot(velocity,velocity);
+    var shear=0.;
+    for(var k=0u;k<9u;k++){
+        let du=dot(vec2f(dirs[k]),velocity);
+        let eq=weights[k]*density*(1.+3.*du+4.5*du*du-1.5*speed2);
+        let delta=eq-population[k];
+        shear+=abs(delta);
+        outgoing[k*cells+i]=eq+select(.922,0.,boundary)*delta;
+    }
+    // Upwind bubble transport never samples foam across a solid wall.
+    let here=incoming[9u*cells+i];
+    var bubbles=here;
+    for(var k=1u;k<=4u;k++){
+        let q=clamp(vec2i(c.xy)-dirs[k],vec2i(0),vec2i(191,1023));
+        let j=u32(q.x+q.y*192);
+        let amount=max(0.,dot(velocity,vec2f(dirs[k])));
+        bubbles+=select(0.,amount*(incoming[9u*cells+j]-here),wet[j]!=0u);
+    }
+    let broken=smoothstep(.006,.054,shear)*smoothstep(.012,.078,length(velocity));
+    let source=broken*(.024+.24*wall)+entrained;
+    bubbles=saturate(.992*bubbles+source*(1.-bubbles));
+    outgoing[9u*cells+i]=bubbles;
+    textureStore(current,c.xy,vec4f(velocity*7.5,bubbles,.15*tanh((pressure-1.)/.15)));
+}

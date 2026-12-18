@@ -1,4 +1,4 @@
-use crate::falls::{AERATION, VOLUME, WAVES, Water};
+use crate::falls::{AERATION, CURRENT, VOLUME, WAVES, Water};
 use crate::scene::{Camera, Scene, planes, visible};
 use glam::{Mat4, Vec3, Vec4};
 use std::{cell::Cell, rc::Rc};
@@ -236,7 +236,9 @@ impl Pass for Draw {
                 },
                 HDR_LOAD,
                 LOAD_Z,
-                &[CLOUDS, SKY, SHADOW, REFLECTION, VOLUME, WAVES, AERATION],
+                &[
+                    CLOUDS, SKY, SHADOW, REFLECTION, VOLUME, WAVES, AERATION, CURRENT,
+                ],
             ),
             Stage::Spray => ("gym.spray", HDR_LOAD, LOAD_Z, &[VOLUME]),
             Stage::Banks => (
@@ -690,7 +692,7 @@ impl Renderer {
         let capture = !scene.panels.is_empty();
         let secondary = scene.polished || !scene.studio;
         let mut graph = FrameGraph::new(gpu, 8 + u32::from(capture) + u32::from(secondary));
-        let fluid = Water::new(gpu, &mut graph, &scene.jets, &scene.bed);
+        let fluid = Water::new(gpu, &mut graph, &scene.jets, &scene.bed, &scene.channel);
         let (fw, fh) = if !scene.studio {
             (w, h)
         } else if secondary {
@@ -1040,6 +1042,10 @@ impl Renderer {
                 });
             }
             if matches!(stage, Stage::River | Stage::Lip) {
+                entries.push(Entry {
+                    binding: 26,
+                    resource: Res::TextureView(&fluid.current),
+                });
                 entries.push(Entry {
                     binding: 21,
                     resource: Res::TextureView(&fluid.waves),

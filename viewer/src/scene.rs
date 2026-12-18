@@ -1,4 +1,5 @@
 mod rim;
+use crate::falls::{HEIGHT, WIDTH};
 use glam::{DMat3, Mat4, Vec3, Vec4};
 use rim::{Rim, plant_mesh, scrub_mesh};
 use serde_json::Value;
@@ -43,6 +44,26 @@ impl Camera {
             }
             "forest_edge" => {
                 probe = serde_json::json!([[-5.7, 36.3, 1.35], [-8.47, 39.28, 2.35], 32]);
+                &probe
+            }
+            "river_rocks" => {
+                probe = serde_json::json!([[2., -61., -6.1], [2., -67., -10.], 27]);
+                &probe
+            }
+            "river_bend" => {
+                probe = serde_json::json!([[1., 16., -6.4], [5.3, 21., -8.7], 30]);
+                &probe
+            }
+            "river_spur" => {
+                probe = serde_json::json!([[2.5, -69.4, -7.2], [4.3, -65.7, -9.7], 30]);
+                &probe
+            }
+            "river_eddy" => {
+                probe = serde_json::json!([[6.6, 1.2, -6.65], [8.4, 5.4, -8.9], 30]);
+                &probe
+            }
+            "river_wall" => {
+                probe = serde_json::json!([[2., 13.1, -6.7], [6.3, 9.8, -8.7], 32]);
                 &probe
             }
             "falls_low" | "falls_bank" => {
@@ -121,10 +142,14 @@ fn instance(m: Mat4, mid: Vec3, half: Vec3) -> (Mat4, Vec3, Vec3) {
 // Highest solid surface in each 5 cm column of a waterfall domain.
 const BED: usize = 240 * 140;
 fn rasterize(bed: &mut [f32], points: [Vec3; 3]) {
-    let [a, b, c] = points.map(|p| p * Vec3::new(20., 20., 1.));
+    raster_grid(bed, 240, points.map(|p| p * Vec3::new(20., 20., 1.)));
+}
+
+fn raster_grid(bed: &mut [f32], width: usize, [a, b, c]: [Vec3; 3]) {
+    let height = bed.len() / width;
     let lo = a.min(b).min(c);
     let hi = a.max(b).max(c);
-    if hi.z <= 0. || hi.x < 0. || hi.y < 0. || lo.x >= 240. || lo.y >= 140. {
+    if hi.x < 0. || hi.y < 0. || lo.x >= width as f32 || lo.y >= height as f32 {
         return;
     }
     let u = b - a;
@@ -133,17 +158,68 @@ fn rasterize(bed: &mut [f32], points: [Vec3; 3]) {
     if det.abs() < 1e-7 {
         return;
     }
-    for y in lo.y as usize..(hi.y.ceil() as usize).min(140) {
-        for x in lo.x as usize..(hi.x.ceil() as usize).min(240) {
+    for y in lo.y as usize..(hi.y.ceil() as usize).min(height) {
+        for x in lo.x as usize..(hi.x.ceil() as usize).min(width) {
             let d = glam::Vec2::new(x as f32 + 0.5, y as f32 + 0.5) - a.truncate();
             let s = d.perp_dot(v.truncate()) / det;
             let t = u.truncate().perp_dot(d) / det;
             if s >= -1e-5 && t >= -1e-5 && s + t <= 1.00001 {
-                let h = &mut bed[x + 240 * y];
+                let h = &mut bed[x + width * y];
                 *h = h.max(a.z + s * u.z + t * v.z);
             }
         }
     }
+}
+
+// Sample the rendered water mesh first, then the transformed terrain,
+// jointed banks and loose blocks. Missing water includes the window wall
+// cutout. Keep the channel fixed in world space when the camera moves.
+fn river_mask(verts: &[u8], indices: &[u8], batches: &[Batch], origin: Vec3) -> Vec<u32> {
+    let mut surface = vec![f32::NEG_INFINITY; WIDTH * HEIGHT];
+    let mut bed = surface.clone();
+    for b in batches
+        .iter()
+        .filter(|b| b.landscape && matches!(b.kind, 4 | 6 | 12))
+    {
+        let dst = if b.kind == 4 { &mut surface } else { &mut bed };
+        for &(m, mid, half) in b.instances.borrow().iter() {
+            let lo = mid - half;
+            let hi = mid + half;
+            if lo.x > 13. || hi.x < -11. || lo.y > 36. || hi.y < -92. || hi.z < -13. {
+                continue;
+            }
+            let faces = &indices[b.indices.start as usize * 4..b.indices.end as usize * 4];
+            for tri in faces.chunks_exact(12) {
+                let ids: [u32; 3] = bytemuck::pod_read_unaligned(tri);
+                let points = ids.map(|id| {
+                    let i = (b.base as usize + id as usize) * 48;
+                    let p: [f32; 3] = bytemuck::pod_read_unaligned(&verts[i..i + 12]);
+                    let p = m.transform_point3(Vec3::from_array(p));
+                    Vec3::new((p.x + 11.) * 8., (p.y + 92.) * 8., p.z)
+                });
+                raster_grid(dst, WIDTH, points);
+            }
+        }
+    }
+    surface
+        .iter()
+        .zip(bed)
+        .enumerate()
+        .map(|(i, (&water, solid))| {
+            // 0 is land, 1 is open water. Higher values also index the
+            // upper pool at the same world position and resolution.
+            if i % WIDTH == 0 || i % WIDTH == WIDTH - 1 || !water.is_finite() || water <= solid {
+                return 0;
+            }
+            let x = (i % WIDTH) as i32 - ((origin.x - 2. + 11.) * 8.).round() as i32;
+            let y = (i / WIDTH) as i32 - ((origin.y - 10. + 92.) * 8.).round() as i32;
+            if (0..128).contains(&x) && (0..128).contains(&y) {
+                (2 + x + 128 * y) as u32
+            } else {
+                1
+            }
+        })
+        .collect()
 }
 
 #[test]
@@ -635,6 +711,7 @@ pub struct Batch {
 pub struct Scene {
     pub falls: [Vec4; 2],
     pub bed: Vec<f32>,
+    pub channel: Vec<u32>,
     pub jets: Vec<[f32; 4]>,
     pub panels: Vec<[Vec3; 3]>,
     pub studio: bool,
@@ -1033,6 +1110,11 @@ impl Scene {
                     usage,
                 })
         };
+        let channel = if origins.is_empty() {
+            vec![]
+        } else {
+            river_mask(&verts, &indices, &batches, origins[0])
+        };
         let vertices = upload(&verts, wgpu::BufferUsages::VERTEX);
         let indices = upload(&indices, wgpu::BufferUsages::INDEX);
         let needles = gpu.device.create_texture_with_data(
@@ -1069,6 +1151,7 @@ impl Scene {
             .collect();
         Self {
             bed,
+            channel,
             falls: std::array::from_fn(|i| {
                 let origin = &data["falls"][i]["origin"];
                 if origin.is_array() {

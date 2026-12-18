@@ -1221,6 +1221,12 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
 @group(0) @binding(20) var density_map:texture_3d<f32>;
 @group(0) @binding(24) var aeration_map:texture_3d<f32>;
 @group(0) @binding(21) var pool_waves:texture_2d<f32>;
+@group(0) @binding(26) var river_current:texture_2d<f32>;
+fn reach_uv(p:vec2f)->vec2f {return (p+vec2f(11.,92.))/vec2f(24.,128.);}
+fn reach_weight(p:vec2f)->f32 {
+    return smoothstep(-92.,-86.,p.y)*(1.-smoothstep(28.,34.,p.y))*
+        smoothstep(-11.,-10.,p.x)*(1.-smoothstep(12.,13.,p.x));
+}
 
 // Integrate the simulated density in metres along a camera or reflection
 // ray, stopping at the first opaque surface. Each fall occupies 108 slices.
@@ -1388,12 +1394,22 @@ fn pool_uv(p:vec2f,id:u32)->vec2f {
     let height=textureSampleLevel(pool_waves,linear_sampler,uv,0.).x;
     let pool=1.-smoothstep(.1,.5,abs(i.p.z-cam.falls[id].z));
     let q=i.p.y+.38*cam.eye.w;
-    i.p.z+=.012*sin(1.83*q+.83*i.p.x)+.009*sin(2.21*i.p.x-q)+pool*height;
+    let river=textureSampleLevel(river_current,linear_sampler,reach_uv(i.p.xy),0.);
+    let swell=.012*sin(1.83*q+.83*i.p.x)+.009*sin(2.21*i.p.x-q);
+    i.p.z+=mix(swell,.32*river.w,reach_weight(i.p.xy))+pool*height;
     i.clip=cam.view*vec4f(i.p,1.);
     return i;
 }
 fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32)->vec3f {
-    let q=p-v*(phase-.5)*.86;
+    // Trace the midpoint as well as the origin. A streamline can turn
+    // sharply within the lifetime of one packet of surface detail.
+    let dt=(phase-.5)*.86;
+    let mid=textureSampleLevel(river_current,linear_sampler,reach_uv(p-v*.5*dt),0.);
+    // Give each packet its own origin. Reusing the same texture patch
+    // every half cycle made streaks rock back and forth in fast water.
+    let birth=round(2.*(t/.86-phase));
+    let offset=vec2f(13.41,7.37)*(birth%127.);
+    let q=p-mix(v,mid.xy,reach_weight(p)*(1.-smoothstep(22.,28.,p.y)))*dt+offset;
     let curl=noise(q*2.4+vec2f(.21*t,0.));
     let fold=vec2f(noise(q*vec2f(5.,7.)+curl),noise(q*vec2f(8.,4.)-curl));
     let cap=vec2f(noise(q*19.+fold),noise(q*27.-fold));
@@ -1412,7 +1428,10 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32)->vec3f {
     let pool=cam.falls[id].xyz+vec3f(6.,2.6,0.);
     let waves_uv=pool_uv(p.xy,id);
     let base=1.-smoothstep(.25,.75,abs(p.z-pool.z));
-    let wave=textureSampleLevel(pool_waves,linear_sampler,waves_uv,0.)*base;
+    let weight=reach_weight(p.xy);
+    let river=textureSampleLevel(river_current,linear_sampler,reach_uv(p.xy),0.);
+    let wave=textureSampleLevel(pool_waves,linear_sampler,waves_uv,0.)*base*
+             smoothstep(-10.,-7.,p.y-cam.falls[id].y);
     let dx_wave=textureSampleLevel(pool_waves,linear_sampler,waves_uv,0.,vec2i(1,0))-
                 textureSampleLevel(pool_waves,linear_sampler,waves_uv,0.,vec2i(-1,0));
     let dy_wave=textureSampleLevel(pool_waves,linear_sampler,waves_uv,0.,vec2i(0,1))-
@@ -1427,7 +1446,7 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32)->vec3f {
     let plume=saturate(wave.w*1.5+.42*wave.z);
     let near_pool=base*(1.-smoothstep(5.,17.,abs(down)));
     let rapid=smoothstep(61.,66.,-p.y)*(1.-smoothstep(70.,79.,-p.y));
-    let channel=smoothstep(.22,.74,noise(p.xy*vec2f(.72,.31)));
+    let channel=smoothstep(.48,1.37,length(river.xy));
     let fast=max(rapid*(.21+.79*channel),plume);
 
     // Separate advected layers keep shear bounded even on long walks. The pool
@@ -1435,26 +1454,33 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32)->vec3f {
     let lip=smoothstep(1.8,4.,p.z-pool.z)*(1.-smoothstep(6.5,9.8,p.y-cam.falls[id].y));
     let q=vec2f(p.x,p.y+.38*t);
     let stream=vec2f(across,p.y+1.56*t);
-    let a=fbm(q*vec2f(1.4,2.8)+vec2f(.22*t,0));
-    let b=fbm(q*vec2f(4.,7.)-vec2f(.6*t,t));
-    let eddy=fbm(stream*vec2f(1.3,.65)+vec2f(a,b)*1.1);
-    let curl=fbm(q*vec2f(1.3,2.8)+vec2f(.5*b,a+eddy*fast));
     let detail=1.-smoothstep(.045,.30,footprint);
-    let ripple=sin(19.*q.y+9.*a+3.*sin(q.x*.8+t*.64))*detail;
-    // Match the length of wavelets across and along the current. The finer
-    // train travels obliquely, breaking up long bands of reflected sky.
-    let capillary=detail*(noise(q*vec2f(12.,18.)+vec2f(t*2.,a*4.))-.5);
-    let slopes=vec2f((a-.5)*.47+.29*(mix(b,eddy,fast)-.5)+.17*capillary,
-                     (curl-.5)*.54+.33*(b-.5)+.062*ripple+.33*capillary);
-    // Short, oblique capillary waves are unresolved along grazing rays.
-    // Keep their cross-stream variation until the near pixel footprint grows.
     let dx=length(dpdx(p.xy));
-    let short=1.-smoothstep(.018,.064,dx);
-    let fine_slope=vec2f(noise(vec2f(q.x*27.+a,q.y*8.-t*.62)),
-                          noise(vec2f(q.x*31.-.43*t,q.y*12.+b)))-.5;
-    // Short waves break up the return current around impact sites.
-    var n=normalize(vec3f(slopes*(.66+.46*fast+0.28501*near_pool)*(.56+.44*detail)
-        +fine_slope*short*(.15+.18*fast+0.07932*near_pool)-grad*(1.+near_pool),1.));
+    var a=.5;
+    var b=.5;
+    var eddy=.5;
+    var curl=.5;
+    var n=vec3f(0.,0.,1.);
+    if weight<1. {
+        a=fbm(q*vec2f(1.4,2.8)+vec2f(.22*t,0));
+        b=fbm(q*vec2f(4.,7.)-vec2f(.6*t,t));
+        eddy=fbm(stream*vec2f(1.3,.65)+vec2f(a,b)*1.1);
+        curl=fbm(q*vec2f(1.3,2.8)+vec2f(.5*b,a+eddy*fast));
+        let ripple=sin(19.*q.y+9.*a+3.*sin(q.x*.8+t*.64))*detail;
+        // Match the length of wavelets across and along the current. The finer
+        // train travels obliquely, breaking up long bands of reflected sky.
+        let capillary=detail*(noise(q*vec2f(12.,18.)+vec2f(t*2.,a*4.))-.5);
+        let slopes=vec2f((a-.5)*.47+.29*(mix(b,eddy,fast)-.5)+.17*capillary,
+                         (curl-.5)*.54+.33*(b-.5)+.062*ripple+.33*capillary);
+        // Short, oblique capillary waves are unresolved along grazing rays.
+        // Keep their cross-stream variation until the near pixel footprint grows.
+        let short=1.-smoothstep(.018,.064,dx);
+        let fine_slope=vec2f(noise(vec2f(q.x*27.+a,q.y*8.-t*.62)),
+                              noise(vec2f(q.x*31.-.43*t,q.y*12.+b)))-.5;
+        // Short waves break up the return current around impact sites.
+        n=normalize(vec3f(slopes*(.66+.46*fast+0.28501*near_pool)*(.56+.44*detail)
+            +fine_slope*short*(.15+.18*fast+0.07932*near_pool)-grad*(1.+near_pool),1.));
+    }
     // Blend independent moving normals. Interpolating velocities in the
     // phase instead would stretch the upstream ripples more every second.
     if lip>0. {
@@ -1466,19 +1492,37 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32)->vec3f {
         n=normalize(mix(n,vec3f(slope,1.),.86*lip));
     }
     let local_pool=p.xy-pool.xy;
-    let active_flow=base*(1.-smoothstep(5.,7.,abs(local_pool.x)))*
+    let plunge=base*(1.-smoothstep(5.,7.,abs(local_pool.x)))*
         smoothstep(-11.,-6.,local_pool.y)*(1.-smoothstep(3.,4.2,local_pool.y));
+    let active_flow=max(plunge,weight);
+    let current=mix(river.xy,velocity,plunge);
+    let east=textureSampleLevel(river_current,linear_sampler,reach_uv(p.xy),0.,vec2i(1,0));
+    let west=textureSampleLevel(river_current,linear_sampler,reach_uv(p.xy),0.,vec2i(-1,0));
+    let north=textureSampleLevel(river_current,linear_sampler,reach_uv(p.xy),0.,vec2i(0,1));
+    let south=textureSampleLevel(river_current,linear_sampler,reach_uv(p.xy),0.,vec2i(0,-1));
+    // A dry cell has no water level. Mirror the adjacent wet height
+    // instead of introducing a jump to zero along the rock edge.
+    let bend=vec2f(select(east.w,river.w,all(east==vec4f(0.)))-select(west.w,river.w,all(west==vec4f(0.))),
+                   select(north.w,river.w,all(north==vec4f(0.)))-select(south.w,river.w,all(south==vec4f(0.))));
+    let turbulence=weight*smoothstep(.16,.97,length(east.xy-west.xy)+length(north.xy-south.xy));
     var moving_foam=.5;
     if active_flow>.001 {
         // Crossfade two short-lived backtraces. Each coordinate resets
         // at zero weight so the field never stretches with elapsed time.
         let phase=fract(t/.86);
         let phase2=fract(phase+.5);
-        let m=flow_surface(p.xy,velocity,phase,t);
-        let l=flow_surface(p.xy,velocity,phase2,t);
-        let advected=mix(l,m,1.-abs(phase*2.-1.));
+        let m=flow_surface(p.xy,current,phase,t);
+        let l=flow_surface(p.xy,current,phase2,t);
+        // Preserve variance through the crossfade so the normal field
+        // and foam do not fade in and out twice per packet lifetime.
+        let blend=1.-abs(phase*2.-1.);
+        let mean=vec3f(0.,0.,.5);
+        let advected=mean+(mix(l,m,blend)-mean)*inverseSqrt(blend*blend+(1.-blend)*(1.-blend));
         moving_foam=advected.z;
-        n=normalize(mix(n,vec3f(advected.xy*(0.58503+.35*length(velocity)+.97*plume)-grad*1.8,1.),active_flow));
+        a=mix(a,moving_foam,weight);
+        curl=mix(curl,moving_foam,weight);
+        let standing=weight*(1.-plunge)*bend*(1.+1.5*rapid);
+        n=normalize(mix(n,vec3f(advected.xy*(.42+.54*length(current)+.97*plume+.79*river.z*weight+.76*turbulence)-grad*1.8*plunge-standing,1.),active_flow));
     }
     let sheet=i.surface.z>27.;
     let run=i.surface.x;
@@ -1507,19 +1551,26 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32)->vec3f {
     let sparkle=pow(saturate(dot(dir,cam.sun.xyz)),520.)*sunlit;
     let access=openness(p,vec3f(0,0,1));
     let body=i.albedo*vec3f(1.03,.303,.298)*(.29+.38*sunlit+.24*a)*(.09+daylight());
-    let streak=fbm(stream*vec2f(3.7,1.22)+vec2f(eddy*2.3,a*.85));
-    // Turbulence produced at impact outlasts the entrained bubbles.
-    let lace=noise(stream*vec2f(14.,11.)+vec2f(b,streak)*3.);
-    let fizz=noise(stream*vec2f(49.,42.)+b*3.);
-    let roil=fbm(stream*vec2f(1.74,1.1)+vec2f(eddy,streak)*1.48);
-    let folds=mix(.53*roil+.31*streak+.16*eddy+.27*(lace-.5)+.25*detail*(fizz-.5),moving_foam,active_flow);
+    var lace=moving_foam;
+    var fizz=moving_foam;
+    var folds=moving_foam;
+    if weight<1. {
+        let streak=fbm(stream*vec2f(3.7,1.22)+vec2f(eddy*2.3,a*.85));
+        // Turbulence produced at impact outlasts the entrained bubbles.
+        lace=noise(stream*vec2f(14.,11.)+vec2f(b,streak)*3.);
+        fizz=noise(stream*vec2f(49.,42.)+b*3.);
+        let roil=fbm(stream*vec2f(1.74,1.1)+vec2f(eddy,streak)*1.48);
+        folds=mix(.53*roil+.31*streak+.16*eddy+.27*(lace-.5)+.25*detail*(fizz-.5),moving_foam,active_flow);
+    }
     let concentration=saturate(wave.z+5.9*wave.z*(1.-wave.z)*(folds-.5));
     let trail=concentration*(.47+.68*folds)+.68*near_pool*smoothstep(.006,.108,wave.z)*smoothstep(.43,.64,folds);
-    let cap=rapid*smoothstep(.35,.72,mix(mix(eddy,streak,.58),moving_foam,active_flow))*(.38+.54*mix(b,moving_foam,active_flow));
+    let cap=rapid*smoothstep(.68,1.36,length(current))*smoothstep(.51,.79,moving_foam);
     let boil=smoothstep(.012,.27,wave.w);
     // Film ruptures along the locally stretched bubble fronts.
     let holes=smoothstep(.22,.74,folds+.24*(fizz-.5)+.28*(lace-.5));
-    let foam=saturate(cap+(1.-0.40874*(1.-holes))*(trail*1.06731+boil*(0.33636+.93*holes)));
+    let bubbles_in_wake=weight*smoothstep(.016,.38,river.z);
+    let wake=(.60*bubbles_in_wake+.30*turbulence)*smoothstep(.45,.73,moving_foam);
+    let foam=saturate(cap+wake+(1.-0.40874*(1.-holes))*(trail*1.06731+boil*(0.33636+.93*holes)));
     let swell=vec3f(.045,.092,.095)*(.16+.74*curl*curl)*(.19+.81*fast)*daylight();
     let clear=mix((body+swell)*daylight_gain()*(.37+.81*access)*(1.-0.78061*near_pool),reflected*mix(vec3f(1.),vec3f(0.53942,0.45942,0.40442),near_pool),.95*fresnel)
         +light_color()*sparkle*4.;
@@ -1540,7 +1591,7 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32)->vec3f {
         let white=mix(surface*vec3f(.44,.41,.39),bubbles,foam);
         return vec4f(white,cover);
     }
-    let c=mix(clear,bubbles*(.88+.48*(folds-.5)+detail*.49*(fizz-.5)),foam);
+    let c=mix(clear,bubbles*(.88+.48*(folds-.5)+detail*.49*(mix(fizz,moving_foam,weight)-.5)),foam);
     return vec4f(haze(c,-v,distance(p,cam.eye.xyz)),.93+.07*fresnel);
 }
 @vertex fn vs_screen(@builtin(vertex_index) id:u32)->@builtin(position) vec4f{

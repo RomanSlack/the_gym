@@ -454,3 +454,39 @@ The most visible variation is in the sunlit wall and changing spray.
 The source captures, matched foliage video and evaluation sheets are
 in `gallery/2026-12-18/`. Use `leaf-motion-195.mp4` for the motion
 comparison and `leaf-study-195.png` for the wider framing.
+
+## Canyon currents, 2026-12-18
+
+At v195 the lower water normal and foam had separate downstream scroll
+speeds. They had no way to turn around a rock. The new surface solver
+uses blocked lattice links at the same world coordinates as the visible
+rock and river triangles. Both the local velocity and the pressure field
+affect the reflection. The pool transfers momentum, bubbles and vertical
+impulses. Foam transport uses wet neighbours only. A pair of staggered
+midpoint traces carries the finer detail for 0.86 seconds per packet.
+
+The [Bureau of Reclamation](https://www.usbr.gov/uc/envdocs/eis/gc/pdfs/Ch3/chap3-1.pdf#page=33)
+describes separation, reattachment and reversed flow beyond a constriction.
+[Flume work on boulder wakes](https://meetings-archive.aps.org/dfd/2024/r28/2/)
+distinguishes the quiet lee of an emergent rock from the vertical roller
+over a submerged one. These are qualitative checks. We do not have a
+measured discharge, bed survey or velocity record for the gym site.
+
+At v199 even the sheltered coves received the full longitudinal force.
+At 30 s no wet cell exceeded 0.08 m/s upstream. In v208 the first 3 m
+behind a blockage receive reduced forcing proportional to unobstructed
+upstream distance. Water can still enter laterally and carry its own
+momentum. The 3 m recovery distance is an estimate. The simulation starts
+with downstream momentum and uses less drag and viscosity. At 30 s there
+were 1,015 cells above that threshold, 48 between y=4 and 22 and 579
+between y=-74 and -60. Peak upstream speeds in those bands were 0.17
+and 0.86 m/s. In the same snapshot 567 cells exceeded 1.53 m/s total
+speed, close to the numerical limit of 1.5375 m/s. The fast jets are
+therefore speed limited. This comparison uses GPU field readbacks after
+continuous 120 Hz steps, including 3.6 seconds of initial warmup.
+
+Use the fixed river_wall and river_rocks clips for matched comparisons.
+The current map is a diagnostic. Pink marks sampled upstream components
+above 0.08 m/s. Colour encodes speed, arrows show direction. The solver
+represents a horizontal layer and cannot resolve submerged vertical
+rollers, undercut rock or individual droplets striking the walls.
