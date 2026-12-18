@@ -71,45 +71,77 @@ def crown(index, detail):
         faces.extend(((i, j, i+sides), (j, j+sides, i+sides)))
     parts.append(facets(stem, faces, wood, 1))
 
-    # A bough has a dark interior, a raised spine, and two uneven drooping fans.
-    count = [14, 49, 118][detail]
-    for i in range(count):
-        t = i / count
-        az = i * 2.39996 + rng.uniform(-.36, .36)
-        d = np.array([np.cos(az), np.sin(az), 0])
-        side = np.array([-d[1], d[0], 0])
-        length = radius * rng.uniform(.75, 1.13) * (1 - t) ** (.32 if pine else .71)
-        joint = np.array([0, 0, h * (base + (1 - base) * t)])
-        lift = length * (rng.uniform(.15, .55) if pine else rng.uniform(-.36, .04))
-        span = length * [.83, .52, .34][detail]
-        tip = joint + d * length + [0, 0, lift]
-        center = .45 * joint + .55 * tip
-        peak = center + [0, 0, span * .84]
-        a = center - span * side - [0, 0, .35 * span]
-        b = center + span * side - [0, 0, .52 * span]
-        colour = tint * (.57 + .72*t) * rng.uniform(.78, 1.3)
-        parts.append(facets([joint, a, tip, b, peak], [(0,1,4),(1,2,4),(2,3,4),(3,0,4)], colour, 3))
-        if detail == 2:
-            for sign in (-1, 1):
-                for f in (.34, .56, .78):
-                    root = joint + (tip - joint) * f
-                    end = root + length * (d * .34 + side * sign * rng.uniform(.19, .39))
-                    end[2] += length * rng.uniform(-.27, .02)
-                    wing = .17 * length * side
-                    parts.append(facets([root, end - wing, end + wing, end + [0,0,length*.18]],
-                                        [(0,1,3),(0,3,2)], colour * rng.uniform(.8,1.28), 3))
-    parts.append(facets(np.vstack((ring * radius * .21 + [0,0,h*.85], [0,0,h])),
-                        [(i,(i+1)%sides,sides) for i in range(sides)], tint * 1.28, 3))
+    # Spire silhouettes come from many small shoots rather than opaque branch envelopes.
+    # The leaf shader interprets the last two material channels as lateral/axial UV.
+    count = [20, 62, 115][detail]
+    t = np.arange(count)[:, None] / count
+    az = np.arange(count)[:, None] * 2.39996 + rng.uniform(-.41, .41, t.shape)
+    up = np.array([0., 0., 1.])
+    ray = np.hstack((np.cos(az), np.sin(az), 0*t))
+    side = np.cross(up, ray)
+    length = radius * rng.uniform(.74, 1.13, t.shape) * (1 - t) ** (.36 if pine else .68)
+    root = h * (base + (1 - base) * t) * up
+    # More light on the tips than underneath the crown. Low spruce branches droop.
+    lift = (.35 if pine else -.25) + .35*t + rng.uniform(-.17,.17,t.shape)
+    limb = length * (ray + lift * up)
+    rgb = tint * (.47 + .65*t) * rng.uniform(.75, 1.26, t.shape)
+    corners = [0,1,2,2,1,3]
+
+    def spray(start, shoot, width, brightness):
+        tip = start + shoot
+        points = np.stack((start-width, start+width, tip-width*.64, tip+width*.64), 1)
+        # Approximate the normal distribution of needles across the fan, independent of
+        # viewing angle. Shading each supporting plane flat makes artificial hard edges.
+        axis = .62*ray + .39*shoot / np.linalg.norm(shoot,axis=1)[:,None] + .43*up
+        delta = .58*width / np.linalg.norm(width,axis=1)[:,None]
+        normals = np.stack((axis-delta, axis+delta, axis-delta+.13*up, axis+delta+.13*up), 1)
+        shade = np.array([.63,.63,1.16,1.16])[None,:,None] * (rgb*brightness)[:,None,:]
+        v = vertices(points[:,corners], normals[:,corners], shade[:,corners], 11)
+        v[:,9:11] = np.tile([[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]], (count,1))
+        parts.append(v)
+
+    span = length * [.86,.46,.23][detail]
+    spray(root, limb, span*side, .84)
+    spray(root, limb, .78*span*up, .79)
+    if detail == 2:
+        # Bark along the branch axis, visible through the gaps between sprays.
+        tip = root + .92*limb
+        for w in (side,up):
+            w = .012*length*w
+            p = np.stack((root-w,root+w,tip-w*.2,tip+w*.2),1)
+            parts.append(vertices(p[:,corners],ray[:,None,:],wood*.61,1))
+    for sign in (-1, 1):
+        for f in np.linspace(.16,.84,[0,2,8][detail]):
+            a = f + rng.uniform(-.044,.044,t.shape)
+            joint = root + a * limb - .28 * length * a * (1.-a) * up
+            lateral = sign * side
+            drop = rng.uniform(-.62,.24,t.shape) + (.26 if pine else .0)
+            extent = length * (1.-.58*a) * rng.uniform(.78,1.14,t.shape)
+            shoot = extent * (.51*ray + .43*lateral + drop*up)
+            width = [.0,.39,.22][detail] * extent
+            twist = rng.uniform(-.88,.88,t.shape)
+            spray(joint, shoot, width*(up+twist*lateral), rng.uniform(.88,1.35,t.shape))
+    # Terminal leaders fill the narrow gap above the last side branch.
+    leader = .12*h*up
+    for w in ([.15*radius,0.,0.],[0.,.15*radius,0.]):
+        w = np.array(w)
+        p = np.array([h*up-leader-w,h*up-leader+w,h*up-w*.3,h*up+w*.3])
+        v = vertices(p[corners],up,tint*1.2,11)
+        v[:,9:11] = [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]
+        parts.append(v)
     return np.vstack(parts)
 
 
 def forest(emit, points):
     pos = np.stack((points["x"], points["y"], points["z"]), -1)
     distance = np.linalg.norm(pos[:, :2], axis=1)
+    # The downstream gorge has eye-level forest in the foreground as well.
+    gorge = np.hypot(pos[:,0]-3, pos[:,1]+88)
+    distance = np.where(gorge < 60, np.minimum(distance, gorge*1.45), distance)
     variants = points["index"]
     matrices = transforms(pos, points["rot"], points["scale"][:, None])
     # Static tiers relative to the site, so walking cannot switch silhouettes.
-    for detail, (lo, hi) in enumerate([(210, 485), (112, 210), (0, 112)]):
+    for detail, (lo, hi) in enumerate([(180, 485), (95, 180), (0, 95)]):
         for index in np.unique(variants):
             chosen = (variants == index) & (lo <= distance) & (distance < hi)
             if chosen.any():
