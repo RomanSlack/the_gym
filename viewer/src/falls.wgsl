@@ -285,7 +285,11 @@ fn ripple(@builtin(global_invocation_id) c:vec3u) {
 }
 
 // D2Q9 lattice, 12.5 cm cells at 60 Hz. Store populations in planes so
-// adjacent invocations read contiguous memory. The tenth plane holds foam.
+// adjacent invocations read contiguous memory. Plane 9 holds foam.
+// Planes 10..18 evolve the current below the top 12.5 cm independently.
+// The active lower layer extends another 62.5 cm or down to the bed.
+fn clearance(mask:u32)->f32 {return .01*f32(mask>>21u);}
+fn lower(mask:u32)->f32 {return saturate((clearance(mask)-.125)/.625);}
 @group(0) @binding(12) var<storage,read> wet:array<u32>;
 @group(0) @binding(13) var<storage,read> incoming:array<f32>;
 @group(0) @binding(14) var<storage,read_write> outgoing:array<f32>;
@@ -303,6 +307,8 @@ fn fill_channel(@builtin(global_invocation_id) c:vec3u) {
     for(var k=0u;k<9u;k++){
         let du=-.10*f32(dirs[k].y);
         outgoing[k*cells+i]=weights[k]*(1.+3.*du+4.5*du*du-.015);
+        let slow=.72*du;
+        outgoing[(k+10u)*cells+i]=weights[k]*(1.+3.*slow+4.5*slow*slow-.007776);
     }
     outgoing[9u*cells+i]=0.;
 }
@@ -314,6 +320,11 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
         textureStore(current,c.xy,vec4f(0.));
         return;
     }
+    let depth=clearance(wet[i]);
+    let thickness=lower(wet[i]);
+    var bottom:array<f32,9>;
+    var flux=vec2f(0.);
+    var mass=0.;
     var population:array<f32,9>;
     var momentum=vec2f(0.);
     var rho=0.;
@@ -324,8 +335,18 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
         let q=clamp(upstream,vec2i(0),vec2i(191,1023));
         let j=u32(q.x+q.y*192);
         // Reflect each blocked link, including diagonals at tight corners.
-        let solid=wet[j]==0u || upstream.x!=q.x ||
-            (k>4u && (wet[u32(q.x)+c.y*192u]==0u || wet[c.x+u32(q.y)*192u]==0u));
+        let across=wet[u32(q.x)+c.y*192u];
+        let along=wet[c.x+u32(q.y)*192u];
+        let solid=wet[j]==0u || upstream.x!=q.x || (k>4u && (across==0u || along==0u));
+        // The overlapping part of each link transmits flow. The step
+        // below that opening reflects the remaining populations.
+        let opening=min(lower(wet[j]),min(lower(across),lower(along)));
+        let fraction=select(min(1.,opening/max(.001,thickness)),0.,solid);
+        let back=incoming[(10u+opposite[k])*cells+i];
+        let g=mix(back,incoming[(10u+k)*cells+j],fraction);
+        bottom[k]=g;
+        flux+=g*vec2f(d);
+        mass+=g;
         let f=incoming[select(k*cells+j,opposite[k]*cells+i,solid)];
         population[k]=f;
         rho+=f;
@@ -337,8 +358,18 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     let slope=smoothstep(60.,66.,-y)*(1.-smoothstep(70.,79.,-y));
     // A downhill body force balanced by bed drag. Leave transverse
     // momentum free to turn around spurs and recirculate in their wakes.
-    let clear=f32(wet[i]>>16u)/24.;
-    var velocity=u*.9987+vec2f(0.,-.00015-.00056*slope)*clear;
+    let clear=f32((wet[i]>>16u)&31u)/24.;
+    let drive=vec2f(0.,-.00017-.00095*slope)*clear;
+    let deep=flux/max(.01,mass);
+    // Exchange horizontal momentum and pressure across the interface.
+    // Convergence below a ledge pushes water into the surface layer.
+    let ratio=5.*thickness;
+    let lift=.012*(mass-rho)/(1.+ratio);
+    let drag=.0025*(deep-u)/(1.+ratio);
+    let shallow=1.-smoothstep(.02,.21,depth);
+    var velocity=u*(.9987-.003*shallow)+drive+ratio*drag;
+    var under=deep*(.9985-.004*(1.-thickness))+drive-drag;
+    under*=min(1.,.18/max(.001,length(under)));
     var impulse=0.;
     var entrained=0.;
     let link=wet[i]&65535u;
@@ -354,12 +385,16 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     velocity*=min(1.,.205/max(.001,length(velocity)));
     // Relax surface pressure towards the deeper reservoir over ~3 s.
     // Without exchange, density drifts in the long constricted reach.
-    let pressure=rho+impulse;
+    let pressure=rho+impulse+ratio*lift;
     let boundary=c.y==0u || c.y==1023u;
     let density=select(mix(pressure,1.,.0026),1.,boundary);
+    let bed_density=select(mix(mass-lift,1.,.0026),1.,boundary || thickness==0.);
     let speed2=dot(velocity,velocity);
     var shear=0.;
     for(var k=0u;k<9u;k++){
+        let dv=dot(vec2f(dirs[k]),under);
+        let base=weights[k]*bed_density*(1.+3.*dv+4.5*dv*dv-1.5*dot(under,under));
+        outgoing[(10u+k)*cells+i]=select(base+.88*(base-bottom[k]),base,boundary || thickness==0.);
         let du=dot(vec2f(dirs[k]),velocity);
         let eq=weights[k]*density*(1.+3.*du+4.5*du*du-1.5*speed2);
         let delta=eq-population[k];
@@ -376,8 +411,12 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
         bubbles+=select(0.,amount*(incoming[9u*cells+j]-here),wet[j]!=0u);
     }
     let broken=smoothstep(.006,.054,shear)*smoothstep(.012,.078,length(velocity));
-    let source=broken*(.024+.24*wall)+entrained;
+    // Only energetic upward exchange entrains new foam.
+    let boil=smoothstep(.0004,.0015,ratio*lift)*smoothstep(.05,.17,length(u-deep));
+    let source=broken*(.024+.24*wall)+entrained+.009*boil;
     bubbles=saturate(.992*bubbles+source*(1.-bubbles));
     outgoing[9u*cells+i]=bubbles;
-    textureStore(current,c.xy,vec4f(velocity*7.5,bubbles,.15*tanh((pressure-1.)/.15)));
+    // Short crests at upwellings perturb both geometry and reflections.
+    let crest=clamp(18.*ratio*lift,-.03,.03);
+    textureStore(current,c.xy,vec4f(velocity*7.5,bubbles,.15*tanh((pressure-1.)/.15)+crest));
 }

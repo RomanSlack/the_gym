@@ -380,3 +380,6 @@
 {"run":"gorge-v206","hypothesis":"Transfer transient vertical impulses from pool.","verdict":"1015 upstream cells after 30 s. Peak lateral velocity difference at y=10 m versus v205 was 0.0037 m/s."}
 {"run":"gorge-v207","hypothesis":"Precompute fetch, transport foam longer and give wave packets distinct origins.","verdict":"16 tests passed. Bright smudges along wall."}
 {"run":"gorge-v208","hypothesis":"Retain variance through crossfades and thin the wake foam.","verdict":"1015 upstream cells at 30 s. Wide GPU p99 9.665 ms vs 9.192 at v195, 1200 frames at 1080p. Wall 4.196 ms, spur 3.449 ms, falls 6.434 ms."}
+{"run":"gorge-v209","hypothesis":"Second D2Q9 current with partial reflection at submerged steps.","verdict":"Too much damping. Median rapids surface speed 0.304 m/s and peak wall return 0.06 m/s after 30 s."}
+{"run":"gorge-v210","hypothesis":"Lower interlayer drag and pressure exchange, stronger downhill force through rapids.","verdict":"Rapids median speed 0.514 m/s over all moving cells. Peak wall return 0.13 m/s after 30 s."}
+{"run":"gorge-v211","hypothesis":"Use upward pressure transfer to perturb crests and shear to gate foam.","verdict":"Submerged shelf test and 15 other tests passed. Wide 1080p GPU p99 10.198 and 10.398 ms, over budget. Wall 4.494 ms, spur 3.239 ms, falls 6.941 ms."}

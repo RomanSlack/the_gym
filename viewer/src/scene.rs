@@ -185,7 +185,7 @@ fn river_mask(verts: &[u8], indices: &[u8], batches: &[Batch], origin: Vec3) -> 
         for &(m, mid, half) in b.instances.borrow().iter() {
             let lo = mid - half;
             let hi = mid + half;
-            if lo.x > 13. || hi.x < -11. || lo.y > 36. || hi.y < -92. || hi.z < -13. {
+            if lo.x > 13. || hi.x < -11. || lo.y > 36. || hi.y < -92. {
                 continue;
             }
             let faces = &indices[b.indices.start as usize * 4..b.indices.end as usize * 4];
@@ -213,11 +213,15 @@ fn river_mask(verts: &[u8], indices: &[u8], batches: &[Batch], origin: Vec3) -> 
             }
             let x = (i % WIDTH) as i32 - ((origin.x - 2. + 11.) * 8.).round() as i32;
             let y = (i / WIDTH) as i32 - ((origin.y - 10. + 92.) * 8.).round() as i32;
-            if (0..128).contains(&x) && (0..128).contains(&y) {
+            let link = if (0..128).contains(&x) && (0..128).contains(&y) {
                 (2 + x + 128 * y) as u32
             } else {
                 1
-            }
+            };
+            // Bits 0..15 hold the pool link and 16..20 are reserved for
+            // upstream fetch. Store water clearance in centimetres above.
+            let cm = ((water - solid) * 100.).round().clamp(1., 2047.) as u32;
+            link | (cm << 21)
         })
         .collect()
 }

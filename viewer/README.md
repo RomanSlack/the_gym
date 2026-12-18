@@ -168,7 +168,12 @@ terrain or rock triangle relative to the river mesh. Blocked links reflect
 momentum. The upper plunge pool supplies agitation and bubbles. Foam
 moves between wet neighbours and surface detail follows the local velocity.
 
-This is a horizontal surface layer. Pressure relaxes towards ambient to
+The upper 12.5 cm exchanges momentum and pressure with a second
+horizontal current extending to 75 cm or the bed, whichever comes first.
+At a submerged step, only the overlapping fraction of the lower layer
+transmits flow. Upward exchange modifies surface height and reflection
+slopes. Strong upward exchange with shear also generates foam.
+Pressure relaxes towards ambient to
 approximate exchange with deeper water. It does not conserve discharge
 through the full water column. Overhangs can block open water below them.
 Inlet speeds, spray fraction, mist and flow outside the simulation grids

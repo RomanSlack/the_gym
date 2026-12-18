@@ -224,7 +224,7 @@ impl Water {
                 let fetch = match wet_cells.get(i + WIDTH) {
                     None => 24,
                     Some(0) => 0,
-                    Some(upstream) => ((upstream >> 16) + 1).min(24),
+                    Some(upstream) => (((upstream >> 16) & 31) + 1).min(24),
                 };
                 wet_cells[i] |= fetch << 16;
             }
@@ -235,7 +235,11 @@ impl Water {
             usage: U::STORAGE,
         });
         let reach: [_; 2] = std::array::from_fn(|_| {
-            buffer("river.lattice", (WIDTH * HEIGHT * 40) as u64, U::STORAGE)
+            buffer(
+                "river.lattice",
+                (WIDTH * HEIGHT * 19 * 4) as u64,
+                U::STORAGE,
+            )
         });
         let fill = kernel("fill_channel", &[(14, reach[0].as_entire_binding())]);
         let stream = pipeline("stream_channel");
@@ -362,7 +366,12 @@ fn both_pools_respond_pause_and_replay() {
             ]
         })
         .collect();
-    let mut channel = vec![1u32; WIDTH * HEIGHT];
+    let mut channel = vec![1u32 | (200 << 21); WIDTH * HEIGHT];
+    // Submerged shelf, 30 cm of water over the crest. Only the lower
+    // layer sees this obstacle. The surface is unobstructed.
+    for y in 735..759 {
+        channel[y * WIDTH + 80..y * WIDTH + 112].fill(1 | (30 << 21));
+    }
     for y in 490..525 {
         channel[y * WIDTH + 80..y * WIDTH + 112].fill(0);
     }
@@ -387,6 +396,11 @@ fn both_pools_respond_pause_and_replay() {
     }
     // Signed half floats. Split on the upstream face, turn inward
     // again behind the obstruction, slow in its lee.
+    // At the shelf the surface splits laterally by at least 0.0625 m/s
+    // (half float 0x2c00) but still crosses the centre downstream.
+    assert!(cell(82, 760, 0) < 0 && (cell(82, 760, 0) & 0x7fff) > 0x2c00);
+    assert!(cell(109, 760, 0) > 0x2c00);
+    assert!(cell(96, 745, 1) < 0 && (cell(96, 745, 1) & 0x7fff) > 0x3400);
     assert!(cell(82, 483, 0) > 0 && cell(109, 483, 0) < 0);
     assert!(cell(82, 483, 2) > 0 && cell(109, 483, 2) > 0);
     assert!(cell(82, 525, 0) < 0 && cell(109, 525, 0) > 0);

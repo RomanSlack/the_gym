@@ -490,3 +490,30 @@ The current map is a diagnostic. Pink marks sampled upstream components
 above 0.08 m/s. Colour encodes speed, arrows show direction. The solver
 represents a horizontal layer and cannot resolve submerged vertical
 rollers, undercut rock or individual droplets striking the walls.
+
+## Submerged ledges, 2026-12-18
+
+The v208 mask discarded the depth of every wet column. The rendered
+terrain has about 7 m of clearance in the central reach and less than
+20 cm in parts of the rapids. The GPU now receives centimetre clearance
+and evolves a second D2Q9 distribution below the surface. It adds
+13.5 MiB to the two state buffers. Each blocked fraction of a lower link
+reflects the local incoming population. Pressure and drag exchanges have
+opposite signs weighted by relative thickness. Only the surface layer
+transports visible foam. Water below 75 cm acts as a reservoir.
+
+[Relative submergence study](https://doi.org/10.1029/2024WR038282)
+motivated checking vertical exchange near the upstream face. The solver
+uses a pressure exchange proxy for upwelling. It has no vertically
+resolved vortex cores, entrained air trajectories or measured site
+discharge. The crest scale and rates are visual model parameters.
+
+In the GPU test a 4 by 3 m shelf has 30 cm clearance in a 2 m channel.
+The surface cells remain open and the shallow friction term is zero.
+At warmup the surface turned outward by 0.127 m/s on either side and
+crossed the centre at 0.612 m/s. The regression limits are 0.0625 m/s
+outward and 0.25 m/s downstream. At 30 s the median speed over cells
+with a lower layer between y=-74 and -60 was 0.504 m/s at the surface
+and 0.101 m/s below. Between y=4 and 22 it was 0.659 and 0.616 m/s.
+The map uses v210 velocity readbacks. v211 changes only the foam source
+and displayed crest height, neither feeds back into velocity.
