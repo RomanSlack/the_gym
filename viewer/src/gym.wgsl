@@ -347,7 +347,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     } else if k==12u {
         // The designed cut exposes Vardal sandstone. Use the same modelled
         // dip as the ledge geometry, continuous across separate fractures.
-        let bed=p.z+.065*p.x-.13*p.y-.18*sin(.19*p.y);
+        let bed=p.z+.065*p.x-.26*p.y-.18*sin(.19*p.y);
         let along=p.y+.37*p.x;
         let rock_uv=vec2f(p.x+.31*p.y,p.y+.58*p.z);
         let weather=fbm(rock_uv*.48);
@@ -356,11 +356,11 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let band=noise(vec2f(warp*3.8,along*.17));
         let lamina=noise(vec2f(warp*28.,along*1.3));
         let strata=vec2f(along,warp);
-        let grain=fbm(strata*vec2f(6.,21.));
+        let grain=fbm(strata*vec2f(9.,13.));
         let grit=noise(strata*94.);
-        let split=abs(fract(along*.70+.54*p.z+.27*weather+.04*grain)-.5);
-        let crack=abs(fract(warp*2.5+.23*weather+.061*grain)-.5);
-        let joint=(1.-smoothstep(.001,.021+footprint,min(crack,split)))*smoothstep(.26,.6,seep)*detail;
+        let split=abs(fract(along*.44+.27*p.z+.38*weather+.04*grain)-.5);
+        let crack=abs(fract(warp*.93+.23*weather+.041*grain)-.5);
+        let joint=(1.-smoothstep(.001,.021+footprint,min(crack,split)))*smoothstep(.43,.61,seep)*detail;
         let water=cam.sun.w+6.5*smoothstep(35.5,38.,p.y)-.223*clamp(-p.y-62.,0.,10.)
                   -2.*saturate((-p.y-72.)/58.)-.6*saturate((-p.y-130.)/20.)
                   -8.*smoothstep(150.,152.5,-p.y);
@@ -369,17 +369,18 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let runoff=smoothstep(.53,.74,seep)*smoothstep(.32,.64,weather);
         let shelf=smoothstep(.14,.88,n.z);
         let moss=smoothstep(.47,.67,weather+.16*shelf+.16*(grain-.5))*shelf*(1.-wet);
-        let lichen=smoothstep(.56,.70,grain+.26*(weather-.5))*(1.-wet);
+        let patina=fbm(strata*3.5+.31*grain)+.36*(grain-.5);
+        let lichen=smoothstep(.64,.682,patina)*(1.-wet);
         let tone=mix(vec3f(.88,.92,.98),vec3f(1.08,1.02,.94),smoothstep(.14,.86,band));
-        base*=tone*(.84+.32*weather+.42*(grain-.5)+detail*(.24*(grit-.5)+.22*(lamina-.5))-.62*joint);
-        base=mix(base,vec3f(.32,.33,.28),lichen*.045);
-        base=mix(base,vec3f(.072,.091,.033)*(.47+grain),moss*.42);
-        base*=1.-.51*wet-.23*runoff;
+        base*=tone*(.86+.28*weather+.34*(grain-.5)+detail*(.24*(grit-.5)+.09*(lamina-.5))-.58*joint);
+        base=mix(base,vec3f(.26,.26,.22),lichen*.17);
+        base=mix(base,vec3f(.072,.091,.033)*(.47+grain),moss*.25);
+        base*=(1.-.55*wet-.26*runoff)*(.48+.52*smoothstep(.18,.215,patina));
         rough=.82-.5*wet-.19*runoff;
         let plane=normalize(cross(px,py));
-        n=normalize(n+.63*plane*sign(dot(plane,n)));
+        n=normalize(n+.48*plane*sign(dot(plane,n)));
         // Surface gradient of mineral chips and recesses, in metres.
-        let height=.009*grain+.005*lamina-.014*joint+.003*grit;
+        let height=.011*grain+.003*lamina-.018*joint+.003*grit;
         let r1=cross(py,n);
         let r2=cross(n,px);
         let det=dot(px,r1);

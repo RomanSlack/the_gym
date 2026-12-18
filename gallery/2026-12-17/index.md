@@ -457,3 +457,35 @@ These are live STW render-core viewer captures from the gym project. Compare aga
 - qa47-768x1024-gym_racks_mirror.png River facade clipping check at 768x1024.
 - qa47-1024x768-gym_den_fall.png River facade clipping check at 1024x768.
 - qa47-1024x768-gym_racks_mirror.png River facade clipping check at 1024x768.
+- gorge-photo-references-01.jpg Evaluation photos only. [Sjoa](https://commons.wikimedia.org/wiki/File:Sjoa,_Riderspranget_-_panoramio_%282%29.jpg) by Silver, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), full and crop. [Fageråsen](https://geogleblog.com/vardalsandstein-fagerasen/) detail. [Glomma](https://commons.wikimedia.org/wiki/File:Glomma_Elverum.jpg) by Jensens, public domain.
+- v48-gorge_falls.png Live Gym cut rock study at 1600x900.
+- v48-frame_gorge.png Live Gym cut rock study at 1600x900.
+- v48-gym_den_fall.png Live Gym cut rock study at 1600x900.
+- v48-style_gorge.png Live Gym cut rock study at 1600x900.
+- v48-gym_river_glass.png Live Gym cut rock study at 1600x900.
+- v49-gorge_falls.png Live Gym cut rock study at 1600x900.
+- v49-frame_gorge.png Live Gym cut rock study at 1600x900.
+- v49-gym_den_fall.png Live Gym cut rock study at 1600x900.
+- v49-style_gorge.png Live Gym cut rock study at 1600x900.
+- v49-gym_river_glass.png Live Gym cut rock study at 1600x900.
+- v50-gorge_falls.png Live Gym cut rock study at 1600x900.
+- v50-frame_gorge.png Live Gym cut rock study at 1600x900.
+- v50-gym_den_fall.png Live Gym cut rock study at 1600x900.
+- v50-style_gorge.png Live Gym cut rock study at 1600x900.
+- v50-gym_river_glass.png Live Gym cut rock study at 1600x900.
+- v51-gorge_falls.png Live Gym cut rock study at 1600x900.
+- v51-frame_gorge.png Live Gym cut rock study at 1600x900.
+- v51-gym_den_fall.png Live Gym cut rock study at 1600x900.
+- v51-style_gorge.png Live Gym cut rock study at 1600x900.
+- v51-gym_river_glass.png Live Gym cut rock study at 1600x900.
+- qav51-360x780-frame_gorge.png Live rock comparison viewport check at 360x780.
+- qav51-360x780-gym_den_fall.png Live rock comparison viewport check at 360x780.
+- qav51-390x844-frame_gorge.png Live rock comparison viewport check at 390x844.
+- qav51-390x844-gym_den_fall.png Live rock comparison viewport check at 390x844.
+- qav51-430x932-frame_gorge.png Live rock comparison viewport check at 430x932.
+- qav51-430x932-gym_den_fall.png Live rock comparison viewport check at 430x932.
+- qav51-768x1024-frame_gorge.png Live rock comparison viewport check at 768x1024.
+- qav51-768x1024-gym_den_fall.png Live rock comparison viewport check at 768x1024.
+- qav51-1024x768-frame_gorge.png Live rock comparison viewport check at 1024x768.
+- qav51-1024x768-gym_den_fall.png Live rock comparison viewport check at 1024x768.
+- v51-frame_gorge.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.

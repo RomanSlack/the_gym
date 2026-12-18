@@ -226,25 +226,33 @@ def cliffs(emit, h, water, voids):
         # follows a plane between fractures, with offsets on several scales.
         coarse = field(3.4)
         chips = field(.135)
-        bed = z+.065*x-.13*y-.18*np.sin(.19*y)
+        bed = z+.065*x-.26*y-.18*np.sin(.19*y)
         def fault(u,spacing,wear):
             # One side of each split is recessed. The narrow gap weathers
             # faster than the face and carries a shadow even under skylight.
             edges = np.cumsum(rng.uniform(.35,1.7,int(260/spacing)))*spacing-130.
             k = np.searchsorted(edges,u)
             t = (u-edges[k-1])/(edges[k]-edges[k-1])
-            return t-.5-wear*np.maximum(0.,1.-np.minimum(t,1.-t)*14.)
-        u = y+.37*z+.42*coarse+.065*field(.65)+.014*chips
-        v = bed+.21*field(2.3)+.042*field(.45)+.012*chips
+            # Resolve the step in metres on both sides of the split. Sampling
+            # a discontinuous height here makes diagonal shelves look like stairs.
+            d = (t-(t>.5))*(edges[k]-edges[k-1])
+            ramp = np.clip(.5+d/.14,0,1)
+            return t-.5+(d>=0)-ramp-wear*np.maximum(0.,1.-abs(d)/.17)
+        u = y+.67*z+.36*coarse+.042*field(.65)+.009*chips
+        v = bed+.17*field(2.3)+.026*field(.45)+.007*chips
         shear = .35*field(2.1)+.15*field(.8)
-        strata = fault(v+.28*shear,1.65,.24)
-        joints = fault(u+.13*shear,2.28,.14)
-        ledge = fault(v-.19*shear,.67,.32)
-        split = fault(v+.33*field(2.15)+.07*field(.46),.94,.26)
-        relief = (.26+.18*shear)*strata+(.26-.24*shear)*joints
-        relief += (.077+.076*field(1.6))*ledge+(.098+.09*field(1.1))*split
+        strata = fault(v+.23*shear,2.88,.17)
+        joints = fault(u+.13*shear,3.23,.17)
+        ledge = fault(v-.19*shear,1.23,.21)
+        split = fault(.67*z+.52*y+.22*field(2.15)+.04*field(.46),1.64,.22)
+        relief = (.35+.28*shear)*strata+(.32-.27*shear)*joints
+        # Secondary splits die out across the more intact faces.
+        relief += .23*np.clip(field(1.6)+.12,0,1)*ledge+.21*np.clip(field(1.1)+.09,0,1)*split
         # Resolve the split over a few centimetres to suppress grid stairs.
-        depth = np.clip(.95+.34*coarse+ndimage.gaussian_filter(relief,.57)+.018*chips,.095,1.9)
+        # Edges spall in patches, leaving the interior planes intact.
+        broken = np.clip(3.*np.abs(relief)-.18,0.,1.)
+        depth = np.clip(.95+.34*coarse+ndimage.gaussian_filter(relief,.48)
+                        +(.009+.035*broken)*chips,.095,1.9)
         recess = np.maximum(0.,ndimage.gaussian_filter(depth,7.)-depth)
         # Embed the perimeter under the existing terrain, raising an uneven rim
         # where the wall crests so the rock does not terminate in a straight line.
@@ -253,15 +261,15 @@ def cliffs(emit, h, water, voids):
         crest = np.clip(1.-(top-z)*.52,0.,1.)*taper
         p = np.stack((x-sign*((depth+.12)*taper-.12), y,
                       z+crest*np.clip(.34+.24*coarse+.07*chips,0.,.9)), -1)
-        dy,dz = np.gradient(p,axis=(0,1))
+        dy,dz = np.gradient(ndimage.gaussian_filter(p,(.51,.51,0)),axis=(0,1))
         n = -sign * np.cross(dy,dz)
         n /= np.maximum(1e-7,np.linalg.norm(n,axis=-1,keepdims=True))
         light = np.clip(.81+.048*coarse+.023*chips+.14*strata-1.15*recess,.39,1.12)
-        moss = np.clip(.43*field(.75)+.10*chips + .38*n[...,2]+.45*crest-.39,0.,1.)
+        moss = np.clip(.39*field(.75)+.12*chips + .31*n[...,2]+.45*crest-.39,0.,1.)
         # Wet rock and crevices below the pool receive less light.
         surface = water[(yy+1000).astype(int),(centre+1000).astype(int)][:,None]
         damp = np.clip((surface+.31-z+.13*chips)*1.7,0,1)
-        rgb = np.array([.137,.138,.138]) * light[...,None]
+        rgb = np.array([.107,.104,.103]) * light[...,None]
         rgb *= 1. - damp[...,None]*.48
         rgb += (np.array([.056,.074,.021])-rgb) * (moss*(1.-damp))[...,None]
         rim = p[active & (crest>.43) & (n[...,2]>.42) & (z>surface+1.)]
@@ -281,11 +289,11 @@ def cliffs(emit, h, water, voids):
         foot = p[row,toe][exposed]
         debris = np.random.default_rng(492+sign)
         if len(foot):
-            blocks = np.repeat(foot,2,axis=0)
+            blocks = foot[debris.random(len(foot))<.61].copy()
             size = debris.uniform(.11,.66,(len(blocks),1))**1.25
             blocks[:,0] -= sign*debris.uniform(.35,1.63,len(blocks))
             blocks[:,1] += debris.normal(0,.12,len(blocks))
-            blocks[:,2] -= .27*size[:,0]
+            blocks[:,2] -= debris.uniform(.15,.59,len(blocks))*size[:,0]
             keep = np.ones(len(blocks),bool)
             for (x0,y0,x1,y1),low,high in voids:
                 keep &= ~((blocks[:,0]>x0-.8)&(blocks[:,0]<x1+.8)&(blocks[:,1]>y0-.8)&(blocks[:,1]<y1+.8)
@@ -696,7 +704,7 @@ def build(root, emit):
     row,col = j + rng.uniform(-.48,.48,len(j)), i + rng.uniform(-.48,.48,len(i))
     points = np.stack((col - 44.5, row - 184.5, ndimage.map_coordinates(strip,[row,col],order=1,mode="nearest")), -1)
     size = rng.uniform(.24,1.21,(len(j),1)) * rng.uniform([.65,.64,.48],[1.2,1.35,1.78],(len(j),3))
-    near = (points[:,1]>-93) & (points[:,1]<39) & (np.abs(points[:,0])<20)
+    near = (points[:,1]>-93) & (points[:,1]<44) & (np.abs(points[:,0])<20)
     keep = ~near | (rng.random(len(points)) < .16)
     size[near] *= [.54,.80,.41]
     granite(emit, rng, points[keep], size[keep])

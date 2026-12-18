@@ -132,3 +132,10 @@ The river mesh terminates at each sill. The two drops use 6.5 and 8 metres
 from the station elevations. Gravity drives jet travel time and spray.
 Pool ripples move south at 0.38 m/s and foam at 2.12 m/s. These are visual
 estimates. There is no fluid solver. Use `--time` for a repeatable phase.
+
+The [Sjoa photograph](https://commons.wikimedia.org/wiki/File:Sjoa,_Riderspranget_-_panoramio_%282%29.jpg)
+is a visual comparison for exposed faces and wet ledges.
+[Glomma in Elverum](https://commons.wikimedia.org/wiki/File:Glomma_Elverum.jpg)
+is the local river colour reference. No reference pixels feed the renderer.
+The v51 cut resolves each slip over 14 cm on the 48 mm mesh. Keep that
+transition wider than two samples to avoid stair steps on diagonal ledges.
