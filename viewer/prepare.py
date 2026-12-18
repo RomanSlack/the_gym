@@ -31,6 +31,8 @@ def material(mat):
         strength = mat.get("extensions", {}).get("KHR_materials_emissive_strength", {}).get("emissiveStrength", 1.)
         rgb = np.multiply(mat["emissiveFactor"], strength)
         kind = 8
+    elif name in ("mirror", "mirror_wall"):
+        kind = 18
     elif name in ("arch_glass", "arch_glass_obscured", "glass_lowiron_ar", "arch_acrylic", "glass_privacy"):
         kind = 7
     elif any(x in name for x in ("wood", "oak", "spruce", "timber", "walnut", "birch", "decking", "clt_", "kebony")):
@@ -129,6 +131,23 @@ def prototype(path, emit, move_bars=False, finish=None):
         indices = np.concatenate([i for _,i in parts])
         if move_bars:
             relocate_bars(vertices, indices)
+        if path.parent.name == "eq":
+            # Preview boxes share corner normals across perpendicular faces.
+            # Split the affected triangles so planar tops stay planar.
+            tri = indices.reshape(-1,3)
+            pos = vertices[tri,:3]
+            face = np.cross(pos[:,1]-pos[:,0],pos[:,2]-pos[:,0])
+            area = np.linalg.norm(face,axis=1)
+            face /= np.maximum(area[:,None],1.e-10)
+            alignment = (vertices[tri,3:6]*face[:,None,:]).sum(axis=2)
+            fix = (area>1.e-5) & (abs(alignment-.57735)<.001).all(axis=1)
+            if "platform" in path.name:
+                fix |= (area>1.e-6) & (face[:,2]>.99999)
+            if fix.any():
+                split = vertices[tri[fix]].copy()
+                split[:,:,3:6] = face[fix,None,:]
+                tri[fix] = len(vertices)+np.arange(split.shape[0]*3).reshape(-1,3)
+                vertices = np.concatenate([vertices,split.reshape(-1,12)])
         emit(vertices, indices, None)
 
 
@@ -177,7 +196,24 @@ def scene_info():
     cameras = next(n.value for n in module.body if isinstance(n, ast.Assign)
                    and any(getattr(t, "id", "") == "CAMS" for t in n.targets))
     shots = {name:cam for name,cam in ast.literal_eval(cameras).items() if isinstance(cam[2], (int,float))}
-    return dict(lat=lat, lon=lon, angle=90-azimuth, masl=model["project"]["datum"]["masl"],
+    shots["gym_tiles"] = [[-23.85,-21.9,-3.6],[-25.5,-22.8,-4.87],21]
+    shots["gym_impact"] = [[-24.4,2,-3.45],[-27,2.4,-4.9],20]
+    shots["gym_half"] = [[-25.95,-6.33,-3.4],[-24.4,-4.9,-4.9],19]
+    shots["gym_river_glass"] = [[-8.7,-15,-3.25],[-6.45,-21,-3.45],23]
+    shots["gym_acrylic"] = [[-8.35,3,-8.13],[-6.45,-1.7,-8.21],25]
+    shots["gym_den_mirror"] = [[-24.5,-24,-8.16],[-20.66,-25,-8.58],19]
+    shots["gym_west_mirror"] = [[-24.5,-23,-8.16],[-29.2,-20,-8.55],20]
+    shots["gym_racks_mirror"] = [[-25.5,-23,-3.26],[-22.46,-20,-3.55],19]
+    panels = []
+    for wall in model["elements"]:
+        if wall["type"] != "wall" or wall.get("material") not in ("glass","acrylic","mirror"):
+            continue
+        a, b = wall["from"], wall["to"]
+        if a[0] != b[0] and a[1] != b[1]:
+            continue
+        normal = wall.get("face_normal", [0,0]) if wall["material"] == "mirror" else [0,0]
+        panels.append([[*a,wall["z"][0]], [*b,wall["z"][1]], [*normal,0]])
+    return dict(panels=panels, lat=lat, lon=lon, angle=90-azimuth, masl=model["project"]["datum"]["masl"],
                 water=model["site"]["water_level"], cameras=shots)
 
 

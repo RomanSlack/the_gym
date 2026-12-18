@@ -9,6 +9,12 @@ struct Camera {
     size: vec4f,
     plane: vec4f,
     ambient: vec4f,
+    panel: vec4f,
+    panel_view: mat4x4f,
+    back: vec4f,
+    back_view: mat4x4f,
+    aperture: vec4f,
+    rear_aperture: vec4f,
 }
 @group(0) @binding(0) var<uniform> cam: Camera;
 @group(0) @binding(1) var shadow: texture_depth_2d;
@@ -116,19 +122,22 @@ fn tile(id:u32)->vec2f {return vec2f(f32(id%tiles()),f32(id/tiles()))+.5;}
 @fragment fn fs_fixture(i:Varying){
     if any(abs(i.clip.xy*(f32(tiles())/4096.)-tile(u32(round(i.surface.x))))>vec2f(.5)) {discard;}
 }
-fn lamp_shadow(id:u32,p:vec3f,n:vec3f)->f32 {
+fn lamp_shadow(id:u32,p:vec3f,n:vec3f,soft:bool)->f32 {
     let delta=p+.012*n-fixtures[id].center.xyz;
     let w=-delta.z;
-    if w<.1 || max(abs(delta.x),abs(delta.y))>1.45*w {return 1.;}
+    let edge=max(abs(delta.x),abs(delta.y))/max(w,.1);
+    if w<.1 || edge>1.45 {return 1.;}
     let uv=(tile(id)+delta.xy/(3.*w))/f32(tiles());
     let z=.08/(w-.023);
+    if !soft {return .06+.94*textureSampleCompareLevel(fixture_map,compare_sun,uv,z);}
     let a=hash(floor(p.xy*190.)+cam.size.w)*6.283;
     let axis=vec2f(cos(a),sin(a))*.00048;
     let perp=vec2f(-axis.y,axis.x);
-    return .06+.235*(textureSampleCompareLevel(fixture_map,compare_sun,uv+axis,z)
+    let shadowed=.06+.235*(textureSampleCompareLevel(fixture_map,compare_sun,uv+axis,z)
            +textureSampleCompareLevel(fixture_map,compare_sun,uv-axis,z)
            +textureSampleCompareLevel(fixture_map,compare_sun,uv+perp,z)
            +textureSampleCompareLevel(fixture_map,compare_sun,uv-perp,z));
+    return mix(shadowed,1.,smoothstep(1.24,1.45,edge));
 }
 @vertex fn vs_mirror(v:Vertex)->Varying{return local(v,cam.mirror);}
 @vertex fn vs_scene(v:Vertex)->Varying{return local(v,cam.view);}
@@ -179,7 +188,7 @@ struct Fixture {
 @group(0) @binding(7) var<storage,read> fixtures:array<Fixture>;
 @group(0) @binding(8) var<storage,read> grid:array<u32>;
 
-fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f)->vec3f{
+fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->vec3f{
     let cell=vec2i(floor((p.xy+vec2f(40.,44.))*.5));
     if any(cell<vec2i(0))||any(cell>=vec2i(40))||p.z>7.||p.z< -15.5 {return vec3f(0);}
     let level=u32(p.z>=-9.79)+u32(p.z>=-4.93)+u32(p.z>=-.02);
@@ -187,7 +196,7 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f)->vec3f{
     var sum=vec3f(0.);
     let ray=reflect(-v,n);
     let area=rough*rough;
-    for(var j=0u;j<16u;j++){
+    for(var j=0u;j<budget;j++){
         let index=grid[first+j];
         if index==0xffffffffu {break;}
         let l=fixtures[index];
@@ -203,22 +212,26 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f)->vec3f{
         if l.aim.w>0. {
             power=smoothstep(l.aim.w,mix(l.aim.w,1.,max(.01,l.axis.w)),cone)*2.;
         } else if l.aim.w< -1.5 {power=.37;}
+        if power<=.0001 || d2>=160. {continue;}
         if l.axis.z>=0. && power>.01 {
-            power*=lamp_shadow(index,p,n);
+            power*=lamp_shadow(index,p,n,budget>6u);
         }
         let irr=l.tint.xyz*(l.tint.w*power*.031)*(1.-smoothstep(42.,160.,d2))/(d2+len*sqrt(d2)*.63);
         let lambert=max(0.,dot(dir,n));
-        let spec_pos=clamp(dot(ray*length(span)-delta,axis),-len,len);
+        // Closest point on a finite strip to the reflected view ray.
+        let parallel=dot(ray,axis);
+        let t=max(0.,dot(delta,ray-axis*parallel)/max(.0001,1.-parallel*parallel));
+        let spec_pos=clamp(t*parallel-dot(delta,axis),-len,len);
         let w=normalize(delta+axis*spec_pos+vec3f(.0001));
         let falloff=1.-saturate(dot(w,ray));
-        let spread=.006+.32*area*area;
+        let spread=.006+.32*area*area+min(.024,.025*len*len/d2);
         let highlight=spread/(spread+falloff);
-        let gloss=highlight*highlight*(1.-.85*rough)/(.06+spread);
-        sum+=irr*(albedo*(lambert+.075)+f0*gloss*(.28+lambert));
+        let gloss=highlight*highlight*(1.-.85*rough)/(.06+spread)*(.006+.32*area*area)/spread;
+        sum+=irr*(albedo*(lambert+.075)+f0*gloss*lambert);
     }
     return sum;
 }
-fn shade(i:Varying,eye:vec3f)->vec3f{
+fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let p=i.p;
     let v=normalize(eye-p);
     let r=distance(eye,p);
@@ -231,6 +244,10 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     if cam.plane.z==0. && base.r>.3 && base.g<.026 && k!=8u {
         base=vec3f(.027,.028,.034);
     }
+    // Integrate narrow highlights over the normal variation within a pixel.
+    let dx=dpdx(n);
+    let dy=dpdy(n);
+    let variance=min(.07,.16*(dot(dx,dx)+dot(dy,dy)));
     let axis=abs(n);
     let uv=select(select(p.yz,p.xz,axis.y>axis.x),p.xy,axis.z>max(axis.x,axis.y));
     let footprint=max(length(dpdx(p)),length(dpdy(p)));
@@ -321,11 +338,11 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
         }
         rough=clamp(rough+.04*micro,.05,1.);
     }
-    if k==9u && base.r>.024 && base.r<.039 && i.surface.x<.835 {
+    if k==9u && i.albedo.r>.024 && i.albedo.r<.039 && i.surface.x<.835 {
         rough=.54;
         let wear=fbm(uv*7.);
         base*=.81+.32*wear;
-        n=normalize(n+.033*vec3f(noise(uv*376.)-.5,noise(uv*320.)-.5,0.));
+        n=normalize(n+.033*detail*vec3f(noise(uv*376.)-.5,noise(uv*320.)-.5,0.));
     }
     if k==14u {
         let chip=hash(floor(p.xy*268.));
@@ -336,9 +353,12 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
         n=normalize(n+.15*vec3f(chip-.5,hash(floor(p.xy*284.))-.5,0.));
     }
     let sun=cam.sun.xyz;
+    if k==0u || k==9u {
+        rough=sqrt(sqrt(min(1.,rough*rough*rough*rough+variance)));
+    }
     let sunlit=cam.plane.z*visibility(p,n)*smoothstep(-.015,.10,sun.z);
     let direct=light_color()*sunlit*3.45;
-    let nv=max(.02,dot(n,v));
+    let nv=clamp(dot(n,v),.02,1.);
     let diffuse=max(dot(n,sun),0.);
     let wing=smoothstep(-36.,-32.,p.x)*(1.-smoothstep(-7.,-6.38,p.x))*smoothstep(-46.,-43.,p.y)*(1.-smoothstep(13.,17.,p.y))*(1.-smoothstep(4.,5.9,p.z));
     let up=n.z*.5+.5;
@@ -353,13 +373,13 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     let f0=mix(vec3f(.04),base,metal);
     let f=(f0+(1.-f0)*pow(1.-nv,5.)*(1.-rough))*select(1.,.17,k==11u||k==10u);
     let reflected=reflect(-v,n);
-    let light_streak=pow(saturate(reflected.z),6.)*(.22+1.9*pow(max(0.,cos((p.x+reflected.x*3.)*1.85)),14.));
+    let ceiling_fill=.35*pow(saturate(reflected.z),3.);
     let env=select(vec3f(.036,.038,.048),mix(mix(vec3f(.075,.078,.066),vec3f(.55,.72,.91),smoothstep(-.1,.55,reflected.z))*(.01+daylight()),
-                vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*light_streak+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing),cam.plane.z>0.);
+                vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*ceiling_fill+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing),cam.plane.z>0.);
     let leaf=select(0.,.11*abs(dot(n,sun)),k==3u||k==10u||k==11u);
     var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + f*(env*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
     if k!=12u && k!=3u && k!=6u && k!=10u && k!=11u {
-        result+=lamps(p,n,v,rough,base*(1.-metal),f0);
+        result+=lamps(p,n,v,rough,base*(1.-metal),f0,budget);
     }
     if p.z<cam.sun.w && p.x>=-6.44 && p.x<9. && abs(p.y+12.)<30. {
         result=mix(result,vec3f(.012,.062,.046)*(.08+daylight()),1.-exp((p.z-cam.sun.w)*.29));
@@ -371,7 +391,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     }
     // The exterior is exposed for daylight, with electric fixtures several
     // stops below skylight. Ease the exposure transition through the glazing.
-    result*=1.-.93*wing*smoothstep(-6.5,-3.5,eye.x)*daylight();
+    result*=1.-.93*wing*smoothstep(-6.5,-3.5,cam.eye.x)*daylight();
     if k==11u {
         result+=base*vec3f(.19,.158,.086)*daylight()*(.32+i.surface.y);
         result*=vec3f(1.07,.93,.84);
@@ -403,6 +423,9 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     return haze(result,-v,r);
 }
 @group(0) @binding(11) var needles:texture_2d<f32>;
+fn shade(i:Varying,eye:vec3f)->vec3f{
+    return light_surface(i,eye,select(9u,16u,cam.plane.z==0.));
+}
 fn cutout(i:Varying) {
     let dx=dpdx(i.surface.xy);
     let dy=dpdy(i.surface.xy);
@@ -418,16 +441,65 @@ fn cutout(i:Varying) {
     cutout(i);
     return vec4f(shade(i,cam.eye.xyz),1);
 }
-@group(0) @binding(13) var floor_map:texture_2d<f32>;
+@group(0) @binding(14) var floor_map:texture_2d<f32>;
+fn virtual_eye(eye:vec3f,plane:vec4f)->vec3f {
+    return eye-2.*plane.xyz*dot(plane,vec4f(eye,1.));
+}
+fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
+    let ray=p-eye;
+    let hit=eye-ray*dot(plane,vec4f(eye,1.))/dot(ray,plane.xyz);
+    let uv=vec2f(dot(hit.xy,abs(plane.yx)),hit.z);
+    return all(uv>=bounds.xy-.08) && all(uv<=bounds.zw+.08);
+}
 @vertex fn vs_floor(v:Vertex)->Varying{
-    let reflect_z=mat4x4f(vec4f(1,0,0,0),vec4f(0,1,0,0),vec4f(0,0,-1,0),vec4f(0,0,0,1));
-    return local(v,cam.view*reflect_z);
+    return local(v,cam.back_view);
 }
 @fragment fn fs_floor(i:Varying)->@location(0) vec4f{
-    if i.p.z<.003 {discard;}
-    return vec4f(shade(i,cam.eye.xyz*vec3f(1.,1.,-1.)),1.);
+    if dot(cam.back,vec4f(i.p,1.))<select(.22,.003,cam.back.z>0.) {discard;}
+    let eye=virtual_eye(virtual_eye(cam.eye.xyz,cam.panel),cam.back);
+    if cam.back.z==0. && !through(eye,i.p,cam.back,cam.rear_aperture) {discard;}
+    // Beyond two bounces approximate parallax at mid-room depth using
+    // the previous HDR reflection. Never sample the main camera's foreground.
+    if cam.back.z==0. && cam.size.w>0. && u32(i.surface.z+.5)==18u && on_panel(i) {
+        let ray=reflect(normalize(i.p-eye),cam.panel.xyz);
+        let depth=abs(cam.panel.w+cam.back.w)*.5;
+        let hit=i.p+ray*depth/max(.05,dot(ray,cam.panel.xyz));
+        let q=cam.previous*vec4f(virtual_eye(hit,cam.panel),1.);
+        let uv=q.xy/q.w*vec2f(.5,-.5)+.5;
+        if q.w>0. && all(abs(uv-.5)<vec2f(.499)) {
+            let old=textureSampleLevel(panel_map,linear_sampler,uv,0.);
+            if old.a>.5 {return vec4f(old.rgb*vec3f(.81,.86,.84),1.);}
+        }
+    }
+    return vec4f(light_surface(i,select(eye,cam.eye.xyz*vec3f(1.,1.,-1.),cam.back.z>0.),select(4u,16u,cam.back.z>0.)),1.);
+}
+@group(0) @binding(13) var panel_map:texture_2d<f32>;
+@vertex fn vs_panel(v:Vertex)->Varying{
+    return local(v,cam.panel_view);
+}
+@fragment fn fs_panel(i:Varying)->@location(0) vec4f{
+    if dot(cam.panel,vec4f(i.p,1.))<select(.003,.22,cam.panel.w>28. && cam.panel.x>0.) {discard;}
+    let eye=virtual_eye(cam.eye.xyz,cam.panel);
+    if !through(eye,i.p,cam.panel,cam.aperture) {discard;}
+    if u32(i.surface.z+.5)==18u && abs(dot(cam.back.xyz,i.n))>.98 && abs(dot(cam.back,vec4f(i.p,1.)))<.42 {
+        let reflected=textureLoad(floor_map,vec2i(i.clip.xy),0);
+        if reflected.a>.5 {return vec4f(reflected.rgb*vec3f(.87,.91,.90),1.);}
+    }
+    return vec4f(light_surface(i,eye,6u),1.);
+}
+fn on_panel(i:Varying)->bool{
+    return abs(dot(cam.panel.xyz,i.n))>.98 && abs(dot(cam.panel,vec4f(i.p,1.)))<select(.055,.42,i.surface.z>17.5);
 }
 @fragment fn fs_opaque(i:Varying)->@location(0) vec4f{
+    if u32(i.surface.z+.5)==18u && on_panel(i) {
+        let sample=textureLoad(panel_map,vec2i(i.clip.xy),0);
+        let along=dot(i.p.xy,abs(cam.panel.yx));
+        let joint=abs(fract(along/1.5+.5)-.5)*1.5;
+        let seam=1.-smoothstep(.001,.001+fwidth(along),joint);
+        if sample.a>.5 {
+            return vec4f(sample.rgb*vec3f(.90,.94,.93)*(1.-.38*seam),-1.);
+        }
+    }
     var c=shade(i,cam.eye.xyz);
     if u32(i.surface.z+.5)==17u {
         let uv=i.clip.xy/cam.size.xy;
@@ -453,15 +525,25 @@ fn cutout(i:Varying) {
 }
 @fragment fn fs_glass(i:Varying)->@location(0) vec4f{
     if cam.plane.z==0. && i.surface.x<.05 {
-        let reflected=textureSampleLevel(reflection,linear_sampler,i.clip.xy/cam.size.xy,0.);
+        let reflected=textureLoad(reflection,vec2i(i.clip.xy),0);
         return vec4f(reflected.rgb*vec3f(.76,.79,.78),1.);
     }
     let dir=normalize(i.p-cam.eye.xyz);
     let n=normalize(i.n);
     let grazing=pow(1.-saturate(abs(dot(n,dir))),5.);
     if i.surface.x<.03 {
-        let streak=noise(i.p.xy*vec2f(9.,23.)+vec2f(cam.eye.w*1.5,cam.eye.w*.3));
-        return vec4f(mix(vec3f(.027,.065,.058),vec3f(.69,.82,.82),pow(streak,6.)),.24+.23*grazing);
+        let flow=vec2f(i.p.y*47.,i.p.z*8.+cam.eye.w*6.);
+        let streak=noise(flow)*.6+.4*noise(flow*2.31);
+        return vec4f(mix(vec3f(.027,.065,.058),vec3f(.69,.82,.82),pow(streak,9.)),.19+.23*grazing);
+    }
+    if on_panel(i) {
+        let sample=textureLoad(panel_map,vec2i(i.clip.xy),0);
+        // Both interfaces contribute. Slightly cool absorption along oblique paths.
+        let path=1.-saturate(abs(dot(n,dir)));
+        let env=mix(vec3f(.04,.06,.06),sample.rgb,sample.a);
+        let haze=noise(vec2f(dot(i.p.xy,abs(n.yx)),i.p.z)*3.);
+        let film=vec3f(.016,.031,.032)*(.5+haze)*(.2+path);
+        return vec4f(env*vec3f(.93,1.,.99)+film,.068+.12*path*path+.69*grazing);
     }
     let env=mix(vec3f(.033,.048,.051),sky(reflect(dir,n)),.16)*(.04+daylight());
     return vec4f(env,.045+.27*grazing);
@@ -580,7 +662,7 @@ fn film(col:vec3f)->vec3f {
         let motion=length((uv-at)*cam.size.xy);
         let confidence=1.-smoothstep(.01,.065,abs(old.a-prev.w*z)/max(.25,z));
         let moving=smoothstep(1.,5.,motion);
-        let weight=mix(.81,.68,moving)*mix(1.,confidence,moving);
+        let weight=mix(.81,select(.68,.15,scene.a<0.),moving)*mix(1.,confidence,moving);
         result=mix(result,clamp(old.rgb,lo-.018,hi+.018),weight);
     }
     return Resolve(vec4f(result,1.),vec4f(result,z));

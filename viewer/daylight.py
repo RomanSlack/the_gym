@@ -126,6 +126,7 @@ def build(emit):
 def prepare():
     ROOM.mkdir(parents=True,exist_ok=True)
     base=json.loads((OUT/"scene.json").read_text())
+    base["panels"]=[[[X+5.205,Y-4.,.078],[X+5.205,Y+30.,2.778],[0.,0.,0.]]]
     base.update(studio=True,plane=[0.,-1.,0.,Y+5.22],ambient=[.38,.395,.424],polished=True)
     eye=[X,Y,EYE]
     base["cameras"]={"shangri_la":[eye,[X+23/FOCAL,Y+1,EYE-34.5/FOCAL],36*FOCAL/980]}

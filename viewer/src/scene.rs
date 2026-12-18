@@ -80,11 +80,13 @@ pub struct Batch {
     pub base: i32,
     pub kind: u32,
     pub equipment: bool,
+    pub landscape: bool,
     pub instances: std::cell::RefCell<Vec<(Mat4, Vec3, Vec3)>>,
     layout: Option<(String, Vec3, Vec3)>,
 }
 
 pub struct Scene {
+    pub panels: Vec<[Vec3; 3]>,
     pub studio: bool,
     pub polished: bool,
     pub plane: Vec4,
@@ -174,6 +176,7 @@ impl Scene {
                     indices: start..start + ni,
                     base,
                     kind,
+                    landscape: name == "landscape.bin",
                     equipment: name.trim_start_matches("../").starts_with("eq_"),
                     instances: instances.into(),
                     layout: movable.then(|| (name.clone(), mid, half)),
@@ -229,6 +232,12 @@ impl Scene {
             .collect();
         Self {
             downlights,
+            panels: data["panels"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|p| std::array::from_fn(|i| point(&p[i])))
+                .collect(),
             studio: data["studio"] == true,
             polished: data["polished"] == true,
             plane: if data["plane"].is_array() {
@@ -266,9 +275,150 @@ pub fn visible(planes: &[Vec4; 6], center: Vec3, extent: Vec3) -> bool {
         .all(|p| p.dot(center.extend(1.0)) + p.truncate().abs().dot(extent) >= 0.)
 }
 
+// Estimate screen coverage before committing the single planar capture.
+pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
+    let rays: [Vec3; 99] = std::array::from_fn(|i| {
+        inv.project_point3(Vec3::new(
+            (i % 11) as f32 / 5.5 - 0.90909,
+            (i / 11) as f32 / 4.5 - 0.88889,
+            1.,
+        )) - eye
+    });
+    let mut best = 0.;
+    let mut plane = Vec4::ZERO;
+    for &[a, b, face] in panels {
+        let lo = a.min(b);
+        let hi = a.max(b);
+        let distance = eye.distance(eye.clamp(lo, hi));
+        if distance > 20. || eye.z < lo.z - 0.6 || eye.z > hi.z + 0.6 {
+            continue;
+        }
+        let glass = face == Vec3::ZERO;
+        let axis = if a.x == b.x { Vec3::X } else { Vec3::Y };
+        let n = if glass {
+            axis * axis.dot(eye - a).signum()
+        } else {
+            face
+        };
+        let d = n.dot(eye - a);
+        if d < 0.04 {
+            continue;
+        }
+        let count = rays
+            .iter()
+            .filter(|&&ray| {
+                let denom = -ray.dot(n);
+                if denom <= 0. {
+                    return false;
+                }
+                let p = eye + ray * (d / denom);
+                p.cmpge(lo - 0.001).all() && p.cmple(hi + 0.001).all()
+            })
+            .count();
+        let score = count as f32 * if glass { 1. } else { 2. } / (1. + distance * 0.1);
+        if score > best {
+            best = score;
+            plane = n.extend(-n.dot(a) - if glass { 0.02 } else { 0.006 });
+        }
+    }
+    plane
+}
+
+// Horizontal and vertical bounds of coplanar panes on this storey.
+pub fn aperture(panels: &[[Vec3; 3]], plane: Vec4, z: f32) -> Vec4 {
+    let tangent = Vec3::new(plane.y.abs(), plane.x.abs(), 0.);
+    let mut bounds = Vec4::new(1e5, 1e5, -1e5, -1e5);
+    for &[a, b, _] in panels {
+        if plane.dot(a.extend(1.)).abs() > 0.05
+            || plane.dot(b.extend(1.)).abs() > 0.05
+            || z < a.z - 0.6
+            || z > b.z + 0.6
+        {
+            continue;
+        }
+        bounds.x = bounds.x.min(tangent.dot(a.min(b)));
+        bounds.y = bounds.y.min(a.z);
+        bounds.z = bounds.z.max(tangent.dot(a.max(b)));
+        bounds.w = bounds.w.max(b.z);
+    }
+    // Mirrored door leaves continue below the west wall lining.
+    if plane.x > 0. && plane.w > 28. {
+        bounds.y -= 0.52;
+    }
+    bounds
+}
+
+pub fn opposite_mirror(panels: &[[Vec3; 3]], eye: Vec3, plane: Vec4) -> Vec4 {
+    let n = plane.truncate();
+    if n == Vec3::ZERO
+        || !panels
+            .iter()
+            .any(|&[a, _, face]| face == n && (n.dot(a) + plane.w).abs() < 0.01)
+    {
+        return Vec4::ZERO;
+    }
+    let mut best = 12.;
+    let mut back = Vec4::ZERO;
+    for &[a, b, face] in panels {
+        let d = face.dot(eye - a);
+        if face != -n || d <= 0. || eye.z < a.z - 0.5 || eye.z > b.z + 0.5 {
+            continue;
+        }
+        let distance = eye.distance(eye.clamp(a.min(b), a.max(b)));
+        if distance < best {
+            best = distance;
+            back = face.extend(-face.dot(a) - 0.006);
+        }
+    }
+    back
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn panel_faces_the_eye_and_rejects_backed_mirrors() {
+        let eye = Vec3::ZERO;
+        let inv = Camera {
+            eye,
+            yaw: 0.,
+            pitch: 0.,
+            lens: 24.,
+        }
+        .matrix(1.)
+        .inverse();
+        let a = Vec3::new(3., -2., -1.);
+        let b = Vec3::new(3., 2., 1.);
+        assert_eq!(dominant_panel(&[[a, b, Vec3::X]], eye, inv), Vec4::ZERO);
+        assert_eq!(
+            dominant_panel(&[[a, b, -Vec3::X]], eye, inv),
+            Vec4::new(-1., 0., 0., 2.994)
+        );
+        assert_eq!(
+            dominant_panel(&[[a, b, Vec3::ZERO]], eye, inv),
+            Vec4::new(-1., 0., 0., 2.98)
+        );
+        assert_eq!(
+            dominant_panel(&[[-a, -b, Vec3::ZERO]], eye, inv),
+            Vec4::ZERO
+        );
+    }
+
+    #[test]
+    fn opposing_mirrors_require_the_eye_between_the_faces() {
+        let a = Vec3::new(3., -2., -1.);
+        let b = Vec3::new(3., 2., 1.);
+        let panels = [[a, b, -Vec3::X], [-b, -a, Vec3::X]];
+        let front = Vec4::new(-1., 0., 0., 2.994);
+        assert_eq!(aperture(&panels, front, 0.), Vec4::new(-2., -1., 2., 1.));
+        assert_eq!(
+            opposite_mirror(&panels, Vec3::ZERO, front),
+            Vec4::new(1., 0., 0., 2.994)
+        );
+        assert_eq!(opposite_mirror(&panels, -4. * Vec3::X, front), Vec4::ZERO);
+        assert_eq!(opposite_mirror(&panels, Vec3::Z * 4., front), Vec4::ZERO);
+    }
+
     #[test]
     fn reversed_depth_culls_behind_but_keeps_crossing_bounds() {
         let c = Camera {

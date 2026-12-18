@@ -168,6 +168,7 @@ def prepare():
     eye=np.array([x+X,y+Y,z])
     aim=eye+np.array([cos(pitch)*cos(yaw),cos(pitch)*sin(yaw),sin(pitch)])
     base=json.loads((OUT/"scene.json").read_text())
+    base["panels"]=[]
     base["cameras"]={"gymnation":[eye.tolist(),aim.tolist(),36*f/980]}
     models={"room.bin":[np.eye(4).ravel().tolist()]}
     def place(name,x,y,angle=0,z=0):

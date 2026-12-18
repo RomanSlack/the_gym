@@ -70,3 +70,30 @@ indirect lighting, reflections, canopy tiers and distant water are approximation
 The hotel enables a second planar reflection for the floor. The studies use
 different finishes, room light parameters and analytic reflection terms in the
 same shader. Compare both rooms after changes. This is not an unseen-scene test.
+
+## Mirrors and glazing
+
+Use `viewer/live --camera gym_racks_mirror` for the F2 rack partition.
+On F3 try `gym_west_mirror` for the staircase reflection and
+`gym_den_mirror` for the dumbbell wall. Compare `gym_river_glass` on F2
+and `gym_acrylic` at the river surface on F3.
+
+The viewer reads wall endpoints, heights and mirror face normals from the
+building model. The 14 mirror linings and glazing compete for one native-resolution
+planar capture. An unjittered 11 by 9 ray grid estimates screen coverage,
+weighted toward nearby mirrors. It does not test occlusion. Competing planes
+can switch abruptly and the other panels use approximate material lighting.
+The capture omits terrain and distant equipment. Facing mirrors use two native
+resolution passes. Further bounces approximate depth using the preceding HDR
+reflection and can drift in motion. The mirror on a recessed door uses the
+adjacent wall plane, so its offset is approximate.
+The hotel study retains separate mirror and polished floor passes.
+
+Exposure follows the observer, including when the virtual camera is outdoors.
+A strip's specular highlight uses the closest point to the reflected ray.
+Normal variation widens narrow highlights on subpixel machine parts.
+
+Inspect the three F2 platforms with `gym_tiles`, `gym_half` and `gym_impact`.
+The preview export smooths some boxes across sharp corners. Preparation splits
+the affected triangles and assigns their geometric normals. The source meshes
+are unchanged.

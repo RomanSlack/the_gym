@@ -106,3 +106,137 @@ These are live STW render-core viewer captures from the gym project. Compare aga
 - live-gymnation.mp4 Five second native Gym viewer study at 60 fps playback, encoded separately from benchmarks.
 - qa/recheck-shangri_la.png Final viewer/live end-to-end test at 1444x900.
 - qa/recheck-gymnation.png Final viewer/live end-to-end test at 1600x900.
+- v15-gym_den_mirror.png Live viewer single planar reflection test at 1280x720.
+- v15-gym_den_glass.png Live viewer single planar reflection test at 1280x720.
+- v15-gym_den_river.png Live viewer single planar reflection test at 1280x720.
+- v15-gym_west_mirror.png Live viewer single planar reflection test at 1280x720.
+- v15-gym_racks_mirror.png Live viewer single planar reflection test at 1280x720.
+- v15-gym_f2_west.png Live viewer single planar reflection test at 1280x720.
+- v16-gym_den_glass.png Live viewer glass and acrylic test at 1440x810.
+- v16-gym_den_river.png Live viewer glass and acrylic test at 1440x810.
+- v16-gym_den_fall.png Live viewer glass and acrylic test at 1440x810.
+- v16-gym_f2_cable.png Live viewer glass and acrylic test at 1440x810.
+- v16-gym_river_glass.png Live viewer reflected rooms at 1600x900.
+- v16-gym_acrylic.png Live viewer reflected rooms at 1600x900.
+- v16-gym_west_mirror.png Live viewer reflected rooms at 1600x900.
+- v16-gym_den_mirror.png Live viewer reflected rooms at 1600x900.
+- v16-gym_racks_mirror.png Live viewer reflected rooms at 1600x900.
+- v17-shangri_la.png Live viewer dedicated panel pass at 1440x900.
+- v17-gymnation.png Live viewer dedicated panel pass at 1440x900.
+- v17-gym_river_glass.png Live viewer dedicated panel pass at 1440x900.
+- v17-gym_acrylic.png Live viewer dedicated panel pass at 1440x900.
+- v17-gym_den_mirror.png Live viewer dedicated panel pass at 1440x900.
+- v17-gym_racks_mirror.png Live viewer dedicated panel pass at 1440x900.
+- v17-gym_west_mirror.png Live viewer dedicated panel pass at 1440x900.
+- v18-shangri_la.png Live viewer filtered highlights and exposure correction at 1440x900.
+- v18-gymnation.png Live viewer filtered highlights and exposure correction at 1440x900.
+- v18-gym_river_glass.png Live viewer filtered highlights and exposure correction at 1440x900.
+- v18-gym_acrylic.png Live viewer filtered highlights and exposure correction at 1440x900.
+- v18-gym_den_mirror.png Live viewer filtered highlights and exposure correction at 1440x900.
+- v18-gym_racks_mirror.png Live viewer filtered highlights and exposure correction at 1440x900.
+- v18-gym_west_mirror.png Live viewer filtered highlights and exposure correction at 1440x900.
+- v18-gym_f2_cable.png Live viewer filtered highlights and exposure correction at 1440x900.
+- v19-gym_river_glass.png Live viewer finite light strip test at 1440x900.
+- v19-shangri_la.png Live viewer finite light strip test at 1440x900.
+- v19-gymnation.png Live viewer finite light strip test at 1600x900.
+- v19-gym_den_mirror.png Live viewer panel reflections and filtered strip lighting at 1440x900.
+- v19-gym_racks_mirror.png Live viewer panel reflections and filtered strip lighting at 1440x900.
+- v19-gym_west_mirror.png Live viewer panel reflections and filtered strip lighting at 1440x900.
+- v19-gym_acrylic.png Live viewer panel reflections and filtered strip lighting at 1440x900.
+- v19-gym_f2_cable.png Live viewer panel reflections and filtered strip lighting at 1440x900.
+- v19-gym_den_river.png Live viewer panel reflections and filtered strip lighting at 1440x900.
+- qa19-360x780-gym_river_glass.png Live viewer viewport check at 360x780.
+- qa19-360x780-gym_racks_mirror.png Live viewer viewport check at 360x780.
+- qa19-360x780-shangri_la.png Live viewer viewport check at 360x780.
+- qa19-360x780-gymnation.png Live viewer viewport check at 360x780.
+- qa19-390x844-gym_river_glass.png Live viewer viewport check at 390x844.
+- qa19-390x844-gym_racks_mirror.png Live viewer viewport check at 390x844.
+- qa19-390x844-shangri_la.png Live viewer viewport check at 390x844.
+- qa19-390x844-gymnation.png Live viewer viewport check at 390x844.
+- qa19-430x932-gym_river_glass.png Live viewer viewport check at 430x932.
+- qa19-430x932-gym_racks_mirror.png Live viewer viewport check at 430x932.
+- qa19-430x932-shangri_la.png Live viewer viewport check at 430x932.
+- qa19-430x932-gymnation.png Live viewer viewport check at 430x932.
+- qa19-768x1024-gym_river_glass.png Live viewer viewport check at 768x1024.
+- qa19-768x1024-gym_racks_mirror.png Live viewer viewport check at 768x1024.
+- qa19-768x1024-shangri_la.png Live viewer viewport check at 768x1024.
+- qa19-768x1024-gymnation.png Live viewer viewport check at 768x1024.
+- qa19-1024x768-gym_river_glass.png Live viewer viewport check at 1024x768.
+- qa19-1024x768-gym_racks_mirror.png Live viewer viewport check at 1024x768.
+- qa19-1024x768-shangri_la.png Live viewer viewport check at 1024x768.
+- qa19-1024x768-gymnation.png Live viewer viewport check at 1024x768.
+- v19-gym_tiles.png Live viewer tile diagnostics at 1280x720.
+- v19-gym_impact.png Live viewer tile diagnostics at 1280x720.
+- v19-gym_half.png Live viewer tile diagnostics at 1280x720.
+- v20-gym_tiles.png Live viewer platform normal repair at 1280x720.
+- v20-gym_half.png Live viewer platform normal repair at 1280x720.
+- v20-gym_impact.png Live viewer platform normal repair at 1280x720.
+- v20-gym_racks_mirror.png Live viewer platform normal repair at 1280x720.
+- v21-gym_racks_mirror.png Live viewer two mirror bounces at 1440x900.
+- v21-gym_west_mirror.png Live viewer two mirror bounces at 1440x900.
+- v21-gym_den_mirror.png Live viewer two mirror bounces at 1440x900.
+- v21-gym_impact.png Live viewer two mirror bounces at 1440x900.
+- v22-gym_racks_mirror.png Live viewer door mirror continuity at 1440x900.
+- v22-gym_den_mirror.png Live viewer door mirror continuity at 1440x900.
+- v23-gym_racks_mirror.png Live viewer corrected door clipping and secondary lighting test at 1440x900.
+- v23-gym_den_mirror.png Live viewer corrected door clipping and secondary lighting test at 1440x900.
+- v23-gym_west_mirror.png Live viewer corrected door clipping and secondary lighting test at 1440x900.
+- v24-gym_racks_mirror.png Live viewer nested HDR reflections at 1440x900.
+- v24-gym_den_mirror.png Live viewer nested HDR reflections at 1440x900.
+- v24-gym_west_mirror.png Live viewer nested HDR reflections at 1440x900.
+- v24-gym_half.png Live viewer nested HDR reflections at 1440x900.
+- v24-gym_tiles.png Live viewer nested HDR reflections at 1440x900.
+- v25-gym_racks_mirror.png Live viewer native resolution reflection test at 1920x1080.
+- v25-gym_den_mirror.png Live viewer native resolution reflection test at 1920x1080.
+- v25-gym_west_mirror.png Live viewer native resolution reflection test at 1920x1080.
+- v25-gym_river_glass.png Live viewer native resolution reflection test at 1920x1080.
+- v25-shangri_la.png Live viewer native resolution reflection test at 1920x1080.
+- v25-gymnation.png Live viewer native resolution reflection test at 1920x1080.
+- v26-gym_racks_mirror.png Live viewer native reflections with reduced lamp sampling at 1920x1080.
+- v26-gym_den_mirror.png Live viewer native reflections with reduced lamp sampling at 1920x1080.
+- v26-gym_west_mirror.png Live viewer native reflections with reduced lamp sampling at 1920x1080.
+- v26-gym_den_river.png Live viewer native reflections with reduced lamp sampling at 1920x1080.
+- v27-gym_racks_mirror.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gym_den_mirror.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gym_west_mirror.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gym_river_glass.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gym_acrylic.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gym_den_river.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gym_impact.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gym_tiles.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gym_half.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-gymnation.png Live viewer native mirrors, glass and platform normals at 1920x1080.
+- v27-shangri_la.png Live viewer hotel mirror and garden glass at 1444x900.
+- qa27-360x780-gym_tiles.png Live viewer viewport check at 360x780.
+- qa27-360x780-gym_racks_mirror.png Live viewer viewport check at 360x780.
+- qa27-360x780-gym_river_glass.png Live viewer viewport check at 360x780.
+- qa27-360x780-shangri_la.png Live viewer viewport check at 360x780.
+- qa27-360x780-gymnation.png Live viewer viewport check at 360x780.
+- qa27-390x844-gym_tiles.png Live viewer viewport check at 390x844.
+- qa27-390x844-gym_racks_mirror.png Live viewer viewport check at 390x844.
+- qa27-390x844-gym_river_glass.png Live viewer viewport check at 390x844.
+- qa27-390x844-shangri_la.png Live viewer viewport check at 390x844.
+- qa27-390x844-gymnation.png Live viewer viewport check at 390x844.
+- qa27-430x932-gym_tiles.png Live viewer viewport check at 430x932.
+- qa27-430x932-gym_racks_mirror.png Live viewer viewport check at 430x932.
+- qa27-430x932-gym_river_glass.png Live viewer viewport check at 430x932.
+- qa27-430x932-shangri_la.png Live viewer viewport check at 430x932.
+- qa27-430x932-gymnation.png Live viewer viewport check at 430x932.
+- qa27-768x1024-gym_tiles.png Live viewer viewport check at 768x1024.
+- qa27-768x1024-gym_racks_mirror.png Live viewer viewport check at 768x1024.
+- qa27-768x1024-gym_river_glass.png Live viewer viewport check at 768x1024.
+- qa27-768x1024-shangri_la.png Live viewer viewport check at 768x1024.
+- qa27-768x1024-gymnation.png Live viewer viewport check at 768x1024.
+- qa27-1024x768-gym_tiles.png Live viewer viewport check at 1024x768.
+- qa27-1024x768-gym_racks_mirror.png Live viewer viewport check at 1024x768.
+- qa27-1024x768-gym_river_glass.png Live viewer viewport check at 1024x768.
+- qa27-1024x768-shangri_la.png Live viewer viewport check at 1024x768.
+- qa27-1024x768-gymnation.png Live viewer viewport check at 1024x768.
+- v28-gym_racks_mirror.png Live viewer full resolution mirror check at 1920x1080.
+- v28-gym_den_mirror.png Live viewer full resolution mirror check at 1920x1080.
+- v28-gym_west_mirror.png Live viewer full resolution mirror check at 1920x1080.
+- qa28-360x780-gym_den_mirror.png Live viewer F3 partition visibility at 360x780.
+- qa28-390x844-gym_den_mirror.png Live viewer F3 partition visibility at 390x844.
+- qa28-430x932-gym_den_mirror.png Live viewer F3 partition visibility at 430x932.
+- qa28-768x1024-gym_den_mirror.png Live viewer F3 partition visibility at 768x1024.
+- qa28-1024x768-gym_den_mirror.png Live viewer F3 partition visibility at 1024x768.

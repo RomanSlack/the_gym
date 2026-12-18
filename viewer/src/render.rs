@@ -14,6 +14,9 @@ const REFLECTION: ResourceId = ResourceId::Shared("gym.reflection");
 const MIRROR_Z: ResourceId = ResourceId::Shared("gym.reflection.z");
 const FLOOR: ResourceId = ResourceId::Shared("gym.floor");
 const FLOOR_Z: ResourceId = ResourceId::Shared("gym.floor.z");
+const LAST_PANEL: ResourceId = ResourceId::Shared("gym.last_panel");
+const PANEL: ResourceId = ResourceId::Shared("gym.panel");
+const PANEL_Z: ResourceId = ResourceId::Shared("gym.panel.z");
 const COLOR: ResourceId = ResourceId::Shared("gym.color");
 const Z: ResourceId = ResourceId::Shared("gym.z");
 const PREVIOUS: ResourceId = ResourceId::Shared("gym.previous");
@@ -35,6 +38,12 @@ struct Uniform {
     size: Vec4,
     plane: Vec4,
     ambient: Vec4,
+    panel: Vec4,
+    panel_view: Mat4,
+    back: Vec4,
+    back_view: Mat4,
+    aperture: Vec4,
+    rear_aperture: Vec4,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -44,6 +53,7 @@ enum Stage {
     Fixtures,
     Mirror,
     Floor,
+    Panel,
     Solid,
     Canopy,
     River,
@@ -127,7 +137,19 @@ impl Pass for Draw {
                     id: FLOOR_Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT, LAMPS],
+                &[SHADOW, CONTACT, LAMPS, LAST_PANEL],
+            ),
+            Stage::Panel => (
+                "gym.panel",
+                &[ColorTarget {
+                    id: PANEL,
+                    clear: Some(wgpu::Color::TRANSPARENT),
+                }],
+                Some(DepthTarget {
+                    id: PANEL_Z,
+                    clear: Some(0.),
+                }),
+                &[SHADOW, CONTACT, LAMPS, FLOOR],
             ),
             Stage::Mirror => (
                 "gym.reflection",
@@ -145,10 +167,10 @@ impl Pass for Draw {
                     id: Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT, LAMPS, FLOOR],
+                &[SHADOW, CONTACT, LAMPS, PANEL, FLOOR],
             ),
             Stage::River => ("gym.river", HDR_LOAD, LOAD_Z, &[SHADOW, REFLECTION]),
-            Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION]),
+            Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION, PANEL]),
             Stage::Post => ("gym.camera", DISPLAY, None, &[COLOR, Z, PREVIOUS]),
         };
         PassDesc {
@@ -161,10 +183,10 @@ impl Pass for Draw {
     }
 
     fn record(&mut self, ctx: &mut PassContext) {
+        if let Some(alt) = &mut self.alternate {
+            std::mem::swap(&mut self.bind, alt);
+        }
         if self.stage == Stage::Post {
-            if let Some(alt) = &mut self.alternate {
-                std::mem::swap(&mut self.bind, alt);
-            }
             let mut p = ctx.raster();
             p.set_pipeline(&self.pipeline);
             p.set_bind_group(0, &self.bind, &[]);
@@ -176,10 +198,53 @@ impl Pass for Draw {
             // From altitude, blend fully to the sky term before dropping the pass.
             return;
         }
+        let wing = !self.scene.studio
+            && (-29.2..-6.45).contains(&u.eye.x)
+            && (-32.1..10.1).contains(&u.eye.y);
+        let window = if (-4.46..-1.91).contains(&u.eye.z) {
+            Some((-4.46, -1.91))
+        } else if (-9.77..-7.17).contains(&u.eye.z) {
+            Some((-9.77, -7.17))
+        } else {
+            None
+        };
+        // Intersect the view cone with the rays reaching the river glazing.
+        // Both endpoints projected onto a closed partition must be behind it.
+        let fraction = (u.panel.w - u.eye.x) / (-6.45 - u.eye.x);
+        let south = u.eye.y + fraction * (-32.1 - u.eye.y);
+        let north = u.eye.y + fraction * (10.1 - u.eye.y);
+        let enclosed = wing
+            && u.panel.x == -1.
+            && u.back.x == 1.
+            && u.eye.z <= u.aperture.w
+            && window.is_some_and(|(_, head)| head <= u.aperture.w + 0.3)
+            && [-1., 1.].into_iter().all(|x| {
+                [-1., 1.].into_iter().all(|y| {
+                    let ray = u.inv.project_point3(Vec3::new(x, y, 1.)) - u.eye.truncate();
+                    let hit = u.eye.truncate() + ray * ((u.panel.w - u.eye.x) / ray.x);
+                    ray.x > 0.
+                        && hit.y.clamp(south, north) >= u.aperture.x
+                        && hit.y.clamp(south, north) <= u.aperture.z
+                })
+            });
+        if enclosed && matches!(self.stage, Stage::Mirror | Stage::River | Stage::Canopy) {
+            return;
+        }
+        // The far edge of the river projects below the F2 sill from the west racks.
+        if matches!(self.stage, Stage::Mirror | Stage::River)
+            && wing
+            && (-4.46..-1.91).contains(&u.eye.z)
+            && (u.eye.z + 4.46) * 20.45 < (-6.45 - u.eye.x) * (-4.46 - u.sun.w)
+        {
+            return;
+        }
         let matrix = match self.stage {
             Stage::Sun => u.light,
             Stage::Mirror => u.mirror,
-            Stage::Floor => u.view * Mat4::from_scale(Vec3::new(1., 1., -1.)),
+            Stage::Floor if u.back == Vec4::ZERO => return,
+            Stage::Floor => u.back_view,
+            Stage::Panel if u.panel == Vec4::ZERO => return,
+            Stage::Panel => u.panel_view,
             _ => u.view,
         };
         let frustum = planes(matrix);
@@ -192,8 +257,11 @@ impl Pass for Draw {
                 Stage::Post => unreachable!(),
                 Stage::Contact => b.equipment,
                 Stage::Canopy => matches!(b.kind, 11 | 16),
-                Stage::Solid => !matches!(b.kind, 4 | 7 | 11 | 15 | 16),
-                Stage::Floor => !matches!(b.kind, 4 | 7 | 16),
+                Stage::Solid => {
+                    !(matches!(b.kind, 4 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
+                }
+                Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
+                Stage::Panel => !b.landscape && !matches!(b.kind, 4 | 7),
                 Stage::Glass => b.kind == 7,
                 Stage::River => b.kind == 4,
                 Stage::Mirror => {
@@ -207,6 +275,41 @@ impl Pass for Draw {
             }
             let first = self.visible.len() as u32;
             for &(m, center, extent) in b.instances.borrow().iter() {
+                // Exterior detail must project through the river windows.
+                if wing
+                    && b.landscape
+                    && matches!(self.stage, Stage::Solid | Stage::Canopy)
+                    && let Some((sill, head)) = window
+                {
+                    let distance = -6.45 - u.eye.x;
+                    let far = center.x + extent.x - u.eye.x;
+                    if (center.z - extent.z - u.eye.z) * distance > (head - u.eye.z) * far
+                        || (center.z + extent.z - u.eye.z) * distance < (sill - u.eye.z) * far
+                    {
+                        continue;
+                    }
+                }
+                if self.stage == Stage::Floor && !self.scene.studio {
+                    let n = u.back.truncate();
+                    let r = n.abs().dot(extent);
+                    if n.dot(center) + u.back.w + r < 0.
+                        || u.panel.dot(center.extend(1.)) + r < 0.
+                        || (center.z - u.eye.z).abs() > extent.z + 3.
+                        || (b.equipment && (center - u.eye.truncate()).length() > 13.)
+                    {
+                        continue;
+                    }
+                }
+                if self.stage == Stage::Panel && !self.scene.studio {
+                    let n = u.panel.truncate();
+                    if n.dot(center) + u.panel.w + n.abs().dot(extent) < 0.
+                        || (center.z - u.eye.z).abs() > extent.z + 3.5
+                        || (b.equipment
+                            && ((center - u.eye.truncate()).abs() - extent).max_element() > 14.)
+                    {
+                        continue;
+                    }
+                }
                 if self.stage == Stage::Mirror && !self.scene.studio {
                     if center.z + extent.z < u.sun.w {
                         continue;
@@ -248,6 +351,13 @@ impl Pass for Draw {
                 self.calls.push((idx, first..end));
             }
         }
+        // Draw room boundaries before equipment and the landscape for early depth rejection.
+        if !self.scene.studio && matches!(self.stage, Stage::Solid | Stage::Panel | Stage::Floor) {
+            self.calls.sort_by_key(|&(idx, _)| {
+                let b = &self.scene.batches[idx];
+                (b.landscape, b.equipment)
+            });
+        }
         if self.calls.is_empty() {
             return;
         }
@@ -286,6 +396,7 @@ pub fn texture(gpu: &GpuContext, w: u32, h: u32, format: Format, usage: Usage) -
 }
 
 pub struct Renderer {
+    scene: Rc<Scene>,
     pub graph: FrameGraph,
     shadows: FrameGraph,
     uniforms: wgpu::Buffer,
@@ -293,6 +404,7 @@ pub struct Renderer {
     size: [u32; 2],
     dirty: bool,
     history: [wgpu::Texture; 2],
+    panels: [wgpu::Texture; 2],
     frame: usize,
 }
 
@@ -321,6 +433,12 @@ impl Renderer {
             eye: Vec4::ZERO,
             sun: sun.extend(water),
             ambient: scene.ambient,
+            panel: Vec4::ZERO,
+            panel_view: Mat4::IDENTITY,
+            back: Vec4::ZERO,
+            back_view: Mat4::IDENTITY,
+            aperture: Vec4::ZERO,
+            rear_aperture: Vec4::ZERO,
             plane: if scene.studio {
                 scene.plane
             } else {
@@ -334,8 +452,12 @@ impl Renderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mut graph = FrameGraph::new(gpu, if scene.polished { 7 } else { 6 });
-        let (fw, fh) = if scene.polished {
+        let capture = !scene.panels.is_empty();
+        let secondary = scene.polished || !scene.studio;
+        let mut graph = FrameGraph::new(gpu, 6 + u32::from(capture) + u32::from(secondary));
+        let (fw, fh) = if !scene.studio {
+            (w, h)
+        } else if secondary {
             (w.div_ceil(2), h.div_ceil(2))
         } else {
             (1, 1)
@@ -344,6 +466,10 @@ impl Renderer {
         let floor_view = floor.create_view(&Default::default());
         graph.import_texture(FLOOR, floor);
         graph.import_texture(FLOOR_Z, texture(gpu, fw, fh, DEPTH, Usage::empty()));
+        let (fw, fh) = if capture { (w, h) } else { (1, 1) };
+        let panels: [_; 2] =
+            std::array::from_fn(|_| texture(gpu, fw, fh, HDR, Usage::TEXTURE_BINDING));
+        graph.import_texture(PANEL_Z, texture(gpu, fw, fh, DEPTH, Usage::empty()));
         let mut shadows = FrameGraph::new(gpu, 3);
         let lamps = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
         let lamps_view = lamps.create_view(&Default::default());
@@ -357,13 +483,12 @@ impl Renderer {
         let history = std::array::from_fn(|_| texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING));
         let color = texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING);
         let depth = texture(gpu, w, h, DEPTH, Usage::TEXTURE_BINDING);
-        let mirror = texture(
-            gpu,
-            w.div_ceil(2),
-            h.div_ceil(2),
-            HDR,
-            Usage::TEXTURE_BINDING,
-        );
+        let (mw, mh) = if scene.studio {
+            (w, h)
+        } else {
+            (w.div_ceil(2), h.div_ceil(2))
+        };
+        let mirror = texture(gpu, mw, mh, HDR, Usage::TEXTURE_BINDING);
         let sun_view = sun_map.create_view(&Default::default());
         let color_view = color.create_view(&Default::default());
         let depth_view = depth.create_view(&Default::default());
@@ -373,10 +498,7 @@ impl Renderer {
         graph.import_texture(COLOR, color);
         graph.import_texture(Z, depth);
         graph.import_texture(REFLECTION, mirror);
-        graph.import_texture(
-            MIRROR_Z,
-            texture(gpu, w.div_ceil(2), h.div_ceil(2), DEPTH, Usage::empty()),
-        );
+        graph.import_texture(MIRROR_Z, texture(gpu, mw, mh, DEPTH, Usage::empty()));
         let compare = device.create_sampler(&wgpu::SamplerDescriptor {
             compare: Some(wgpu::CompareFunction::GreaterEqual),
             min_filter: wgpu::FilterMode::Linear,
@@ -394,13 +516,14 @@ impl Renderer {
             (Stage::Sun, "vs_sun", Some("fs_sun")),
             (Stage::Mirror, "vs_mirror", Some("fs_mirror")),
             (Stage::Floor, "vs_floor", Some("fs_floor")),
+            (Stage::Panel, "vs_panel", Some("fs_panel")),
             (Stage::Solid, "vs_scene", Some("fs_opaque")),
             (Stage::Canopy, "vs_scene", Some("fs_canopy")),
             (Stage::River, "vs_scene", Some("fs_water")),
             (Stage::Glass, "vs_scene", Some("fs_glass")),
             (Stage::Post, "vs_screen", Some("fs_post")),
         ] {
-            if stage == Stage::Floor && !scene.polished {
+            if (stage == Stage::Panel && !capture) || (stage == Stage::Floor && !secondary) {
                 continue;
             }
             let layouts = [
@@ -469,7 +592,12 @@ impl Renderer {
             }];
             if matches!(
                 stage,
-                Stage::Mirror | Stage::Solid | Stage::Canopy | Stage::Floor | Stage::River
+                Stage::Mirror
+                    | Stage::Solid
+                    | Stage::Canopy
+                    | Stage::Floor
+                    | Stage::Panel
+                    | Stage::River
             ) {
                 entries.push(Entry {
                     binding: 1,
@@ -488,7 +616,7 @@ impl Renderer {
             }
             if matches!(
                 stage,
-                Stage::Solid | Stage::Mirror | Stage::Canopy | Stage::Floor
+                Stage::Solid | Stage::Mirror | Stage::Canopy | Stage::Floor | Stage::Panel
             ) {
                 entries.push(Entry {
                     binding: 12,
@@ -507,9 +635,9 @@ impl Renderer {
                     resource: scene.cells.as_entire_binding(),
                 });
             }
-            if stage == Stage::Solid {
+            if matches!(stage, Stage::Solid | Stage::Panel) {
                 entries.push(Entry {
-                    binding: 13,
+                    binding: 14,
                     resource: Res::TextureView(&floor_view),
                 });
             }
@@ -539,7 +667,7 @@ impl Renderer {
                 stage,
                 Stage::Post
                     | Stage::Solid
-                    | Stage::Glass
+                    | Stage::Floor
                     | Stage::River
                     | Stage::Canopy
                     | Stage::Mirror
@@ -555,6 +683,18 @@ impl Renderer {
             }
             let make_bind = |index: usize| {
                 let mut entries = entries.clone();
+                let panel_view = panels[if stage == Stage::Floor {
+                    index
+                } else {
+                    1 - index
+                }]
+                .create_view(&Default::default());
+                if matches!(stage, Stage::Solid | Stage::Glass | Stage::Floor) {
+                    entries.push(Entry {
+                        binding: 13,
+                        resource: Res::TextureView(&panel_view),
+                    });
+                }
                 let view = history[index].create_view(&Default::default());
                 if stage == Stage::Post {
                     entries.push(Entry {
@@ -569,7 +709,11 @@ impl Renderer {
                 })
             };
             let bind = make_bind(1);
-            let alternate = (stage == Stage::Post).then(|| make_bind(0));
+            let alternate = matches!(
+                stage,
+                Stage::Solid | Stage::Glass | Stage::Floor | Stage::Post
+            )
+            .then(|| make_bind(0));
             check(gpu);
             let capacity = if stage == Stage::Fixtures {
                 scene
@@ -606,6 +750,7 @@ impl Renderer {
             }
         }
         Self {
+            scene,
             graph,
             shadows,
             uniforms,
@@ -613,6 +758,7 @@ impl Renderer {
             size,
             dirty: true,
             history,
+            panels,
             frame: 0,
         }
     }
@@ -653,16 +799,37 @@ impl Renderer {
         } else {
             (self.frame % 8 + 1) as f32
         };
-        u.view = Mat4::from_translation(Vec3::new(2. * x / u.size.x, 2. * y / u.size.y, 0.))
-            * camera.matrix(self.size[0] as f32 / self.size[1] as f32);
+        let view = camera.matrix(self.size[0] as f32 / self.size[1] as f32);
+        u.view = Mat4::from_translation(Vec3::new(2. * x / u.size.x, 2. * y / u.size.y, 0.)) * view;
         u.inv = u.view.inverse();
-        let n = u.plane.truncate();
-        u.mirror = u.view
-            * Mat4::from_scale_rotation_translation(
+        let old_panel = u.panel;
+        u.panel = crate::scene::dominant_panel(&self.scene.panels, camera.eye, view.inverse());
+        if old_panel != u.panel {
+            u.size.w = 0.;
+        }
+        let reflect = |plane: Vec4| {
+            let n = plane.truncate();
+            Mat4::from_scale_rotation_translation(
                 Vec3::ONE - 2. * n.abs(),
                 glam::Quat::IDENTITY,
-                -2. * n * u.plane.w,
-            );
+                -2. * n * plane.w,
+            )
+        };
+        u.mirror = u.view * reflect(u.plane);
+        u.panel_view = u.view * reflect(u.panel);
+        // In the main building the polished-floor target is free for a second bounce.
+        u.back = if self.scene.polished {
+            Vec4::Z
+        } else {
+            crate::scene::opposite_mirror(&self.scene.panels, camera.eye, u.panel)
+        };
+        u.back_view = if self.scene.polished {
+            u.view * reflect(u.back)
+        } else {
+            u.panel_view * reflect(u.back)
+        };
+        u.aperture = crate::scene::aperture(&self.scene.panels, u.panel, camera.eye.z);
+        u.rear_aperture = crate::scene::aperture(&self.scene.panels, u.back, camera.eye.z);
         u.size.z = exposure;
         self.state.set(u);
         gpu.queue
@@ -675,6 +842,10 @@ impl Renderer {
             .import_texture(PREVIOUS, self.history[self.frame % 2].clone());
         self.graph
             .import_texture(RESOLVED, self.history[1 - self.frame % 2].clone());
+        self.graph
+            .import_texture(LAST_PANEL, self.panels[self.frame % 2].clone());
+        self.graph
+            .import_texture(PANEL, self.panels[1 - self.frame % 2].clone());
         self.frame += 1;
         self.graph.import_texture(PRESENT, target);
         self.graph.run_frame(gpu).unwrap();
