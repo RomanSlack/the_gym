@@ -570,8 +570,10 @@ def garden(emit, rng, surfaces, h):
                                                    rng.uniform(.72,1.3,(len(stems),1))))
 
 
-def falls(emit, stations, rng):
-    """Break the stream into pours with different launch speeds and impact points."""
+def spillways(stations):
+    """Use the same sill profile for the rock mesh and the GPU water inlets."""
+    rng = np.random.default_rng(1716)
+    stations = sorted(stations, key=lambda row: -row["y"])
     for a, b in zip(stations, stations[1:]):
         drop = a["water"] - b["water"]
         if drop <= 2 or a["y"] - b["y"] >= 6:
@@ -584,6 +586,28 @@ def falls(emit, stations, rng):
         flow = np.exp(-((knots[:,None]-lobes)/[.74,.94,.34,.72])**2).max(1)
         crest = a["water"]+.18-.35*flow+.72*notches
         lip = a["y"]+.09+notches
+        yield center, hw, a, b, knots, lip, crest, flow
+
+
+def inlets(stations):
+    sources = []
+    for center, hw, a, b, knots, lip, crest, flow in spillways(stations):
+        # Equal-volume parcels. Allocate more of them to the deeper notches.
+        x = np.linspace(-hw, hw, 1024)
+        cdf = np.cumsum(np.interp(x, knots, flow)**1.5 + .002)
+        u = np.interp((np.arange(256)+.5)*cdf[-1]/256, cdf, x)
+        flux = np.interp(u, knots, flow)
+        z = np.interp(u, knots, crest)
+        y = np.interp(u, knots, lip)
+        speed = 2.08 + 1.28*flux + .24*np.sin(5.*u)
+        sources.append(dict(origin=[center-6, a["y"]-6, b["water"]],
+                            jets=np.stack((6+u, y-a["y"]+6, z-b["water"], speed), axis=1).tolist()))
+    return sources
+
+
+def falls(emit, stations):
+    rng = np.random.default_rng(34782)
+    for center, hw, a, b, knots, lip, crest, _ in spillways(stations):
         # A jagged wet rock sill closes the gap to the last flat upstream row.
         xx,tt = np.meshgrid(np.linspace(-hw-1,hw+1,141),np.linspace(0.,1.,96))
         rock = ndimage.gaussian_filter(rng.normal(0,1,xx.shape),(5,3))
@@ -600,52 +624,6 @@ def falls(emit, stations, rng):
         j,i = np.indices(wall[:-1,:-1,0].shape)
         stride = xx.shape[1]
         emit(v,(j*stride+i)[...,None]+[0,stride,1,1,stride,stride+1],None)
-        curtain = []
-        launches = []
-        # Adjacent strands leave each notch with correlated speeds. The shader
-        # transports disturbances in seconds of free fall, not metres of height.
-        for offset in rng.uniform(-hw,hw,460):
-            flux = np.interp(offset,knots,flow)
-            if rng.random()>.035+.88*flux:
-                continue
-            width = rng.uniform(.014,.074)*(.42+.84*flux)
-            speed = 2.18+1.19*flux+.29*np.sin(5.*offset)+rng.normal(0,.26)
-            z0 = np.interp(offset,knots,crest)+.022
-            y0 = np.interp(offset,knots,lip)
-            duration = np.sqrt(2*(z0-b["water"]+.2)/9.81)
-            t = np.linspace(0.,duration,30)
-            x = center+offset+rng.normal(0,.21)*t*t
-            y = y0-speed*t
-            z = z0-4.905*t*t
-            # Start just upstream to carry the moving streaks over the sill.
-            x,y,z,t = (np.r_[first,arr] for first,arr in (
-                (x[0],x),(a["y"]+.64,y),(a["water"]-.025,z),((y0-a["y"]-.64)/speed,t)))
-            w = width*(1.-.15*np.sin(3.*t)+.63*t*t)
-            strip = np.stack([np.c_[x-w,y,z],np.c_[x+w,y,z]],1)
-            mesh = vertices(strip,[0.,-1.,0.],[offset,flux,rng.uniform(.68,1.12)],5)
-            mesh[:,9] = np.tile([-1.,1.],len(t))
-            mesh[:,10] = np.repeat(t,2)
-            curtain.append(mesh)
-            launches.append([x[-1],y[-1],b["water"]])
-        ix = 2*np.arange(len(t)-1)[:,None]+[0,2,1,2,3,1]
-        ids = ix[None,:,:]+2*len(t)*np.arange(len(curtain))[:,None,None]
-        emit(np.vstack(curtain),ids.astype(np.uint32).ravel(),None)
-        # A drop's vertex carries its launch velocity and phase. Its position
-        # follows the same ballistic arc on every cycle in the vertex shader.
-        count = 11000
-        roots = np.array(launches)[rng.integers(len(launches),size=count)]
-        vel = rng.normal(0,1.17,(count,3))
-        vel[:,1] -= .52
-        vel[:,2] = 1.12+5.35*rng.random(count)**3
-        drops = np.zeros((count,3,12),np.float32)
-        drops[:,:,:3] = roots[:,None,:]
-        drops[:,:,3:6] = vel[:,None,:]
-        drops[:,:,6] = rng.random((count,1))
-        drops[:,:,7] = rng.uniform(.008,.042,(count,1))
-        drops[:,:,8] = rng.uniform(.25,.96,(count,1))
-        drops[:,:,9:11] = [[-1.,-1.],[1.,-1.],[0.,1.]]
-        drops[:,:,11] = 13
-        scatter(emit,drops.reshape(-1,12),np.eye(4)[None])
 
 
 def build(root, emit):
@@ -733,7 +711,10 @@ def build(root, emit):
     valid = np.isfinite(bz)
     sz = brng.uniform(.28,1.19,(len(bx),1))*brng.uniform([.8,.6,.48],[1.4,1.1,.92],(len(bx),3))
     granite(emit,brng,np.c_[bx,by,bz-.63*sz[:,2]][valid],sz[valid])
-    falls(emit, stations, rng)
+    falls(emit, stations)
+    # Preserve the existing talus and ground cover sequence after retiring
+    # the baked ribbons and spray that used this part of the site RNG.
+    rng.bit_generator.advance(197450)
 
     cliffs(emit, h, water, voids)
     # Sparse detached talus remains along the foot of the gorge.

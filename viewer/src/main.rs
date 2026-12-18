@@ -1,3 +1,4 @@
+mod falls;
 mod render;
 mod scene;
 
@@ -108,7 +109,8 @@ fn load(config: &Config) -> Value {
 
 fn readback(gpu: &GpuContext, tex: &wgpu::Texture) -> Vec<u8> {
     let (w, h) = (tex.width(), tex.height());
-    let stride = (w * 4).next_multiple_of(256);
+    let row_bytes = w * tex.format().block_copy_size(None).unwrap();
+    let stride = row_bytes.next_multiple_of(256);
     let buf = gpu.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("gym.readback"),
         size: (stride * h) as u64,
@@ -134,9 +136,9 @@ fn readback(gpu: &GpuContext, tex: &wgpu::Texture) -> Vec<u8> {
         .poll(wgpu::PollType::wait_indefinitely())
         .unwrap();
     let mapped = buf.slice(..).get_mapped_range().unwrap();
-    let mut bytes = Vec::with_capacity((4 * w * h) as usize);
+    let mut bytes = Vec::with_capacity((row_bytes * h) as usize);
     for row in mapped.chunks_exact(stride as usize) {
-        bytes.extend_from_slice(&row[..4 * w as usize]);
+        bytes.extend_from_slice(&row[..row_bytes as usize]);
     }
     bytes
 }

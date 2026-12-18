@@ -587,3 +587,225 @@ These are live STW render-core viewer captures from the gym project. Compare aga
 - qa57-1024x768-gym_den_fall.png Gorge light viewport check at 1024x768.
 - v57-frame_gorge.mp4 Live Gym viewer, five seconds at river level with updated gorge shadows.
 - v57-style_gorge.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
+- ref-phone-gorge.png Synthetic phone photo based on v57, evaluation only. Never used as renderer input.
+- ev0-frame_gorge.png Live v57 exposure bracket 1.4 at 1600x900.
+- ev1-frame_gorge.png Live v57 exposure bracket 2.7 at 1600x900.
+- ev2-frame_gorge.png Live v57 exposure bracket 4.1 at 1600x900.
+- v58-style_gorge.png Live diffuse daylight calibration at 1600x900.
+- v58-frame_gorge.png Live diffuse daylight calibration at 1600x900.
+- v58-gorge_falls.png Live diffuse daylight calibration at 1600x900.
+- v58-forest_floor.png Live diffuse daylight calibration at 1600x900.
+- v58-roof_eaves.png Live diffuse daylight calibration at 1600x900.
+- v58-gym_den_fall.png Live diffuse daylight calibration at 1600x900.
+- v58-gym_racks_mirror.png Live diffuse daylight calibration at 1600x900.
+- v58-style_arrival.png Live diffuse daylight calibration at 1600x900.
+- lighting/v58-0230-frame_gorge-1280x720.png Live viewer daylight check at 02:30 UTC.
+- lighting/v58-0230-style_gorge-1280x720.png Live viewer daylight check at 02:30 UTC.
+- lighting/v58-0230-gorge_falls-1280x720.png Live viewer daylight check at 02:30 UTC.
+- lighting/v58-0230-gym_den_fall-1280x720.png Live viewer daylight check at 02:30 UTC.
+- lighting/v58-0400-frame_gorge-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v58-0400-style_gorge-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v58-0400-gorge_falls-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v58-0400-gym_den_fall-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v58-0600-frame_gorge-1280x720.png Live viewer daylight check at 06:00 UTC.
+- lighting/v58-0600-style_gorge-1280x720.png Live viewer daylight check at 06:00 UTC.
+- lighting/v58-0600-gorge_falls-1280x720.png Live viewer daylight check at 06:00 UTC.
+- lighting/v58-0600-gym_den_fall-1280x720.png Live viewer daylight check at 06:00 UTC.
+- lighting/v58-0800-frame_gorge-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v58-0800-style_gorge-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v58-0800-gorge_falls-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v58-0800-gym_den_fall-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v58-1000-frame_gorge-1280x720.png Live viewer daylight check at 10:00 UTC.
+- lighting/v58-1000-style_gorge-1280x720.png Live viewer daylight check at 10:00 UTC.
+- lighting/v58-1000-gorge_falls-1280x720.png Live viewer daylight check at 10:00 UTC.
+- lighting/v58-1000-gym_den_fall-1280x720.png Live viewer daylight check at 10:00 UTC.
+- lighting/v58-1130-frame_gorge-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v58-1130-style_gorge-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v58-1130-gorge_falls-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v58-1130-gym_den_fall-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v58-1300-frame_gorge-1280x720.png Live viewer daylight check at 13:00 UTC.
+- lighting/v58-1300-style_gorge-1280x720.png Live viewer daylight check at 13:00 UTC.
+- lighting/v58-1300-gorge_falls-1280x720.png Live viewer daylight check at 13:00 UTC.
+- lighting/v58-1300-gym_den_fall-1280x720.png Live viewer daylight check at 13:00 UTC.
+- lighting/v58-1430-frame_gorge-1280x720.png Live viewer daylight check at 14:30 UTC.
+- lighting/v58-1430-style_gorge-1280x720.png Live viewer daylight check at 14:30 UTC.
+- lighting/v58-1430-gorge_falls-1280x720.png Live viewer daylight check at 14:30 UTC.
+- lighting/v58-1430-gym_den_fall-1280x720.png Live viewer daylight check at 14:30 UTC.
+- lighting/v58-1600-frame_gorge-1280x720.png Live viewer daylight check at 16:00 UTC.
+- lighting/v58-1600-style_gorge-1280x720.png Live viewer daylight check at 16:00 UTC.
+- lighting/v58-1600-gorge_falls-1280x720.png Live viewer daylight check at 16:00 UTC.
+- lighting/v58-1600-gym_den_fall-1280x720.png Live viewer daylight check at 16:00 UTC.
+- lighting/v58-1730-frame_gorge-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v58-1730-style_gorge-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v58-1730-gorge_falls-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v58-1730-gym_den_fall-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v58-1900-frame_gorge-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v58-1900-style_gorge-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v58-1900-gorge_falls-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v58-1900-gym_den_fall-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v58-2030-frame_gorge-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v58-2030-style_gorge-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v58-2030-gorge_falls-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v58-2030-gym_den_fall-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v58-2200-frame_gorge-1280x720.png Live viewer daylight check at 22:00 UTC.
+- lighting/v58-2200-style_gorge-1280x720.png Live viewer daylight check at 22:00 UTC.
+- lighting/v58-2200-gorge_falls-1280x720.png Live viewer daylight check at 22:00 UTC.
+- lighting/v58-2200-gym_den_fall-1280x720.png Live viewer daylight check at 22:00 UTC.
+- v59-frame_gorge.png Live water reflection projection test at 1600x900.
+- v59-style_gorge.png Live water reflection projection test at 1600x900.
+- v59-gorge_falls.png Live water reflection projection test at 1600x900.
+- v59-gym_den_fall.png Live water reflection projection test at 1600x900.
+- v59-ravine_upstream.png Live water reflection projection test at 1600x900.
+- v59-gym_den_outfall.png Live water reflection projection test at 1600x900.
+- v59-style_aerial.png Live water reflection projection test at 1600x900.
+- v59-gym_river_glass.png Live water reflection projection test at 1600x900.
+- lighting/v59-0400-frame_gorge-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v59-0400-gorge_falls-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v59-0400-gym_den_fall-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v59-0800-frame_gorge-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v59-0800-gorge_falls-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v59-0800-gym_den_fall-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v59-1130-frame_gorge-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v59-1130-gorge_falls-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v59-1130-gym_den_fall-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v59-1730-frame_gorge-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v59-1730-gorge_falls-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v59-1730-gym_den_fall-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v59-1900-frame_gorge-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v59-1900-gorge_falls-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v59-1900-gym_den_fall-1280x720.png Live viewer daylight check at 19:00 UTC.
+- v59-frame_gorge.mp4 Live viewer lighting and motion at 14:30 UTC, five seconds at 60 fps.
+- v59-style_gorge.mp4 Live viewer lighting and motion at 14:30 UTC, five seconds at 60 fps.
+- v59-gorge_falls.mp4 Live viewer lighting and motion at 14:30 UTC, five seconds at 60 fps.
+- v60-frame_gorge.png Live cached landscape in distant glazing at 1600x900.
+- v60-style_gorge.png Live cached landscape in distant glazing at 1600x900.
+- v60-roof_eaves.png Live cached landscape in distant glazing at 1600x900.
+- v60-style_arrival.png Live cached landscape in distant glazing at 1600x900.
+- v60-gym_den_fall.png Live cached landscape in distant glazing at 1600x900.
+- v60-gym_river_glass.png Live cached landscape in distant glazing at 1600x900.
+- v60-gym_racks_mirror.png Live cached landscape in distant glazing at 1600x900.
+- lighting/v60-0400-frame_gorge-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v60-0400-style_gorge-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v60-0400-gym_river_glass-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v60-0400-gym_den_fall-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v60-0400-roof_eaves-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v60-0400-style_arrival-1280x720.png Live viewer daylight check at 04:00 UTC.
+- lighting/v60-0800-frame_gorge-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v60-0800-style_gorge-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v60-0800-gym_river_glass-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v60-0800-gym_den_fall-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v60-0800-roof_eaves-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v60-0800-style_arrival-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v60-1130-frame_gorge-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v60-1130-style_gorge-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v60-1130-gym_river_glass-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v60-1130-gym_den_fall-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v60-1130-roof_eaves-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v60-1130-style_arrival-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v60-1730-frame_gorge-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v60-1730-style_gorge-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v60-1730-gym_river_glass-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v60-1730-gym_den_fall-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v60-1730-roof_eaves-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v60-1730-style_arrival-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v60-1900-frame_gorge-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v60-1900-style_gorge-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v60-1900-gym_river_glass-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v60-1900-gym_den_fall-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v60-1900-roof_eaves-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v60-1900-style_arrival-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v60-2030-frame_gorge-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v60-2030-style_gorge-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v60-2030-gym_river_glass-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v60-2030-gym_den_fall-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v60-2030-roof_eaves-1280x720.png Live viewer daylight check at 20:30 UTC.
+- lighting/v60-2030-style_arrival-1280x720.png Live viewer daylight check at 20:30 UTC.
+- ref-phone-wide.png Synthetic phone photo based on v57 wide view. Evaluation only.
+- v61-style_gorge.png Live sky, shade and glass balance at 1600x900.
+- v61-frame_gorge.png Live sky, shade and glass balance at 1600x900.
+- v61-gorge_falls.png Live sky, shade and glass balance at 1600x900.
+- v61-forest_floor.png Live sky, shade and glass balance at 1600x900.
+- v61-roof_eaves.png Live sky, shade and glass balance at 1600x900.
+- v61-gym_den_fall.png Live sky, shade and glass balance at 1600x900.
+- v61-gym_racks_mirror.png Live sky, shade and glass balance at 1600x900.
+- v61-style_arrival.png Live sky, shade and glass balance at 1600x900.
+- v62-gym_racks_mirror.png Live shell depth optimization check at 1600x900.
+- v62-frame_gorge.png Live shell depth optimization check at 1600x900.
+- v62-style_gorge.png Live shell depth optimization check at 1600x900.
+- v62-roof_eaves.png Live shell depth optimization check at 1600x900.
+- v62-gym_den_fall.png Live shell depth optimization check at 1600x900.
+- v63-frame_gorge.png Live mineral contrast and diffuse bounce test at 1600x900.
+- v63-style_gorge.png Live mineral contrast and diffuse bounce test at 1600x900.
+- v63-gorge_falls.png Live mineral contrast and diffuse bounce test at 1600x900.
+- v63-gym_den_fall.png Live mineral contrast and diffuse bounce test at 1600x900.
+- v63-ravine_upstream.png Live mineral contrast and diffuse bounce test at 1600x900.
+- v63-gym_river_glass.png Live mineral contrast and diffuse bounce test at 1600x900.
+- lighting/v63-0600-frame_gorge-1280x720.png Live viewer daylight check at 06:00 UTC.
+- lighting/v63-0600-style_gorge-1280x720.png Live viewer daylight check at 06:00 UTC.
+- lighting/v63-0600-gorge_falls-1280x720.png Live viewer daylight check at 06:00 UTC.
+- lighting/v63-0800-frame_gorge-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v63-0800-style_gorge-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v63-0800-gorge_falls-1280x720.png Live viewer daylight check at 08:00 UTC.
+- lighting/v63-1130-frame_gorge-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v63-1130-style_gorge-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v63-1130-gorge_falls-1280x720.png Live viewer daylight check at 11:30 UTC.
+- lighting/v63-1600-frame_gorge-1280x720.png Live viewer daylight check at 16:00 UTC.
+- lighting/v63-1600-style_gorge-1280x720.png Live viewer daylight check at 16:00 UTC.
+- lighting/v63-1600-gorge_falls-1280x720.png Live viewer daylight check at 16:00 UTC.
+- lighting/v63-1730-frame_gorge-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v63-1730-style_gorge-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v63-1730-gorge_falls-1280x720.png Live viewer daylight check at 17:30 UTC.
+- lighting/v63-1900-frame_gorge-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v63-1900-style_gorge-1280x720.png Live viewer daylight check at 19:00 UTC.
+- lighting/v63-1900-gorge_falls-1280x720.png Live viewer daylight check at 19:00 UTC.
+- v64-frame_gorge.png Live ground and bank reflectance at 1600x900.
+- v64-style_gorge.png Live ground and bank reflectance at 1600x900.
+- v64-gorge_falls.png Live ground and bank reflectance at 1600x900.
+- v64-gym_den_fall.png Live ground and bank reflectance at 1600x900.
+- v64-ravine_upstream.png Live ground and bank reflectance at 1600x900.
+- v64-gym_river_glass.png Live ground and bank reflectance at 1600x900.
+- v65-style_gorge.png Live cloud occlusion and indirect light at 1600x900.
+- v65-frame_gorge.png Live cloud occlusion and indirect light at 1600x900.
+- v65-gorge_falls.png Live cloud occlusion and indirect light at 1600x900.
+- v65-forest_floor.png Live cloud occlusion and indirect light at 1600x900.
+- v65-roof_eaves.png Live cloud occlusion and indirect light at 1600x900.
+- v65-gym_den_fall.png Live cloud occlusion and indirect light at 1600x900.
+- v65-gym_racks_mirror.png Live cloud occlusion and indirect light at 1600x900.
+- v65-style_arrival.png Live cloud occlusion and indirect light at 1600x900.
+- lighting/v65-weather-000.png Live viewer cloud drift, 0s.
+- lighting/v65-weather-010.png Live viewer cloud drift, 10s.
+- lighting/v65-weather-020.png Live viewer cloud drift, 20s.
+- lighting/v65-weather-030.png Live viewer cloud drift, 30s.
+- lighting/v65-weather-040.png Live viewer cloud drift, 40s.
+- lighting/v65-weather-050.png Live viewer cloud drift, 50s.
+- lighting/v65-weather-060.png Live viewer cloud drift, 60s.
+- lighting/v65-weather-070.png Live viewer cloud drift, 70s.
+- lighting/v65-weather-080.png Live viewer cloud drift, 80s.
+- lighting/v65-weather-090.png Live viewer cloud drift, 90s.
+- lighting/v65-weather-100.png Live viewer cloud drift, 100s.
+- lighting/v65-weather-110.png Live viewer cloud drift, 110s.
+- lighting/v65-weather-120.png Live viewer cloud drift, 120s.
+- lighting/v65-weather-130.png Live viewer cloud drift, 130s.
+- lighting/v65-weather-140.png Live viewer cloud drift, 140s.
+- lighting/v65-weather-150.png Live viewer cloud drift, 150s.
+- lighting/v65-weather-160.png Live viewer cloud drift, 160s.
+- lighting/v65-weather-170.png Live viewer cloud drift, 170s.
+- lighting/v65-weather-180.png Live viewer cloud drift, 180s.
+- lighting/v65-weather-190.png Live viewer cloud drift, 190s.
+- lighting/v65-weather-200.png Live viewer cloud drift, 200s.
+- lighting/v65-weather-210.png Live viewer cloud drift, 210s.
+- lighting/v65-weather-220.png Live viewer cloud drift, 220s.
+- lighting/v65-weather-230.png Live viewer cloud drift, 230s.
+- lighting/v65-weather-240.png Live viewer cloud drift, 240s.
+- v66-frame_gorge.png Live spray lighting and waterfall motion at 1600x900.
+- v66-style_gorge.png Live spray lighting and waterfall motion at 1600x900.
+- v66-gorge_falls.png Live spray lighting and waterfall motion at 1600x900.
+- v66-gym_den_fall.png Live spray lighting and waterfall motion at 1600x900.
+- v66-ravine_upstream.png Live spray lighting and waterfall motion at 1600x900.
+- v66-gym_den_outfall.png Live spray lighting and waterfall motion at 1600x900.
+- v66-style_aerial.png Live spray lighting and waterfall motion at 1600x900.
+- v66-gym_river_glass.png Live spray lighting and waterfall motion at 1600x900.
+- v66-gorge_falls.mp4 Live viewer lighting and motion at 14:30 UTC, five seconds at 60 fps.
+- v66-frame_gorge.mp4 Live viewer lighting and motion at 14:30 UTC, five seconds at 60 fps.
+- v66-style_gorge.mp4 Live viewer lighting and motion at 14:30 UTC, five seconds at 60 fps.
+- backup66-gorge_falls.png Live viewer fallback before the particle solver.

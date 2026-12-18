@@ -1,0 +1,282 @@
+//! Fixed-step, local plunge-pool simulation. Both falls share dispatches.
+use std::{cell::Cell, rc::Rc};
+use stw_render_core::{FrameGraph, GpuContext, Pass, PassContext, PassDesc, PassKind, ResourceId};
+use wgpu::{BindingResource as Res, BufferUsages as U, util::DeviceExt};
+
+pub const VOLUME: ResourceId = ResourceId::Shared("gym.water_density");
+pub const WAVES: ResourceId = ResourceId::Shared("gym.plunge_pool");
+const PARTICLES: u32 = 65536;
+const WARMUP: u32 = 24;
+
+pub struct Water {
+    pub volume: wgpu::TextureView,
+    pub waves: wgpu::TextureView,
+    pub tick: Rc<Cell<i32>>,
+}
+struct Flow {
+    tick: Rc<Cell<i32>>,
+    previous: Option<i32>,
+    start: wgpu::Buffer,
+    init: Kernel,
+    advance: Kernel,
+    resolve: Kernel,
+    ripple: wgpu::ComputePipeline,
+    pools: [wgpu::BindGroup; 2],
+    side: usize,
+}
+type Kernel = (wgpu::ComputePipeline, wgpu::BindGroup);
+impl Water {
+    pub fn new(gpu: &GpuContext, graph: &mut FrameGraph, jets: &[[f32; 4]]) -> Self {
+        let device = &gpu.device;
+        let tick = Rc::new(Cell::new(0));
+        let active = !jets.is_empty();
+        let texture = |label, dimension, format, width, height, depth| {
+            let t = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: if active {
+                    wgpu::Extent3d {
+                        width,
+                        height,
+                        depth_or_array_layers: depth,
+                    }
+                } else {
+                    wgpu::Extent3d::default()
+                },
+                dimension,
+                format,
+                mip_level_count: 1,
+                sample_count: 1,
+                usage: wgpu::TextureUsages::STORAGE_BINDING
+                    | wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            });
+            let view = t.create_view(&Default::default());
+            (t, view)
+        };
+        let (t, volume) = texture(
+            "falls.density",
+            wgpu::TextureDimension::D3,
+            wgpu::TextureFormat::Rgba8Unorm,
+            96,
+            56,
+            144,
+        );
+        graph.import_texture(VOLUME, t);
+        let (t, waves) = texture(
+            "falls.pool",
+            wgpu::TextureDimension::D2,
+            wgpu::TextureFormat::Rgba16Float,
+            128,
+            256,
+            1,
+        );
+        graph.import_texture(WAVES, t);
+        if !active {
+            return Self {
+                volume,
+                waves,
+                tick,
+            };
+        }
+        assert_eq!(jets.len(), 512);
+        let buffer = |label, size, usage| {
+            device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size,
+                usage,
+                mapped_at_creation: false,
+            })
+        };
+        let start = buffer("falls.tick", 16, U::UNIFORM | U::COPY_DST);
+        let parcels = buffer("falls.parcels", u64::from(PARTICLES) * 32, U::STORAGE);
+        let sources = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("falls.inlets"),
+            contents: bytemuck::cast_slice(jets),
+            usage: U::STORAGE,
+        });
+        let grid = buffer("falls.momentum", 96 * 56 * 144 * 16, U::STORAGE);
+        let impacts = buffer("falls.impacts", 128 * 256 * 4, U::STORAGE);
+        let pool: [_; 2] =
+            std::array::from_fn(|_| buffer("falls.waves", 128 * 256 * 16, U::STORAGE));
+        let shader = device.create_shader_module(wgpu::include_wgsl!("falls.wgsl"));
+        let pipeline = |name| {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(name),
+                layout: None,
+                module: &shader,
+                entry_point: Some(name),
+                compilation_options: Default::default(),
+                cache: None,
+            })
+        };
+        let bind = |p: &wgpu::ComputePipeline, entries: &[(u32, Res)]| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("falls"),
+                layout: &p.get_bind_group_layout(0),
+                entries: &entries
+                    .iter()
+                    .map(|(binding, resource)| wgpu::BindGroupEntry {
+                        binding: *binding,
+                        resource: resource.clone(),
+                    })
+                    .collect::<Vec<_>>(),
+            })
+        };
+        let kernel = |name, entries: &[(u32, Res)]| {
+            let p = pipeline(name);
+            let bg = bind(&p, entries);
+            (p, bg)
+        };
+        let init = kernel(
+            "init",
+            &[
+                (0, parcels.as_entire_binding()),
+                (1, sources.as_entire_binding()),
+                (7, pool[0].as_entire_binding()),
+                (9, start.as_entire_binding()),
+            ],
+        );
+        let advance = kernel(
+            "advance",
+            &[
+                (0, parcels.as_entire_binding()),
+                (1, sources.as_entire_binding()),
+                (2, grid.as_entire_binding()),
+                (3, Res::TextureView(&volume)),
+                (5, impacts.as_entire_binding()),
+            ],
+        );
+        let resolve = kernel(
+            "resolve",
+            &[
+                (2, grid.as_entire_binding()),
+                (4, Res::TextureView(&volume)),
+            ],
+        );
+        let ripple = pipeline("ripple");
+        let pools = std::array::from_fn(|i| {
+            bind(
+                &ripple,
+                &[
+                    (5, impacts.as_entire_binding()),
+                    (6, pool[i].as_entire_binding()),
+                    (7, pool[1 - i].as_entire_binding()),
+                    (8, Res::TextureView(&waves)),
+                ],
+            )
+        });
+        graph.add_pass(Box::new(Flow {
+            tick: tick.clone(),
+            previous: None,
+            start,
+            init,
+            advance,
+            resolve,
+            ripple,
+            pools,
+            side: 0,
+        }));
+        Self {
+            volume,
+            waves,
+            tick,
+        }
+    }
+}
+
+impl Pass for Flow {
+    fn desc(&self) -> PassDesc {
+        PassDesc {
+            name: "gym.fluid",
+            kind: PassKind::Compute,
+            reads: &[],
+            writes: &[VOLUME, WAVES],
+            max_dispatches: 2 + 3 * WARMUP,
+        }
+    }
+    fn record(&mut self, ctx: &mut PassContext) {
+        let now = self.tick.get();
+        let elapsed = self
+            .previous
+            .replace(now)
+            .and_then(|old| now.checked_sub(old));
+        let reset = !matches!(elapsed, Some(n) if (0..=WARMUP as i32).contains(&n));
+        let count = if reset {
+            WARMUP
+        } else {
+            elapsed.unwrap() as u32
+        };
+        if count == 0 {
+            return;
+        }
+        if reset {
+            ctx.gpu.queue.write_buffer(
+                &self.start,
+                0,
+                bytemuck::bytes_of(&((now.max(0) as u32).wrapping_sub(WARMUP))),
+            );
+        }
+        let mut pass = ctx.compute();
+        if reset {
+            self.side = 0;
+            // Rewind without retaining the previous density or wave history.
+            pass.set_pipeline(&self.resolve.0);
+            pass.set_bind_group(0, &self.resolve.1, &[]);
+            pass.dispatch_workgroups(12, 14, 36);
+            pass.set_pipeline(&self.init.0);
+            pass.set_bind_group(0, &self.init.1, &[]);
+            pass.dispatch_workgroups(PARTICLES / 128, 1, 1);
+        }
+        for _ in 0..count {
+            pass.set_pipeline(&self.advance.0);
+            pass.set_bind_group(0, &self.advance.1, &[]);
+            pass.dispatch_workgroups(PARTICLES / 128, 1, 1);
+            pass.set_pipeline(&self.resolve.0);
+            pass.set_bind_group(0, &self.resolve.1, &[]);
+            pass.dispatch_workgroups(12, 14, 36);
+            pass.set_pipeline(&self.ripple);
+            pass.set_bind_group(0, &self.pools[self.side], &[]);
+            pass.dispatch_workgroups(16, 32, 1);
+            self.side ^= 1;
+        }
+    }
+}
+
+#[test]
+fn both_pools_respond_pause_and_replay() {
+    let gpu = GpuContext::headless().expect("GPU");
+    let mut graph = FrameGraph::new(&gpu, 1);
+    let jets: Vec<_> = (0..512)
+        .map(|i| {
+            [
+                3. + (i % 256) as f32 / 50.,
+                6.,
+                if i < 256 { 6.5 } else { 8. },
+                3.,
+            ]
+        })
+        .collect();
+    let water = Water::new(&gpu, &mut graph, &jets);
+    let mut sample = |tick| {
+        water.tick.set(tick);
+        graph.run_frame(&gpu).unwrap();
+        graph.finish(&gpu);
+        crate::render::check(&gpu);
+        crate::readback(&gpu, water.waves.texture())
+    };
+    let first = sample(0);
+    assert!(first == sample(0));
+    let moved = sample(3);
+    for (before, after) in first
+        .chunks_exact(128 * 128 * 8)
+        .zip(moved.chunks_exact(128 * 128 * 8))
+    {
+        assert!(before != after);
+        assert!(after.chunks_exact(8).any(|p| p[4] != 0 || p[5] != 0));
+        // Half float exponent 31 denotes infinity or NaN.
+        assert!(after.chunks_exact(2).all(|p| p[1] & 0x7c != 0x7c));
+    }
+    assert!(first == sample(0));
+}

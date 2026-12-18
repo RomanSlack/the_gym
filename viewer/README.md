@@ -129,9 +129,21 @@ are procedural estimates. Do not infer a surveyed rock face from this view.
 The bank contour grid is 48 mm. Discontinuous bed and joint offsets displace
 the surface. Smaller splits perturb shading with a surface gradient.
 The river mesh terminates at each sill. The two drops use 6.5 and 8 metres
-from the station elevations. Gravity drives jet travel time and spray.
-Pool ripples move south at 0.38 m/s and foam at 2.12 m/s. These are visual
-estimates. There is no fluid solver. Use `--time` for a repeatable phase.
+from the station elevations. Each spillway has 256 inlets weighted by notch
+depth. The GPU advances 32,768 parcels per fall at 120 Hz. Gravity, a
+pressure gradient and local velocity exchange drive the flow. The density
+and momentum grid uses 12.5 cm cells. The camera and water reflections
+integrate this volume along their rays. Impacts drive spray, foam and a
+128 x 128 damped wave grid in each pool. Use Space to pause.
+
+The solver is local. Inlet speeds, spray fraction, small air pockets,
+mist and flow outside the pools are estimates. There is no full river
+pressure solve or collision handling for arbitrary objects. Startup and
+time jumps over 0.2 s seed a ballistic state and run 24 settling steps.
+Seeking to a timestamp can differ from continuous playback. The earlier
+ribbon version is available locally via
+`construction/out/water-v66/launch --camera gorge_falls`. That launcher
+and its separate landscape cache are generated files outside git.
 
 The [Sjoa photograph](https://commons.wikimedia.org/wiki/File:Sjoa,_Riderspranget_-_panoramio_%282%29.jpg)
 is a visual comparison for exposed faces and wet ledges.
@@ -170,3 +182,12 @@ On the active RTX 4070 SUPER desktop at 1080p, v53 to v57 GPU p99
 changed from 8.347 to 9.883 ms for style_gorge and 7.501 to 8.209 ms
 for frame_gorge. These are moving-camera measurements after warmup.
 They exclude rebuilding the shadow cache.
+
+### December 18 performance check
+
+On the local RTX 4070 SUPER with the desktop active, v71 recorded 118.86
+FPS in style_gorge and 241.89 in gorge_falls. Each short run used 240
+moving frames at 1920x1080. GPU p99 was 9.287 and 4.746 ms respectively,
+including 0.359 and 0.371 ms p99 for the compute pass. Submit interval
+p99 was 10.922 and 6.691 ms. See experiments.jsonl for clock ranges.
+This is a viewer check, separate from the full Dive.

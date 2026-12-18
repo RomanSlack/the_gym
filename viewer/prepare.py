@@ -227,7 +227,8 @@ def scene_info():
         normal = wall.get("face_normal", [0,0]) if wall["material"] == "mirror" else [0,0]
         panels.append([[*a,wall["z"][0]], [*b,wall["z"][1]], [*normal,0]])
     return dict(panels=panels, lat=lat, lon=lon, angle=90-azimuth, masl=model["project"]["datum"]["masl"],
-                water=model["site"]["water_level"], cameras=shots)
+                water=model["site"]["water_level"], cameras=shots,
+                falls=site.inlets(model["site"]["ravine"]["stations"]))
 
 
 def prepare():

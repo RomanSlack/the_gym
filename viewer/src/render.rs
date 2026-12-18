@@ -1,3 +1,4 @@
+use crate::falls::{VOLUME, WAVES, Water};
 use crate::scene::{Camera, Scene, planes, visible};
 use glam::{Mat4, Vec3, Vec4};
 use std::{cell::Cell, rc::Rc};
@@ -51,6 +52,7 @@ struct Uniform {
     aperture: Vec4,
     rear_aperture: Vec4,
     hemisphere: [Mat4; 16],
+    falls: [Vec4; 2],
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -227,7 +229,7 @@ impl Pass for Draw {
                 "gym.river",
                 HDR_LOAD,
                 LOAD_Z,
-                &[CLOUDS, SKY, SHADOW, REFLECTION],
+                &[CLOUDS, SKY, SHADOW, REFLECTION, VOLUME, WAVES],
             ),
             Stage::Banks => (
                 "gym.banks",
@@ -242,7 +244,12 @@ impl Pass for Draw {
                 &[SHADOW],
             ),
             Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION, PANEL, BANKS]),
-            Stage::Post => ("gym.camera", DISPLAY, None, &[COLOR, Z, PREVIOUS]),
+            Stage::Post => (
+                "gym.camera",
+                DISPLAY,
+                None,
+                &[COLOR, Z, PREVIOUS, VOLUME, CLOUDS, SHADOW],
+            ),
         };
         PassDesc {
             name,
@@ -338,9 +345,9 @@ impl Pass for Draw {
             let use_batch = match self.stage {
                 Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds => unreachable!(),
                 Stage::Contact => b.equipment,
-                Stage::Canopy => matches!(b.kind, 5 | 11 | 16),
+                Stage::Canopy => matches!(b.kind, 11 | 16),
                 Stage::Solid => {
-                    !(matches!(b.kind, 4 | 5 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
+                    !(matches!(b.kind, 4 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
                 }
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
                 Stage::Panel => (gorge || !b.landscape) && !matches!(b.kind, 4 | 7 | 15 | 16),
@@ -352,7 +359,7 @@ impl Pass for Draw {
                 Stage::Fixtures => b.equipment,
                 Stage::Banks => !self.scene.studio && b.landscape && blocks_sky(b),
                 Stage::Horizon => !self.scene.studio && blocks_sky(b),
-                Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8 | 13 | 15),
+                Stage::Sun => !matches!(b.kind, 4 | 7 | 8 | 15),
             };
             // The roof deck hides its planting below the eaves. Fade the
             // short understory into the turf before culling it at 18 metres.
@@ -531,6 +538,7 @@ pub fn texture(gpu: &GpuContext, w: u32, h: u32, format: Format, usage: Usage) -
 pub struct Renderer {
     scene: Rc<Scene>,
     pub graph: FrameGraph,
+    water: Water,
     shadows: FrameGraph,
     uniforms: wgpu::Buffer,
     state: Rc<Cell<Uniform>>,
@@ -573,6 +581,7 @@ impl Renderer {
             aperture: Vec4::ZERO,
             rear_aperture: Vec4::ZERO,
             hemisphere: std::array::from_fn(sky_matrix),
+            falls: scene.falls,
             plane: if scene.studio {
                 scene.plane
             } else {
@@ -588,7 +597,8 @@ impl Renderer {
         });
         let capture = !scene.panels.is_empty();
         let secondary = scene.polished || !scene.studio;
-        let mut graph = FrameGraph::new(gpu, 7 + u32::from(capture) + u32::from(secondary));
+        let mut graph = FrameGraph::new(gpu, 8 + u32::from(capture) + u32::from(secondary));
+        let fluid = Water::new(gpu, &mut graph, &scene.jets);
         let (fw, fh) = if !scene.studio {
             (w, h)
         } else if secondary {
@@ -688,7 +698,7 @@ impl Renderer {
             (Stage::Panel, "vs_panel", Some("fs_panel")),
             (Stage::Solid, "vs_scene", Some("fs_opaque")),
             (Stage::Canopy, "vs_scene", Some("fs_canopy")),
-            (Stage::River, "vs_scene", Some("fs_water")),
+            (Stage::River, "vs_river", Some("fs_water")),
             (Stage::Glass, "vs_scene", Some("fs_glass")),
             (Stage::Post, "vs_screen", Some("fs_post")),
         ] {
@@ -878,6 +888,32 @@ impl Renderer {
                     resource: Res::TextureView(&mirror_view),
                 });
             }
+            if matches!(stage, Stage::Post | Stage::River) {
+                entries.push(Entry {
+                    binding: 20,
+                    resource: Res::TextureView(&fluid.volume),
+                });
+            }
+            if stage == Stage::River {
+                entries.push(Entry {
+                    binding: 21,
+                    resource: Res::TextureView(&fluid.waves),
+                });
+            }
+            if stage == Stage::Post {
+                entries.push(Entry {
+                    binding: 19,
+                    resource: Res::TextureView(&cloud_view),
+                });
+                entries.push(Entry {
+                    binding: 1,
+                    resource: Res::TextureView(&sun_view),
+                });
+                entries.push(Entry {
+                    binding: 2,
+                    resource: Res::Sampler(&compare),
+                });
+            }
             if stage == Stage::Post {
                 entries.push(Entry {
                     binding: 4,
@@ -1032,6 +1068,7 @@ impl Renderer {
         Self {
             scene,
             graph,
+            water: fluid,
             shadows,
             uniforms,
             state,
@@ -1060,6 +1097,7 @@ impl Renderer {
         exposure: f32,
     ) {
         let mut u = self.state.get();
+        self.water.tick.set((time * 120.).round() as i32);
         u.eye = camera.eye.extend(time);
         // Eight Halton samples spread across one display pixel.
         const JITTER: [[f32; 2]; 8] = [
@@ -1145,7 +1183,7 @@ pub fn check(gpu: &GpuContext) {
 }
 
 fn blocks_sky(b: &crate::scene::Batch) -> bool {
-    !b.equipment && !matches!(b.kind, 4 | 5 | 7 | 8 | 10 | 13 | 16 | 23 | 24 | 26)
+    !b.equipment && !matches!(b.kind, 4 | 7 | 8 | 10 | 16 | 23 | 24 | 26)
 }
 
 fn sky_matrix(i: usize) -> Mat4 {

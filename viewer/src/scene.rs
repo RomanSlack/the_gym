@@ -87,6 +87,8 @@ pub struct Batch {
 }
 
 pub struct Scene {
+    pub falls: [Vec4; 2],
+    pub jets: Vec<[f32; 4]>,
     pub panels: Vec<[Vec3; 3]>,
     pub studio: bool,
     pub polished: bool,
@@ -233,6 +235,24 @@ impl Scene {
             .map(|raw| Vec3::from_array(bytemuck::pod_read_unaligned(&raw[..12])))
             .collect();
         Self {
+            falls: std::array::from_fn(|i| {
+                let origin = &data["falls"][i]["origin"];
+                if origin.is_array() {
+                    let jets = data["falls"][i]["jets"].as_array().unwrap();
+                    let head = jets.iter().map(|v| v[2].as_f64().unwrap()).sum::<f64>()
+                        / jets.len() as f64;
+                    point(origin).extend(head as f32)
+                } else {
+                    Vec4::ZERO
+                }
+            }),
+            jets: data["falls"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .flat_map(|fall| fall["jets"].as_array().unwrap())
+                .map(|v| std::array::from_fn(|i| v[i].as_f64().unwrap() as f32))
+                .collect(),
             downlights,
             panels: data["panels"]
                 .as_array()
