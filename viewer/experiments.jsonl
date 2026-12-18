@@ -309,3 +309,11 @@
 {"run":"gorge-v145","hypothesis":"Isolate the river-side masonry in stone_bank.","verdict":"Control. Uniform height and continuous noise across joints."}
 {"run":"gorge-v146","hypothesis":"Anchor rim colonies on mixed terrain, vary stone sizes and break grain at joints.","verdict":"Keep for evaluation. Added 1277 plants. GPU p99 bank 5.980 ms, wide 9.570 to 9.895 ms. Wide submission p99 10.253 to 10.657 ms."}
 {"run":"gorge-v147","hypothesis":"Avoid the trunk crossing in the timing harness.","verdict":"Keep. GPU p99 fixed bark 3.637 ms, forest edge 2.974 ms, approach and retreat 3.718 ms."}
+{"run":"gorge-v148-light","hypothesis":"Hold camera, change UTC to 08:30 or 17:20, or exposure from 0.68 to 0.41.","verdict":"Diagnostic. Morning light made repeated ledges more obvious. Lowering exposure lost detail on both sides."}
+{"run":"gorge-v148","hypothesis":"Hold light and target, lower the camera 4.14 m or change 27 to 41 mm.","verdict":"Lower view shows depth. Longer lens crops without changing perspective. Reject look_shore inside bank, look_wide behind branches."}
+{"run":"gorge-v149","hypothesis":"Emphasize sky-facing surfaces and reduce fill and distance haze.","verdict":"Better separation in places. Shelves still read as stacked blocks. Reverted."}
+{"run":"gorge-v150","hypothesis":"Reduce rock grain and moss contrast.","verdict":"Subtle at frame scale and softer at full resolution. Reverted."}
+{"run":"gorge-v151","hypothesis":"Project a steep shoulder into the simulated fall.","verdict":"Strong visual difference. The side view exposes distorted streaks. Reverted."}
+{"run":"gorge-v152","hypothesis":"Slope the shoulder and move it to one side.","verdict":"Promising impact asymmetry. Side view still needs work. Reverted."}
+{"run":"gorge-v153","hypothesis":"Redirect inlet samples around exposed rock.","verdict":"Sparse stream shows clumps. Reverted."}
+{"run":"gorge-v154","hypothesis":"Exaggerate the inlet gap at the same total parcel count.","verdict":"Two spouts look artificial. Keep as diagnostic only. Reverted."}

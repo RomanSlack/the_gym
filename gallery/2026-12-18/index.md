@@ -451,3 +451,43 @@
 - qa146-1024x768-falls_side.png Live Gym viewer, GPU particle flow at 1024x768.
 - qa146-1024x768-falls_crest.png Live Gym viewer, GPU particle flow at 1024x768.
 - v146-bank-comparison.mp4 Evaluation only. Matched centre crops of two live Gym viewer captures, v97 left and v146 right, 5 s at 60 Hz.
+- look-morning-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- look-morning-style_gorge.png Evaluation only. Live Gym viewer at 1920x1080.
+- look-ev-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- look-ev-style_gorge.png Evaluation only. Live Gym viewer at 1920x1080.
+- look-late-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- look-late-style_gorge.png Evaluation only. Live Gym viewer at 1920x1080.
+- v148-look_low.png Evaluation only. Live Gym viewer at 1920x1080.
+- v148-look_shore.png Evaluation only. Live Gym viewer at 1920x1080.
+- v148-look_west.png Evaluation only. Live Gym viewer at 1920x1080.
+- v148-look_wide.png Evaluation only. Live Gym viewer at 1920x1080.
+- v148-look_long.png Evaluation only. Live Gym viewer at 1920x1080.
+- v149-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- v149-look_west.png Evaluation only. Live Gym viewer at 1920x1080.
+- v149-style_gorge.png Evaluation only. Live Gym viewer at 1920x1080.
+- v149-gorge_falls.png Evaluation only. Live Gym viewer at 1920x1080.
+- v150-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- v150-look_west.png Evaluation only. Live Gym viewer at 1920x1080.
+- v150-style_gorge.png Evaluation only. Live Gym viewer at 1920x1080.
+- v150-gorge_falls.png Evaluation only. Live Gym viewer at 1920x1080.
+- v151-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- v151-look_west.png Evaluation only. Live Gym viewer at 1920x1080.
+- v151-style_gorge.png Evaluation only. Live Gym viewer at 1920x1080.
+- v151-gorge_falls.png Evaluation only. Live Gym viewer at 1920x1080.
+- v151-falls_side.png Evaluation only. Live Gym viewer at 1920x1080.
+- look-light-study.png Evaluation only. Daylight and material tests from the fixed gym camera.
+- v152-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- v152-look_west.png Evaluation only. Live Gym viewer at 1920x1080.
+- v152-falls_side.png Evaluation only. Live Gym viewer at 1920x1080.
+- v152-gorge_falls.png Evaluation only. Live Gym viewer at 1920x1080.
+- look-camera-study.png Evaluation only. Camera and light tests on the unmodified spillway.
+- v153-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- v153-look_west.png Evaluation only. Live Gym viewer at 1920x1080.
+- v153-falls_side.png Evaluation only. Live Gym viewer at 1920x1080.
+- v153-gorge_falls.png Evaluation only. Live Gym viewer at 1920x1080.
+- v154-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
+- v154-look_west.png Evaluation only. Live Gym viewer at 1920x1080.
+- v154-falls_side.png Evaluation only. Live Gym viewer at 1920x1080.
+- v154-gorge_falls.png Evaluation only. Live Gym viewer at 1920x1080.
+- look-shape-study.png Evaluation only. Waterfall geometry tests with the same lens and daylight. The split inlet is deliberately exaggerated.
+- look-check-falls_bank.png Evaluation only. Live Gym viewer at 1920x1080.
