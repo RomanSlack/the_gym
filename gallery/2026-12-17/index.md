@@ -240,3 +240,63 @@ These are live STW render-core viewer captures from the gym project. Compare aga
 - qa28-430x932-gym_den_mirror.png Live viewer F3 partition visibility at 430x932.
 - qa28-768x1024-gym_den_mirror.png Live viewer F3 partition visibility at 768x1024.
 - qa28-1024x768-gym_den_mirror.png Live viewer F3 partition visibility at 1024x768.
+- v29-gym_tiles.png Live viewer laminated decks, rubber floor and raised contacts at 1920x1080.
+- v29-gym_half.png Live viewer laminated decks, rubber floor and raised contacts at 1920x1080.
+- v29-gym_impact.png Live viewer laminated decks, rubber floor and raised contacts at 1920x1080.
+- v29-gym_racks_mirror.png Live viewer laminated decks, rubber floor and raised contacts at 1920x1080.
+- v29-gym_f2_west.png Live viewer laminated decks, rubber floor and raised contacts at 1920x1080.
+- v29-gym_den_mirror.png Live viewer laminated decks, rubber floor and raised contacts at 1920x1080.
+- v30-gym_tiles.png Live viewer cached contact occlusion at 1920x1080.
+- v30-gym_half.png Live viewer cached contact occlusion at 1920x1080.
+- v30-gym_impact.png Live viewer cached contact occlusion at 1920x1080.
+- v30-gym_racks_mirror.png Live viewer cached contact occlusion at 1920x1080.
+- v30-gym_f2_west.png Live viewer cached contact occlusion at 1920x1080.
+- v30-gym_den_mirror.png Live viewer cached contact occlusion at 1920x1080.
+- v31-gym_f2_west.png Live viewer corner mirrors and reflected gorge at 1920x1080.
+- v31-gym_racks_mirror.png Live viewer corner mirrors and reflected gorge at 1920x1080.
+- v31-gym_den_mirror.png Live viewer corner mirrors and reflected gorge at 1920x1080.
+- v31-gym_f2_cable.png Live viewer corner mirrors and reflected gorge at 1920x1080.
+- v31-gym_tiles.png Live viewer raised contacts and filtered rubber at 1920x1080.
+- v31-gym_half.png Live viewer raised contacts and filtered rubber at 1920x1080.
+- v31-gym_impact.png Live viewer raised contacts and filtered rubber at 1920x1080.
+- v31-gym_river_glass.png Live viewer raised contacts and filtered rubber at 1920x1080.
+- v31-gym_den_river.png Live viewer raised contacts and filtered rubber at 1920x1080.
+- v31-gymnation.png Live viewer raised contacts and filtered rubber at 1920x1080.
+- v31-shangri_la.png Live viewer garden glazing and cached contacts at 1444x900.
+- qa31-360x780-gym_tiles.png Live viewer viewport check at 360x780.
+- qa31-360x780-gym_f2_west.png Live viewer viewport check at 360x780.
+- qa31-360x780-gym_den_mirror.png Live viewer viewport check at 360x780.
+- qa31-360x780-shangri_la.png Live viewer viewport check at 360x780.
+- qa31-360x780-gymnation.png Live viewer viewport check at 360x780.
+- qa31-390x844-gym_tiles.png Live viewer viewport check at 390x844.
+- qa31-390x844-gym_f2_west.png Live viewer viewport check at 390x844.
+- qa31-390x844-gym_den_mirror.png Live viewer viewport check at 390x844.
+- qa31-390x844-shangri_la.png Live viewer viewport check at 390x844.
+- qa31-390x844-gymnation.png Live viewer viewport check at 390x844.
+- qa31-430x932-gym_tiles.png Live viewer viewport check at 430x932.
+- qa31-430x932-gym_f2_west.png Live viewer viewport check at 430x932.
+- qa31-430x932-gym_den_mirror.png Live viewer viewport check at 430x932.
+- qa31-430x932-shangri_la.png Live viewer viewport check at 430x932.
+- qa31-430x932-gymnation.png Live viewer viewport check at 430x932.
+- qa31-768x1024-gym_tiles.png Live viewer viewport check at 768x1024.
+- qa31-768x1024-gym_f2_west.png Live viewer viewport check at 768x1024.
+- qa31-768x1024-gym_den_mirror.png Live viewer viewport check at 768x1024.
+- qa31-768x1024-shangri_la.png Live viewer viewport check at 768x1024.
+- qa31-768x1024-gymnation.png Live viewer viewport check at 768x1024.
+- qa31-1024x768-gym_tiles.png Live viewer viewport check at 1024x768.
+- qa31-1024x768-gym_f2_west.png Live viewer viewport check at 1024x768.
+- qa31-1024x768-gym_den_mirror.png Live viewer viewport check at 1024x768.
+- qa31-1024x768-shangri_la.png Live viewer viewport check at 1024x768.
+- qa31-1024x768-gymnation.png Live viewer viewport check at 1024x768.
+- qa32-390x844-gym_f2_west.png Live viewer first-hit panel test at 390x844.
+- qa32-768x1024-gym_f2_west.png Live viewer first-hit panel test at 768x1024.
+- qa32-1024x768-gym_f2_west.png Live viewer first-hit panel test at 1024x768.
+- qa32-1920x1080-gym_f2_west.png Live viewer first-hit panel test at 1920x1080.
+- qa32-360x780-gym_f2_west.png Live viewer nearest panel verification at 360x780.
+- qa32-430x932-gym_f2_west.png Live viewer nearest panel verification at 430x932.
+- v32-gym_racks_mirror.png Live viewer nearest panel and deck verification at 1920x1080.
+- v32-gym_den_mirror.png Live viewer nearest panel and deck verification at 1920x1080.
+- v32-gym_den_river.png Live viewer nearest panel and deck verification at 1920x1080.
+- v32-gym_river_glass.png Live viewer nearest panel and deck verification at 1920x1080.
+- v32-gym_tiles.png Live viewer nearest panel and deck verification at 1920x1080.
+- v32-gym_f2_west.png Live viewer nearest panel and deck verification at 1920x1080.

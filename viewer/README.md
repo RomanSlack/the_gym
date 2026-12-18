@@ -81,9 +81,10 @@ and `gym_acrylic` at the river surface on F3.
 The viewer reads wall endpoints, heights and mirror face normals from the
 building model. The 14 mirror linings and glazing compete for one native-resolution
 planar capture. An unjittered 11 by 9 ray grid estimates screen coverage,
-weighted toward nearby mirrors. It does not test occlusion. Competing planes
+weighted toward nearby mirrors. Each ray counts its first panel. Other occluders are ignored. Competing planes
 can switch abruptly and the other panels use approximate material lighting.
-The capture omits terrain and distant equipment. Facing mirrors use two native
+The capture omits distant equipment. East-facing mirrors include the gorge
+where the window is visible past the partition. Paired mirrors use two native
 resolution passes. Further bounces approximate depth using the preceding HDR
 reflection and can drift in motion. The mirror on a recessed door uses the
 adjacent wall plane, so its offset is approximate.
@@ -97,3 +98,12 @@ Inspect the three F2 platforms with `gym_tiles`, `gym_half` and `gym_impact`.
 The preview export smooths some boxes across sharp corners. Preparation splits
 the affected triangles and assigns their geometric normals. The source meshes
 are unchanged.
+
+The lifting decks use material families 19 (rubber), 20 (laminated blocks)
+and 21 (crosswise veneer). The grain follows equipment-local coordinates.
+The contact atlas has three floor tiles and one extra tile for F2 equipment
+without the platforms. That fourth tile approximates deck height at 44 mm.
+It lets the rack and bench feet shade the raised surface independently of
+the platform shadow on the floor. Each shadow cache refresh filters 144 taps
+per texel into R8 at 32 texels per metre. The main view and reflections then
+read the same filtered contact value with one bilinear sample.

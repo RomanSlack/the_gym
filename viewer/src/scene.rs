@@ -80,6 +80,7 @@ pub struct Batch {
     pub base: i32,
     pub kind: u32,
     pub equipment: bool,
+    pub platform: bool,
     pub landscape: bool,
     pub instances: std::cell::RefCell<Vec<(Mat4, Vec3, Vec3)>>,
     layout: Option<(String, Vec3, Vec3)>,
@@ -177,6 +178,7 @@ impl Scene {
                     base,
                     kind,
                     landscape: name == "landscape.bin",
+                    platform: name.ends_with("platform.bin"),
                     equipment: name.trim_start_matches("../").starts_with("eq_"),
                     instances: instances.into(),
                     layout: movable.then(|| (name.clone(), mid, half)),
@@ -284,8 +286,8 @@ pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
             1.,
         )) - eye
     });
-    let mut best = 0.;
-    let mut plane = Vec4::ZERO;
+    let mut hits = [(f32::INFINITY, 0); 99];
+    let mut candidates = Vec::new();
     for &[a, b, face] in panels {
         let lo = a.min(b);
         let hi = a.max(b);
@@ -304,24 +306,32 @@ pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
         if d < 0.04 {
             continue;
         }
-        let count = rays
-            .iter()
-            .filter(|&&ray| {
-                let denom = -ray.dot(n);
-                if denom <= 0. {
-                    return false;
-                }
-                let p = eye + ray * (d / denom);
-                p.cmpge(lo - 0.001).all() && p.cmple(hi + 0.001).all()
-            })
-            .count();
-        let score = count as f32 * if glass { 1. } else { 2. } / (1. + distance * 0.1);
-        if score > best {
-            best = score;
-            plane = n.extend(-n.dot(a) - if glass { 0.02 } else { 0.006 });
+        let plane = n.extend(-n.dot(a) - if glass { 0.02 } else { 0.006 });
+        let weight = if glass { 1. } else { 2. } / (1. + distance * 0.1);
+        for (&ray, hit) in rays.iter().zip(&mut hits) {
+            let denom = -ray.dot(n);
+            if denom <= 0. {
+                continue;
+            }
+            let t = d / denom;
+            let p = eye + ray * t;
+            if t < hit.0 && p.cmpge(lo - 0.001).all() && p.cmple(hi + 0.001).all() {
+                *hit = (t, candidates.len());
+            }
+        }
+        candidates.push((plane, weight, 0.0_f32));
+    }
+    for (i, (t, index)) in hits.into_iter().enumerate() {
+        if t.is_finite() {
+            let (_, weight, score) = &mut candidates[index];
+            *score += *weight * if i == 49 { 4. } else { 1. };
         }
     }
-    plane
+    candidates
+        .into_iter()
+        .filter(|c| c.2 > 0.)
+        .max_by(|a, b| a.2.total_cmp(&b.2))
+        .map_or(Vec4::ZERO, |c| c.0)
 }
 
 // Horizontal and vertical bounds of coplanar panes on this storey.
@@ -368,6 +378,28 @@ pub fn opposite_mirror(panels: &[[Vec3; 3]], eye: Vec3, plane: Vec4) -> Vec4 {
         if distance < best {
             best = distance;
             back = face.extend(-face.dot(a) - 0.006);
+        }
+    }
+    // A mirror can also meet a perpendicular return at either end.
+    if back == Vec4::ZERO {
+        for &[a, b, face] in panels {
+            if face == Vec3::ZERO
+                || face.dot(n) != 0.
+                || face.dot(eye - a) <= 0.
+                || eye.z < a.z
+                || eye.z > b.z
+            {
+                continue;
+            }
+            let ends = [plane.dot(a.extend(1.)), plane.dot(b.extend(1.))];
+            let distance = eye.distance(eye.clamp(a.min(b), a.max(b)));
+            if ends[0].abs().min(ends[1].abs()) < 0.12
+                && ends[0].max(ends[1]) > 0.
+                && distance < best
+            {
+                back = face.extend(-face.dot(a) - 0.006);
+                best = distance;
+            }
         }
     }
     back
@@ -417,6 +449,46 @@ mod tests {
         );
         assert_eq!(opposite_mirror(&panels, -4. * Vec3::X, front), Vec4::ZERO);
         assert_eq!(opposite_mirror(&panels, Vec3::Z * 4., front), Vec4::ZERO);
+    }
+
+    #[test]
+    fn portrait_camera_selects_nearer_rack_partition() {
+        let camera = Camera {
+            eye: Vec3::new(-13.5, -21., -3.3),
+            yaw: 5.5_f32.atan2(-15.7),
+            pitch: -0.024,
+            lens: 18.,
+        };
+        let wall = [
+            Vec3::new(-29.194, -34.1, -4.4),
+            Vec3::new(-29.194, 12.1, -2.31),
+            Vec3::X,
+        ];
+        let rack = [
+            Vec3::new(-22.334, -31.95, -4.4),
+            Vec3::new(-22.334, -17.4, -2.31),
+            Vec3::X,
+        ];
+        for aspect in [390. / 844., 1., 16. / 9.] {
+            let plane = dominant_panel(&[rack, wall], camera.eye, camera.matrix(aspect).inverse());
+            assert!((plane.w - 22.328).abs() < 0.001);
+        }
+    }
+
+    #[test]
+    fn perpendicular_return_must_meet_the_first_mirror() {
+        let main = [Vec3::new(3., -2., -1.), Vec3::new(3., 2., 1.), -Vec3::X];
+        let mut side = [Vec3::new(0., 2., -1.), Vec3::new(3., 2., 1.), -Vec3::Y];
+        let front = Vec4::new(-1., 0., 0., 2.994);
+        assert_eq!(
+            opposite_mirror(&[main, side], Vec3::ZERO, front),
+            Vec4::new(0., -1., 0., 1.994)
+        );
+        side[1].x = 2.;
+        assert_eq!(
+            opposite_mirror(&[main, side], Vec3::ZERO, front),
+            Vec4::ZERO
+        );
     }
 
     #[test]

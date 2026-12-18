@@ -7,6 +7,7 @@ use stw_render_core::{
 };
 use wgpu::{TextureFormat as Format, TextureUsages as Usage};
 
+const SUPPORT: ResourceId = ResourceId::Shared("gym.support");
 const CONTACT: ResourceId = ResourceId::Shared("gym.contact");
 const LAMPS: ResourceId = ResourceId::Shared("gym.lamps");
 const SHADOW: ResourceId = ResourceId::Shared("gym.sun");
@@ -49,6 +50,7 @@ struct Uniform {
 #[derive(Clone, Copy, PartialEq)]
 enum Stage {
     Contact,
+    Occlusion,
     Sun,
     Fixtures,
     Mirror,
@@ -103,10 +105,19 @@ impl Pass for Draw {
                 "gym.contact",
                 &[],
                 Some(DepthTarget {
-                    id: CONTACT,
+                    id: SUPPORT,
                     clear: Some(0.),
                 }),
                 &[],
+            ),
+            Stage::Occlusion => (
+                "gym.occlusion",
+                &[ColorTarget {
+                    id: CONTACT,
+                    clear: Some(wgpu::Color::WHITE),
+                }],
+                None,
+                &[SUPPORT],
             ),
             Stage::Canopy => ("gym.canopy", HDR_LOAD, LOAD_Z, &[SHADOW, CONTACT, LAMPS]),
             Stage::Fixtures => (
@@ -186,7 +197,7 @@ impl Pass for Draw {
         if let Some(alt) = &mut self.alternate {
             std::mem::swap(&mut self.bind, alt);
         }
-        if self.stage == Stage::Post {
+        if matches!(self.stage, Stage::Post | Stage::Occlusion) {
             let mut p = ctx.raster();
             p.set_pipeline(&self.pipeline);
             p.set_bind_group(0, &self.bind, &[]);
@@ -250,18 +261,26 @@ impl Pass for Draw {
         let frustum = planes(matrix);
         let reflected_eye =
             u.eye.truncate() - 2. * u.plane.truncate() * u.plane.dot(u.eye.truncate().extend(1.));
+        // Only east-facing mirrors with a view past the partitions can see
+        // the gorge. Use the virtual eye when clipping against the sill.
+        let gorge = wing && window.is_some() && u.panel.x > 0. && u.back.x == 0.;
+        let eye_x = if self.stage == Stage::Panel {
+            -2. * u.panel.w - u.eye.x
+        } else {
+            u.eye.x
+        };
         self.calls.clear();
         self.visible.clear();
         for (idx, b) in self.scene.batches.iter().enumerate() {
             let use_batch = match self.stage {
-                Stage::Post => unreachable!(),
+                Stage::Post | Stage::Occlusion => unreachable!(),
                 Stage::Contact => b.equipment,
                 Stage::Canopy => matches!(b.kind, 11 | 16),
                 Stage::Solid => {
                     !(matches!(b.kind, 4 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
                 }
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
-                Stage::Panel => !b.landscape && !matches!(b.kind, 4 | 7),
+                Stage::Panel => (gorge || !b.landscape) && !matches!(b.kind, 4 | 7 | 15 | 16),
                 Stage::Glass => b.kind == 7,
                 Stage::River => b.kind == 4,
                 Stage::Mirror => {
@@ -278,11 +297,11 @@ impl Pass for Draw {
                 // Exterior detail must project through the river windows.
                 if wing
                     && b.landscape
-                    && matches!(self.stage, Stage::Solid | Stage::Canopy)
+                    && matches!(self.stage, Stage::Solid | Stage::Canopy | Stage::Panel)
                     && let Some((sill, head)) = window
                 {
-                    let distance = -6.45 - u.eye.x;
-                    let far = center.x + extent.x - u.eye.x;
+                    let distance = -6.45 - eye_x;
+                    let far = center.x + extent.x - eye_x;
                     if (center.z - extent.z - u.eye.z) * distance > (head - u.eye.z) * far
                         || (center.z + extent.z - u.eye.z) * distance < (sill - u.eye.z) * far
                     {
@@ -303,7 +322,7 @@ impl Pass for Draw {
                 if self.stage == Stage::Panel && !self.scene.studio {
                     let n = u.panel.truncate();
                     if n.dot(center) + u.panel.w + n.abs().dot(extent) < 0.
-                        || (center.z - u.eye.z).abs() > extent.z + 3.5
+                        || (!b.landscape && (center.z - u.eye.z).abs() > extent.z + 3.5)
                         || (b.equipment
                             && ((center - u.eye.truncate()).abs() - extent).max_element() > 14.)
                     {
@@ -342,7 +361,15 @@ impl Pass for Draw {
                             self.visible.push(caster);
                         }
                     }
-                } else if self.stage == Stage::Contact || visible(&frustum, center, extent) {
+                } else if self.stage == Stage::Contact {
+                    self.visible.push(m);
+                    // Extra atlas tile for objects standing on F2 lifting decks.
+                    if (-5.0..-4.7).contains(&m.w_axis.z) && !b.platform {
+                        let mut raised = m;
+                        raised.w_axis.w = 2.;
+                        self.visible.push(raised);
+                    }
+                } else if visible(&frustum, center, extent) {
                     self.visible.push(m);
                 }
             }
@@ -470,12 +497,15 @@ impl Renderer {
         let panels: [_; 2] =
             std::array::from_fn(|_| texture(gpu, fw, fh, HDR, Usage::TEXTURE_BINDING));
         graph.import_texture(PANEL_Z, texture(gpu, fw, fh, DEPTH, Usage::empty()));
-        let mut shadows = FrameGraph::new(gpu, 3);
+        let mut shadows = FrameGraph::new(gpu, 4);
         let lamps = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
         let lamps_view = lamps.create_view(&Default::default());
         shadows.import_texture(LAMPS, lamps.clone());
         graph.import_texture(LAMPS, lamps);
-        let contact = texture(gpu, 3072, 2048, DEPTH, Usage::TEXTURE_BINDING);
+        let support = texture(gpu, 4096, 2048, DEPTH, Usage::TEXTURE_BINDING);
+        let support_view = support.create_view(&Default::default());
+        shadows.import_texture(SUPPORT, support);
+        let contact = texture(gpu, 4096, 2048, Format::R8Unorm, Usage::TEXTURE_BINDING);
         let contact_view = contact.create_view(&Default::default());
         shadows.import_texture(CONTACT, contact.clone());
         graph.import_texture(CONTACT, contact);
@@ -512,6 +542,7 @@ impl Renderer {
         });
         for (stage, vs, fs) in [
             (Stage::Contact, "vs_contact", None),
+            (Stage::Occlusion, "vs_screen", Some("fs_occlusion")),
             (Stage::Fixtures, "vs_fixture", Some("fs_fixture")),
             (Stage::Sun, "vs_sun", Some("fs_sun")),
             (Stage::Mirror, "vs_mirror", Some("fs_mirror")),
@@ -542,7 +573,11 @@ impl Renderer {
             let blend = matches!(stage, Stage::Glass | Stage::River)
                 .then_some(wgpu::BlendState::ALPHA_BLENDING);
             let mut targets = vec![Some(wgpu::ColorTargetState {
-                format: if stage == Stage::Post { format } else { HDR },
+                format: match stage {
+                    Stage::Post => format,
+                    Stage::Occlusion => Format::R8Unorm,
+                    _ => HDR,
+                },
                 blend,
                 write_mask: wgpu::ColorWrites::ALL,
             })];
@@ -559,17 +594,23 @@ impl Renderer {
                 vertex: wgpu::VertexState {
                     module: &shader,
                     entry_point: Some(vs),
-                    buffers: if stage == Stage::Post { &[] } else { &layouts },
+                    buffers: if matches!(stage, Stage::Post | Stage::Occlusion) {
+                        &[]
+                    } else {
+                        &layouts
+                    },
                     compilation_options: Default::default(),
                 },
                 primitive: Default::default(),
-                depth_stencil: (stage != Stage::Post).then_some(wgpu::DepthStencilState {
-                    format: DEPTH,
-                    depth_write_enabled: Some(stage != Stage::Glass),
-                    depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
+                depth_stencil: (!matches!(stage, Stage::Post | Stage::Occlusion)).then_some(
+                    wgpu::DepthStencilState {
+                        format: DEPTH,
+                        depth_write_enabled: Some(stage != Stage::Glass),
+                        depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
+                        stencil: Default::default(),
+                        bias: Default::default(),
+                    },
+                ),
                 multisample: Default::default(),
                 fragment: fs.map(|name| wgpu::FragmentState {
                     module: &shader,
@@ -657,7 +698,10 @@ impl Renderer {
                     resource: Res::TextureView(&depth_view),
                 });
             }
-            if matches!(stage, Stage::Canopy | Stage::Mirror | Stage::Sun) {
+            if matches!(
+                stage,
+                Stage::Canopy | Stage::Mirror | Stage::Sun | Stage::Panel
+            ) {
                 entries.push(Entry {
                     binding: 11,
                     resource: Res::TextureView(&scene.needles),
@@ -668,6 +712,7 @@ impl Renderer {
                 Stage::Post
                     | Stage::Solid
                     | Stage::Floor
+                    | Stage::Panel
                     | Stage::River
                     | Stage::Canopy
                     | Stage::Mirror
@@ -676,6 +721,13 @@ impl Renderer {
                 entries.push(Entry {
                     binding: 6,
                     resource: Res::Sampler(&linear),
+                });
+            }
+            if stage == Stage::Occlusion {
+                entries.clear();
+                entries.push(Entry {
+                    binding: 15,
+                    resource: Res::TextureView(&support_view),
                 });
             }
             if stage == Stage::Contact {
@@ -723,6 +775,8 @@ impl Renderer {
                     .map(|b| b.instances.borrow().len())
                     .sum::<usize>()
                     * scene.downlights.len()
+            } else if stage == Stage::Contact {
+                2 * scene.count
             } else {
                 scene.count
             };
@@ -743,7 +797,10 @@ impl Renderer {
                 visible: vec![],
                 calls: vec![],
             });
-            if matches!(stage, Stage::Sun | Stage::Contact | Stage::Fixtures) {
+            if matches!(
+                stage,
+                Stage::Sun | Stage::Contact | Stage::Occlusion | Stage::Fixtures
+            ) {
                 shadows.add_pass(pass);
             } else {
                 graph.add_pass(pass);

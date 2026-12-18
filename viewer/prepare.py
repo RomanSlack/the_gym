@@ -31,6 +31,10 @@ def material(mat):
         strength = mat.get("extensions", {}).get("KHR_materials_emissive_strength", {}).get("emissiveStrength", 1.)
         rgb = np.multiply(mat["emissiveFactor"], strength)
         kind = 8
+    elif name.endswith("platform_rubber"):
+        kind = 19
+    elif name.endswith("platform_wood"):
+        kind = 20 if name.startswith("titan-") else 21
     elif name in ("mirror", "mirror_wall"):
         kind = 18
     elif name in ("arch_glass", "arch_glass_obscured", "glass_lowiron_ar", "arch_acrylic", "glass_privacy"):

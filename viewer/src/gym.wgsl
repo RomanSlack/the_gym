@@ -40,6 +40,7 @@ struct Varying {
     @location(1) n: vec3f,
     @location(2) albedo: vec3f,
     @location(3) surface: vec3f,
+    @location(4) model_xy: vec2f,
 }
 fn hash(p:vec2f)->f32{
     var q = fract(p.xyx * vec3f(.1031,.103,.0973));
@@ -73,36 +74,45 @@ fn local(v:Vertex, view:mat4x4f)->Varying{
         p.x+=wind*min(.128,max(0.,v.p.z)*select(.007,.16,k==10u));
     }
     let n=normalize(mat*(v.n/vec3f(dot(v.x.xyz,v.x.xyz),dot(v.y.xyz,v.y.xyz),dot(v.z.xyz,v.z.xyz))));
-    return Varying(view*vec4f(p,1),p,n,v.albedo,v.surface);
+    return Varying(view*vec4f(p,1),p,n,v.albedo,v.surface,v.p.xy);
 }
 // Project each storey from below. Reversed depth gives the closest support to the floor.
-@group(0) @binding(9) var contacts: texture_depth_2d;
+@group(0) @binding(9) var contacts: texture_2d<f32>;
+@group(0) @binding(15) var support: texture_depth_2d;
 fn storey(z:f32)->u32 {return u32(z< -2.)+u32(z< -7.);}
 fn elevation(level:u32)->f32 {return array<f32,3>(0.,-4.91,-9.77)[level];}
 fn contact_uv(p:vec2f,level:u32)->vec2f {
-    return (p+vec2f(35.+32.*f32(level),44.))/vec2f(96.,64.);
+    return (p+vec2f(35.+32.*f32(level),44.))/vec2f(128.,64.);
 }
 @vertex fn vs_contact(v:Vertex)->@builtin(position) vec4f{
     let p=mat4x4f(v.x,v.y,v.z,v.origin)*vec4f(v.p,1.);
     let level=storey(v.origin.z);
-    let uv=contact_uv(p.xy,level);
+    let uv=contact_uv(p.xy,select(level,3u,v.origin.w>1.5));
     return vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),.99-(p.z-elevation(level))*.32,1.);
 }
-fn grounding(p:vec3f,n:vec3f)->f32 {
+fn grounding(p:vec3f,n:vec3f,deck:bool)->f32 {
     let level=storey(p.z);
     let height=abs(p.z-elevation(level));
-    if height>.035 || n.z<.88 || p.x< -34. || p.x> -4. || p.y< -43. || p.y>19. {return 1.;}
-    let px=contact_uv(p.xy,level)*vec2f(3072.,2048.);
+    if height>select(.035,.075,deck) || n.z<.88 || p.x< -34. || p.x> -4. || p.y< -43. || p.y>19. {return 1.;}
+    let uv=contact_uv(p.xy,select(level,3u,deck));
+    return textureSampleLevel(contacts,linear_sampler,uv,0.).r;
+}
+// Filter the cached support heights once per layout instead of once per view.
+@fragment fn fs_occlusion(@builtin(position) px:vec4f)->@location(0) f32 {
+    let deck=px.x>=3072.;
+    let height=select(0.,.044,deck);
     var occlusion=0.;
-    for(var j=0;j<24;j++){
-        let u=(f32(j)+.5)/24.;
-        let angle=f32(j)*2.4;
-        let r=.028+.76*u*u;
-        let z=textureLoad(contacts,vec2i(px+vec2f(cos(angle),sin(angle))*32.*r),0);
-        let h=max(0.,(.99-z)/.32);
+    for(var j=0;j<144;j++){
+        let u=(f32(j)+.5)/144.;
+        let angle=f32(j)*2.399963;
+        let r=.024+.76*u*u;
+        let tap=vec2i(px.xy+vec2f(cos(angle),sin(angle))*32.*r);
+        if tap.x/1024!=i32(px.x)/1024 {continue;}
+        let z=textureLoad(support,tap,0);
+        let h=max(0.,(.99-z)/.32-height);
         occlusion+=exp(-h/(.055+1.2*r))*smoothstep(.05,.32,z);
     }
-    return exp(-occlusion*.105);
+    return exp(-occlusion*(2.52/144.));
 }
 @vertex fn vs_sun(v:Vertex)->Varying{return local(v,cam.light);}
 @fragment fn fs_sun(i:Varying){cutout(i);}
@@ -269,6 +279,27 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         base*=.54+.39*grain+.32*hash(floor(coord))-.32*seam;
         n=normalize(n+vec3f(.06*(grain-.5),.012*(noise(uv*18.)-.5),0.));
         rough+=.08*(grain-.5);
+    } else if k==20u || k==21u {
+        // Staggered rubberwood blocks and continuous cross-grain veneer.
+        let q=select(i.model_xy.yx,i.model_xy,k==20u);
+        let row=floor(q.x*22.);
+        let offset=hash(vec2f(row,17.));
+        let strip=vec2f(row,select(0.,floor(q.y*3.1+offset),k==20u));
+        let tint=hash(strip);
+        let grain=q.x*110.+1.5*noise(q*vec2f(8.,2.))+tint*9.;
+        let fibers=noise(vec2f(grain,q.y*4.));
+        let pores=noise(vec2f(grain*3.,q.y*18.));
+        let fade=1.-smoothstep(.003,.026,footprint);
+        base*=vec3f(.84,.86,.94)*(.84+.30*tint+fade*(.26*(fibers-.5)+.16*(pores-.5)));
+        rough+=fade*(pores-.5)*.12;
+        n=normalize(n+vec3f(.025*fade*(fibers-.5),.012*fade*(pores-.5),0.));
+    } else if k==19u {
+        let grit=noise(i.model_xy*355.);
+        let wear=fbm(i.model_xy*7.);
+        let fine=1.-smoothstep(.001,.008,footprint);
+        base*=.56+.34*wear+fine*.34*(grit-.5);
+        rough=.89-.14*wear+fine*.06*(grit-.5);
+        n=normalize(n+.08*fine*vec3f(grit-.5,noise(i.model_xy*310.)-.5,0.));
     } else if k==1u {
         let beam=base.r>.57;
         let grain=uv*select(vec2f(8.,1.25),vec2f(1.2,8.),axis.z>.65 || beam);
@@ -344,7 +375,16 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         base*=.81+.32*wear;
         n=normalize(n+.033*detail*vec3f(noise(uv*376.)-.5,noise(uv*320.)-.5,0.));
     }
-    if k==14u {
+    if k==14u && cam.plane.z>0. {
+        // Fade subpixel granules toward their average coverage.
+        let mottle=noise(p.xy*2.8);
+        let chip=hash(floor(p.xy*242.));
+        let fine=1.-smoothstep(.001,.012,footprint);
+        let granules=mix(.085,smoothstep(.89,.94,chip),fine);
+        base*=.86+.21*mottle+.33*granules;
+        rough=.81+.075*(mottle-.5)+fine*.07*(chip-.5);
+        n=normalize(n+.08*fine*vec3f(chip-.5,hash(floor(p.xy*212.))-.5,0.));
+    } else if k==14u {
         let chip=hash(floor(p.xy*268.));
         let amount=select(.61,2.49,chip>.83);
         base*=mix(1.,amount,1.-smoothstep(.003,.058,footprint));
@@ -384,7 +424,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     if p.z<cam.sun.w && p.x>=-6.44 && p.x<9. && abs(p.y+12.)<30. {
         result=mix(result,vec3f(.012,.062,.046)*(.08+daylight()),1.-exp((p.z-cam.sun.w)*.29));
     }
-    result*=pow(grounding(p,n),select(1.,.69,cam.plane.z==0.));
+    result*=pow(grounding(p,n,k>=19u && k<=21u),select(1.,.69,cam.plane.z==0.));
     if k==12u || k==6u {
         let sky_access=smoothstep(-10.,2.,p.z);
         result*=mix(.82,1.06,sky_access);
@@ -455,12 +495,12 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
     return local(v,cam.back_view);
 }
 @fragment fn fs_floor(i:Varying)->@location(0) vec4f{
-    if dot(cam.back,vec4f(i.p,1.))<select(.22,.003,cam.back.z>0.) {discard;}
+    if dot(cam.back,vec4f(i.p,1.))<select(.003,.22,cam.back.w>28. && cam.back.x>0.) {discard;}
     let eye=virtual_eye(virtual_eye(cam.eye.xyz,cam.panel),cam.back);
     if cam.back.z==0. && !through(eye,i.p,cam.back,cam.rear_aperture) {discard;}
     // Beyond two bounces approximate parallax at mid-room depth using
     // the previous HDR reflection. Never sample the main camera's foreground.
-    if cam.back.z==0. && cam.size.w>0. && u32(i.surface.z+.5)==18u && on_panel(i) {
+    if dot(cam.panel.xyz,cam.back.xyz)< -.99 && cam.size.w>0. && u32(i.surface.z+.5)==18u && on_panel(i) {
         let ray=reflect(normalize(i.p-eye),cam.panel.xyz);
         let depth=abs(cam.panel.w+cam.back.w)*.5;
         let hit=i.p+ray*depth/max(.05,dot(ray,cam.panel.xyz));
@@ -478,6 +518,7 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
     return local(v,cam.panel_view);
 }
 @fragment fn fs_panel(i:Varying)->@location(0) vec4f{
+    cutout(i);
     if dot(cam.panel,vec4f(i.p,1.))<select(.003,.22,cam.panel.w>28. && cam.panel.x>0.) {discard;}
     let eye=virtual_eye(cam.eye.xyz,cam.panel);
     if !through(eye,i.p,cam.panel,cam.aperture) {discard;}
