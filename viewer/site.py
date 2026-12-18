@@ -216,10 +216,13 @@ def cliffs(emit, h, water, voids):
         relief = face[:,:,0]+(u-nodes[cell,0])*face[:,:,1]+(1.14*v-nodes[cell,1])*face[:,:,2]
         veins = np.abs(np.sin(v*4.6+.76*coarse+.34*chips))
         depth = np.clip(.57+.15*coarse+.025*chips+.04*veins+relief-.17*crack,.06,1.4)
+        # Blend the step between adjacent fracture planes over ~10 cm. At the
+        # native contour spacing, a hard jump turns into striped edge triangles.
+        depth = ndimage.gaussian_filter(depth,1.25)
         # Embed the perimeter under the existing terrain, raising an uneven rim
         # where the wall crests so the rock does not terminate in a straight line.
-        taper = np.minimum(1.,ndimage.distance_transform_edt(active)*.23)
-        top = np.max(np.where(active,z,-17.),axis=1)[:,None]
+        taper = ndimage.gaussian_filter(np.minimum(1.,ndimage.distance_transform_edt(active)*.19),1.15)
+        top = ndimage.gaussian_filter1d(np.max(np.where(active,z,-17.),axis=1),2.4)[:,None]
         crest = np.clip(1.-(top-z)*.52,0.,1.)*taper
         p = np.stack((x-sign*((depth+.12)*taper-.12), y,
                       z+crest*np.clip(.34+.24*coarse+.07*chips,0.,.9)), -1)
