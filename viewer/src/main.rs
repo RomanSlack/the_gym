@@ -245,7 +245,10 @@ fn headless(c: Config, data: &Value) {
                 let u = i as f32 / 299.;
                 let travel = if c.camera == "style_gorge" { 15. } else { 1.25 };
                 let ease = u * u * (3. - 2. * u);
-                if !matches!(c.camera.as_str(), "gorge_falls" | "frame_gorge") {
+                if !matches!(
+                    c.camera.as_str(),
+                    "gorge_falls" | "frame_gorge" | "falls_side" | "forest_edge"
+                ) {
                     pose.eye += camera.forward() * (travel * ease);
                     pose.yaw += 0.09 * ease;
                 }

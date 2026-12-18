@@ -289,7 +289,11 @@ fn both_pools_respond_pause_and_replay() {
 
     // A solid bank across one domain must stop every impact in that pool.
     let mut bed = vec![0.; 2 * 240 * 140];
-    bed[..240 * 140].fill(9.);
+    // Inlets sit at y=6..6.42. The obstructing crest lies downstream,
+    // so testing only the initial particle position would miss this wall.
+    for row in 104..114 {
+        bed[row * 240..(row + 1) * 240].fill(9.);
+    }
     let mut blocked = FrameGraph::new(&gpu, 1);
     let masked = Water::new(&gpu, &mut blocked, &jets, &bed);
     blocked.run_frame(&gpu).unwrap();

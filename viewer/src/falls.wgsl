@@ -64,8 +64,15 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
     if tick%period==id%period {
         a=emit(id,tick);
         let h=bed(a.p.xy,fall);
-        if h>a.p.z+.12 {a.p.z=-1.;}
-        else {a.p.z=max(a.p.z,h+.025);}
+        // Do not seed disconnected jets behind a protruding bank. Check
+        // the width of the inlet through the first metre of the chute.
+        var crest=h;
+        for(var j=0;j<=10;j++){
+            let q=a.p.xy-vec2f(0.,.1*f32(j));
+            crest=max(crest,max(bed(q-vec2f(.14,0.),fall),bed(q+vec2f(.14,0.),fall)));
+        }
+        if crest>a.p.z+.10 {a.p.z=-1.;}
+        else {a.p.z=max(a.p.z,h+.035);}
     } else if a.p.z>=0. {
         if a.spray==0u {
             // Weakly compressible particle-in-cell coupling. The previous
@@ -149,7 +156,7 @@ fn resolve(@builtin(global_invocation_id) c:vec3u) {
         let mv=vec3f(f32(atomicExchange(&grid[j].x,0)),f32(atomicExchange(&grid[j].y,0)),f32(atomicExchange(&grid[j].z,0)));
         value=vec4f(f32(m)/1365.,.5+mv/(32.*f32(m)));
     }
-    if center.z<bed(center.xy,c.z/108u) { value=vec4f(0.); }
+    if center.z<bed(center.xy,c.z/108u)+.035 { value=vec4f(0.); }
     textureStore(field,c,value);
 }
 // Damped shallow-water waves. At 3.4 m/s, dt=1/120 s and dx=.125 m

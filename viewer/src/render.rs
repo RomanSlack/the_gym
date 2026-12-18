@@ -249,7 +249,7 @@ impl Pass for Draw {
                 "gym.camera",
                 DISPLAY,
                 None,
-                &[COLOR, Z, PREVIOUS, VOLUME, CLOUDS, SHADOW],
+                &[COLOR, Z, PREVIOUS, VOLUME, CLOUDS, SKY, SHADOW],
             ),
         };
         PassDesc {
@@ -818,6 +818,7 @@ impl Renderer {
                     | Stage::Floor
                     | Stage::Panel
                     | Stage::River
+                    | Stage::Post
             ) {
                 entries.push(Entry {
                     binding: 19,
@@ -901,20 +902,6 @@ impl Renderer {
                 entries.push(Entry {
                     binding: 21,
                     resource: Res::TextureView(&fluid.waves),
-                });
-            }
-            if stage == Stage::Post {
-                entries.push(Entry {
-                    binding: 19,
-                    resource: Res::TextureView(&cloud_view),
-                });
-                entries.push(Entry {
-                    binding: 1,
-                    resource: Res::TextureView(&sun_view),
-                });
-                entries.push(Entry {
-                    binding: 2,
-                    resource: Res::Sampler(&compare),
                 });
             }
             if stage == Stage::Post {

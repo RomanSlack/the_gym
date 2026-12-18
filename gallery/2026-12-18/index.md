@@ -37,3 +37,11 @@
 - v75-gorge_falls.png Live Gym viewer, GPU particle flow at 1600x900.
 - v75-frame_gorge.png Live Gym viewer, GPU particle flow at 1600x900.
 - v75-gorge_falls.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v76-falls_side.png Live Gym viewer, GPU particle flow at 960x540.
+- v77-gorge_falls.png Live Gym viewer, GPU particle flow at 1280x720.
+- v77-falls_side.png Live Gym viewer, GPU particle flow at 800x450.
+- v77-forest_edge.png Live Gym viewer, GPU particle flow at 800x450.
+- v78-forest_edge.png Live Gym viewer, GPU particle flow at 960x540.
+- v78-gorge_falls.png Live Gym viewer, GPU particle flow at 1280x720.
+- v78-style_gorge.png Live Gym viewer, GPU particle flow at 960x540.
+- v79-hd-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.

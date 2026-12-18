@@ -20,7 +20,18 @@ fn point(v: &Value) -> Vec3 {
 
 impl Camera {
     pub fn from_shot(scene: &Value, name: &str) -> Self {
-        let pose = &scene["cameras"][name];
+        let probe;
+        let pose = match name {
+            "forest_edge" => {
+                probe = serde_json::json!([[-5.7, 36.3, 1.35], [-8.47, 39.28, 2.35], 32]);
+                &probe
+            }
+            "falls_side" => {
+                probe = serde_json::json!([[1.4, 30.0, -5.1], [-3.3, 36.0, -5.5], 21]);
+                &probe
+            }
+            _ => &scene["cameras"][name],
+        };
         assert!(pose.is_array(), "Unknown perspective camera {name}");
         let eye = point(&pose[0]);
         let dir = (point(&pose[1]) - eye).normalize();
@@ -116,6 +127,106 @@ fn sloping_rock_occludes_only_its_footprint() {
     assert_eq!(bed[240 * 15 + 15], 0.);
 }
 
+// The cached crown starts with paired triangles joining two stem rings.
+// Replace only those faces on nearby trees. Keep the indexed shoots intact.
+fn refine_stem(
+    verts: &mut Vec<u8>,
+    indices: &mut Vec<u8>,
+    base: usize,
+    start: usize,
+    reflection: bool,
+) {
+    let first: [f32; 12] = bytemuck::pod_read_unaligned(&verts[base..base + 48]);
+    let radius = first[0];
+    let mut skip = 0;
+    let mut height = 0f32;
+    for face in indices[start..].chunks_exact(24) {
+        let ids: [u32; 6] = bytemuck::pod_read_unaligned(face);
+        let z = ids.map(|id| {
+            let pos = base + id as usize * 48 + 8;
+            f32::from_le_bytes(verts[pos..pos + 4].try_into().unwrap())
+        });
+        if z[0] >= 0. || z[1] >= 0. || z[2] <= 0. {
+            break;
+        }
+        height = z[2];
+        skip += 24;
+    }
+    if skip == 0 || height < 4. {
+        return;
+    }
+    indices.drain(start..start + skip);
+    let mut ring = |center: Vec3, x: Vec3, y: Vec3, r: f32, sides: u32, connect: bool| {
+        let root = ((verts.len() - base) / 48) as u32;
+        for j in 0..sides {
+            let a = std::f32::consts::TAU * j as f32 / sides as f32;
+            let n = x * a.cos() + y * a.sin();
+            let bark =
+                1. + 0.047 * (a * 5. + center.z).sin() + 0.029 * (a * 3. - center.z * 3.).cos();
+            let p = center + n * r * bark;
+            let mut v = first;
+            v[..3].copy_from_slice(&p.to_array());
+            v[3..6].copy_from_slice(&n.to_array());
+            verts.extend_from_slice(bytemuck::bytes_of(&v));
+            if connect {
+                let a = root + j;
+                let b = root + (j + 1) % sides;
+                indices.extend_from_slice(bytemuck::cast_slice(&[
+                    a - sides,
+                    b - sides,
+                    a,
+                    b - sides,
+                    b,
+                    a,
+                ]));
+            }
+        }
+    };
+    let steps = if reflection { 6 } else { 16 };
+    for j in 0..=steps {
+        let t = (j as f32 / steps as f32).powi(2);
+        let z = first[2] + t * (height - first[2]);
+        let flare = 0.61 * (-z.max(0.) * 2.6).exp();
+        ring(
+            Vec3::Z * z,
+            Vec3::X,
+            Vec3::Y,
+            radius * (1. - 0.75 * t + flare),
+            if reflection { 6 } else { 10 },
+            j != 0,
+        );
+    }
+    // Short dead branches below the live crown, in alternating whorls.
+    for j in 0..if reflection { 0 } else { 13 } {
+        let k = j as f32;
+        let angle = 2.4 * k + height;
+        let dir = Vec3::new(angle.cos(), angle.sin(), 0.);
+        let side = Vec3::Z.cross(dir);
+        let h = height * (0.098 + 0.034 * k + 0.013 * angle.sin());
+        let r = radius * (1. - 0.75 * h / height);
+        let tip = dir * r * (1.36 + 2.7 * (k * 5.1).sin().powi(4));
+        let root = Vec3::Z * h;
+        ring(root + dir * r * 0.62, side, Vec3::Z, r * 0.25, 4, false);
+        ring(root + dir * r * 1.19, side, Vec3::Z, r * 0.14, 4, true);
+        ring(
+            root + tip + Vec3::Z * (0.32 * tip.length() * (k * 7.).cos()),
+            side,
+            Vec3::Z,
+            r * 0.064,
+            4,
+            true,
+        );
+    }
+    // Apply the same sweep to the limbs, needles and trunk.
+    for v in verts[base..].chunks_exact_mut(48) {
+        let mut p: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
+        let t = p[2].max(0.) / height;
+        p[0] += t * height * 0.035 + radius * 0.42 * (t * 9.).sin();
+        p[1] += radius * 0.31 * (t * 13.).sin();
+        v[..12].copy_from_slice(bytemuck::bytes_of(&p));
+    }
+}
+
 pub struct Batch {
     pub indices: std::ops::Range<u32>,
     pub base: i32,
@@ -207,7 +318,26 @@ impl Scene {
                 let base = (verts.len() / 48) as i32;
                 let start = (indices.len() / 4) as u32;
                 verts.extend_from_slice(take(&mut buf, nv as usize * 48));
+                // Forest batches mix needles and wood. Separate their bark from
+                // material 1 used on indoor timber in the existing site cache.
+                if name == "landscape.bin" && matches!(kind, 1 | 15 | 16) {
+                    for v in verts[base as usize * 48..].chunks_exact_mut(48) {
+                        if v[44..48] == 1f32.to_le_bytes() {
+                            v[44..48].copy_from_slice(&27f32.to_le_bytes());
+                        }
+                    }
+                }
                 indices.extend_from_slice(take(&mut buf, ni as usize * 4));
+                if name == "landscape.bin" && matches!(kind, 15 | 16) {
+                    refine_stem(
+                        &mut verts,
+                        &mut indices,
+                        base as usize * 48,
+                        start as usize * 4,
+                        kind == 15,
+                    );
+                }
+                let ni = (indices.len() / 4) as u32 - start;
                 let mut instances = Vec::new();
                 for _ in 0..nm {
                     let local =
