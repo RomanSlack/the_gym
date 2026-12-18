@@ -1,4 +1,6 @@
+mod rim;
 use glam::{DMat3, Mat4, Vec3, Vec4};
+use rim::{Rim, plant_mesh, scrub_mesh};
 use serde_json::Value;
 use std::{fs, path::Path};
 use stw_celestial::{EarthOrientation, SkyState, Tt};
@@ -28,6 +30,15 @@ impl Camera {
             }
             "stone_bank" => {
                 probe = serde_json::json!([[-2.8, -25., -5.95], [-6.12, -21., -5.68], 31]);
+                &probe
+            }
+            "rim_leaf" | "rim_branch" | "rim_walk" => {
+                let from = if name != "rim_branch" {
+                    [-7.16, 36.94, 1.09]
+                } else {
+                    [-6.35, 35.62, 1.4]
+                };
+                probe = serde_json::json!([from, [-7.53, 37.49, 0.87], 48]);
                 &probe
             }
             "forest_edge" => {
@@ -167,8 +178,76 @@ fn sloping_rock_occludes_only_its_footprint() {
     assert_eq!(bed[240 * 15 + 15], 0.);
 }
 
-// The cached crown starts with paired triangles joining two stem rings.
-// Replace only those faces on nearby trees. Keep the indexed shoots intact.
+// site.crown writes a block of quads for each part of a whorl,
+// always in limb order. Move the entire branch, wood and needles together.
+// Keep the terminal leader and the root position of the tree unchanged.
+fn shape_crown(verts: &mut [u8], indices: &[u8], height: f32, pine: bool) {
+    let limbs = match indices.len() / 24 {
+        n if n == 62 * 6 + 2 => 62,
+        n if n == 115 * 22 + 2 => 115,
+        n if n == 97 * 148 + 2 => 97,
+        _ => return,
+    };
+    let mut seen = vec![false; verts.len() / 48];
+    for (i, quad) in indices[..indices.len() - 48].chunks_exact(24).enumerate() {
+        let j = i % limbs;
+        let t = j as f32 / limbs as f32;
+        let key = (j as u32).wrapping_mul(0x9e3779b9) ^ height.to_bits().rotate_left(13);
+        let variation = ((key ^ (key >> 15)).wrapping_mul(0x85ebca6b) >> 24) as f32 / 255.;
+        let lower = (1. - t).powi(3);
+        let (descent, span, sag) = if pine {
+            (
+                height * lower * (0.006 + 0.115 * variation),
+                1. - lower * (0.41 + 0.39 * variation),
+                0.33 * lower,
+            )
+        } else {
+            (
+                height * (0.5 - variation) * 0.033,
+                0.95 + 0.47 * variation,
+                0.071 * (1. - t),
+            )
+        };
+        let ids: [u32; 6] = bytemuck::pod_read_unaligned(quad);
+        for id in ids {
+            let id = id as usize;
+            if seen[id] {
+                continue;
+            }
+            seen[id] = true;
+            let v = &mut verts[48 * id..][..12];
+            let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(v);
+            let new_z = z - descent - sag * x.hypot(y);
+            v.copy_from_slice(bytemuck::bytes_of(&[x * span, y * span, new_z]));
+        }
+    }
+}
+
+#[test]
+fn canopy_parts_follow_their_limb_and_leave_the_leader_in_place() {
+    for (limbs, parts) in [(62, 6), (115, 22), (97, 148)] {
+        let mut vertices = [[0_f32; 12]; 3];
+        for v in &mut vertices {
+            v[..3].copy_from_slice(&[1., 0., 8.]);
+        }
+        let original = vertices[2];
+        let mut indices = vec![[0_u32; 6]; limbs * parts];
+        // An independently indexed spray at the same position as the
+        // first limb must receive exactly the same transform, once.
+        indices[limbs] = [1; 6];
+        indices.extend([[2; 6]; 2]);
+        shape_crown(
+            bytemuck::cast_slice_mut(&mut vertices),
+            bytemuck::cast_slice(&indices),
+            13.,
+            true,
+        );
+        assert_eq!(vertices[0], vertices[1]);
+        assert!(vertices[0][0] < 1.);
+        assert_eq!(vertices[2], original);
+    }
+}
+
 fn refine_stem(
     verts: &mut Vec<u8>,
     indices: &mut Vec<u8>,
@@ -196,6 +275,8 @@ fn refine_stem(
         return None;
     }
     indices.drain(start..start + skip);
+    let pine = first[6] > 0.12;
+    shape_crown(&mut verts[base..], &indices[start..], height, pine);
     let mut ring = |center: Vec3, x: Vec3, y: Vec3, r: f32, sides: u32, connect: bool| {
         let root = ((verts.len() - base) / 48) as u32;
         for j in 0..sides {
@@ -236,7 +317,8 @@ fn refine_stem(
             j != 0,
         );
     }
-    // Short dead branches below the live crown, in alternating whorls.
+    // Pines often retain a few forked limbs immediately below the
+    // live canopy. The low stubs stay short and clear of the trail.
     for j in 0..if reflection { 0 } else { 13 } {
         let k = j as f32;
         let angle = 2.4 * k + height;
@@ -244,18 +326,29 @@ fn refine_stem(
         let side = Vec3::Z.cross(dir);
         let h = height * (0.098 + 0.034 * k + 0.013 * angle.sin());
         let r = radius * (1. - 0.75 * h / height);
-        let tip = dir * r * (1.36 + 2.7 * (k * 5.1).sin().powi(4));
+        let fork = pine && j >= 6 && j % 3 != 0;
+        let span =
+            r * (1.36 + 2.7 * (k * 5.1).sin().powi(4)) + if fork { 0.11 * height } else { 0. };
         let root = Vec3::Z * h;
+        let bend = root + dir * (span * 0.54) + Vec3::Z * (span * 0.17);
+        let tip =
+            root + dir * span + Vec3::Z * (0.32 * span * (k * 7.).cos()) + side * (0.12 * span);
         ring(root + dir * r * 0.62, side, Vec3::Z, r * 0.25, 4, false);
-        ring(root + dir * r * 1.19, side, Vec3::Z, r * 0.14, 4, true);
-        ring(
-            root + tip + Vec3::Z * (0.32 * tip.length() * (k * 7.).cos()),
-            side,
-            Vec3::Z,
-            r * 0.064,
-            4,
-            true,
-        );
+        if fork {
+            ring(bend, side, Vec3::Z, r * 0.14, 4, true);
+        }
+        ring(tip, side, Vec3::Z, r * 0.064, 4, true);
+        if fork {
+            ring(bend, dir, Vec3::Z, r * 0.094, 4, false);
+            ring(
+                bend + (side * 0.28 + dir * 0.23 - Vec3::Z * 0.12) * span,
+                dir,
+                Vec3::Z,
+                r * 0.018,
+                4,
+                true,
+            );
+        }
     }
     // Recompute culling bounds while bending limbs, needles and trunk.
     let mut lo = Vec3::splat(f32::INFINITY);
@@ -274,13 +367,17 @@ fn refine_stem(
             v[36..40].copy_from_slice(&(-reach).to_le_bytes());
         }
         let lobe = (1.7 * x + 0.6 * z).sin() + 0.7 * (2.1 * y - 0.43 * z).sin();
-        let pine = first[6] > 0.12;
-        let spread = 1. + reach.min(1.) * lobe * if pine { 0.19 } else { 0.14 };
+
+        let spread = 1. + reach.min(1.) * lobe * if pine { 0.13 } else { 0.11 };
         p[0] *= spread;
         p[1] *= spread;
         p[2] += reach
-            * (0.19 * (y * 1.7 + x * 0.5 + z * 0.66).sin()
-                + if pine { 0.05 } else { -0.14 * (1. - t) });
+            * (0.12 * (y * 1.7 + x * 0.5 + z * 0.66).sin()
+                + if pine {
+                    -0.34 * (1. - t)
+                } else {
+                    -0.21 * (1. - t)
+                });
         p[0] += t * height * 0.035 + radius * 0.42 * (t * 9.).sin();
         p[1] += radius * 0.31 * (t * 13.).sin();
         v[..12].copy_from_slice(bytemuck::bytes_of(&p));
@@ -306,10 +403,11 @@ fn bend_grass(
         let [a, b, c]: [[f32; 12]; 3] = bytemuck::pod_read_unaligned(tri);
         let pos = |v: [f32; 12]| Vec3::new(v[0], v[1], v[2]);
         let foot = (pos(a) + pos(b)) * 0.5;
-        let side = (pos(b) - pos(a)) * 0.32;
+        let side = (pos(b) - pos(a)) * (0.245 + 0.061 * (j as f32 * 3.8).cos());
         let lean = pos(c) - foot;
         let bend = (j as f32 * 4.31).sin();
-        let mid = foot + lean * Vec3::new(0.35, 0.35, 0.67) + side * bend;
+        let mid = foot + lean * Vec3::new(0.39, 0.39, 0.63) + side * bend;
+        let waist = side * 0.51 + Vec3::Z * (bend * side.length() * 0.54);
         let tip = foot + lean * Vec3::new(1.34, 1.34, 0.79 + 0.22 * bend) + side * 3. * bend;
         let lower = side.cross(mid - foot).normalize();
         let upper = side.cross(tip - mid).normalize();
@@ -318,22 +416,26 @@ fn bend_grass(
         } else {
             Vec3::new(0.77, 0.93, 1.12)
         };
-        let mut add = |p: Vec3, n: Vec3, gain: f32| {
+        let mut add = |p: Vec3, n: Vec3, gain: f32, u: f32, t: f32| {
             let mut v = a;
             v[..3].copy_from_slice(&p.to_array());
             v[3..6].copy_from_slice(&n.to_array());
             let color = Vec3::new(a[6], a[7], a[8]) * tint * gain;
             v[6..9].copy_from_slice(&color.to_array());
+            v[9] = u;
+            v[10] = t;
             verts.extend_from_slice(bytemuck::bytes_of(&v));
             lo = lo.min(p);
             hi = hi.max(p);
         };
         let i = 5 * j as u32;
-        add(foot - side, lower, 0.22);
-        add(foot + side, lower, 0.22);
-        add(mid - side * 0.63, lower.lerp(upper, 0.5), 0.85);
-        add(mid + side * 0.63, lower.lerp(upper, 0.5), 0.85);
-        add(tip, upper, 1.12);
+        let curve = side.normalize() * 0.44;
+        let normal = lower.lerp(upper, 0.5);
+        add(foot - side, (lower + curve).normalize(), 0.34, -1., 0.);
+        add(foot + side, (lower - curve).normalize(), 0.34, 1., 0.);
+        add(mid - waist, (normal + curve).normalize(), 0.84, -0.58, 0.61);
+        add(mid + waist, (normal - curve).normalize(), 0.84, 0.58, 0.61);
+        add(tip, upper, 1.19, 0., 1.);
         indices.extend_from_slice(bytemuck::cast_slice(&[
             i,
             i + 1,
@@ -350,7 +452,8 @@ fn bend_grass(
 }
 
 // The exporter masks out a metre of understory around steep terrain.
-// Fill only mixed woodland and rock triangles near the upstream rim.
+// Continue the understory through the full woodland strip just
+// behind the mixed triangles so there is no bare ring at the edge.
 // Anchor roots on the indexed ground, including the extra grid lines
 // inserted by the building cuts. Bare breaks separate the colonies.
 fn bank_margin(ground: &[u8], faces: &[u8], origin: Vec3, plants: &mut Vec<(Mat4, Vec3, Vec3)>) {
@@ -367,7 +470,8 @@ fn bank_margin(ground: &[u8], faces: &[u8], origin: Vec3, plants: &mut Vec<(Mat4
         if local.x.abs() > 15.
             || local.y.abs() > 18.
             || local.z < 4.
-            || !(0.08..0.98).contains(&mid.w)
+            || mid.w < 0.08
+            || (mid.w >= 0.98 && local.x.abs() > 8.5)
         {
             continue;
         }
@@ -378,17 +482,18 @@ fn bank_margin(ground: &[u8], faces: &[u8], origin: Vec3, plants: &mut Vec<(Mat4
         let n = normal.normalize();
         let tilt = glam::Quat::from_rotation_arc(Vec3::Z, n.lerp(Vec3::Z, 0.28).normalize());
         let mut h = (i as u32).wrapping_mul(0x9e3779b9);
-        for _ in 0..(h >> 29) {
+        let count = h >> 29;
+        for _ in 0..count {
             h = h.wrapping_mul(1664525).wrapping_add(1013904223);
             let u = ((h >> 8) & 255) as f32 / 256.;
             let v = ((h >> 16) & 255) as f32 / 256.;
             let root = a.lerp(b, u).lerp(c, 1. - v.sqrt());
-            let size = (0.72 + 1.45 * root.w) * (0.66 + (h & 255) as f32 * 0.003);
+            let size = (0.78 + 1.12 * root.w) * (0.31 + (h & 255) as f32 * 0.0032);
             let rot = tilt * glam::Quat::from_rotation_z((h >> 24) as f32 * 0.02454);
             let m = Mat4::from_scale_rotation_translation(
                 Vec3::splat(size),
                 rot,
-                root.truncate() - 0.012 * n,
+                root.truncate() - 0.008 * n,
             );
             plants.push(instance(m, Vec3::ZERO, Vec3::splat(0.16)));
         }
@@ -416,50 +521,6 @@ fn shelf_plants(wall: &[u8], water_level: f32, plants: &mut Vec<(Mat4, Vec3, Vec
         let p = Vec3::new(x, y, z) - 0.009 * n;
         let m = Mat4::from_scale_rotation_translation(Vec3::splat(size), rot, p);
         plants.push(instance(m, Vec3::ZERO, Vec3::splat(0.16)));
-    }
-}
-
-fn plant_mesh(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
-    // Broad basal leaves trail over a ledge, younger leaves stand up.
-    for j in 0..19u32 {
-        let t = j as f32 / 19.;
-        let (s, c) = (j as f32 * 2.399963).sin_cos();
-        let d = Vec3::new(c, s, 0.);
-        let side = Vec3::Z.cross(d) * (0.015 - 0.009 * t);
-        let mid = d * (0.072 - 0.057 * t) + Vec3::Z * (0.022 + 0.025 * t);
-        let tip = d * (0.124 - 0.102 * t) + Vec3::Z * (0.105 * t - 0.021);
-        let mut leaf = |p: Vec3, n: Vec3, k: f32| {
-            let [x, y, z] = p.to_array();
-            let [a, b, c] = n.normalize().to_array();
-            let v = [
-                x,
-                y,
-                z,
-                a,
-                b,
-                c,
-                0.104 * k,
-                0.162 * k,
-                0.041 * k,
-                0.84,
-                0.,
-                3.,
-            ];
-            verts.extend_from_slice(bytemuck::bytes_of(&v));
-        };
-        leaf(Vec3::ZERO, Vec3::Z - d, 0.23);
-        leaf(mid - side, Vec3::Z + side * 26., 0.68 + t * 0.42);
-        leaf(mid + side, Vec3::Z - side * 26., 0.79 + t * 0.38);
-        leaf(tip, Vec3::Z + d * (1. - 2. * t), 1.22);
-        let i = 4 * j;
-        indices.extend_from_slice(bytemuck::cast_slice(&[
-            i,
-            i + 1,
-            i + 2,
-            i + 2,
-            i + 1,
-            i + 3,
-        ]));
     }
 }
 
@@ -629,10 +690,12 @@ impl Scene {
         let mut bed = vec![0.; BED * origins.len()];
         let mut lips = vec![None; origins.len()];
         let mut plants = Vec::new();
+        let mut scrub = Vec::new();
         let water_level = data["water"].as_f64().unwrap_or_default() as f32;
         let mut verts = Vec::new();
         let mut indices = Vec::new();
         let mut batches = Vec::new();
+        let mut rim = Rim::default();
         let mut count = 0;
         let mut triangles = 0;
         for (name, placements) in data["models"].as_object().unwrap() {
@@ -687,6 +750,29 @@ impl Scene {
                 {
                     let bank_start = verts.len();
                     crate::strata::banks(origin, |face, n, gain| {
+                        let p = face.iter().copied().sum::<Vec3>() / face.len() as f32;
+                        let h = p.z - water_level;
+                        let seed =
+                            p.x.to_bits().wrapping_mul(0x9e3779b9) ^ p.y.to_bits().rotate_left(13);
+                        let high = h > 6.3;
+                        if n.z > 0.38
+                            && h > 0.63
+                            && (p.y < origin.y || (p.x - origin.x - 6.).abs() > 3.5)
+                            && (seed & 255) < if high { 81 } else { 11 }
+                        {
+                            let size = (0.6 + ((seed >> 10) & 255) as f32 * 0.0039)
+                                * if high { 1.72 } else { 0.87 };
+                            let rot = glam::Quat::from_rotation_arc(
+                                Vec3::Z,
+                                n.lerp(Vec3::Z, 0.4).normalize(),
+                            ) * glam::Quat::from_rotation_z((seed >> 24) as f32 * 0.025);
+                            let m = Mat4::from_scale_rotation_translation(
+                                Vec3::splat(size),
+                                rot,
+                                p - 0.016 * n,
+                            );
+                            scrub.push(instance(m, Vec3::ZERO, Vec3::splat(0.86)));
+                        }
                         let first = (verts.len() / 48) as u32 - base as u32;
                         for &p in face {
                             bounds.0 = bounds.0.min(p);
@@ -725,6 +811,9 @@ impl Scene {
                     && kind == 6
                     && let Some(&origin) = origins.first()
                 {
+                    if y < 137. && b > 27. && x < 7. && a > -21. {
+                        rim.sample(&verts[base as usize * 48..]);
+                    }
                     let local = origin + Vec3::new(6., 5., 0.);
                     if a >= local.x - 15.
                         && x <= local.x + 15.
@@ -798,6 +887,16 @@ impl Scene {
                             .map(|world| instance(*world * local, mid, half)),
                     );
                 }
+                if name == "landscape.bin" && matches!(kind, 15 | 16) {
+                    let p = base as usize * 48;
+                    rim.extend(
+                        kind,
+                        bytemuck::pod_read_unaligned(&verts[p..p + 48]),
+                        mid,
+                        half,
+                        &mut instances,
+                    );
+                }
                 if name == "landscape.bin" && matches!(kind, 6 | 12) {
                     for (&origin, surface) in origins.iter().zip(bed.chunks_exact_mut(BED)) {
                         for &(m, center, extent) in &instances {
@@ -836,10 +935,51 @@ impl Scene {
                 });
             }
         }
-        if !plants.is_empty() {
+        // The lip and submerged outcrops can carry a moss tint too.
+        // Keep the same channel clear of rosettes and cached grasses.
+        let above_channel = |(m, _, _): &(Mat4, Vec3, Vec3)| {
+            let p = m.w_axis.truncate();
+            !origins.iter().zip(&lips).any(|(origin, lip)| {
+                let q = p - *origin;
+                (q.x - 6.).abs() < 3.5
+                    && (0.0..7.).contains(&q.y)
+                    && lip.is_some_and(|level| p.z < level + 0.15)
+            })
+        };
+        plants.retain(above_channel);
+        for batch in &mut batches {
+            if batch.landscape && matches!(batch.kind, 10 | 11) {
+                let patch = batch.instances.get_mut();
+                let before = patch.len();
+                patch.retain(above_channel);
+                let removed = before - patch.len();
+                count -= removed;
+                triangles -= removed * batch.indices.len() / 3;
+            }
+        }
+        scrub.extend(
+            rim.shrubs
+                .into_iter()
+                .flatten()
+                .map(|m| instance(m, Vec3::ZERO, Vec3::splat(0.86))),
+        );
+        let saplings = rim
+            .saplings
+            .into_iter()
+            .flatten()
+            .map(|m| instance(m, Vec3::Z * 1.9, Vec3::new(2.6, 2.6, 2.6)))
+            .collect();
+        for (plants, mesh) in [
+            (plants, plant_mesh as fn(&mut Vec<u8>, &mut Vec<u8>)),
+            (scrub, scrub_mesh::<false>),
+            (saplings, scrub_mesh::<true>),
+        ] {
+            if plants.is_empty() {
+                continue;
+            }
             let base = (verts.len() / 48) as i32;
             let start = (indices.len() / 4) as u32;
-            plant_mesh(&mut verts, &mut indices);
+            mesh(&mut verts, &mut indices);
             let end = (indices.len() / 4) as u32;
             count += plants.len();
             triangles += plants.len() * (end - start) as usize / 3;

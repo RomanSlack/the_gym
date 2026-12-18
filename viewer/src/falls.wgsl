@@ -58,7 +58,10 @@ fn emit(id:u32,tick:u32)->Parcel {
     let depth=clamp(.28+.13*(j.w-3.)-.21*surge,.12,.41);
     let layer=fract(f32(tick%period)*.618034+f32(id>>8u)*.414214+.13*u.z);
     let p=vec3f(j.x+.039*u.x,min(6.49,j.y+.19+.38*u.y),j.z+.035+depth*layer);
-    let v=vec3f(.065*sin(j.x*3.+t*2.)+.57*u.x,-j.w+surge+.53*u.y,.28*u.z);
+    // Converge neighbouring streamlines over individual channels.
+    // Inlet count and mass stay fixed as the cross-flow changes.
+    let cross_flow=0.158*sin(5.7*j.x+.64*sin(1.9*t))+.155*sin(11.3*j.x-.74*t)+.087*sin(21.*j.x+3.4*t);
+    let v=vec3f(cross_flow+0.324*u.x,-j.w+surge+0.49*u.y,.33*u.z);
     return Parcel(p,tick,v,0.);
 }
 @compute @workgroup_size(128)
@@ -107,7 +110,7 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
             let expose=1.-smoothstep(.05,.78,h.x);
             let strain=smoothstep(1.15,5.,-a.v.z);
             let shear=min(2.,length(mean-a.v));
-            let rate=strain*(1.9+4.6*expose+shear)+.32*shear;
+            let rate=strain*(2.84+4.6*expose+shear)+.32*shear;
             a.air+=(1.-a.air)*step_s*rate;
             a.v+=.047*h.x*(mean-a.v)-step_s*12.*gradient*smoothstep(.24,.80,h.x);
         } else {
@@ -130,7 +133,27 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
             let floor_z=bed(a.p.xy,fall);
             if floor_z>0. && a.p.z<floor_z+.025 {
                 a.p.z=floor_z+.025;
-                a.v.z=abs(a.v.z)*.16;
+                // Follow a sloped ledge downstream. One-sided differences
+                // reject drop-offs beyond the support of this parcel.
+                let x=vec2f(.075,0.);
+                let y=x.yx;
+                let dl=vec4f(bed(a.p.xy-x,fall),bed(a.p.xy+x,fall),
+                             bed(a.p.xy-y,fall),bed(a.p.xy+y,fall))-floor_z;
+                let ok=1.-smoothstep(vec4f(.13),vec4f(.25),abs(dl));
+                let rise=dl*ok;
+                let normal=normalize(vec3f((rise.xz-rise.yw)/max(vec2f(1.),ok.xz+ok.yw),.075));
+                let incoming=max(0.,-dot(normal,a.v));
+                let slide=a.v+normal*incoming;
+                // High-speed impacts aerate and shed a small fan of drops.
+                // Never emit an extra parcel or change the inlet discharge.
+                let smash=smoothstep(2.1,7.6,incoming);
+                let key=hash32(id+tick*65537u);
+                let eject=smash*rnd(key);
+                let tangent=normalize(vec3f(normal.z,0.,-normal.x));
+                a.v=slide*(.994-0.081*smash)+incoming*((.09+0.271*eject*eject)*normal+
+                    0.518*smash*(rnd(key+1u)-.5)*tangent);
+                if a.air<=1. {a.air+=smash*0.581*(1.-a.air);}
+
             }
         }
         if a.p.z<0. && a.air<=1. {
@@ -139,9 +162,9 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
             let seed=hash32(id+tick*65537u);
             let speed=length(a.v);
             let angle=rnd(seed)*6.2831853;
-            let radial=(.06+.30*rnd(seed+1u))*speed;
+            let radial=(.06+0.2*rnd(seed+1u))*speed;
             let kick=rnd(seed+2u);
-            a.v=vec3f(vec2f(cos(angle),sin(angle))*radial+vec2f(0.,-.88),speed*(.08+.57*kick*kick*kick));
+            a.v=vec3f(vec2f(cos(angle),sin(angle))*radial+vec2f(0.,-.88),speed*(.08+0.517*kick*kick*kick));
             a.p.z=.01;
             a.air=2.;
         }
@@ -153,7 +176,7 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
     let q=a.p*scale-.5;
     let base=vec3i(floor(q));
     let f=fract(q);
-    let weight=select(256.,45.,a.air>1.);
+    let weight=select(256.,62.394,a.air>1.);
     for(var i=0u;i<8u;i++){
         let off=vec3u(i,i>>1u,i>>2u)&vec3u(1);
         let loc=vec3u(base+vec3i(off));
@@ -213,7 +236,10 @@ fn circulation(j:u32,discharge:f32)->f32 {
     let y=(f32(j/128u%128u)-99.)*.125;
     let reach=clamp(across,-3.6,3.6);
     let return_flow=smoothstep(.35,1.65,y)*(1.-smoothstep(2.1,3.4,y));
-    return discharge*(.103-.17*return_flow)*reach+.55*boil*clamp(across*.66,-1.,1.);
+    // Entrained air diffuses behind the curtain too. Local turbulence
+    // drives the roller there in the direction of the returning water.
+    let roller=0.70836*boil*clamp(across*.66,-1.,1.);
+    return discharge*(.103-.17*return_flow)*reach+roller*(1.-1.65*return_flow);
 }
 @compute @workgroup_size(8,8)
 fn ripple(@builtin(global_invocation_id) c:vec3u) {
@@ -236,7 +262,7 @@ fn ripple(@builtin(global_invocation_id) c:vec3u) {
         // continuously accelerate the whole pool downward.
         let v=(old.y+.05138*lap.x)*damping;
         let height=(old.x+v-.006*min(impact,6.))*.998;
-        let boil=saturate(.966*old.w+.17*lap.w+.18*impact);
+        let boil=saturate(0.98133*old.w+.18*lap.w+.23*impact);
         // Drive the reach from accumulated impact energy across the
         // plunge line. A blocked sill must leave its pool motionless.
         let row=(c.y/128u)*16384u+100u*128u;
@@ -249,8 +275,8 @@ fn ripple(@builtin(global_invocation_id) c:vec3u) {
         psi=select(0.,.25*(sw+se+nw+ne),discharge>0. || boil>0.);
         let flux=foam_flux(old,a,sw-nw)+foam_flux(old,b,ne-se)+
                  foam_flux(old,d,.006+se-sw)+foam_flux(old,u,nw-ne-.006);
-        let foam=(old.z-flux+.022*lap.z)*.989;
-        value=vec4f(height,v,saturate(foam+.21*impact),boil);
+        let foam=(old.z-flux+0.02812*lap.z)*0.998;
+        value=vec4f(height,v,saturate(foam+0.39923*impact),boil);
     }
     next[j]=value;
     // Keep vertical velocity in the simulation. The renderer needs

@@ -226,6 +226,10 @@ fn headless(c: Config, data: &Value) {
                     "libx264",
                     "-preset",
                     "veryfast",
+                    // Keep one group of pictures for this five-second take.
+                    // A compulsory keyframe at 250 made fine needles flash.
+                    "-g",
+                    "300",
                     "-crf",
                     "16",
                     "-pix_fmt",
@@ -247,9 +251,11 @@ fn headless(c: Config, data: &Value) {
                 let u = i as f32 / 299.;
                 let travel = if c.camera == "style_gorge" { 15. } else { 1.25 };
                 let ease = u * u * (3. - 2. * u);
-                if c.camera == "pine_walk" {
+                if matches!(c.camera.as_str(), "pine_walk" | "rim_walk") {
                     // Reverse the same path to expose discontinuities in detail.
-                    pose.eye -= camera.forward() * (2. * (1. + (u * std::f32::consts::TAU).cos()));
+                    let range = if c.camera == "rim_walk" { 0.8 } else { 2. };
+                    pose.eye -=
+                        camera.forward() * (range * (1. + (u * std::f32::consts::TAU).cos()));
                 } else if !matches!(
                     c.camera.as_str(),
                     "gorge_falls"
@@ -257,6 +263,8 @@ fn headless(c: Config, data: &Value) {
                         | "falls_crest"
                         | "falls_side"
                         | "forest_edge"
+                        | "rim_leaf"
+                        | "rim_branch"
                         | "pine_bark"
                         | "plunge_pool"
                         | "falls_low"
@@ -292,9 +300,10 @@ fn headless(c: Config, data: &Value) {
             let mut pose = camera;
             let phase = i as f32 / c.frames as f32 * std::f32::consts::TAU;
             match c.camera.as_str() {
+                "rim_walk" => pose.eye -= camera.forward() * (0.8 * (1. + phase.cos())),
                 "pine_walk" => pose.eye -= camera.forward() * (2. * (1. + phase.cos())),
                 // The generic forward sweep would pass through the trunk.
-                "pine_bark" | "forest_edge" | "falls_low" => {}
+                "pine_bark" | "forest_edge" | "falls_low" | "rim_leaf" | "rim_branch" => {}
                 _ => {
                     pose.yaw += phase.sin() * 0.27;
                     pose.eye += camera.forward() * (1. - phase.cos()) * 0.55;

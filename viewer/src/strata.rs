@@ -87,6 +87,28 @@ fn fracture(
     if corners.is_empty() || depth == 0 || size < 0.27 || (depth < 4 && sample(key) < 0.14) {
         // Clip the exposed tips where three or more planes meet.
         let count = cuts.len();
+        // Spall long edges between the exposed facets. Keep the
+        // original planes over their interiors and all contact surfaces.
+        for j in 0..corners.len() {
+            let a = corners[j];
+            let b = corners[(j + 1) % corners.len()];
+            let length = a.distance(b);
+            if length < 0.17 {
+                continue;
+            }
+            let mut edge = direction;
+            for &(axis, h) in &cuts[1..count] {
+                if (axis.dot(a) - h).abs() < 0.0001 && (axis.dot(b) - h).abs() < 0.0001 {
+                    edge += axis.normalize() * (0.43 + 1.12 * sample(key + j as u32 + 7));
+                }
+            }
+            if edge.dot(direction) > 0.12 && edge.cross(direction).length_squared() > 0.04 {
+                let loss = (0.012 + 0.066 * sample(key + j as u32 + 19)) * length.min(1.);
+                let cut = edge.normalize()
+                    + (b - a) / length * (0.052 * (sample(key + j as u32 + 21) - 0.5));
+                cuts.push((cut, cut.dot((a + b) * 0.5) - loss));
+            }
+        }
         for (j, p) in corners.into_iter().enumerate() {
             let mut edge = Vec3::ZERO;
             for &(a, h) in &cuts[..count] {
@@ -94,7 +116,7 @@ fn fracture(
                     edge += a.normalize();
                 }
             }
-            let depth = (0.018 + 0.13 * sample(key.wrapping_add(j as u32))) * size.min(1.);
+            let depth = (0.017 + 0.10 * sample(key.wrapping_add(j as u32))) * size.min(1.);
             cuts.push((edge, edge.dot(p) - depth * edge.length()));
         }
         mass(centre, cuts, gain, emit);
@@ -169,9 +191,9 @@ pub fn banks(origin: Vec3, mut emit: impl FnMut(&[Vec3], Vec3, f32)) {
                 );
             let inward = Vec3::new(-sign, -0.215 * sign, 0.);
             let head = ((along + 1.) / 5.).clamp(0., 1.);
-            let reach = (if side == 0 { 1.23 } else { -0.39 })
+            let reach = (if side == 0 { 1.18 } else { -0.39 })
                 + 0.99 * sample(key + 1)
-                + head * if side == 0 { 1.29 } else { 1.79 };
+                + head * if side == 0 { 1.2 } else { 1.79 };
             let top = 2.38 + 1.89 * sample(key + 2) + 1.8 * head;
             let mut low = -8.;
             for j in 0..12 {
@@ -184,7 +206,7 @@ pub fn banks(origin: Vec3, mut emit: impl FnMut(&[Vec3], Vec3, f32)) {
                         -0.045 + 0.25 * sample(k + 2),
                     );
                 let front = reach + 0.69 * (sample(k + 3) - 0.5);
-                let gap = 0.007 + 0.021 * sample(k + 4);
+                let gap = 0.007 + 0.016 * sample(k + 4);
                 let mut cuts = vec![
                     (plane, front),
                     (
@@ -214,8 +236,12 @@ pub fn banks(origin: Vec3, mut emit: impl FnMut(&[Vec3], Vec3, f32)) {
                 ];
                 // Near the left shoulder the cross joint is the exposed
                 // face. Let that face retreat instead of the buried side.
-                if side == 0 && along > -3. {
+                if side == 0 && along > -1.45 {
                     cuts.swap(0, 1);
+                    cuts.push((
+                        plane + joint * 0.36 - dip * 0.12,
+                        front + 0.36 * half - 0.12 * low - 0.42,
+                    ));
                     cuts.push((
                         plane - joint * 0.37 + dip * 0.12,
                         front + half * 0.37 + high.min(3.) * 0.12 - 0.33,
@@ -246,13 +272,13 @@ pub fn banks(origin: Vec3, mut emit: impl FnMut(&[Vec3], Vec3, f32)) {
         (3.4, 0.1, 1.42, 0.62, 1.95, 0.59),
         (3.0, 1.8, 2.18, 1.12, 2.02, 0.83),
         (2.5, 3.7, 3.62, 1.02, 2.08, 0.69),
-        (3.0, 5.2, 5.81, 0.81, 1.51, 0.82),
+        (3.18, 5.2, 5.81, 0.81, 1.51, 0.82),
         (10.4, -4.8, 0.25, 0.87, 0.72, -0.23),
         (10.0, -3.0, 0.49, 0.58, 0.83, -0.41),
         (9.8, 1.5, 0.69, 1.35, 1.63, -0.37),
         (9.5, 3.7, 1.09, 0.93, 1.37, -0.29),
         (2.48, 2.9, 3.26, 0.48, 1.86, 1.07),
-        (2.79, 4.1, 4.64, 0.64, 1.07, 0.92),
+        (2.97, 4.1, 4.64, 0.64, 1.07, 0.92),
     ]
     .into_iter()
     .enumerate()

@@ -260,3 +260,17 @@ The upper gorge rock generator lives in `src/strata.rs`. Check
 `--camera falls_low --utc 08:30` for dry faces and wet pool ribs, then
 `falls_side` for water contact. See the [rock study](gorge-study.md#upper-fall-rock-study-18-december)
 before changing joint spacing, displacement or material sampling.
+
+For the same shrub at two scales, compare `rim_leaf` and `rim_branch`
+with the default 14:30 UTC light. Both use a 48 mm lens. Record
+`--camera rim_walk --clip path.mp4` for a 1.6 m approach and retreat
+along the near camera's axis. The fixed cameras hold still during clips
+and benchmarks. The wind and the simulation keep advancing.
+
+Broadleaves use material 29. Across-blade distance is signed, with zero
+on the midrib. The second channel runs from zero at the stalk to one at
+the tip. Keep both coordinates attached to the original mesh. Wind roll
+and extension vanish at the stalk. Material 10 uses similar coordinates
+for grass. Neither pair encodes metalness. The cutout pass reserves
+lighting alpha from 2 to 3 for needles, storing the ambient share plus
+two so the resolve can identify coverage samples next to clear sky.

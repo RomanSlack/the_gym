@@ -315,3 +315,142 @@ The earlier v166 wide run measured 10.039 ms GPU p99. Geometry, lighting
 and desktop load also changed, so the difference cannot be attributed
 solely to skipping filtered samples. These short Gym runs do not cover
 the full engine Dive.
+
+## Canopy and leaf study, 18 December
+
+The synthetic reference is `gallery/2026-12-18/phone-169.png`, generated
+from the v169 low view. It is a composition and light target. It does
+not measure the real site. The viewer never reads the reference.
+Reproduce the comparison from the repository root with NumPy and OpenCV.
+
+```sh
+day=gallery/2026-12-18
+python3 viewer/compare_gorge.py "$day/phone-169.png" "$day/v169-falls_low.png" "$day/v190-falls_low.png"
+```
+
+Use the 1920 x 1080 low view at 08:30 UTC, time 0. The script downsamples
+to 960 x 540 and measures tone percentiles, Lab colour, three contrast bands
+and coarse spatial luminance in eight fixed regions. A smaller number
+means closer agreement on those features. It is neither a percentage nor a
+test of physical accuracy. We fitted to this frame, so use different views,
+motion and pool tests to catch errors the feature comparison misses.
+The search used temporary parameter overrides. Its selected values live
+in the regular procedural generators and shaders.
+
+The first pass moved from 28.92 at v169 to 17.54 at v175. We compared
+91 shader and solver settings, 76 initial canopy layouts, 73 combinations
+of bank parameters and 101 changes to tree sizes and crown shape.
+The v181 bank fit improved the outline but hurt the brighter shelf.
+We kept the changes to the left bank and restored the other outcrops.
+The canopy trial retained every root. It moved whole limbs with their
+needles and changed the heights of the surrounding spruce. With the new
+leaf and forest floor treatment v190 scored 13.27.
+
+The original canopy dither produced visible rows against the sky.
+The HDR buffer holds transparent black until the sky pass, so a clamp
+based on raw neighbouring colours could throw away the sky behind a
+needle. On the 1920 x 1080 image, over x 420 to 979 and y 0 to 199,
+compare each 8-bit grey pixel with its 3 x 3 median. The share more than
+60 levels away was 2.21% at v182, 1.46% at v183 with stratified sampling
+and a wider history clamp, and 1.19% at v185 with local coverage
+reconstruction. The synthetic reference measured 0.06%. These are
+single-frame diagnostics. A change in the number of twigs also changes
+this number.
+
+The near and medium tests use the same rooted geometry. The blade has a
+shared centre row, curved sides and tapered ends. Smaller veins fade
+as their projected spacing drops. The surface carries pigment, slope
+and roughness variation. The 5 second v190 approach clip visits the
+same range in both directions. Tracking up to 90 corners in the middle
+40% of the frame width, from 30% to 80% of frame height, the largest
+change in median flow magnitude between successive pairs was 0.282 px.
+This includes camera travel, compression and wind. It is not an estimate
+of attachment error on a particular leaf. Leaf margins now roll in
+opposite directions, with zero displacement at the stalk.
+
+### Motion and timing check
+
+A stronger boil initially reversed the return flow behind the curtain.
+The original two-pool test caught it. The turbulent term in the stream
+function now follows the direction of the roller. Ledge impacts remove
+inward velocity against a local bed normal. A limited rebound redirects
+the same parcel. The 5 cm height field cannot represent a cavity underneath
+an overhang. Spray still uses an approximate volume around the impacts.
+
+We evaluated 76 combinations of spray, collision and aeration settings.
+The chosen setting averaged 13.06 versus 14.26 for the unadjusted v191b
+setting at 0, 1.75, 3.25 and 4.85 s. The slide response narrowed the
+curtain compared with the target. The side view revealed plants growing
+inside the flow. Clearing the central 7 m below the lip removed 86 new
+rosette instances and 13 cached plants. Final frame comparison at time 0
+with the synthetic target follows. Lower means closer.
+
+| Build | Mean | Shade | Sun | Ledge | Pine | Sky | Fall | Spray | Pool |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v169 | 28.92 | 23.30 | 24.76 | 23.88 | 54.00 | 26.08 | 29.90 | 15.61 | 33.85 |
+| v195 | 12.79 | 6.92 | 10.71 | 10.72 | 24.58 | 12.61 | 8.78 | 15.89 | 12.13 |
+
+Spray is slightly further from the reference than v169. The pine
+region has the largest residual. The final canopy crop measured 1.43%
+outliers after changing the tree layout. The narrow pale crest and
+repeated faces on the left bank are still visible.
+
+Matched five-second v177b and v195 clips use the same camera driver and
+encoder. In each fixed view, compute mean absolute grey change between
+successive frames, then take the median across all 299 pairs. The
+near crop changed from 2.050 to 0.761 levels and the branch crop from
+1.244 to 0.923. The forest canopy crop (middle 60% of width, top third)
+changed from 4.587 to 0.962. Wind and changes in coverage contribute
+to these numbers. They cannot isolate aliasing. On the moving approach
+the peak change in median flow magnitude increased from 0.318 to
+0.454 px and median grey change increased from 7.095 to 8.100.
+In the low waterfall clip, 180 bank features tracked every 30 frames
+and at the last frame had 0.028 px median and 0.432 px p95 displacement
+from frame zero. This includes moving foliage.
+
+Forcing an I-frame at frame 250 had made fine detail flash. Extending
+the maximum group length to 300 reduced the near crop change at that
+frame from 2.71 to 0.73 levels. All ten v195 desktop PNGs matched the
+v194 build byte for byte. The only difference was the clip encoder.
+
+On the active RTX 4070 SUPER desktop, exclusive GPU lock, 1920 x 1080,
+default 14:30 UTC light, one CPU quota, v194. The timings cover the
+Gym viewer. They exclude video encoding. The longer runs ended at P0
+with graphics clocks between 2625 and 2775 MHz.
+
+| Camera | Frames | FPS | GPU p99 ms | Submit p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| rim_leaf | 240 | 489.10 | 2.360 | 2.405 |
+| rim_branch | 240 | 432.90 | 2.796 | 2.874 |
+| rim_walk | 1200 | 476.43 | 2.686 | 2.990 |
+| forest_edge | 1200 | 315.10 | 3.775 | 3.815 |
+| falls_low | 240 | 200.44 | 5.640 | 5.710 |
+| falls_low | 1200 | 201.75 | 5.760 | 5.718 |
+| falls_bank | 240 | 212.56 | 5.633 | 5.919 |
+| gorge_falls | 240 | 192.22 | 5.759 | 5.853 |
+| style_gorge | 240 | 120.19 | 9.231 | 9.569 |
+| style_gorge | 1200 | 121.68 | 9.106 | 9.217 |
+
+The 240-frame low view lost 17.30 FPS from v169. Median opaque time
+rose from 1.461 to 1.883 ms. The wide view lost 5.20 FPS from the first
+v169 run. All of these short routes stayed below 10 ms GPU p99.
+The full engine Dive was not run.
+
+Final v195 checks over 1200 frames per view, same lock and desktop.
+The dedicated morning run uses the same sun as the live comparison.
+The foliage cameras and wide view retain the default afternoon sun.
+
+| Camera | UTC | FPS | GPU p99 ms | Submit p99 ms |
+| --- | --- | ---: | ---: | ---: |
+| rim_leaf | 14:30 | 502.01 | 2.365 | 2.741 |
+| rim_branch | 14:30 | 428.93 | 2.884 | 2.972 |
+| rim_walk | 14:30 | 474.40 | 2.712 | 2.671 |
+| falls_low | 08:30 | 198.64 | 5.690 | 5.809 |
+| style_gorge | 14:30 | 120.19 | 9.192 | 9.355 |
+
+The production v195 binary reproduced the comparison at 0, 1.75,
+3.25 and 4.85 seconds with scores 12.79, 12.78, 13.01 and 13.68.
+The most visible variation is in the sunlit wall and changing spray.
+The source captures, matched foliage video and evaluation sheets are
+in `gallery/2026-12-18/`. Use `leaf-motion-195.mp4` for the motion
+comparison and `leaf-study-195.png` for the wider framing.
