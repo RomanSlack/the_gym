@@ -22,6 +22,14 @@ impl Camera {
     pub fn from_shot(scene: &Value, name: &str) -> Self {
         let probe;
         let pose = match name {
+            "pine_bark" | "pine_walk" => {
+                probe = serde_json::json!([[-8.075, 38.97, 1.76], [-8.41, 39.315, 1.75], 45]);
+                &probe
+            }
+            "stone_bank" => {
+                probe = serde_json::json!([[-2.8, -25., -5.95], [-6.12, -21., -5.68], 31]);
+                &probe
+            }
             "forest_edge" => {
                 probe = serde_json::json!([[-5.7, 36.3, 1.35], [-8.47, 39.28, 2.35], 32]);
                 &probe
@@ -32,6 +40,10 @@ impl Camera {
             }
             "plunge_pool" => {
                 probe = serde_json::json!([[-0.1, 24.7, -1.55], [-2.7, 33.7, -7.06], 24]);
+                &probe
+            }
+            "falls_crest" => {
+                probe = serde_json::json!([[0.18, 34.4, -0.86], [-3.55, 37.7, -2.72], 30]);
                 &probe
             }
             "falls_side" => {
@@ -200,7 +212,7 @@ fn refine_stem(
             Vec3::X,
             Vec3::Y,
             radius * (1. - 0.75 * t + flare),
-            if reflection { 6 } else { 10 },
+            if reflection { 6 } else { 24 },
             j != 0,
         );
     }
@@ -231,6 +243,24 @@ fn refine_stem(
     for v in verts[base..].chunks_exact_mut(48) {
         let mut p: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
         let t = p[2].max(0.) / height;
+        // Open uneven gaps between whorls. Apply the same deformation to
+        // wood and shoots, tapering to zero at the stem.
+        let [x, y, z] = p;
+        let reach = (x.hypot(y) - radius * 1.4).max(0.);
+        // Store branch distance before adding the permanent trunk lean.
+        // Bark derives roughness separately. Shoots use this slot for
+        // the needle mask U coordinate and must keep both UVs intact.
+        if v[44..48] == 27f32.to_le_bytes() {
+            v[36..40].copy_from_slice(&(-reach).to_le_bytes());
+        }
+        let lobe = (1.7 * x + 0.6 * z).sin() + 0.7 * (2.1 * y - 0.43 * z).sin();
+        let pine = first[6] > 0.12;
+        let spread = 1. + reach.min(1.) * lobe * if pine { 0.19 } else { 0.14 };
+        p[0] *= spread;
+        p[1] *= spread;
+        p[2] += reach
+            * (0.19 * (y * 1.7 + x * 0.5 + z * 0.66).sin()
+                + if pine { 0.05 } else { -0.14 * (1. - t) });
         p[0] += t * height * 0.035 + radius * 0.42 * (t * 9.).sin();
         p[1] += radius * 0.31 * (t * 13.).sin();
         v[..12].copy_from_slice(bytemuck::bytes_of(&p));
@@ -240,23 +270,290 @@ fn refine_stem(
     Some((lo, hi))
 }
 
+// The cached tussocks have one wide triangle per blade. Give each
+// blade a shaded base, a waist and a curling tapered tip.
+fn bend_grass(
+    verts: &mut Vec<u8>,
+    indices: &mut Vec<u8>,
+    base: usize,
+    start: usize,
+) -> (Vec3, Vec3) {
+    let old = verts.split_off(base);
+    indices.truncate(start);
+    let mut lo = Vec3::splat(f32::INFINITY);
+    let mut hi = Vec3::splat(f32::NEG_INFINITY);
+    for (j, tri) in old.chunks_exact(144).enumerate() {
+        let [a, b, c]: [[f32; 12]; 3] = bytemuck::pod_read_unaligned(tri);
+        let pos = |v: [f32; 12]| Vec3::new(v[0], v[1], v[2]);
+        let foot = (pos(a) + pos(b)) * 0.5;
+        let side = (pos(b) - pos(a)) * 0.32;
+        let lean = pos(c) - foot;
+        let bend = (j as f32 * 4.31).sin();
+        let mid = foot + lean * Vec3::new(0.35, 0.35, 0.67) + side * bend;
+        let tip = foot + lean * Vec3::new(1.34, 1.34, 0.79 + 0.22 * bend) + side * 3. * bend;
+        let lower = side.cross(mid - foot).normalize();
+        let upper = side.cross(tip - mid).normalize();
+        let tint = if j % 7 == 0 {
+            Vec3::new(1.14, 0.74, 1.1)
+        } else {
+            Vec3::new(0.77, 0.93, 1.12)
+        };
+        let mut add = |p: Vec3, n: Vec3, gain: f32| {
+            let mut v = a;
+            v[..3].copy_from_slice(&p.to_array());
+            v[3..6].copy_from_slice(&n.to_array());
+            let color = Vec3::new(a[6], a[7], a[8]) * tint * gain;
+            v[6..9].copy_from_slice(&color.to_array());
+            verts.extend_from_slice(bytemuck::bytes_of(&v));
+            lo = lo.min(p);
+            hi = hi.max(p);
+        };
+        let i = 5 * j as u32;
+        add(foot - side, lower, 0.22);
+        add(foot + side, lower, 0.22);
+        add(mid - side * 0.63, lower.lerp(upper, 0.5), 0.85);
+        add(mid + side * 0.63, lower.lerp(upper, 0.5), 0.85);
+        add(tip, upper, 1.12);
+        indices.extend_from_slice(bytemuck::cast_slice(&[
+            i,
+            i + 1,
+            i + 2,
+            i + 2,
+            i + 1,
+            i + 3,
+            i + 2,
+            i + 3,
+            i + 4,
+        ]));
+    }
+    (lo, hi)
+}
+
+// The exporter masks out a metre of understory around steep terrain.
+// Fill only mixed woodland and rock triangles near the upstream rim.
+// Anchor roots on the indexed ground, including the extra grid lines
+// inserted by the building cuts. Bare breaks separate the colonies.
+fn bank_margin(ground: &[u8], faces: &[u8], origin: Vec3, plants: &mut Vec<(Mat4, Vec3, Vec3)>) {
+    let centre = origin + Vec3::new(6., 5., 0.);
+    for (i, face) in faces.chunks_exact(12).enumerate() {
+        let ids: [u32; 3] = bytemuck::pod_read_unaligned(face);
+        let [a, b, c] = ids.map(|id| {
+            let j = id as usize * 48;
+            let v: [f32; 12] = bytemuck::pod_read_unaligned(&ground[j..j + 48]);
+            Vec4::new(v[0], v[1], v[2], v[10])
+        });
+        let mid = (a + b + c) / 3.;
+        let local = mid.truncate() - centre;
+        if local.x.abs() > 15.
+            || local.y.abs() > 18.
+            || local.z < 4.
+            || !(0.08..0.98).contains(&mid.w)
+        {
+            continue;
+        }
+        let normal = (b - a).truncate().cross((c - a).truncate());
+        if normal.z < 0.2 || normal.z < 0.48 * normal.length() {
+            continue;
+        }
+        let n = normal.normalize();
+        let tilt = glam::Quat::from_rotation_arc(Vec3::Z, n.lerp(Vec3::Z, 0.28).normalize());
+        let mut h = (i as u32).wrapping_mul(0x9e3779b9);
+        for _ in 0..(h >> 29) {
+            h = h.wrapping_mul(1664525).wrapping_add(1013904223);
+            let u = ((h >> 8) & 255) as f32 / 256.;
+            let v = ((h >> 16) & 255) as f32 / 256.;
+            let root = a.lerp(b, u).lerp(c, 1. - v.sqrt());
+            let size = (0.72 + 1.45 * root.w) * (0.66 + (h & 255) as f32 * 0.003);
+            let rot = tilt * glam::Quat::from_rotation_z((h >> 24) as f32 * 0.02454);
+            let m = Mat4::from_scale_rotation_translation(
+                Vec3::splat(size),
+                rot,
+                root.truncate() - 0.012 * n,
+            );
+            plants.push(instance(m, Vec3::ZERO, Vec3::splat(0.16)));
+        }
+    }
+}
+
+fn shelf_plants(wall: &[u8], water_level: f32, plants: &mut Vec<(Mat4, Vec3, Vec3)>) {
+    // Root small colonies at actual shelf vertices carrying
+    // site.py's moss tint, above the high-water line.
+    for v in wall.chunks_exact(48) {
+        let [x, y, z, nx, ny, nz, r, g, ..]: [f32; 12] = bytemuck::pod_read_unaligned(v);
+        if nz < 0.39 || g <= r || z < water_level + 0.23 {
+            continue;
+        }
+        let key = x.to_bits() ^ y.to_bits().rotate_left(11) ^ z.to_bits().rotate_left(19);
+        let h = key.wrapping_mul(0x9e3779b9);
+        if h >> 30 != 0 {
+            continue;
+        }
+        let n = Vec3::new(nx, ny, nz).normalize();
+        let axis = n.lerp(Vec3::Z, 0.38).normalize();
+        let rot = glam::Quat::from_rotation_arc(Vec3::Z, axis)
+            * glam::Quat::from_rotation_z((h & 255) as f32 * 0.02454);
+        let size = 0.48 + ((h >> 8) & 255) as f32 * 0.0038;
+        let p = Vec3::new(x, y, z) - 0.009 * n;
+        let m = Mat4::from_scale_rotation_translation(Vec3::splat(size), rot, p);
+        plants.push(instance(m, Vec3::ZERO, Vec3::splat(0.16)));
+    }
+}
+
+fn plant_mesh(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
+    // Broad basal leaves trail over a ledge, younger leaves stand up.
+    for j in 0..19u32 {
+        let t = j as f32 / 19.;
+        let (s, c) = (j as f32 * 2.399963).sin_cos();
+        let d = Vec3::new(c, s, 0.);
+        let side = Vec3::Z.cross(d) * (0.015 - 0.009 * t);
+        let mid = d * (0.072 - 0.057 * t) + Vec3::Z * (0.022 + 0.025 * t);
+        let tip = d * (0.124 - 0.102 * t) + Vec3::Z * (0.105 * t - 0.021);
+        let mut leaf = |p: Vec3, n: Vec3, k: f32| {
+            let [x, y, z] = p.to_array();
+            let [a, b, c] = n.normalize().to_array();
+            let v = [
+                x,
+                y,
+                z,
+                a,
+                b,
+                c,
+                0.104 * k,
+                0.162 * k,
+                0.041 * k,
+                0.84,
+                0.,
+                3.,
+            ];
+            verts.extend_from_slice(bytemuck::bytes_of(&v));
+        };
+        leaf(Vec3::ZERO, Vec3::Z - d, 0.23);
+        leaf(mid - side, Vec3::Z + side * 26., 0.68 + t * 0.42);
+        leaf(mid + side, Vec3::Z - side * 26., 0.79 + t * 0.38);
+        leaf(tip, Vec3::Z + d * (1. - 2. * t), 1.22);
+        let i = 4 * j;
+        indices.extend_from_slice(bytemuck::cast_slice(&[
+            i,
+            i + 1,
+            i + 2,
+            i + 2,
+            i + 1,
+            i + 3,
+        ]));
+    }
+}
+
+fn lip_mesh(verts: &mut Vec<u8>, indices: &mut Vec<u8>, origin: Vec3, level: f32) {
+    for row in 0..=32 {
+        for col in 0..=144 {
+            let x = origin.x + col as f32 / 12.;
+            let y = origin.y + 6.5 - row as f32 / 16.;
+            let v = [x, y, level, 0., 0., 1., 0.019, 0.122, 0.109, 0., 0., 28.];
+            verts.extend_from_slice(bytemuck::bytes_of(&v));
+            if row < 32 && col < 144 {
+                let a: u32 = 145 * row + col;
+                indices.extend_from_slice(bytemuck::cast_slice(&[
+                    a,
+                    a + 145,
+                    a + 1,
+                    a + 1,
+                    a + 145,
+                    a + 146,
+                ]));
+            }
+        }
+    }
+}
+
+#[test]
+fn lip_covers_the_inlet_row_in_both_domains() {
+    for (origin, level) in [
+        (Vec3::new(-8.75, 32., -8.77), -2.27),
+        (Vec3::new(4., -156., -21.6), -13.6),
+    ] {
+        let mut vertices = Vec::new();
+        let mut indices = Vec::new();
+        lip_mesh(&mut vertices, &mut indices, origin, level);
+        let n = vertices.len() / 48;
+        assert_eq!(n, 145 * 33);
+        assert_eq!(indices.len(), 144 * 32 * 6 * 4);
+        for (i, v) in vertices.chunks_exact(48).take(145).enumerate() {
+            let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
+            assert_eq!(x, origin.x + i as f32 / 12.);
+            assert_eq!(y, origin.y + 6.5);
+            assert_eq!(z, level);
+        }
+        assert!(
+            indices
+                .chunks_exact(4)
+                .all(|bytes| u32::from_le_bytes(bytes.try_into().unwrap()) < n as u32)
+        );
+    }
+}
+
 // Refine vertical joint edges before building either collision or GPU buffers.
 // Use one continuous field across the chunk seams. Leave planted shelves fixed.
-fn chip_wall(bytes: &mut [u8]) {
+fn chip_wall(bytes: &mut [u8], sill: bool) {
     for v in bytes.chunks_exact_mut(48) {
         let [x, y, z, nx, ny, nz]: [f32; 6] = bytemuck::pod_read_unaligned(&v[..24]);
-        let steep = (1. - nz.abs() * 2.6).clamp(0., 1.);
-        if steep == 0. {
+        // Incise the spillway rim as well as the vertical face. The
+        // upstream row stays buried under the river. This mesh also
+        // supplies collision heights before particles are spawned.
+        let (y, z) = if sill && nz > 0.08 {
+            let seam = (x * 8.37 + 1.34 * (x * 3.28 + y).sin()).sin();
+            let chip = (x * 23.38 + z * 7.1).sin();
+            let p = [
+                x,
+                y + 0.046 * seam + 0.019 * chip,
+                z - 0.033 * seam.abs() + 0.029 * chip,
+            ];
+            v[..12].copy_from_slice(bytemuck::bytes_of(&p));
+            (p[1], p[2])
+        } else {
+            (y, z)
+        };
+        let steep = (1. - nz.abs().powi(2)).clamp(0., 1.);
+        if sill && steep == 0. {
             continue;
         }
         let bed = z + 0.065 * x - 0.26 * y - 0.18 * (0.19 * y).sin();
-        let u = x + y * 0.73 + 0.29 * z;
-        let cross = (1.91 * u + 1.7 * bed).sin() + 0.52 * (5.7 * u - 2.62 * bed).sin();
-        let seam = bed * 3.47 + 0.62 * cross;
-        let wear = (seam.sin() * 5.).clamp(-1., 1.);
-        let flake = (18.3 * u + 0.9 * cross).sin() * (21.2 * bed - 3.1 * u).sin();
-        let depth = steep * (0.035 * wear + 0.019 * cross + 0.012 * flake);
-        let p = [x + nx * depth, y + ny * depth, z];
+        // Hard beds stand proud of weaker beds. A cross joint removes
+        // a wedge where it intersects a bedding plane.
+        let strike = y + 0.38 * x + 0.52 * z;
+        let fracture =
+            strike + 0.37 * (0.81 * y - 0.67 * z).sin() + 0.059 * (4.31 * strike + 2.8 * bed).sin();
+        let seam = bed + 0.13 * (1.34 * strike).sin() + 0.039 * (5.7 * strike - 2.62 * bed).sin();
+        let part = (1.62 * seam + 0.42 * (0.83 * bed).sin()).sin();
+        let cut = (1.16 * fracture + 0.62 * (1.9 * bed).sin()).sin();
+        let ledge = (part * 4.8).clamp(-1., 1.);
+        let wedge = (1. - cut.abs() * 5.).max(0.) * (1. - 0.64 * part.abs());
+        let wear = (1. - part.abs() * 6.).max(0.);
+        let strength = 0.61 + 0.39 * (0.8 * strike - 0.19 * x).sin();
+        let depth = steep * (0.048 * ledge * strength - 0.072 * wedge - 0.029 * wear);
+        let mut p = [x + nx * depth, y + ny * depth, z];
+        if !sill {
+            // Pull broad bulges toward joint planes. Keep a continuous
+            // ramp between them and the same sample at batch boundaries.
+            let flat = |u: f32| {
+                let d = u - u.round();
+                d.clamp(-0.26, 0.26) * ((0.5 - d.abs()) * 4.17).min(1.)
+            };
+            let face = x + 0.28 * y - 0.19 * z + 0.14 * (0.78 * y + z).sin();
+            let cross = x - 0.42 * y + 0.26 * z;
+            let parting = flat(2.65 * bed + 0.28 * (1.4 * bed).sin());
+            let plane = flat(1.24 * face) * 0.49 + flat(1.7 * cross) * 0.11;
+            // Compress the bed-normal coordinate too. Narrow risers
+            // separate inclined shelves without folding the height grid.
+            let layer = 1.32 * bed + 0.23 * (0.62 * strike).sin();
+            p[2] -= flat(layer) * 0.46 + 0.066 * parting;
+            p[0] -= plane + nx * 0.095 * parting;
+        }
+        // Narrow clefts self-occlude below the sky cache resolution.
+        let cavity = 1. - steep * (0.54 * wedge + 0.36 * wear);
+        for channel in v[24..36].chunks_exact_mut(4) {
+            let c = f32::from_le_bytes((&*channel).try_into().unwrap());
+            channel.copy_from_slice(&(c * cavity).to_le_bytes());
+        }
         v[..12].copy_from_slice(bytemuck::bytes_of(&p));
     }
 }
@@ -289,12 +586,18 @@ fn spall_blocks(
     for (j, v) in verts[base..].chunks_exact_mut(48).enumerate() {
         let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
         let q = Vec3::new(x, y, z);
-        let bedding = z + 0.24 * x - 0.13 * y;
-        let offset =
-            0.098 * (6.1 * bedding + 1.4 * x).sin() + 0.048 * (8.7 * y + 4.4 * x - 2.8 * z).sin();
-        let mut p = q * (1. + offset);
-        for cut in [Vec3::new(0.65, 0.38, 0.66), Vec3::new(-0.74, -0.51, 0.44)] {
-            p -= cut * (p.dot(cut) - 0.88).max(0.);
+        // Intersect oblique joint sets instead of inflating the
+        // midpoints. Opposing cuts leave broad, sloping fracture faces.
+        let mut p = q;
+        for (axis, limit) in [
+            (Vec3::new(1., 0.28, -0.13), 0.72),
+            (Vec3::new(-0.24, 1., 0.21), 0.74),
+            (Vec3::new(0.12, -0.23, 1.), 0.8),
+            (Vec3::new(0.68, 0.44, 0.64), 0.85),
+        ] {
+            let cut = axis.normalize();
+            let d = p.dot(cut);
+            p -= cut * (d - d.clamp(-limit, limit)) * 0.97;
         }
         v[..12].copy_from_slice(bytemuck::bytes_of(&p.to_array()));
         indices.extend_from_slice(&(j as u32).to_le_bytes());
@@ -371,6 +674,9 @@ impl Scene {
             .map(|f| point(&f["origin"]))
             .collect();
         let mut bed = vec![0.; BED * origins.len()];
+        let mut lips = vec![None; origins.len()];
+        let mut plants = Vec::new();
+        let water_level = data["water"].as_f64().unwrap_or_default() as f32;
         let mut verts = Vec::new();
         let mut indices = Vec::new();
         let mut batches = Vec::new();
@@ -392,12 +698,28 @@ impl Scene {
                 let base = (verts.len() / 48) as i32;
                 let start = (indices.len() / 4) as u32;
                 verts.extend_from_slice(take(&mut buf, nv as usize * 48));
+                if name == "landscape.bin" && kind == 4 {
+                    for (lip, &origin) in lips.iter_mut().zip(&origins) {
+                        for v in verts[base as usize * 48..].chunks_exact(48) {
+                            let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
+                            if (x - origin.x - 6.).abs() < 0.51 && (y - origin.y - 6.5).abs() < 0.01
+                            {
+                                *lip = Some(z);
+                                break;
+                            }
+                        }
+                    }
+                }
                 if name == "landscape.bin" && kind == 12 && nm == 1 && c - z > 4. {
-                    chip_wall(&mut verts[base as usize * 48..]);
+                    let wall = &mut verts[base as usize * 48..];
+                    chip_wall(wall, b - y < 2.);
+                    shelf_plants(wall, water_level, &mut plants);
+                    bounds.0 -= Vec3::splat(0.5);
+                    bounds.1 += Vec3::splat(0.5);
                 }
                 // Forest batches mix needles and wood. Separate their bark from
                 // material 1 used on indoor timber in the existing site cache.
-                if name == "landscape.bin" && matches!(kind, 1 | 15 | 16) {
+                if name == "landscape.bin" && matches!(kind, 1 | 11 | 15 | 16) {
                     for v in verts[base as usize * 48..].chunks_exact_mut(48) {
                         if v[44..48] == 1f32.to_le_bytes() {
                             v[44..48].copy_from_slice(&27f32.to_le_bytes());
@@ -406,14 +728,40 @@ impl Scene {
                 }
                 indices.extend_from_slice(take(&mut buf, ni as usize * 4));
                 if name == "landscape.bin"
+                    && kind == 6
+                    && let Some(&origin) = origins.first()
+                {
+                    let local = origin + Vec3::new(6., 5., 0.);
+                    if a >= local.x - 15.
+                        && x <= local.x + 15.
+                        && b >= local.y - 18.
+                        && y <= local.y + 18.
+                    {
+                        bank_margin(
+                            &verts[base as usize * 48..],
+                            &indices[start as usize * 4..],
+                            origin,
+                            &mut plants,
+                        );
+                    }
+                }
+                let talus = name == "landscape.bin"
                     && kind == 12
                     && ni == nv
                     && indices[start as usize * 4..]
                         .chunks_exact(4)
                         .enumerate()
-                        .all(|(j, raw)| raw == (j as u32).to_le_bytes())
-                {
+                        .all(|(j, raw)| raw == (j as u32).to_le_bytes());
+                if talus {
                     bounds = spall_blocks(
+                        &mut verts,
+                        &mut indices,
+                        base as usize * 48,
+                        start as usize * 4,
+                    );
+                }
+                if name == "landscape.bin" && kind == 10 && nv == ni {
+                    bounds = bend_grass(
                         &mut verts,
                         &mut indices,
                         base as usize * 48,
@@ -435,8 +783,17 @@ impl Scene {
                 let ni = (indices.len() / 4) as u32 - start;
                 let mut instances = Vec::new();
                 for _ in 0..nm {
-                    let local =
+                    let mut local =
                         Mat4::from_cols_array(&bytemuck::pod_read_unaligned(take(&mut buf, 64)));
+                    if talus {
+                        // Loose blocks tend to rest on their broad faces.
+                        // Retain their buried centres and avoid upright spires.
+                        let width = local.x_axis.length().max(local.y_axis.length());
+                        let height = local.z_axis.length();
+                        let settled = (0.78 * width / height).min(1.);
+                        local.z_axis *= settled;
+                        local.z_axis.x += 0.18 * height * (1. - settled);
+                    }
                     if movable {
                         assert_eq!(nm, 1);
                         assert_eq!(local, Mat4::IDENTITY);
@@ -447,7 +804,7 @@ impl Scene {
                             .map(|world| instance(*world * local, mid, half)),
                     );
                 }
-                if name == "landscape.bin" && matches!(kind, 6 | 11 | 12) {
+                if name == "landscape.bin" && matches!(kind, 6 | 12) {
                     for (&origin, surface) in origins.iter().zip(bed.chunks_exact_mut(BED)) {
                         for &(m, center, extent) in &instances {
                             let mid = center - origin;
@@ -484,6 +841,50 @@ impl Scene {
                     layout: movable.then(|| (name.clone(), mid, half)),
                 });
             }
+        }
+        if !plants.is_empty() {
+            let base = (verts.len() / 48) as i32;
+            let start = (indices.len() / 4) as u32;
+            plant_mesh(&mut verts, &mut indices);
+            let end = (indices.len() / 4) as u32;
+            count += plants.len();
+            triangles += plants.len() * (end - start) as usize / 3;
+            batches.push(Batch {
+                indices: start..end,
+                base,
+                kind: 3,
+                landscape: true,
+                platform: false,
+                equipment: false,
+                instances: plants.into(),
+                layout: None,
+            });
+        }
+        // Sample the simulated free surface at the lip in the river vertex
+        // pass. Anchor the upstream row to the actual river elevation.
+        for (&origin, level) in origins.iter().zip(lips) {
+            let level = level.expect("missing upstream water row");
+            let base = (verts.len() / 48) as i32;
+            let start = (indices.len() / 4) as u32;
+            lip_mesh(&mut verts, &mut indices, origin, level);
+            let end = (indices.len() / 4) as u32;
+            triangles += (end - start) as usize / 3;
+            count += 1;
+            batches.push(Batch {
+                indices: start..end,
+                base,
+                kind: 28,
+                landscape: true,
+                platform: false,
+                equipment: false,
+                instances: vec![instance(
+                    Mat4::IDENTITY,
+                    origin + Vec3::new(6., 5.5, level - origin.z - 1.),
+                    Vec3::new(6., 1., 1.6),
+                )]
+                .into(),
+                layout: None,
+            });
         }
         eprintln!(
             "{count} draw instances, {} batches, {triangles} triangles before culling, {} MiB geometry",
@@ -743,12 +1144,19 @@ mod tests {
                 let mut v = [0f32; 12];
                 v[0] = x;
                 v[2] = z;
+                v[9..].copy_from_slice(if x == 1. {
+                    &[1., 0., 11.]
+                } else {
+                    &[0., 0., 27.]
+                });
                 verts.extend_from_slice(bytemuck::bytes_of(&v));
             }
             let mut indices =
                 bytemuck::cast_slice(&[10u32, 11, 12, 0, 1, 2, 1, 3, 2, 2, 3, 4]).to_vec();
             let (lo, hi) = refine_stem(&mut verts, &mut indices, 48, 12, reflection).unwrap();
             assert!(hi.x > 1.);
+            let shoot: [f32; 12] = bytemuck::pod_read_unaligned(&verts[240..288]);
+            assert_eq!(shoot[9..], [1., 0., 11.], "needle UV and material");
             assert_eq!(
                 &indices[..24],
                 bytemuck::cast_slice::<u32, u8>(&[10u32, 11, 12, 2, 3, 4])

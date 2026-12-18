@@ -4,13 +4,16 @@ use stw_render_core::{FrameGraph, GpuContext, Pass, PassContext, PassDesc, PassK
 use wgpu::{BindingResource as Res, BufferUsages as U, util::DeviceExt};
 
 pub const VOLUME: ResourceId = ResourceId::Shared("gym.water_density");
+pub const AERATION: ResourceId = ResourceId::Shared("gym.aeration");
 pub const WAVES: ResourceId = ResourceId::Shared("gym.plunge_pool");
-const PARTICLES: u32 = 131072;
+pub const PARTICLES: u32 = 131072;
 // Fill the channel through impact and roughly three foam decay times.
 const WARMUP: u32 = 432;
 
 pub struct Water {
+    pub parcels: Option<wgpu::Buffer>,
     pub volume: wgpu::TextureView,
+    pub aeration: wgpu::TextureView,
     pub waves: wgpu::TextureView,
     pub tick: Rc<Cell<i32>>,
 }
@@ -65,6 +68,15 @@ impl Water {
             216,
         );
         graph.import_texture(VOLUME, t);
+        let (t, aeration) = texture(
+            "falls.aeration",
+            wgpu::TextureDimension::D3,
+            wgpu::TextureFormat::Rgba8Unorm,
+            144,
+            56,
+            216,
+        );
+        graph.import_texture(AERATION, t);
         let (t, waves) = texture(
             "falls.pool",
             wgpu::TextureDimension::D2,
@@ -76,7 +88,9 @@ impl Water {
         graph.import_texture(WAVES, t);
         if !active {
             return Self {
+                parcels: None,
                 volume,
+                aeration,
                 waves,
                 tick,
             };
@@ -103,7 +117,7 @@ impl Water {
             contents: bytemuck::cast_slice(bed),
             usage: U::STORAGE,
         });
-        let grid = buffer("falls.momentum", 144 * 56 * 216 * 16, U::STORAGE);
+        let grid = buffer("falls.momentum", 144 * 56 * 216 * 28, U::STORAGE);
         let impacts = buffer("falls.impacts", 128 * 256 * 4, U::STORAGE);
         let pool: [_; 2] =
             std::array::from_fn(|_| buffer("falls.waves", 128 * 256 * 16, U::STORAGE));
@@ -160,6 +174,7 @@ impl Water {
             &[
                 (2, grid.as_entire_binding()),
                 (4, Res::TextureView(&volume)),
+                (11, Res::TextureView(&aeration)),
                 (10, rocks.as_entire_binding()),
             ],
         );
@@ -188,7 +203,9 @@ impl Water {
             side: 0,
         }));
         Self {
+            parcels: Some(parcels),
             volume,
+            aeration,
             waves,
             tick,
         }
@@ -201,7 +218,7 @@ impl Pass for Flow {
             name: "gym.fluid",
             kind: PassKind::Compute,
             reads: &[],
-            writes: &[VOLUME, WAVES],
+            writes: &[VOLUME, WAVES, AERATION],
             max_dispatches: 2 + 3 * WARMUP,
         }
     }
@@ -277,6 +294,31 @@ fn both_pools_respond_pause_and_replay() {
     };
     let first = sample(0);
     assert!(first == sample(0));
+    let air = crate::readback(&gpu, water.aeration.texture());
+    // Each channel contains a mass-weighted fraction. The clear crown
+    // should be younger and less aerated than the falling stream below it.
+    for domain in air.chunks_exact(144 * 56 * 108 * 4) {
+        let mut young = [0u64; 4];
+        let mut old = [0u64; 4];
+        for (i, cell) in domain.chunks_exact(4).enumerate() {
+            assert!(cell[..3].iter().all(|&v| v <= cell[3]));
+            let z = i / (144 * 56);
+            let bin = match z {
+                75.. => &mut young,
+                28..=46 => &mut old,
+                _ => continue,
+            };
+            for (sum, &v) in bin.iter_mut().zip(cell) {
+                *sum += u64::from(v);
+            }
+        }
+        assert!(young[3] > 0 && old[3] > 0);
+        for i in [0, 1] {
+            assert!(young[i] * old[3] < old[i] * young[3]);
+        }
+        assert!(old[1] * 2 > old[3]);
+        assert!(young[1] * 2 < young[3]);
+    }
     let moved = sample(3);
     for (before, after) in first
         .chunks_exact(128 * 128 * 8)
@@ -307,7 +349,18 @@ fn both_pools_respond_pause_and_replay() {
         settled = sample(3 + i * 20);
     }
     assert!(downstream(&settled) > downstream(&first));
+    // On the east half, positive stream function drives the downstream
+    // core and negative values indicate return flow behind the fall.
+    for pool in 0..2 {
+        let psi = |y: usize| {
+            let i = ((pool * 128 + y) * 128 + 70) * 8 + 2;
+            i16::from_le_bytes([settled[i], settled[i + 1]])
+        };
+        assert!(psi(72) > 0 && psi(115) < 0);
+    }
     assert!(first == sample(0));
+
+    assert!(air == crate::readback(&gpu, water.aeration.texture()));
 
     // A solid bank across one domain must stop every impact in that pool.
     let mut bed = vec![0.; 2 * 240 * 140];

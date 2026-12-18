@@ -109,11 +109,12 @@ fn load(config: &Config) -> Value {
 
 fn readback(gpu: &GpuContext, tex: &wgpu::Texture) -> Vec<u8> {
     let (w, h) = (tex.width(), tex.height());
+    let rows = h * tex.depth_or_array_layers();
     let row_bytes = w * tex.format().block_copy_size(None).unwrap();
     let stride = row_bytes.next_multiple_of(256);
     let buf = gpu.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("gym.readback"),
-        size: (stride * h) as u64,
+        size: (stride * rows) as u64,
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
@@ -136,7 +137,7 @@ fn readback(gpu: &GpuContext, tex: &wgpu::Texture) -> Vec<u8> {
         .poll(wgpu::PollType::wait_indefinitely())
         .unwrap();
     let mapped = buf.slice(..).get_mapped_range().unwrap();
-    let mut bytes = Vec::with_capacity((row_bytes * h) as usize);
+    let mut bytes = Vec::with_capacity((row_bytes * rows) as usize);
     for row in mapped.chunks_exact(stride as usize) {
         bytes.extend_from_slice(&row[..row_bytes as usize]);
     }
@@ -245,12 +246,17 @@ fn headless(c: Config, data: &Value) {
                 let u = i as f32 / 299.;
                 let travel = if c.camera == "style_gorge" { 15. } else { 1.25 };
                 let ease = u * u * (3. - 2. * u);
-                if !matches!(
+                if c.camera == "pine_walk" {
+                    // Reverse the same path to expose discontinuities in detail.
+                    pose.eye -= camera.forward() * (2. * (1. + (u * std::f32::consts::TAU).cos()));
+                } else if !matches!(
                     c.camera.as_str(),
                     "gorge_falls"
                         | "frame_gorge"
+                        | "falls_crest"
                         | "falls_side"
                         | "forest_edge"
+                        | "pine_bark"
                         | "plunge_pool"
                         | "falls_bank"
                 ) {
@@ -283,8 +289,15 @@ fn headless(c: Config, data: &Value) {
         for i in 0..c.frames {
             let mut pose = camera;
             let phase = i as f32 / c.frames as f32 * std::f32::consts::TAU;
-            pose.yaw += phase.sin() * 0.27;
-            pose.eye += camera.forward() * (1. - phase.cos()) * 0.55;
+            match c.camera.as_str() {
+                "pine_walk" => pose.eye -= camera.forward() * (2. * (1. + phase.cos())),
+                // The generic forward sweep would pass through the trunk.
+                "pine_bark" | "forest_edge" => {}
+                _ => {
+                    pose.yaw += phase.sin() * 0.27;
+                    pose.eye += camera.forward() * (1. - phase.cos()) * 0.55;
+                }
+            }
             renderer.draw(
                 &gpu,
                 tex.clone(),

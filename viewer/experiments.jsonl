@@ -259,3 +259,53 @@
 {"run":"gorge-v97","hypothesis":"Increase indirect fill slightly, widen bank camera and refit talus bounds","verdict":"Keep. Fixed five-second 1080p60 bank clip, 300 frames. Inspected t=0, 2.5 and 4.93 seconds. No runaway foam."}
 {"run":"gorge-v97-bank-capped","hypothesis":"Measure the more detailed falling water under desktop caps","camera":"falls_bank","frames":240,"size":"1920x1080","fps":190.01,"gpu_p99_ms":4.624,"cpu_record_p99_ms":35.770,"submit_p99_ms":35.816,"fluid_p99_ms":0.566,"verdict":"GPU below 10 ms, submission fails. RTX 4070 SUPER desktop active, 65 percent of one CPU, 1600 MiB cgroup memory cap. Last busy samples P0 2640 to 2685 MHz. No full Dive."}
 {"run":"gorge-v97-bank-one-core","hypothesis":"Repeat with 100 percent of one CPU to check periodic throttling","camera":"falls_bank","frames":240,"size":"1920x1080","fps":223.96,"gpu_p99_ms":4.834,"cpu_record_p99_ms":8.545,"submit_p99_ms":8.942,"fluid_p99_ms":0.886,"verdict":"Below 10 ms in this run. Active desktop, 1600 MiB memory cap, P0 2685 to 2730 MHz and 96 to 99 percent utilization at end. No full Dive."}
+{"run":"gorge-v98","hypothesis":"Use facet frame for sky access and slope correct blocker search","verdict":"Keep. Right crop Y median 66 to 65, no visible loss."}
+{"run":"gorge-v99","hypothesis":"Weaken outdoor screen-space occlusion to .024","verdict":"Reject. Median 68 and 5th percentile 34 vs 30, joints washed out."}
+{"run":"gorge-v100","hypothesis":"Project sky moment onto upward surfaces, differentiate cold overhead and warm return. Intermediate contact term.","verdict":"Keep for material test. Bank shadow cooler at both cameras."}
+{"run":"gorge-v101","hypothesis":"Prefer calm faces to continuous coarse noise; bedding controls oxidation.","verdict":"Partial. 16px band RMS 6.0 to 7.2, regular stripes so reduce."}
+{"run":"gorge-v102","hypothesis":"Coarser oxidation, darken spray zone, reduce haze.","verdict":"Keep with correction. Right rock Y 26/65/129. Side shows regular lines."}
+{"run":"gorge-v103","hypothesis":"Separate distant bark, remove foliage from bed, deform trunk and shoots together, unbiased coverage, new crest probe.","verdict":"Partial. 16349 instances corrected, sky through distant crowns too bright, obvious fingerprint texture above drop. Fixed initial compile typo."}
+{"run":"gorge-v104","hypothesis":"Adjust canopy opacity, transmission, species-specific asymmetric whorls and bark breakup.","verdict":"Keep. Wider gaps between whorls without v103 bright rims at forest_edge."}
+{"run":"gorge-v105","hypothesis":"Parcel age, entrainment and spray fraction into a second 3D texture.","verdict":"Mixed. Restored clear lip but Y adjacent RMS down to 6.7/3.1 on main jet."}
+{"run":"gorge-v106","hypothesis":"Start a stratified layer at upstream row, reflect off density gradient, shorten shutter.","verdict":"Reject inlet and gradient. RMS 20.2/16.6, but right jet mostly gone and smooth mist at lip."}
+{"run":"gorge-v107","hypothesis":"Draw an actual free surface reconstructed from mass columns over lip.","verdict":"Reject first surface. Opaque depth clips foam behind a semi-transparent sheet. Fixed WGSL swizzle validation before capture."}
+{"run":"gorge-v108","hypothesis":"Integrate simulation behind surface and project fine detail along ballistic path.","verdict":"Drop edge still opaque, green jagged film in crest view. Keep streamline coordinates."}
+{"run":"gorge-v109","hypothesis":"Independent no-depth-write interface pass, retain particle occlusion all the way to bed.","verdict":"Keep. 240 frames P2 2715 MHz 195.97 FPS, 5.706 ms GPU p99, fluid median .635 ms, lip .125. Motion 3/9/13 px per frame filtered, RMS 6.7/16.6/19.8 luma. Tests 9 pass."}
+{"run":"gorge-v110","hypothesis":"Split mass scan from 6 auxiliary moment sums, spread incoming water and mist.","verdict":"Keep. Bank 240 frames P2 2685 to 2715 MHz 221.00 FPS, GPU p99 5.236, median fluid .268 ms."}
+{"run":"gorge-v111","hypothesis":"Recess weaker beds and cross joint wedges, darken hidden parts.","verdict":"Keep. Rock median 65 to 64 with v112 grass. Visible ledge edge variation."}
+{"run":"gorge-v112","hypothesis":"Taper blades and introduce two bending normals and dark roots.","verdict":"Keep. 1,046,400 additional triangles before culling. Reduced bright spikes."}
+{"run":"gorge-v113","hypothesis":"Carry indirect share into contact occlusion.","verdict":"Keep. Rock 5th/95th Y 27/126 to 26/128. Preserve sun."}
+{"run":"gorge-v114","hypothesis":"Root colonies on moss-tinted shelf vertices, vary mat pigment.","verdict":"Partial. 8647 plants and 328586 triangles. Coverage better but some shelves bright yellow."}
+{"run":"gorge-v115","hypothesis":"Add footprint-limited fine mineral gradients, brighten some beds, mute yellow pigment.","verdict":"Keep. Right wall luminance median 81 vs v97 66, adjacent RMS 16.2/13.2."}
+{"run":"gorge-v116","hypothesis":"Cloud extinction feeds broad spectrum skylight.","verdict":"Partial. Overcast test lifts shade but compresses sunlit rock range to 33/65/107."}
+{"run":"gorge-v117","hypothesis":"Intermediate cloud coverage and steep terrain material through confluence.","verdict":"Keep for next test. Rock median 75, pool median 127. Wide shot 98.23 fps, 12.430 ms GPU p99 at 2745 MHz misses gate."}
+{"run":"gorge-v118","hypothesis":"Shade shoots separately, draw near tree tier first and retire small understory past 55 m.","verdict":"Keep. Wide canopy 3.091 to 1.638 ms median, GPU p99 8.869, 122.45 FPS at 2805 MHz. Visible ripple stretch on crest clip."}
+{"run":"gorge-v119","hypothesis":"Blend upper current normals in place of speed times elapsed time; fade splash on dry stone.","verdict":"Keep. Lip at t120 retains wave scale. Standing stones conspicuous."}
+{"run":"gorge-v120","hypothesis":"Settle tall talus on broad faces, soften lip mask near dry gaps.","verdict":"Keep. Checked seven views at 1600 or 1920. Pool foam looks too even."}
+{"run":"gorge-v121","hypothesis":"Reduce diffusion in pool foam.","verdict":"Keep. Lower shifted RMS 3.57."}
+{"run":"gorge-v122","hypothesis":"1/120 s shutter for jet.","verdict":"Too soft. Adjacent RMS 11.2/4.7."}
+{"run":"gorge-v123","hypothesis":"1/240 s shutter and normals from density.","verdict":"Keep."}
+{"run":"gorge-v124","hypothesis":"Incise sill.","verdict":"Keep. Bank 206.72 FPS, GPU p99 5.821 ms."}
+{"run":"gorge-v125","hypothesis":"Reduce contact shading to isolate black borders.","verdict":"Black wedge persists."}
+{"run":"gorge-v126","hypothesis":"Remove duplicate material darkening.","verdict":"Wedge persists."}
+{"run":"gorge-v127","hypothesis":"Use visible triangle for rock sky receiver.","verdict":"Keep. Forest edge at (1575,1000) RGB 10/9/7 to 61/77/45."}
+{"run":"gorge-v128","hypothesis":"Separate moss tips, grit and roughness.","verdict":"Keep for comparison."}
+{"run":"gorge-v129","hypothesis":"Impact rollers, cooler pool and stronger rebounds.","verdict":"Failed blocked inlet test."}
+{"run":"gorge-v130","hypothesis":"Drive circulation from impact energy.","verdict":"Keep. Ten tests pass. Spray remains diffuse."}
+{"run":"gorge-v131","hypothesis":"Fixed pine close-up to isolate bark.","verdict":"Baseline shows broad blurred ridge."}
+{"run":"gorge-v132","hypothesis":"24 sided stems and cylindrical cortical plates.","verdict":"Too orange and regular."}
+{"run":"gorge-v133","hypothesis":"Fracture plates with axial fibres and smaller flakes.","verdict":"Keep. Pine 369.40 FPS, 3.702 ms GPU p99 at variable clocks."}
+{"run":"gorge-v134","hypothesis":"Drive foam detail from local velocity and project rebound parcels over 1/240 second.","verdict":"Bright, uniform pinpoints."}
+{"run":"gorge-v135","hypothesis":"Vary projected radius and reduce opacity.","verdict":"Keep. Both return flow checks pass."}
+{"run":"gorge-v136","hypothesis":"Anchor bark in rest space, add lifted edges and lichen.","verdict":"Fixed close clip exposes motion blur at base. Wide GPU p99 10.085 ms, above goal."}
+{"run":"gorge-v137","hypothesis":"Suppress flutter and bend at stem base, filter distant chip detail earlier.","verdict":"Fixed luma changes drop from 1.58 to 0.20 RMS. Wide p99 9.937, 9.395, 9.521 ms, submit 10.118, 9.848, 10.010."}
+{"run":"gorge-v138","hypothesis":"Use trunk axis and tangent rotation, sky visibility and green blades.","verdict":"Roof red/green 0.70 vs reference 0.86. Too green."}
+{"run":"gorge-v139","hypothesis":"Recover warm culms and encode flexible distance before trunk lean.","verdict":"Reserved shader identifier fixed. Roof median 106/130/60 vs reference 110/124/40."}
+{"run":"gorge-v140","hypothesis":"Cut talus with planes and steep cliff faces with hard joints.","verdict":"Reject. 48 mm staircase artifacts."}
+{"run":"gorge-v141","hypothesis":"Bound the plane transition slopes.","verdict":"Still visible sawteeth where displacement follows steepness."}
+{"run":"gorge-v142","hypothesis":"Apply lateral compression continuously through ledges. Add pine_walk.","verdict":"Stair steps reduced, some rounded faces remain."}
+{"run":"gorge-v143","hypothesis":"Compress the bed-normal coordinate to expose inclined shelves.","verdict":"Sharper bedding without the sawtooth edge, but v139 needle UV regression still present."}
+{"run":"gorge-v144","hypothesis":"Preserve the U coordinate when tagging flexible branches.","verdict":"Keep. Regression fixture changed from -0.832 back to 1.0 and the canopy is filled again."}
+{"run":"gorge-v145","hypothesis":"Isolate the river-side masonry in stone_bank.","verdict":"Control. Uniform height and continuous noise across joints."}
+{"run":"gorge-v146","hypothesis":"Anchor rim colonies on mixed terrain, vary stone sizes and break grain at joints.","verdict":"Keep for evaluation. Added 1277 plants. GPU p99 bank 5.980 ms, wide 9.570 to 9.895 ms. Wide submission p99 10.253 to 10.657 ms."}
+{"run":"gorge-v147","hypothesis":"Avoid the trunk crossing in the timing harness.","verdict":"Keep. GPU p99 fixed bark 3.637 ms, forest edge 2.974 ms, approach and retreat 3.718 ms."}

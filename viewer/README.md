@@ -227,3 +227,26 @@ quota run averaged 190.01 FPS with 4.624 ms GPU p99, but the submission
 interval reached 35.816 ms p99. At one CPU the same build averaged
 223.96 FPS with 4.834 ms GPU p99 and 8.942 ms submission interval p99.
 Desktop load varied. Neither run establishes full Dive performance.
+
+## Gorge detail, 2026-12-18
+
+Use `viewer/live --camera pine_bark` for a fixed close view of the lower
+trunk, then `forest_edge` for its trail view. Use `falls_crest`,
+`falls_bank`, `plunge_pool` and `gorge_falls` to check the inlet, rebound,
+return current and distant fall. The site cache is unchanged. The viewer
+refines nearby geometry on load and generates material detail in the
+shader. The two 120 Hz particle domains feed an aeration volume, lip
+surface, spray pass and pool wave grids. See the [gorge study](gorge-study.md)
+for references, measurements and limits.
+
+For a repeatable approach and retreat, use the clip camera `pine_walk`.
+It starts four metres behind `pine_bark`, reaches that pose at mid-clip
+and returns to its starting position. Check the bottom of the trunk
+against the ground as well as the twig motion. `stone_bank` faces the
+river-side granite between the windows. `frame_gorge` shows the facade
+and bank together. See [the viewer rules](AGENTS.md) for simulation
+detail checks.
+
+The vertex material fields depend on material ID. On refined wood (27)
+the first field encodes negative branch reach. On shoots (11) the first
+two fields are the needle mask UVs. Preserve these when bending stems.

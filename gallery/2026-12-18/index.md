@@ -40,8 +40,8 @@
 - v76-falls_side.png Live Gym viewer, GPU particle flow at 960x540.
 - v77-gorge_falls.png Live Gym viewer, GPU particle flow at 1280x720.
 - v77-falls_side.png Live Gym viewer, GPU particle flow at 800x450.
-- v77-forest_edge.png Live Gym viewer, GPU particle flow at 800x450.
-- v78-forest_edge.png Live Gym viewer, GPU particle flow at 960x540.
+- v77-forest_edge.png Live Gym viewer, material study at 800x450.
+- v78-forest_edge.png Live Gym viewer, material study at 960x540.
 - v78-gorge_falls.png Live Gym viewer, GPU particle flow at 1280x720.
 - v78-style_gorge.png Live Gym viewer, GPU particle flow at 960x540.
 - v79-hd-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
@@ -94,3 +94,360 @@
 - qa97-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
 - qa97-1024x768-falls_bank.png Live Gym viewer, GPU particle flow at 1024x768.
 - qa97-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
+- v98-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v98-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v99-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v99-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v100-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v100-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v101-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v101-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v102-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v102-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v102-falls_side.png Live Gym viewer, GPU particle flow at 1600x900.
+- v102-forest_edge.png Live Gym viewer, material study at 1600x900.
+- v102-style_gorge.png Live Gym viewer, GPU particle flow at 1280x720.
+- v103-forest_edge.png Live Gym viewer, material study at 1600x900.
+- v103-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v103-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v104-forest_edge.png Live Gym viewer, material study at 1600x900.
+- v104-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v105-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v105-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v105-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v106-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v106-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v106-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v107-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v107-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v107-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v108-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v108-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v108-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v109-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v109-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v109-falls_side.png Live Gym viewer, GPU particle flow at 1600x900.
+- v109-falls_bank.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v110-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v110-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v110-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v111-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v111-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v111-falls_side.png Live Gym viewer, GPU particle flow at 1600x900.
+- v112-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v112-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v112-forest_edge.png Live Gym viewer, material study at 1600x900.
+- v113-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v113-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v114-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v114-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v114-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v115-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v115-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v115-falls_side.png Live Gym viewer, GPU particle flow at 1280x720.
+- v116-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v116-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v116-forest_edge.png Live Gym viewer, material study at 1600x900.
+- v117-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v117-falls_bank.png Live Gym viewer, GPU particle flow at 1600x900.
+- v117-style_gorge.png Live Gym viewer, GPU particle flow at 1600x900.
+- v118-style_gorge.png Live Gym viewer, GPU particle flow at 1600x900.
+- v118-forest_edge.png Live Gym viewer, material study at 1600x900.
+- v118-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v118-falls_crest.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1280x720.
+- v119-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v119-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v119-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v120-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v120-falls_crest.png Live Gym viewer, GPU particle flow at 1600x900.
+- v120-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v120-plunge_pool.png Live Gym viewer, GPU particle flow at 1600x900.
+- v120-falls_side.png Live Gym viewer, GPU particle flow at 1600x900.
+- v120-forest_edge.png Live Gym viewer, material study at 1600x900.
+- v120-style_gorge.png Live Gym viewer, GPU particle flow at 1600x900.
+- v121-plunge_pool.png Live Gym viewer, GPU particle flow at 1600x900.
+- v121-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v121-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v121-falls_bank.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v122-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v122-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v122-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v123-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v123-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v123-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v124-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v124-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v124-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- qa124-360x780-falls_bank.png Live Gym viewer, GPU particle flow at 360x780.
+- qa124-360x780-gorge_falls.png Live Gym viewer, GPU particle flow at 360x780.
+- qa124-360x780-falls_crest.png Live Gym viewer, GPU particle flow at 360x780.
+- qa124-390x844-falls_bank.png Live Gym viewer, GPU particle flow at 390x844.
+- qa124-390x844-gorge_falls.png Live Gym viewer, GPU particle flow at 390x844.
+- qa124-390x844-falls_crest.png Live Gym viewer, GPU particle flow at 390x844.
+- qa124-430x932-falls_bank.png Live Gym viewer, GPU particle flow at 430x932.
+- qa124-430x932-gorge_falls.png Live Gym viewer, GPU particle flow at 430x932.
+- qa124-430x932-falls_crest.png Live Gym viewer, GPU particle flow at 430x932.
+- qa124-768x1024-falls_bank.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa124-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa124-768x1024-falls_crest.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa124-1024x768-falls_bank.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa124-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa124-1024x768-falls_crest.png Live Gym viewer, GPU particle flow at 1024x768.
+- v124-falls_bank.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v124-falls_crest.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v124-gorge_falls.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v124-falls_side.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v124-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v124-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v124-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- qa124-360x780-falls_side.png Live Gym viewer, GPU particle flow at 360x780.
+- qa124-360x780-plunge_pool.png Live Gym viewer, GPU particle flow at 360x780.
+- qa124-360x780-forest_edge.png Live Gym viewer, material study at 360x780.
+- qa124-360x780-style_gorge.png Live Gym viewer, GPU particle flow at 360x780.
+- qa124-390x844-falls_side.png Live Gym viewer, GPU particle flow at 390x844.
+- qa124-390x844-plunge_pool.png Live Gym viewer, GPU particle flow at 390x844.
+- qa124-390x844-forest_edge.png Live Gym viewer, material study at 390x844.
+- qa124-390x844-style_gorge.png Live Gym viewer, GPU particle flow at 390x844.
+- qa124-430x932-falls_side.png Live Gym viewer, GPU particle flow at 430x932.
+- qa124-430x932-plunge_pool.png Live Gym viewer, GPU particle flow at 430x932.
+- qa124-430x932-forest_edge.png Live Gym viewer, material study at 430x932.
+- qa124-430x932-style_gorge.png Live Gym viewer, GPU particle flow at 430x932.
+- qa124-768x1024-falls_side.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa124-768x1024-plunge_pool.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa124-768x1024-forest_edge.png Live Gym viewer, material study at 768x1024.
+- qa124-768x1024-style_gorge.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa124-1024x768-falls_side.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa124-1024x768-plunge_pool.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa124-1024x768-forest_edge.png Live Gym viewer, material study at 1024x768.
+- qa124-1024x768-style_gorge.png Live Gym viewer, GPU particle flow at 1024x768.
+- v125-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v125-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v125-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v126-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v126-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v126-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v127-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v127-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v127-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v128-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v128-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v128-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v129-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v129-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v129-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v130-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v130-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v130-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v130-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v130-plunge_pool.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v131-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v132-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v132-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v133-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v133-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v134-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v134-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v135-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v135-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v135-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v135-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v135-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v135-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v135-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v135-falls_side.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v136-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v136-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- qa136-360x780-pine_bark.png Live Gym viewer, material study at 360x780.
+- qa136-360x780-forest_edge.png Live Gym viewer, material study at 360x780.
+- qa136-360x780-plunge_pool.png Live Gym viewer, GPU particle flow at 360x780.
+- qa136-360x780-falls_bank.png Live Gym viewer, GPU particle flow at 360x780.
+- qa136-360x780-gorge_falls.png Live Gym viewer, GPU particle flow at 360x780.
+- qa136-360x780-falls_crest.png Live Gym viewer, GPU particle flow at 360x780.
+- qa136-360x780-style_gorge.png Live Gym viewer, GPU particle flow at 360x780.
+- qa136-360x780-falls_side.png Live Gym viewer, GPU particle flow at 360x780.
+- qa136-390x844-pine_bark.png Live Gym viewer, material study at 390x844.
+- qa136-390x844-forest_edge.png Live Gym viewer, material study at 390x844.
+- qa136-390x844-plunge_pool.png Live Gym viewer, GPU particle flow at 390x844.
+- qa136-390x844-falls_bank.png Live Gym viewer, GPU particle flow at 390x844.
+- qa136-390x844-gorge_falls.png Live Gym viewer, GPU particle flow at 390x844.
+- qa136-390x844-falls_crest.png Live Gym viewer, GPU particle flow at 390x844.
+- qa136-390x844-style_gorge.png Live Gym viewer, GPU particle flow at 390x844.
+- qa136-390x844-falls_side.png Live Gym viewer, GPU particle flow at 390x844.
+- qa136-430x932-pine_bark.png Live Gym viewer, material study at 430x932.
+- qa136-430x932-forest_edge.png Live Gym viewer, material study at 430x932.
+- qa136-430x932-plunge_pool.png Live Gym viewer, GPU particle flow at 430x932.
+- qa136-430x932-falls_bank.png Live Gym viewer, GPU particle flow at 430x932.
+- qa136-430x932-gorge_falls.png Live Gym viewer, GPU particle flow at 430x932.
+- qa136-430x932-falls_crest.png Live Gym viewer, GPU particle flow at 430x932.
+- qa136-430x932-style_gorge.png Live Gym viewer, GPU particle flow at 430x932.
+- qa136-430x932-falls_side.png Live Gym viewer, GPU particle flow at 430x932.
+- qa136-768x1024-pine_bark.png Live Gym viewer, material study at 768x1024.
+- v136-bark-comparison.png Evaluation only. Centre crops of the same trunk at arm's length, v131 on the left and v136 on the right.
+- qa136-768x1024-forest_edge.png Live Gym viewer, material study at 768x1024.
+- qa136-768x1024-plunge_pool.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa136-768x1024-falls_bank.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa136-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa136-768x1024-falls_crest.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa136-768x1024-style_gorge.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa136-768x1024-falls_side.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa136-1024x768-pine_bark.png Live Gym viewer, material study at 1024x768.
+- qa136-1024x768-forest_edge.png Live Gym viewer, material study at 1024x768.
+- qa136-1024x768-plunge_pool.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa136-1024x768-falls_bank.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa136-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa136-1024x768-falls_crest.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa136-1024x768-style_gorge.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa136-1024x768-falls_side.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa136-1920x1080-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- qa136-1920x1080-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- qa136-1920x1080-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- qa136-1920x1080-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- qa136-1920x1080-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- qa136-1920x1080-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- qa136-1920x1080-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- qa136-1920x1080-falls_side.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v136-pine_bark.mp4 Live Gym viewer tree motion, 300 frames at 1920x1080.
+- v136-falls_bank.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v136-plunge_pool.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v136-gorge_falls.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v136-bank-comparison.mp4 Evaluation only. Matched centre crops of two live Gym viewer captures, v97 left and v136 right, 5 s at 60 Hz.
+- v137-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v137-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v137-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v137-pine_bark.mp4 Live Gym viewer tree motion, 300 frames at 1920x1080.
+- qa137-360x780-pine_bark.png Live Gym viewer, material study at 360x780.
+- qa137-360x780-forest_edge.png Live Gym viewer, material study at 360x780.
+- qa137-360x780-style_gorge.png Live Gym viewer, GPU particle flow at 360x780.
+- qa137-390x844-pine_bark.png Live Gym viewer, material study at 390x844.
+- qa137-390x844-forest_edge.png Live Gym viewer, material study at 390x844.
+- qa137-390x844-style_gorge.png Live Gym viewer, GPU particle flow at 390x844.
+- qa137-430x932-pine_bark.png Live Gym viewer, material study at 430x932.
+- qa137-430x932-forest_edge.png Live Gym viewer, material study at 430x932.
+- qa137-430x932-style_gorge.png Live Gym viewer, GPU particle flow at 430x932.
+- qa137-768x1024-pine_bark.png Live Gym viewer, material study at 768x1024.
+- qa137-768x1024-forest_edge.png Live Gym viewer, material study at 768x1024.
+- qa137-768x1024-style_gorge.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa137-1024x768-pine_bark.png Live Gym viewer, material study at 1024x768.
+- qa137-1024x768-forest_edge.png Live Gym viewer, material study at 1024x768.
+- qa137-1024x768-style_gorge.png Live Gym viewer, GPU particle flow at 1024x768.
+- v137-roof_meadow.png Live Gym viewer, material study at 1920x1080.
+- v137-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v138-roof_meadow.png Live Gym viewer, material study at 1920x1080.
+- v138-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v138-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v138-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v138-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v138-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v139-roof_meadow.png Live Gym viewer, material study at 1920x1080.
+- v139-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v139-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v139-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v139-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v139-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v140-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v140-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v140-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v140-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v141-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v141-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v141-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v141-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v142-roof_meadow.png Live Gym viewer, material study at 1920x1080.
+- v142-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v142-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v142-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v142-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v142-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v142-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v142-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v143-roof_meadow.png Live Gym viewer, material study at 1920x1080.
+- v143-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v143-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v143-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v143-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v143-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v143-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v143-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v143-falls_side.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v143-pine_walk.mp4 Live Gym viewer tree motion, 300 frames at 1920x1080.
+- v144-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v144-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v144-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v145-stone_bank.png Live Gym viewer, material study at 1920x1080.
+- v145-frame_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v146-stone_bank.png Live Gym viewer, material study at 1920x1080.
+- v146-frame_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v146-roof_meadow.png Live Gym viewer, material study at 1920x1080.
+- v146-forest_edge.png Live Gym viewer, material study at 1920x1080.
+- v146-pine_bark.png Live Gym viewer, material study at 1920x1080.
+- v146-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v146-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v146-falls_bank.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v146-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v146-falls_side.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v146-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v146-needles-comparison.png Evaluation only. Matched crops of needles, v143 on the left and v146 on the right.
+- v146-plinth-comparison.png Evaluation only. Matched crops of plinth, v145 on the left and v146 on the right.
+- v146-grass-comparison.png Evaluation only. Matched crops of grass, v137 on the left and v146 on the right.
+- v146-cliff-comparison.png Evaluation only. Matched crops of cliff, v139 on the left and v146 on the right.
+- v146-bark-comparison.png Evaluation only. Matched crops of bark, v131 on the left and v146 on the right.
+- v146-pine_walk.mp4 Live Gym viewer tree motion, 300 frames at 1920x1080.
+- v146-pine_bark.mp4 Live Gym viewer tree motion, 300 frames at 1920x1080.
+- v146-falls_bank.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- v146-plunge_pool.mp4 Live Gym viewer GPU waterfall simulation, 300 frames at 1920x1080.
+- qa146-360x780-stone_bank.png Live Gym viewer, material study at 360x780.
+- qa146-360x780-frame_gorge.png Live Gym viewer, GPU particle flow at 360x780.
+- qa146-360x780-roof_meadow.png Live Gym viewer, material study at 360x780.
+- qa146-360x780-forest_edge.png Live Gym viewer, material study at 360x780.
+- qa146-360x780-pine_bark.png Live Gym viewer, material study at 360x780.
+- qa146-360x780-gorge_falls.png Live Gym viewer, GPU particle flow at 360x780.
+- qa146-360x780-style_gorge.png Live Gym viewer, GPU particle flow at 360x780.
+- qa146-360x780-falls_bank.png Live Gym viewer, GPU particle flow at 360x780.
+- qa146-360x780-plunge_pool.png Live Gym viewer, GPU particle flow at 360x780.
+- qa146-360x780-falls_side.png Live Gym viewer, GPU particle flow at 360x780.
+- qa146-360x780-falls_crest.png Live Gym viewer, GPU particle flow at 360x780.
+- qa146-390x844-stone_bank.png Live Gym viewer, material study at 390x844.
+- qa146-390x844-frame_gorge.png Live Gym viewer, GPU particle flow at 390x844.
+- qa146-390x844-roof_meadow.png Live Gym viewer, material study at 390x844.
+- qa146-390x844-forest_edge.png Live Gym viewer, material study at 390x844.
+- qa146-390x844-pine_bark.png Live Gym viewer, material study at 390x844.
+- qa146-390x844-gorge_falls.png Live Gym viewer, GPU particle flow at 390x844.
+- qa146-390x844-style_gorge.png Live Gym viewer, GPU particle flow at 390x844.
+- qa146-390x844-falls_bank.png Live Gym viewer, GPU particle flow at 390x844.
+- qa146-390x844-plunge_pool.png Live Gym viewer, GPU particle flow at 390x844.
+- qa146-390x844-falls_side.png Live Gym viewer, GPU particle flow at 390x844.
+- qa146-390x844-falls_crest.png Live Gym viewer, GPU particle flow at 390x844.
+- qa146-430x932-stone_bank.png Live Gym viewer, material study at 430x932.
+- qa146-430x932-frame_gorge.png Live Gym viewer, GPU particle flow at 430x932.
+- qa146-430x932-roof_meadow.png Live Gym viewer, material study at 430x932.
+- qa146-430x932-forest_edge.png Live Gym viewer, material study at 430x932.
+- qa146-430x932-pine_bark.png Live Gym viewer, material study at 430x932.
+- qa146-430x932-gorge_falls.png Live Gym viewer, GPU particle flow at 430x932.
+- qa146-430x932-style_gorge.png Live Gym viewer, GPU particle flow at 430x932.
+- qa146-430x932-falls_bank.png Live Gym viewer, GPU particle flow at 430x932.
+- qa146-430x932-plunge_pool.png Live Gym viewer, GPU particle flow at 430x932.
+- qa146-430x932-falls_side.png Live Gym viewer, GPU particle flow at 430x932.
+- qa146-430x932-falls_crest.png Live Gym viewer, GPU particle flow at 430x932.
+- qa146-768x1024-stone_bank.png Live Gym viewer, material study at 768x1024.
+- qa146-768x1024-frame_gorge.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa146-768x1024-roof_meadow.png Live Gym viewer, material study at 768x1024.
+- qa146-768x1024-forest_edge.png Live Gym viewer, material study at 768x1024.
+- qa146-768x1024-pine_bark.png Live Gym viewer, material study at 768x1024.
+- qa146-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa146-768x1024-style_gorge.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa146-768x1024-falls_bank.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa146-768x1024-plunge_pool.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa146-768x1024-falls_side.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa146-768x1024-falls_crest.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa146-1024x768-stone_bank.png Live Gym viewer, material study at 1024x768.
+- qa146-1024x768-frame_gorge.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa146-1024x768-roof_meadow.png Live Gym viewer, material study at 1024x768.
+- qa146-1024x768-forest_edge.png Live Gym viewer, material study at 1024x768.
+- qa146-1024x768-pine_bark.png Live Gym viewer, material study at 1024x768.
+- qa146-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa146-1024x768-style_gorge.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa146-1024x768-falls_bank.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa146-1024x768-plunge_pool.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa146-1024x768-falls_side.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa146-1024x768-falls_crest.png Live Gym viewer, GPU particle flow at 1024x768.
+- v146-bank-comparison.mp4 Evaluation only. Matched centre crops of two live Gym viewer captures, v97 left and v146 right, 5 s at 60 Hz.

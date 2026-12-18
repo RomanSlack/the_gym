@@ -3,14 +3,21 @@
 // rebounds as spray. The remaining discharge exits into the river.
 struct Parcel {
     p:vec3f, tick:u32,
-    v:vec3f, spray:u32,
+    v:vec3f, air:f32, // 0..1 entrainment proxy, 2 after first impact
 }
 struct Cell {
-    mass:atomic<u32>, x:atomic<i32>, y:atomic<i32>, z:atomic<i32>,
+    x:atomic<i32>, y:atomic<i32>, z:atomic<i32>,
+    age:atomic<u32>, air:atomic<u32>, spray:atomic<u32>,
 }
 @group(0) @binding(0) var<storage,read_write> parcels:array<Parcel>;
 @group(0) @binding(1) var<storage,read> jets:array<vec4f>;
-@group(0) @binding(2) var<storage,read_write> grid:array<Cell>;
+// Resolve scans mass for every voxel. Keep momentum and aeration out
+// of those cache lines, since most of the volume is empty.
+struct Grid {
+    mass:array<atomic<u32>,1741824>,
+    cells:array<Cell>,
+}
+@group(0) @binding(2) var<storage,read_write> grid:Grid;
 @group(0) @binding(3) var volume:texture_3d<f32>;
 @group(0) @binding(4) var field:texture_storage_3d<rgba8unorm,write>;
 @group(0) @binding(5) var<storage,read_write> impacts:array<atomic<u32>>;
@@ -19,6 +26,7 @@ struct Cell {
 @group(0) @binding(8) var waves:texture_storage_2d<rgba16float,write>;
 @group(0) @binding(9) var<uniform> first_tick:u32;
 @group(0) @binding(10) var<storage,read> rocks:array<f32>;
+@group(0) @binding(11) var aeration:texture_storage_3d<rgba8unorm,write>;
 const scale=vec3f(12.,8.,12.);
 fn bed(p:vec2f,fall:u32)->f32 {
     let c=vec2i(floor(p*20.));
@@ -45,15 +53,19 @@ fn emit(id:u32,tick:u32)->Parcel {
     // turbulence independently for each equal-volume parcel.
     let t=f32(tick)*step_s;
     let surge=.18*sin(t*3.9+j.x*1.8)+.083*sin(t*8.-j.x*4.2);
-    let p=j.xyz+vec3f(.048*u.x,.21+.42*u.y,.16+.28*u.z);
-    let v=vec3f(.106*sin(j.x*4.+t*2.)+.48*u.x,-j.w+surge+.48*u.y,.25*u.z);
-    return Parcel(p,tick,v,0u);
+    // Stratify through the depth of each notch. Scatter between
+    // the upstream water row and the sill of the local jet.
+    let depth=clamp(.28+.13*(j.w-3.)-.21*surge,.12,.41);
+    let layer=fract(f32(tick%period)*.618034+f32(id>>8u)*.414214+.13*u.z);
+    let p=vec3f(j.x+.039*u.x,min(6.49,j.y+.19+.38*u.y),j.z+.035+depth*layer);
+    let v=vec3f(.065*sin(j.x*3.+t*2.)+.57*u.x,-j.w+surge+.53*u.y,.28*u.z);
+    return Parcel(p,tick,v,0.);
 }
 @compute @workgroup_size(128)
 fn init(@builtin(global_invocation_id) id:vec3u) {
     // Fill from the inlets so even the first frame has encountered the banks.
     if id.x<32768u {next[id.x]=vec4f(0.);}
-    parcels[id.x]=Parcel(vec3f(0.,0.,-1.),first_tick+2u*period,vec3f(0.),0u);
+    parcels[id.x]=Parcel(vec3f(0.,0.,-1.),first_tick+2u*period,vec3f(0.),0.);
 }
 fn mass(c:vec3i)->f32 {return textureLoad(volume,c,0).x;}
 @compute @workgroup_size(128)
@@ -75,17 +87,29 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
         if crest>a.p.z+.10 {a.p.z=-1.;}
         else {a.p.z=max(a.p.z,h+.035);}
     } else if a.p.z>=0. {
-        if a.spray==0u {
+        if a.air<=1. {
             // Weakly compressible particle-in-cell coupling. The previous
             // grid supplies a pressure gradient and local mean momentum.
-            let c=vec3i(a.p*scale)+vec3i(0,0,i32(fall)*108);
+            let top=108*i32(fall);
+            let c=vec3i(a.p*scale)+vec3i(0,0,top);
             let h=textureLoad(volume,c,0);
             let dx=vec3i(1,0,0);
             let dy=vec3i(0,1,0);
             let dz=vec3i(0,0,1);
-            let gradient=vec3f(mass(c+dx)-mass(c-dx),mass(c+dy)-mass(c-dy),mass(c+dz)-mass(c-dz));
+            // Neighbour differences must stay inside this fall's slab.
+            let above=min(c+dz,vec3i(c.xy,top+107));
+            let below=max(c-dz,vec3i(c.xy,top));
+            let gradient=vec3f(mass(c+dx)-mass(c-dx),
+                mass(c+dy)-mass(c-dy),mass(above)-mass(below));
             let mean=(h.yzw-.5)*32.;
-            a.v+=.065*h.x*(mean-a.v)-step_s*14.*gradient*smoothstep(.27,.85,h.x);
+            // Surface parcels entrain first. Fast extension and velocity
+            // differences increase mixing. The coherent core stays clear.
+            let expose=1.-smoothstep(.05,.78,h.x);
+            let strain=smoothstep(1.15,5.,-a.v.z);
+            let shear=min(2.,length(mean-a.v));
+            let rate=strain*(1.9+4.6*expose+shear)+.32*shear;
+            a.air+=(1.-a.air)*step_s*rate;
+            a.v+=.047*h.x*(mean-a.v)-step_s*12.*gradient*smoothstep(.24,.80,h.x);
         } else {
             a.v*=.993;
         }
@@ -109,17 +133,17 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
                 a.v.z=abs(a.v.z)*.16;
             }
         }
-        if a.p.z<0. && a.spray==0u {
+        if a.p.z<0. && a.air<=1. {
             let cell=vec2u(clamp(floor((a.p.xy+vec2f(2.,10.))*8.),vec2f(0.),vec2f(127.)));
             atomicAdd(&impacts[fall*16384u+cell.x+128u*cell.y],u32(max(0.,-a.v.z)*16.));
             let seed=hash32(id+tick*65537u);
             let speed=length(a.v);
             let angle=rnd(seed)*6.2831853;
-            let radial=(.04+.23*rnd(seed+1u))*speed;
+            let radial=(.06+.30*rnd(seed+1u))*speed;
             let kick=rnd(seed+2u);
-            a.v=vec3f(vec2f(cos(angle),sin(angle))*radial+vec2f(0.,-.88),speed*(.07+.49*kick*kick));
+            a.v=vec3f(vec2f(cos(angle),sin(angle))*radial+vec2f(0.,-.88),speed*(.08+.57*kick*kick*kick));
             a.p.z=.01;
-            a.spray=1u;
+            a.air=2.;
         }
     }
     a.tick=tick+1u;
@@ -129,7 +153,7 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
     let q=a.p*scale-.5;
     let base=vec3i(floor(q));
     let f=fract(q);
-    let weight=select(256.,33.,a.spray==1u);
+    let weight=select(256.,45.,a.air>1.);
     for(var i=0u;i<8u;i++){
         let off=vec3u(i,i>>1u,i>>2u)&vec3u(1);
         let loc=vec3u(base+vec3i(off));
@@ -139,26 +163,37 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
         if m==0 {continue;}
         let j=index_of(loc+vec3u(0,0,108u*fall));
         let mv=vec3i(round(a.v*f32(m)));
-        atomicAdd(&grid[j].mass,u32(m));
-        atomicAdd(&grid[j].x,mv.x);
-        atomicAdd(&grid[j].y,mv.y);
-        atomicAdd(&grid[j].z,mv.z);
+        atomicAdd(&grid.mass[j],u32(m));
+        let age=(tick-id)%period;
+        atomicAdd(&grid.cells[j].age,age*u32(m));
+        atomicAdd(&grid.cells[j].air,u32(round(255.*min(1.,a.air)*f32(m))));
+        if a.air>1. {atomicAdd(&grid.cells[j].spray,u32(m));}
+        atomicAdd(&grid.cells[j].x,mv.x);
+        atomicAdd(&grid.cells[j].y,mv.y);
+        atomicAdd(&grid.cells[j].z,mv.z);
     }
 }
 @compute @workgroup_size(8,4,4)
 fn resolve(@builtin(global_invocation_id) c:vec3u) {
     let j=index_of(c);
-    let m=atomicExchange(&grid[j].mass,0u);
+    let m=atomicExchange(&grid.mass[j],0u);
     var value=vec4f(0.,.5,.5,.5);
     // Empty solid voxels stop reflected rays behind the first rock.
     let center=(vec3f(vec3u(c.xy,c.z%108u))+.5)/scale;
 
+    var bubbles=vec4f(0.);
     if m>0u {
-        let mv=vec3f(f32(atomicExchange(&grid[j].x,0)),f32(atomicExchange(&grid[j].y,0)),f32(atomicExchange(&grid[j].z,0)));
+        let mv=vec3f(f32(atomicExchange(&grid.cells[j].x,0)),f32(atomicExchange(&grid.cells[j].y,0)),f32(atomicExchange(&grid.cells[j].z,0)));
+        let age=f32(atomicExchange(&grid.cells[j].age,0u))/255.;
+        let air=f32(atomicExchange(&grid.cells[j].air,0u))/255.;
+        let spray=f32(atomicExchange(&grid.cells[j].spray,0u));
+        // Premultiply for trilinear interpolation beside empty cells.
+        bubbles=vec4f(age,air,spray,f32(m))/max(256.,f32(m));
         value=vec4f(f32(m)/1365.,.5+mv/(32.*f32(m)));
     }
-    if center.z<bed(center.xy,c.z/108u)+.035 { value=vec4f(0.); }
+    if center.z<bed(center.xy,c.z/108u)+.035 { value=vec4f(0.); bubbles=vec4f(0.); }
     textureStore(field,c,value);
+    textureStore(aeration,c,bubbles);
 }
 // Damped shallow-water waves. At 3.4 m/s, dt=1/120 s and dx=.125 m
 // the Courant number is .227. The impact buffer contains vertical momentum.
@@ -168,11 +203,24 @@ fn foam_flux(c:vec4f,other:vec4f,drift:f32)->f32 {
     let outflow=clamp(.58*(c.w-other.w)+drift,-.19,.19);
     return outflow*select(other.z,c.z,outflow>=0.);
 }
+// Curl of a corner stream function gives a shared tangential flux on
+// each edge. Opposite sides of the boil feed counter-rotating eddies.
+fn circulation(j:u32,discharge:f32)->f32 {
+    let boil=.25*(last[j].w+last[j+1u].w+last[j+128u].w+last[j+129u].w);
+    let across=(f32(j%128u)-63.)*.125;
+    // Impact pushes a pair of rollers back toward the sill. The
+    // downstream discharge is strongest at the centre, slow at the sides.
+    let y=(f32(j/128u%128u)-99.)*.125;
+    let reach=clamp(across,-3.6,3.6);
+    let return_flow=smoothstep(.35,1.65,y)*(1.-smoothstep(2.1,3.4,y));
+    return discharge*(.103-.17*return_flow)*reach+.55*boil*clamp(across*.66,-1.,1.);
+}
 @compute @workgroup_size(8,8)
 fn ripple(@builtin(global_invocation_id) c:vec3u) {
     let j=c.y*128u+c.x;
     let impact=f32(atomicExchange(&impacts[j],0u))/384.;
     var value=vec4f(0.);
+    var psi=0.;
     let y=c.y%128u;
     let local=(vec2f(f32(c.x),f32(y))+.5)/8.-vec2f(2.,10.);
     if c.x>0u && c.x<127u && y>0u && y<127u && bed(local,c.y/128u)<=0. {
@@ -189,11 +237,23 @@ fn ripple(@builtin(global_invocation_id) c:vec3u) {
         let v=(old.y+.05138*lap.x)*damping;
         let height=(old.x+v-.006*min(impact,6.))*.998;
         let boil=saturate(.966*old.w+.17*lap.w+.18*impact);
-        let flux=foam_flux(old,a,0.)+foam_flux(old,b,0.)+
-                 foam_flux(old,d,.104)+foam_flux(old,u,-.104);
-        let foam=(old.z-flux+.043*lap.z)*.988;
+        // Drive the reach from accumulated impact energy across the
+        // plunge line. A blocked sill must leave its pool motionless.
+        let row=(c.y/128u)*16384u+100u*128u;
+        let energy=last[row+37u].w+last[row+52u].w+last[row+67u].w+last[row+84u].w;
+        let discharge=smoothstep(0.,.14,energy);
+        let sw=circulation(j-129u,discharge);
+        let se=circulation(j-128u,discharge);
+        let nw=circulation(j-1u,discharge);
+        let ne=circulation(j,discharge);
+        psi=select(0.,.25*(sw+se+nw+ne),discharge>0. || boil>0.);
+        let flux=foam_flux(old,a,sw-nw)+foam_flux(old,b,ne-se)+
+                 foam_flux(old,d,.006+se-sw)+foam_flux(old,u,nw-ne-.006);
+        let foam=(old.z-flux+.022*lap.z)*.989;
         value=vec4f(height,v,saturate(foam+.21*impact),boil);
     }
     next[j]=value;
-    textureStore(waves,c.xy,value);
+    // Keep vertical velocity in the simulation. The renderer needs
+    // the stream function to advect short waves with the same flux.
+    textureStore(waves,c.xy,vec4f(value.x,psi,value.zw));
 }

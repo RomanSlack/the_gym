@@ -1,4 +1,4 @@
-use crate::falls::{VOLUME, WAVES, Water};
+use crate::falls::{AERATION, VOLUME, WAVES, Water};
 use crate::scene::{Camera, Scene, planes, visible};
 use glam::{Mat4, Vec3, Vec4};
 use std::{cell::Cell, rc::Rc};
@@ -72,6 +72,8 @@ enum Stage {
     Solid,
     Canopy,
     River,
+    Lip,
+    Spray,
     Glass,
     Post,
 }
@@ -226,12 +228,17 @@ impl Pass for Draw {
                 }),
                 &[CLOUDS, SKY, SHADOW, CONTACT, VOLUME, LAMPS, PANEL, FLOOR],
             ),
-            Stage::River => (
-                "gym.river",
+            Stage::River | Stage::Lip => (
+                if self.stage == Stage::River {
+                    "gym.river"
+                } else {
+                    "gym.lip"
+                },
                 HDR_LOAD,
                 LOAD_Z,
-                &[CLOUDS, SKY, SHADOW, REFLECTION, VOLUME, WAVES],
+                &[CLOUDS, SKY, SHADOW, REFLECTION, VOLUME, WAVES, AERATION],
             ),
+            Stage::Spray => ("gym.spray", HDR_LOAD, LOAD_Z, &[VOLUME]),
             Stage::Banks => (
                 "gym.banks",
                 &[ColorTarget {
@@ -249,7 +256,7 @@ impl Pass for Draw {
                 "gym.camera",
                 DISPLAY,
                 None,
-                &[COLOR, Z, PREVIOUS, VOLUME, CLOUDS, SKY, SHADOW],
+                &[COLOR, Z, PREVIOUS, VOLUME, AERATION, CLOUDS, SKY, SHADOW],
             ),
         };
         PassDesc {
@@ -309,15 +316,32 @@ impl Pass for Draw {
                         && hit.y.clamp(south, north) <= u.aperture.z
                 })
             });
-        if enclosed && matches!(self.stage, Stage::Mirror | Stage::River | Stage::Canopy) {
+        if enclosed
+            && matches!(
+                self.stage,
+                Stage::Mirror | Stage::River | Stage::Lip | Stage::Canopy
+            )
+        {
             return;
         }
         // The far edge of the river projects below the F2 sill from the west racks.
-        if matches!(self.stage, Stage::Mirror | Stage::River)
+        if matches!(self.stage, Stage::Mirror | Stage::River | Stage::Lip)
             && wing
             && (-4.46..-1.91).contains(&u.eye.z)
             && (u.eye.z + 4.46) * 20.45 < (-6.45 - u.eye.x) * (-4.46 - u.sun.w)
         {
+            return;
+        }
+        if self.stage == Stage::Spray {
+            if u.falls
+                .iter()
+                .any(|o| o.truncate().distance(u.eye.truncate()) < 55.)
+            {
+                let mut p = ctx.raster();
+                p.set_pipeline(&self.pipeline);
+                p.set_bind_group(0, &self.bind, &[]);
+                p.draw(0..3, 0..crate::falls::PARTICLES);
+            }
             return;
         }
         let matrix = match self.stage {
@@ -343,6 +367,9 @@ impl Pass for Draw {
         self.calls.clear();
         self.visible.clear();
         for (idx, b) in self.scene.batches.iter().enumerate() {
+            if b.kind == 28 && self.stage != Stage::Lip {
+                continue;
+            }
             let use_batch = match self.stage {
                 Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds => unreachable!(),
                 Stage::Contact => b.equipment,
@@ -354,6 +381,8 @@ impl Pass for Draw {
                 Stage::Panel => (gorge || !b.landscape) && !matches!(b.kind, 4 | 7 | 15 | 16),
                 Stage::Glass => b.kind == 7,
                 Stage::River => b.kind == 4,
+                Stage::Spray => unreachable!(),
+                Stage::Lip => b.kind == 28,
                 Stage::Mirror => {
                     !matches!(b.kind, 4 | 7 | 16) && (self.scene.studio || !b.equipment)
                 }
@@ -385,6 +414,13 @@ impl Pass for Draw {
                             self.visible.push(caster);
                         }
                     }
+                    continue;
+                }
+                if matches!(self.stage, Stage::Solid | Stage::Mirror | Stage::Panel)
+                    && b.landscape
+                    && matches!(b.kind, 3 | 10)
+                    && center.distance_squared(u.eye.truncate()) > 56. * 56.
+                {
                     continue;
                 }
                 if (b.kind == 26 && center.distance_squared(u.eye.truncate()) > 39. * 39.)
@@ -481,6 +517,12 @@ impl Pass for Draw {
             if end > first {
                 self.calls.push((idx, first..end));
             }
+        }
+        // The cache puts the most distant trees first. Reverse the canopy
+        // tiers so nearby needles reject hidden shoots before shading.
+        if self.stage == Stage::Canopy {
+            self.calls
+                .sort_by_key(|&(idx, _)| self.scene.batches[idx].kind != 16);
         }
         // Draw room boundaries before equipment and the landscape for early depth rejection.
         if !self.scene.studio && matches!(self.stage, Stage::Solid | Stage::Panel | Stage::Floor) {
@@ -758,10 +800,15 @@ impl Renderer {
             (Stage::Solid, "vs_scene", Some("fs_opaque")),
             (Stage::Canopy, "vs_scene", Some("fs_canopy")),
             (Stage::River, "vs_river", Some("fs_water")),
+            (Stage::Lip, "vs_river", Some("fs_water")),
+            (Stage::Spray, "vs_spray", Some("fs_spray")),
             (Stage::Glass, "vs_scene", Some("fs_glass")),
             (Stage::Post, "vs_screen", Some("fs_post")),
         ] {
-            if (stage == Stage::Panel && !capture) || (stage == Stage::Floor && !secondary) {
+            if (stage == Stage::Spray && fluid.parcels.is_none())
+                || (stage == Stage::Panel && !capture)
+                || (stage == Stage::Floor && !secondary)
+            {
                 continue;
             }
             let layouts = [
@@ -777,8 +824,11 @@ impl Renderer {
                 },
             ];
             let layouts = layouts.map(Some);
-            let blend = matches!(stage, Stage::Glass | Stage::River)
-                .then_some(wgpu::BlendState::ALPHA_BLENDING);
+            let blend = matches!(
+                stage,
+                Stage::Glass | Stage::River | Stage::Lip | Stage::Spray
+            )
+            .then_some(wgpu::BlendState::ALPHA_BLENDING);
             let mut targets = vec![Some(wgpu::ColorTargetState {
                 format: match stage {
                     Stage::Post => format,
@@ -802,10 +852,11 @@ impl Renderer {
                 vertex: wgpu::VertexState {
                     module: &shader,
                     entry_point: Some(vs),
-                    buffers: if matches!(
-                        stage,
-                        Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds
-                    ) {
+                    buffers: if stage == Stage::Spray
+                        || matches!(
+                            stage,
+                            Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds
+                        ) {
                         &[]
                     } else {
                         &layouts
@@ -819,7 +870,10 @@ impl Renderer {
                 ))
                 .then_some(wgpu::DepthStencilState {
                     format: DEPTH,
-                    depth_write_enabled: Some(stage != Stage::Glass),
+                    depth_write_enabled: Some(!matches!(
+                        stage,
+                        Stage::Glass | Stage::Lip | Stage::Spray
+                    )),
                     depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
                     stencil: Default::default(),
                     bias: Default::default(),
@@ -874,6 +928,7 @@ impl Renderer {
                     | Stage::Floor
                     | Stage::Panel
                     | Stage::River
+                    | Stage::Lip
                     | Stage::Post
             ) {
                 entries.push(Entry {
@@ -950,7 +1005,7 @@ impl Renderer {
                     resource: Res::TextureView(&floor_view),
                 });
             }
-            if matches!(stage, Stage::River | Stage::Glass) {
+            if matches!(stage, Stage::River | Stage::Lip | Stage::Glass) {
                 entries.push(Entry {
                     binding: 3,
                     resource: Res::TextureView(&mirror_view),
@@ -960,6 +1015,7 @@ impl Renderer {
                 stage,
                 Stage::Post
                     | Stage::River
+                    | Stage::Lip
                     | Stage::Solid
                     | Stage::Mirror
                     | Stage::Canopy
@@ -971,7 +1027,19 @@ impl Renderer {
                     resource: Res::TextureView(&fluid.volume),
                 });
             }
-            if stage == Stage::River {
+            if stage == Stage::Spray {
+                entries.push(Entry {
+                    binding: 25,
+                    resource: fluid.parcels.as_ref().unwrap().as_entire_binding(),
+                });
+            }
+            if matches!(stage, Stage::River | Stage::Lip | Stage::Post) {
+                entries.push(Entry {
+                    binding: 24,
+                    resource: Res::TextureView(&fluid.aeration),
+                });
+            }
+            if matches!(stage, Stage::River | Stage::Lip) {
                 entries.push(Entry {
                     binding: 21,
                     resource: Res::TextureView(&fluid.waves),
@@ -1008,6 +1076,7 @@ impl Renderer {
                     | Stage::Floor
                     | Stage::Panel
                     | Stage::River
+                    | Stage::Lip
                     | Stage::Canopy
                     | Stage::Mirror
                     | Stage::Sun
@@ -1074,7 +1143,11 @@ impl Renderer {
             )
             .then(|| make_bind(0));
             check(gpu);
-            let capacity = if stage == Stage::Fixtures {
+            let capacity = if stage == Stage::Spray {
+                0
+            } else if stage == Stage::Lip {
+                2
+            } else if stage == Stage::Fixtures {
                 scene
                     .batches
                     .iter()
