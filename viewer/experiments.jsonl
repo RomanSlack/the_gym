@@ -318,3 +318,17 @@
 {"run":"gorge-v153","hypothesis":"Redirect inlet samples around exposed rock.","verdict":"Sparse stream shows clumps. Reverted."}
 {"run":"gorge-v154","hypothesis":"Exaggerate the inlet gap at the same total parcel count.","verdict":"Two spouts look artificial. Keep as diagnostic only. Reverted."}
 {"run":"gorge-v155","hypothesis":"Test the 4.14 m lower camera with direct morning light.","verdict":"Keep falls_low as an optional view. At 08:30 UTC the right wall and left wall averaged 85 and 50 byte luma vs 61 and 54 at 14:30. The 5 s clip retained direct light. No change to defaults."}
+{"run":"gorge-v156","hypothesis":"Clip primary rock masses against a dipping bed.","verdict":"Reject. Regular courses resemble masonry."}
+{"run":"gorge-v157","hypothesis":"Displace tessellated edges to break up the courses.","verdict":"Reject. Uneven coverage and excessive edge deformation."}
+{"run":"gorge-v158","hypothesis":"Rebalance banks and reduce displacement.","verdict":"Reject. Periodic bends remain. 685 MiB geometry."}
+{"run":"gorge-v159","hypothesis":"Remove periodic displacement and tessellation.","verdict":"Keep straight fracture faces. 653 MiB. Right bank too regular."}
+{"run":"gorge-v160","hypothesis":"Add tilted pool ribs, irregular bed spacing and separate wetness and mineral channels.","verdict":"Keep direction. First material has regular grooves. Right toe blocks too much water."}
+{"run":"gorge-v161","hypothesis":"Add narrow split seams and reduce moss saturation.","verdict":"Keep material changes. Reject even gaps and squared ramps."}
+{"run":"gorge-v162","hypothesis":"Recursively intersect inclined breaks instead of cutting horizontal strips.","verdict":"Promising, but tips too sharp and redirected spray has warped lines."}
+{"run":"gorge-v163","hypothesis":"Retire old sine displacement, resolve more chips and root plants in shelves. Fade projected detail outside free fall.","verdict":"Too many plants. Impact loses detail. 665 MiB."}
+{"run":"gorge-v164","hypothesis":"Trim corners, reduce plants, add mineral seams, restore fine mist at impacts.","verdict":"658 MiB. Better shape but central jet clearance test failed near left rib."}
+{"run":"gorge-v165","hypothesis":"Cut every forward corner and taper the central rib.","verdict":"Reject. Too much rubble, 669 MiB."}
+{"run":"gorge-v166","hypothesis":"Restrict breakage to primary faces and preserve the centre jet.","verdict":"Keep as geometry baseline. 658 MiB, 12 tests passed. RTX 4070 SUPER, desktop active, 240 frames at 1080p. Low 193.73 FPS and 5.960 ms GPU p99, bank 211.44 and 5.702, downriver 170.04 and 5.980, wide 118.74 and 10.039."}
+{"run":"gorge-v167","hypothesis":"Expose the left cross joint and approximate light reflected from falling water.","verdict":"Reject at full strength. Silver highlights and sharp vertical slabs."}
+{"run":"gorge-v168","hypothesis":"Break the exposed oblique plane on the left and soften spray reflections.","verdict":"Keep. 658 MiB geometry. Check aperture at side view."}
+{"run":"gorge-v169","hypothesis":"Skip mineral volume fetches only when their filter weight reaches zero.","verdict":"Keep. Identical low-view PNG SHA256 to v168. 13 tests passed. 240 frames per view on desktop RTX 4070 SUPER at 1080p. Wide 125.39 and 123.08 FPS with GPU p99 8.951 and 8.876 ms. Low 217.74 FPS and 5.195 ms. Bank 237.92 and 4.938. Downriver 210.32 and 5.557. 180 fixed bank points tracked over ten intervals from frame zero, 0.109 px p95 apparent displacement."}

@@ -255,3 +255,8 @@ For the lower waterfall viewpoint use `viewer/live --camera falls_low --utc 08:3
 It keeps the 27 mm lens and aim of falls_bank, with the eye 4.14 m lower,
 1.63 m above the pool. On the simulated June 21 this is 10:30 in Norway.
 The moving cloud field affects how much light reaches each bank.
+
+The upper gorge rock generator lives in `src/strata.rs`. Check
+`--camera falls_low --utc 08:30` for dry faces and wet pool ribs, then
+`falls_side` for water contact. See the [rock study](gorge-study.md#upper-fall-rock-study-18-december)
+before changing joint spacing, displacement or material sampling.

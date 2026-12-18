@@ -410,6 +410,11 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->ve
 fn stone(p:vec3f)->vec4f {
     return textureSampleLevel(mineral,rock_sampler,p/64.,0.);
 }
+// Each finer octave reaches zero before we skip its volume fetch.
+fn mineral_band(p:vec3f, span:f32, lo:f32, hi:f32)->vec4f {
+    if span>=hi {return vec4f(0.);}
+    return (stone(p)-.5)*(1.-smoothstep(lo,hi,span));
+}
 // Integrate the sunward column of moving water at a rock or droplet.
 // The box test prevents the two stacked volumes sampling one another.
 fn water_light(local:vec3f,id:u32)->f32 {
@@ -611,100 +616,74 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         receiver=plane*select(-1.,1.,dot(plane,v)>=0.);
         let smooth_n=normalize(i.n);
         n=smooth_n*select(-1.,1.,dot(smooth_n,receiver)>=0.);
-        let bed=p.z+.065*p.x-.26*p.y-.18*sin(.19*p.y);
-        let along=p.y+.37*p.x;
-        let rock_uv=vec2f(p.x+.31*p.y,p.y+.58*p.z);
-        let weather=.61*fbm(rock_uv*.48)+.39*stone(p*.68).r;
-        let seep=fbm(vec2f(along*1.9,p.z*.54)+weather*.6);
-        let warp=bed+.084*(weather-.5)+.031*(seep-.5);
-        let band=noise(vec2f(warp*3.8,along*.17));
-        let lamina=noise(vec2f(warp*28.,along*1.3));
-        let grain_scale=sqrt(max(1.e-8,length(cross(px,py))));
-        let worn=p+vec3f(.21*weather,.17*seep,.08*weather);
-        let coarse=stone(worn*vec3f(7.3,8.5,11.));
-        let small=stone(p*27.3+1.35*coarse.r);
-        let grit=stone(p*83.+small.r).r;
-        // Resolve fine mineral grains only while they span a pixel.
-        // A second octave carries the same relief across a close approach.
-        let sand=stone(p*147.+small.r*.52);
-        let dust=stone(p*327.+sand.r*.42);
-        // A steep face can still resolve fine grains across the slope.
-        let resolvable=max(min(length(px),length(py)),.17*footprint);
-        let sand_filter=1.-smoothstep(.006,.015,resolvable);
-        let dust_filter=1.-smoothstep(.002,.006,resolvable);
-        let mineral=(sand-.5)*sand_filter+(dust-.5)*dust_filter;
-        let grain=.58*coarse.r+.42*small.r;
-        let layers=stone(vec3f(p.xy*.84,warp*5.8)).r;
-        let erosion=stone(p*1.97+coarse.r*.14).r;
-        let inclusions=stone(p*43.6+.72*coarse.r).r;
-        let split=abs(fract(along*.44+.27*p.z+.41*weather+.08*erosion+.031*grain+.17*stone(p*.53).r)-.5);
-        let crack=abs(fract(warp*.93+.29*weather+.052*erosion+.023*grain+.093*stone(p*.77).r)-.5);
-        // Bedding parts along the dip, shorter cross fractures end at
-        // the following bed. Use the same edge for stain and microrelief.
-        let d=min(crack,split*1.7);
-        let broken=smoothstep(.40,.65,seep+.29*(erosion-.5)+.18*(grain-.5));
-        let joint=(1.-smoothstep(.002,.014+.45*footprint,d))*broken*detail;
-        let lip=smoothstep(.003,.027,d)*(1.-smoothstep(.027,.069,d))*broken*detail;
-        let damage=max(lip,smoothstep(.46,.66,.56*weather+.44*erosion));
+        // Metric sampling in world space. The volume stores a scalar and
+        // its central differences. Keep the coordinates of each octave
+        // unwarped so the gradient is in the same frame as the height.
+        let span=max(.22*footprint,sqrt(length(cross(px,py))));
+        let block=stone(p*.53);
+        let patina=stone(p*1.89);
+        let flake=stone(p*7.4);
+        let chip=mineral_band(p*21.3,span,.024,.073);
+        let crystal=mineral_band(p*59.,span,.008,.028);
+        let sand=mineral_band(p*156.,span,.003,.011);
+        let grit=mineral_band(p*414.,span,.001,.004);
+        let grain=chip*.51+crystal*.91+sand*1.06+grit*.89;
+        // Discontinuous tensile fractures on two sets of planes. Split
+        // locations vary per plane, with natural terminations and two
+        // opposing bevels on each cut. No horizontal colour courses.
+        let dip=normalize(select(vec3f(.065,-.26,1.),vec3f(.62,-.21,1.),p.y>18.5));
+        let crosscut=normalize(vec3f(.33,1.,-.145));
+        let q=vec2f(dot(p,dip),dot(p,crosscut))*vec2f(1.64,.86);
+        let offset=vec2f(hash(vec2f(floor(q.x),2.)),hash(vec2f(floor(q.y),7.)));
+        let offsets=(fract(q)-.18-.64*offset)*vec2f(.61,1.163);
+        let across=abs(offsets.y)<abs(offsets.x);
+        let edge=select(offsets.x,offsets.y,across);
+        let cut=select(dip,crosscut,across);
+        let damage=smoothstep(0.,1.2,abs(p.y-18.5))*smoothstep(.52,.79,patina.r+.61*(flake.r-.5)+.44*grain.r);
+        let radius=.0015+.005*damage;
+        let aa=.5*max(abs(dot(px,cut))+abs(dot(py,cut)),.0003);
+        let joint=damage*(1.-smoothstep(radius-aa,radius+aa,abs(edge)))*min(1.,radius/aa);
+        let bevel=sign(edge)*damage*(1.-smoothstep(radius,.016,abs(edge)))*detail;
+
+        // Gravity streaks remain vertical on both banks. Mist marks the
+        // walls beside the falls, strongest under the spray and at the toe.
         let water=cam.sun.w+6.5*smoothstep(35.5,38.,p.y)-.223*clamp(-p.y-62.,0.,10.)
                   -2.*saturate((-p.y-72.)/58.)-.6*saturate((-p.y-130.)/20.)
                   -8.*smoothstep(150.,152.5,-p.y);
-        let wash=.11+.47*(seep-.5)+.14*(grain-.5);
-        // Mist reaches sheltered faces beside the plunge, with longer
-        // dark rivulets along the downhill path of the sill.
         let local=p-cam.falls[u32(p.y< -110.)].xyz;
-        let splash=1.-smoothstep(2.9,6.8,length((local-vec3f(6.,3.,0.))*vec3f(.82,1.1,1.35)));
-        let damp=(1.-smoothstep(3.6,5.4,length((local.xy-vec2f(6.,5.8))*vec2f(1.,3.))))
-            *(1.-smoothstep(.12,.69,local.z-cam.falls[u32(p.y< -110.)].w));
-        let wet=max(1.-smoothstep(-.045,.33+.56*seep,p.z-water-wash),
-            max(splash,damp)*smoothstep(.19,.62,seep+.24*(grain-.5)));
-        let runoff=smoothstep(.53,.74,seep)*smoothstep(.32,.64,weather);
-        let shelf=smoothstep(.14,.88,n.z);
-        // Moist shelves and seepage lines support colonies above the wash.
-        let shoots=stone(p*62.+grain);
-        let tuft=shoots.r;
-        let fuzz=stone((p+vec3f(p.z*.31,p.x*.4,p.y*.21))*193.+shoots.r);
-        let tips=(fuzz-.5)*(1.-smoothstep(.004,.013,resolvable));
-        let colony=stone(worn*1.4+.42*seep).r;
-        let mat=weather+.205*shelf+.29*(seep-.5)+.16*(tuft-.5)+.23*(grain-.5)+.66*(colony-.5);
-        let moss=smoothstep(.538,.69,mat+.23*mineral.r+.18*tips.r)*(1.-wet)*smoothstep(-.28,.17,n.z);
-        let fiber=.61*(tuft-.5)+detail*.49*(grit-.5)+.66*mineral.r+.97*tips.r;
-        let patina=stone(worn*3.6+.31*grain).r+.26*(coarse.r-.5);
-        // Chalky lichen catches sky light on dry faces. Integrate the edge
-        // across the pixel footprint rather than aliasing distant flecks.
-        let bandpass=1.-smoothstep(.04,.18,footprint);
-        let grit_filter=1.-smoothstep(.004,.016,grain_scale);
-        let chip_filter=1.-smoothstep(.013,.043,grain_scale);
-        let chips=chip_filter*(inclusions-.5);
-        let fleck=patina+.32*mineral.r+.29*(grain-.5)+.56*(tuft-.5)*bandpass+.15*(colony-.5)+.34*chips;
-        let lichen=mix(.039,smoothstep(.736,.975,fleck),bandpass)*(1.-wet)*(1.-runoff);
-        let oxide=smoothstep(.30,.72,.22*band+.27*layers+.51*stone(worn*.53).r);
-        let tone=mix(vec3f(.82,.87,.92),vec3f(1.22,1.08,.94),oxide);
-        let chalk=smoothstep(.37,.71,erosion);
-        let bedding=.36*(layers-.5)+.23*(band-.5)+.18*(lamina-.5)*bandpass;
-        base*=tone*(.79+.62*weather+bedding+(.38+.53*damage)*(grain-.5)*bandpass
-            +grit_filter*.43*(grit-.5)+.25*lip-.31*joint);
-        base=max(base,vec3f(.006));
-        base=mix(base,vec3f(.194,.189,.164)*(.53+.88*tuft),lichen*.67);
-        let cushion=mix(vec3f(.014,.021,.008),vec3f(.078,.112,.038),saturate(.44+1.25*fiber+.29*(shelf-.5)));
-        base*=max(.14,1.+(.47+1.45*damage)*chips+.27*(tuft-.5)*bandpass);
-        base+=vec3f(.101,.094,.085)*smoothstep(.71,.88,inclusions)*chip_filter*chalk;
-        let bronze=smoothstep(.37,.66,erosion+.35*(grain-.5));
-        let mat_color=cushion*mix(vec3f(.88,1.,1.),vec3f(1.13,.94,.83),bronze);
-        let pale=stone(p*.63+vec3f(.1,.2,.5)).r;
-        base*=mix(.85,1.58,smoothstep(.34,.78,pale))*
-              max(.23,1.+1.17*mineral.r+.58*grit_filter*(grit-.5));
-        base=mix(base,mat_color,moss*.95);
-        base*=max(.25,1.+moss*(.82*tips.r+.57*mineral.r));
-        base*=(1.-.47*wet-.21*runoff)*(.77+.23*smoothstep(.13,.38,patina));
-        rough=mix(clamp(.83-.42*wet-.19*runoff+.16*(grain-.5)+.24*chips+.23*mineral.r,.24,.99),.9+.14*tips.r,moss);
-        specular=mix(.37,.84,max(wet,runoff))*(1.-.63*moss);
-        n=normalize(.46*n+receiver);
-        // Project the mineral gradient onto the tangent plane.
-        let stone_relief=1.08*mineral.gba+(.21*(coarse.gba-.5)*bandpass+.47*(small.gba-.5)*chip_filter)*(.69+.92*damage)
-            +lip*select(vec3f(.065,-.26,1.),vec3f(.37,1.,.61),crack>split*1.7)*.64;
-        let velvet=.92*(shoots.gba-.5)*chip_filter+1.51*tips.gba+.73*mineral.gba;
-        let g=mix(stone_relief,velvet,moss);
+        let spray=1.-smoothstep(3.6,8.4,length((local-vec3f(6.,3.,1.4))*vec3f(1.,1.07,.89)));
+        let stain=stone(p*vec3f(2.7,2.7,.35)).r+.35*(stone(p*vec3f(12.,12.,.9)).r-.5);
+        let runoff=smoothstep(.42,.66,stain+.17*grain.r)*smoothstep(.37,.72,block.r);
+        let tide=1.-smoothstep(.08,.84,p.z-water-.64*(stain-.5)-.21*grain.r);
+        let wet=max(tide,saturate(spray*(.6+stain+.21*grain.r)+1.12*runoff));
+
+        // Resolve the hard perimeter of each lichen patch while retaining
+        // the mean cover of its flecks at distance. Moss prefers shelves.
+        let shelf=smoothstep(.18,.86,n.z);
+        let field=stone(p*3.15).r+.41*(patina.r-.5);
+        let spores=field+.54*(flake.r-.5);
+        let dry=1.-smoothstep(.13,.88,wet);
+        let lichen=dry*mix(.1,smoothstep(.751,.902,spores+.92*grain.r),
+                           1.-smoothstep(.031,.15,span));
+        let moss=dry*smoothstep(.67,.81,.53*block.r+.47*patina.r+.23*shelf
+                       +.21*runoff+.35*(flake.r-.5)+.49*grain.r)*smoothstep(-.1,.23,n.z);
+        let rust=smoothstep(.34,.74,block.r+.33*(patina.r-.5));
+        // Thin mineral inclusions follow the bed, continuing through chips.
+        let cleave=stone(vec3f(dot(p,dip)*32.,p.y*4.2,p.x*5.3));
+        let seam=smoothstep(.61,.79,cleave.r+.31*grain.r+.22*(patina.r-.5))
+            *(1.-smoothstep(.013,.054,span));
+        let matrix=mix(vec3f(.046,.047,.051),vec3f(.104,.088,.074),rust)*(1.-.59*seam);
+        let quartz=smoothstep(.17,.43,grain.r)*smoothstep(.29,.72,field);
+        base=mix(matrix,base,.24)*(.91+.42*(flake.r-.5)+.95*grain.r)+vec3f(.089,.087,.081)*quartz;
+        base=mix(base,vec3f(.211,.201,.183)*(.86+.49*grain.r),lichen);
+        base=mix(base,mix(vec3f(.013,.018,.005),vec3f(.062,.074,.025),
+                 saturate(.44+1.49*grain.r+.32*(field-.5))),moss);
+        base=max(vec3f(.003),base*(1.-.71*wet)*(1.-.55*joint));
+        rough=clamp(.78-.49*wet+.26*grain.r-.08*quartz+.09*lichen+.15*moss,.23,.97);
+        specular=.63+.24*wet-.31*moss;
+        let relief=.24*(flake.gba-.5)+grain.gba*(1.18+.68*damage+.7*moss);
+        let g=relief*(1.-.27*wet)+cut*bevel*.56;
+        n=normalize(n*.58+receiver);
         n=normalize(n-(g-n*dot(n,g)));
     } else if k==22u {
         // Split stone on the plinth and den. Keep the grain within each
@@ -881,6 +860,20 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         ambient_share=ambient.g/max(.0001,ambient.g+direct.g*(diffuse+leaf));
     }
     var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + specular*f*(env*mix(daylight_gain(),1.,wing)*(.12+.88*access)*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
+    if k==12u && rough<.59 && p.y>20. {
+        // A broad source of white reflected light beside the plunge.
+        // Approximate the aerated sheet by a disc. Broaden
+        // its angular extent by the width of the surface reflection.
+        let delta=cam.falls[0].xyz+vec3f(6.,4.2,3.1)-p;
+        let dist2=max(.1,dot(delta,delta));
+        let dir=delta*inverseSqrt(dist2);
+        let radius=9./(dist2+9.);
+        let blur=radius+.52*rough*rough;
+        let lobe=smoothstep(1.-blur,1.,dot(dir,reflected))*radius/blur;
+        let facing=saturate(dot(dir,receiver)*2.);
+        result+=vec3f(.74,.83,.9)*daylight()*daylight_gain()*f*facing*
+            (1.-smoothstep(.32,.59,rough))*(.34*lobe+.075*radius);
+    }
     if k!=27u && k!=25u && k!=12u && k!=3u && k!=6u && k!=10u {
         result+=lamps(p,n,v,rough,base*(1.-metal),f0,budget);
     }
@@ -1189,13 +1182,20 @@ fn cascade(bg:vec3f,eye:vec3f,ray:vec3f,far:f32,id:u32)->vec3f {
     let bead=(noise(coord-shutter)+noise(coord)+noise(coord+shutter))/3.;
     let air=saturate(spray_light/opacity);
     let variation=(.34*breakup*(foam-.5)+.46*(strand-.5)+.84*fine*(bead-.5))*air*smoothstep(.05,.57,drop);
-    let cover=saturate(opacity+1.42*variation*opacity*remaining);
+    // A rebounding sheet has left the ballistic trajectory. Use the
+    // integrated droplet breakup there, without stretching the projected
+    // fine detail across the collision surface.
+    let coherence=select(0.,1.-smoothstep(.45,1.32,abs(plane.y-p.y)),aligned);
+    let impact=vec2f(p.x+.39*p.y,p.z)*vec2f(56.,34.);
+    let mist=noise(impact+vec2f(-3.,24.)*cam.eye.w);
+    let modulation=mix(.31*(mist-.5)*air*fine,variation,coherence);
+    let cover=saturate(opacity+1.42*modulation*opacity*remaining);
     let position=source+p;
     let up=vec3f(0.,0.,1.);
     let sky_access=openness(position,up);
     let beam=transmission(position)*sun_disk(position,up)*water_light(p,id);
     let lighting=.02+daylight()*(.40+1.64*sky_access+.86*beam);
-    let radiance=lighting*light/opacity*max(.12,1.+1.03*variation);
+    let radiance=lighting*light/opacity*max(.12,1.+1.03*modulation);
     return mix(bg,radiance,cover);
 }
 

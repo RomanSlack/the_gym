@@ -1,6 +1,7 @@
 mod falls;
 mod render;
 mod scene;
+mod strata;
 
 use glam::Vec3;
 use render::Renderer;

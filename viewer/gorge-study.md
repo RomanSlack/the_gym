@@ -261,3 +261,57 @@ The underlying river outside the two pools still uses a prescribed
 flow. Small-scale bark and plinth relief affects shading. It cannot
 change their silhouettes. Check grazing angles before increasing the
 apparent depth of either material.
+
+## Upper fall rock study, 18 December
+
+Use [Rogie Falls](https://forestryandland.gov.scot/visit/destinations/rogie-falls)
+for inclined ribs at the waterline and [Trollfoss](https://www.visitoslofjorden.no/turer-i-oslo-og-ved-oslofjorden/2019/8/20/trollfoss)
+for the taller planes and the abrupt transition between dry and wet rock.
+These are visual targets. Dip, joint spacing and toe positions are design
+parameters in metres, without a survey of the gym site.
+
+The top row of the gallery comparison rock-study-166 isolates the issue.
+Periodic vertex displacement made long straight breaks undulate. The
+older landscape loader also distorted the cliff and lip. Both passes
+were removed. Use half-space cuts for the primary shape, offset shorter
+sections of each exposed face, then clip corners. Keep the same geometry
+for the shadow and collision passes. The height grid cannot represent
+open space below an overhang.
+
+The material follows [Mark Foreman's selective cliff damage](https://80.lv/articles/building-materials-in-substance-designer-with-mark-foreman)
+and [Lagarde and Harduin on wet surfaces](https://seblagarde.wordpress.com/wp-content/uploads/2013/08/gdce13_lagarde_harduin_light.pdf#page=61).
+Sample the mineral field in stable world coordinates. Attenuate fine
+grain with pixel footprint. Combine water level, distance to spray and
+vertical runoff to darken diffuse colour and reduce roughness. Wetness
+is an estimate and does not accumulate over time. The projected water
+detail fades where the left shoulder redirects the flow away from the
+free-fall trajectory.
+
+### Final v169 check
+
+The smaller reflected light source on wet faces approximates the solid
+angle of the aerated sheet. It does not trace the individual droplets.
+The low-view PNG is byte identical before and after skipping zero-weight
+mineral fetches (v168 and v169). The v169 gallery comparison uses v158
+as the old geometry. At 08:30 UTC the 300-frame low clip shows 0.109 px
+p95 apparent displacement on the banks. Lucas-Kanade tracking used 180
+corners from the left and right banks in frame zero against frames
+30, 60, 90, 120, 150, 180, 210, 240, 270 and 299. This includes compression,
+moving plants and lighting. It checks apparent motion in a fixed shot.
+
+RTX 4070 SUPER, active desktop, 1920 x 1080, default daylight, 240
+moving frames per run under the exclusive lock. Last five clock samples
+per run range from 2700 to 2820 MHz at P0.
+
+| Camera | FPS | GPU p99 ms | Submit p99 ms |
+| --- | ---: | ---: | ---: |
+| falls_low | 217.74 | 5.195 | 6.486 |
+| falls_bank | 237.92 | 4.938 | 5.451 |
+| gorge_falls | 210.32 | 5.557 | 6.316 |
+| style_gorge | 125.39 | 8.951 | 9.375 |
+| style_gorge repeat | 123.08 | 8.876 | 9.857 |
+
+The earlier v166 wide run measured 10.039 ms GPU p99. Geometry, lighting
+and desktop load also changed, so the difference cannot be attributed
+solely to skipping filtered samples. These short Gym runs do not cover
+the full engine Dive.

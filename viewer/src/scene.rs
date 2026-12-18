@@ -136,6 +136,25 @@ fn rasterize(bed: &mut [f32], points: [Vec3; 3]) {
 }
 
 #[test]
+fn outcrops_intercept_the_left_sheet_but_clear_the_central_channel() {
+    let mut bed = vec![0.; BED];
+    crate::strata::banks(Vec3::ZERO, |face, _, _| {
+        for tri in face[1..].windows(2) {
+            rasterize(&mut bed, [face[0], tri[0], tri[1]]);
+        }
+    });
+    assert!(
+        bed.chunks_exact(240)
+            .all(|row| row[110..130].iter().all(|&z| z < 0.5))
+    );
+    assert!(
+        bed.chunks_exact(240)
+            .take(100)
+            .any(|row| row[60..90].iter().any(|&z| z > 3.))
+    );
+}
+
+#[test]
 fn sloping_rock_occludes_only_its_footprint() {
     let mut bed = vec![0.; BED];
     for z in [2., 1.] {
@@ -492,73 +511,6 @@ fn lip_covers_the_inlet_row_in_both_domains() {
     }
 }
 
-// Refine vertical joint edges before building either collision or GPU buffers.
-// Use one continuous field across the chunk seams. Leave planted shelves fixed.
-fn chip_wall(bytes: &mut [u8], sill: bool) {
-    for v in bytes.chunks_exact_mut(48) {
-        let [x, y, z, nx, ny, nz]: [f32; 6] = bytemuck::pod_read_unaligned(&v[..24]);
-        // Incise the spillway rim as well as the vertical face. The
-        // upstream row stays buried under the river. This mesh also
-        // supplies collision heights before particles are spawned.
-        let (y, z) = if sill && nz > 0.08 {
-            let seam = (x * 8.37 + 1.34 * (x * 3.28 + y).sin()).sin();
-            let chip = (x * 23.38 + z * 7.1).sin();
-            let p = [
-                x,
-                y + 0.046 * seam + 0.019 * chip,
-                z - 0.033 * seam.abs() + 0.029 * chip,
-            ];
-            v[..12].copy_from_slice(bytemuck::bytes_of(&p));
-            (p[1], p[2])
-        } else {
-            (y, z)
-        };
-        let steep = (1. - nz.abs().powi(2)).clamp(0., 1.);
-        if sill && steep == 0. {
-            continue;
-        }
-        let bed = z + 0.065 * x - 0.26 * y - 0.18 * (0.19 * y).sin();
-        // Hard beds stand proud of weaker beds. A cross joint removes
-        // a wedge where it intersects a bedding plane.
-        let strike = y + 0.38 * x + 0.52 * z;
-        let fracture =
-            strike + 0.37 * (0.81 * y - 0.67 * z).sin() + 0.059 * (4.31 * strike + 2.8 * bed).sin();
-        let seam = bed + 0.13 * (1.34 * strike).sin() + 0.039 * (5.7 * strike - 2.62 * bed).sin();
-        let part = (1.62 * seam + 0.42 * (0.83 * bed).sin()).sin();
-        let cut = (1.16 * fracture + 0.62 * (1.9 * bed).sin()).sin();
-        let ledge = (part * 4.8).clamp(-1., 1.);
-        let wedge = (1. - cut.abs() * 5.).max(0.) * (1. - 0.64 * part.abs());
-        let wear = (1. - part.abs() * 6.).max(0.);
-        let strength = 0.61 + 0.39 * (0.8 * strike - 0.19 * x).sin();
-        let depth = steep * (0.048 * ledge * strength - 0.072 * wedge - 0.029 * wear);
-        let mut p = [x + nx * depth, y + ny * depth, z];
-        if !sill {
-            // Pull broad bulges toward joint planes. Keep a continuous
-            // ramp between them and the same sample at batch boundaries.
-            let flat = |u: f32| {
-                let d = u - u.round();
-                d.clamp(-0.26, 0.26) * ((0.5 - d.abs()) * 4.17).min(1.)
-            };
-            let face = x + 0.28 * y - 0.19 * z + 0.14 * (0.78 * y + z).sin();
-            let cross = x - 0.42 * y + 0.26 * z;
-            let parting = flat(2.65 * bed + 0.28 * (1.4 * bed).sin());
-            let plane = flat(1.24 * face) * 0.49 + flat(1.7 * cross) * 0.11;
-            // Compress the bed-normal coordinate too. Narrow risers
-            // separate inclined shelves without folding the height grid.
-            let layer = 1.32 * bed + 0.23 * (0.62 * strike).sin();
-            p[2] -= flat(layer) * 0.46 + 0.066 * parting;
-            p[0] -= plane + nx * 0.095 * parting;
-        }
-        // Narrow clefts self-occlude below the sky cache resolution.
-        let cavity = 1. - steep * (0.54 * wedge + 0.36 * wear);
-        for channel in v[24..36].chunks_exact_mut(4) {
-            let c = f32::from_le_bytes((&*channel).try_into().unwrap());
-            channel.copy_from_slice(&(c * cavity).to_le_bytes());
-        }
-        v[..12].copy_from_slice(bytemuck::bytes_of(&p));
-    }
-}
-
 // Loose rock prototypes from site.granite have unshared triangle corners.
 // Midpoints on either side of a joint must move by exactly the same amount.
 fn spall_blocks(
@@ -713,10 +665,7 @@ impl Scene {
                 }
                 if name == "landscape.bin" && kind == 12 && nm == 1 && c - z > 4. {
                     let wall = &mut verts[base as usize * 48..];
-                    chip_wall(wall, b - y < 2.);
                     shelf_plants(wall, water_level, &mut plants);
-                    bounds.0 -= Vec3::splat(0.5);
-                    bounds.1 += Vec3::splat(0.5);
                 }
                 // Forest batches mix needles and wood. Separate their bark from
                 // material 1 used on indoor timber in the existing site cache.
@@ -728,6 +677,50 @@ impl Scene {
                     }
                 }
                 indices.extend_from_slice(take(&mut buf, ni as usize * 4));
+                if name == "landscape.bin"
+                    && kind == 12
+                    && nm == 1
+                    && c - z > 4.
+                    && b - y < 2.
+                    && let Some(&origin) = origins.first()
+                    && (y - origin.y - 6.).abs() < 2.
+                {
+                    let bank_start = verts.len();
+                    crate::strata::banks(origin, |face, n, gain| {
+                        let first = (verts.len() / 48) as u32 - base as u32;
+                        for &p in face {
+                            bounds.0 = bounds.0.min(p);
+                            bounds.1 = bounds.1.max(p);
+                            let vertex = [
+                                p.x,
+                                p.y,
+                                p.z,
+                                n.x,
+                                n.y,
+                                n.z,
+                                0.088 * gain,
+                                if n.z > 0.72 && gain > 0.98 {
+                                    0.093
+                                } else {
+                                    0.083
+                                } * gain,
+                                0.079 * gain,
+                                0.82,
+                                0.,
+                                12.,
+                            ];
+                            verts.extend_from_slice(bytemuck::bytes_of(&vertex));
+                        }
+                        for j in 2..face.len() as u32 {
+                            indices.extend_from_slice(bytemuck::cast_slice(&[
+                                first,
+                                first + j - 1,
+                                first + j,
+                            ]));
+                        }
+                    });
+                    shelf_plants(&verts[bank_start..], water_level + 1., &mut plants);
+                }
                 if name == "landscape.bin"
                     && kind == 6
                     && let Some(&origin) = origins.first()
