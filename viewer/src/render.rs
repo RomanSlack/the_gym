@@ -11,6 +11,9 @@ const SUPPORT: ResourceId = ResourceId::Shared("gym.support");
 const CONTACT: ResourceId = ResourceId::Shared("gym.contact");
 const LAMPS: ResourceId = ResourceId::Shared("gym.lamps");
 const HORIZON: ResourceId = ResourceId::Shared("gym.horizon");
+const BANKS: ResourceId = ResourceId::Shared("gym.banks");
+const BANKS_Z: ResourceId = ResourceId::Shared("gym.banks_z");
+const CLOUDS: ResourceId = ResourceId::Shared("gym.clouds");
 const SKY: ResourceId = ResourceId::Shared("gym.skylight");
 const SHADOW: ResourceId = ResourceId::Shared("gym.sun");
 const REFLECTION: ResourceId = ResourceId::Shared("gym.reflection");
@@ -56,6 +59,8 @@ enum Stage {
     Occlusion,
     Horizon,
     Skylight,
+    Clouds,
+    Banks,
     Sun,
     Fixtures,
     Mirror,
@@ -73,6 +78,7 @@ struct Draw {
     scene: Rc<Scene>,
     uniform: Rc<Cell<Uniform>>,
     pipeline: wgpu::RenderPipeline,
+    depth_only: Option<(wgpu::RenderPipeline, wgpu::BindGroup)>,
     bind: wgpu::BindGroup,
     alternate: Option<wgpu::BindGroup>,
     matrices: wgpu::Buffer,
@@ -128,7 +134,7 @@ impl Pass for Draw {
                 "gym.canopy",
                 HDR_LOAD,
                 LOAD_Z,
-                &[SKY, SHADOW, CONTACT, LAMPS],
+                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS],
             ),
             Stage::Fixtures => (
                 "gym.fixture_shadows",
@@ -146,6 +152,15 @@ impl Pass for Draw {
                     id: HORIZON,
                     clear: Some(0.),
                 }),
+                &[],
+            ),
+            Stage::Clouds => (
+                "gym.clouds",
+                &[ColorTarget {
+                    id: CLOUDS,
+                    clear: Some(wgpu::Color::WHITE),
+                }],
+                None,
                 &[],
             ),
             Stage::Skylight => (
@@ -176,7 +191,7 @@ impl Pass for Draw {
                     id: FLOOR_Z,
                     clear: Some(0.),
                 }),
-                &[SKY, SHADOW, CONTACT, LAMPS, LAST_PANEL],
+                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS, LAST_PANEL],
             ),
             Stage::Panel => (
                 "gym.panel",
@@ -188,7 +203,7 @@ impl Pass for Draw {
                     id: PANEL_Z,
                     clear: Some(0.),
                 }),
-                &[SKY, SHADOW, CONTACT, LAMPS, FLOOR],
+                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS, FLOOR],
             ),
             Stage::Mirror => (
                 "gym.reflection",
@@ -197,7 +212,7 @@ impl Pass for Draw {
                     id: MIRROR_Z,
                     clear: Some(0.),
                 }),
-                &[SKY, SHADOW, CONTACT, LAMPS],
+                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS],
             ),
             Stage::Solid => (
                 "gym.opaque",
@@ -206,10 +221,27 @@ impl Pass for Draw {
                     id: Z,
                     clear: Some(0.),
                 }),
-                &[SKY, SHADOW, CONTACT, LAMPS, PANEL, FLOOR],
+                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS, PANEL, FLOOR],
             ),
-            Stage::River => ("gym.river", HDR_LOAD, LOAD_Z, &[SKY, SHADOW, REFLECTION]),
-            Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION, PANEL]),
+            Stage::River => (
+                "gym.river",
+                HDR_LOAD,
+                LOAD_Z,
+                &[CLOUDS, SKY, SHADOW, REFLECTION],
+            ),
+            Stage::Banks => (
+                "gym.banks",
+                &[ColorTarget {
+                    id: BANKS,
+                    clear: Some(wgpu::Color::TRANSPARENT),
+                }],
+                Some(DepthTarget {
+                    id: BANKS_Z,
+                    clear: Some(0.),
+                }),
+                &[SHADOW],
+            ),
+            Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION, PANEL, BANKS]),
             Stage::Post => ("gym.camera", DISPLAY, None, &[COLOR, Z, PREVIOUS]),
         };
         PassDesc {
@@ -225,7 +257,10 @@ impl Pass for Draw {
         if let Some(alt) = &mut self.alternate {
             std::mem::swap(&mut self.bind, alt);
         }
-        if matches!(self.stage, Stage::Post | Stage::Occlusion | Stage::Skylight) {
+        if matches!(
+            self.stage,
+            Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds
+        ) {
             let mut p = ctx.raster();
             p.set_pipeline(&self.pipeline);
             p.set_bind_group(0, &self.bind, &[]);
@@ -301,7 +336,7 @@ impl Pass for Draw {
         self.visible.clear();
         for (idx, b) in self.scene.batches.iter().enumerate() {
             let use_batch = match self.stage {
-                Stage::Post | Stage::Occlusion | Stage::Skylight => unreachable!(),
+                Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds => unreachable!(),
                 Stage::Contact => b.equipment,
                 Stage::Canopy => matches!(b.kind, 5 | 11 | 16),
                 Stage::Solid => {
@@ -315,6 +350,7 @@ impl Pass for Draw {
                     !matches!(b.kind, 4 | 7 | 16) && (self.scene.studio || !b.equipment)
                 }
                 Stage::Fixtures => b.equipment,
+                Stage::Banks => !self.scene.studio && b.landscape && blocks_sky(b),
                 Stage::Horizon => !self.scene.studio && blocks_sky(b),
                 Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8 | 13 | 15),
             };
@@ -331,11 +367,11 @@ impl Pass for Draw {
             }
             let first = self.visible.len() as u32;
             for &(m, center, extent) in b.instances.borrow().iter() {
-                if self.stage == Stage::Horizon {
+                if matches!(self.stage, Stage::Horizon | Stage::Banks) {
                     // The low-detail canopy and opaque envelope block diffuse light.
                     let gap = (center - Vec3::new(0., -23., 0.)).abs() - extent;
                     if gap.x < 52. && gap.y < 103. {
-                        for id in 0..16 {
+                        for id in 0..if self.stage == Stage::Banks { 4 } else { 16 } {
                             let mut caster = m;
                             caster.w_axis.w = id as f32;
                             self.visible.push(caster);
@@ -452,11 +488,21 @@ impl Pass for Draw {
             .queue
             .write_buffer(&self.matrices, 0, bytemuck::cast_slice(&self.visible));
         let mut p = ctx.raster();
-        p.set_pipeline(&self.pipeline);
-        p.set_bind_group(0, &self.bind, &[]);
         p.set_vertex_buffer(0, self.scene.vertices.slice(..));
         p.set_vertex_buffer(1, self.matrices.slice(..));
         p.set_index_buffer(self.scene.indices.slice(..), wgpu::IndexFormat::Uint32);
+        if let Some((depth, bind)) = &self.depth_only {
+            p.set_pipeline(depth);
+            p.set_bind_group(0, bind, &[]);
+            for (idx, r) in &self.calls {
+                let b = &self.scene.batches[*idx];
+                if !b.landscape && !b.equipment {
+                    p.draw_indexed(b.indices.clone(), b.base, r.clone());
+                }
+            }
+        }
+        p.set_pipeline(&self.pipeline);
+        p.set_bind_group(0, &self.bind, &[]);
         for (idx, r) in &self.calls {
             let b = &self.scene.batches[*idx];
             p.draw_indexed(b.indices.clone(), b.base, r.clone());
@@ -542,7 +588,7 @@ impl Renderer {
         });
         let capture = !scene.panels.is_empty();
         let secondary = scene.polished || !scene.studio;
-        let mut graph = FrameGraph::new(gpu, 6 + u32::from(capture) + u32::from(secondary));
+        let mut graph = FrameGraph::new(gpu, 7 + u32::from(capture) + u32::from(secondary));
         let (fw, fh) = if !scene.studio {
             (w, h)
         } else if secondary {
@@ -558,7 +604,16 @@ impl Renderer {
         let panels: [_; 2] =
             std::array::from_fn(|_| texture(gpu, fw, fh, HDR, Usage::TEXTURE_BINDING));
         graph.import_texture(PANEL_Z, texture(gpu, fw, fh, DEPTH, Usage::empty()));
-        let mut shadows = FrameGraph::new(gpu, 6);
+        let mut shadows = FrameGraph::new(gpu, 7);
+        let bank_side = if scene.studio { 1 } else { 512 };
+        let banks = texture(gpu, bank_side * 4, bank_side, HDR, Usage::TEXTURE_BINDING);
+        let bank_view = banks.create_view(&Default::default());
+        shadows.import_texture(BANKS, banks.clone());
+        shadows.import_texture(
+            BANKS_Z,
+            texture(gpu, bank_side * 4, bank_side, DEPTH, Usage::empty()),
+        );
+        graph.import_texture(BANKS, banks);
         let lamps = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
         let lamps_view = lamps.create_view(&Default::default());
         shadows.import_texture(LAMPS, lamps.clone());
@@ -584,6 +639,10 @@ impl Renderer {
         let sky_view = sky.create_view(&Default::default());
         shadows.import_texture(SKY, sky.clone());
         graph.import_texture(SKY, sky);
+        let side = if scene.studio { 1 } else { 128 };
+        let clouds = texture(gpu, side, side, Format::R8Unorm, Usage::TEXTURE_BINDING);
+        let cloud_view = clouds.create_view(&Default::default());
+        graph.import_texture(CLOUDS, clouds);
         let sun_map = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
         let history = std::array::from_fn(|_| texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING));
         let color = texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING);
@@ -622,6 +681,8 @@ impl Renderer {
             (Stage::Horizon, "vs_horizon", Some("fs_horizon")),
             (Stage::Skylight, "vs_screen", Some("fs_skylight")),
             (Stage::Sun, "vs_sun", Some("fs_sun")),
+            (Stage::Banks, "vs_banks", Some("fs_banks")),
+            (Stage::Clouds, "vs_screen", Some("fs_clouds")),
             (Stage::Mirror, "vs_mirror", Some("fs_mirror")),
             (Stage::Floor, "vs_floor", Some("fs_floor")),
             (Stage::Panel, "vs_panel", Some("fs_panel")),
@@ -652,7 +713,7 @@ impl Renderer {
             let mut targets = vec![Some(wgpu::ColorTargetState {
                 format: match stage {
                     Stage::Post => format,
-                    Stage::Occlusion => Format::R8Unorm,
+                    Stage::Occlusion | Stage::Clouds => Format::R8Unorm,
                     Stage::Skylight => Format::Rgba8Unorm,
                     _ => HDR,
                 },
@@ -666,13 +727,16 @@ impl Renderer {
                     write_mask: wgpu::ColorWrites::ALL,
                 }));
             }
-            let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            let mut desc = wgpu::RenderPipelineDescriptor {
                 label: Some(vs),
                 layout: None,
                 vertex: wgpu::VertexState {
                     module: &shader,
                     entry_point: Some(vs),
-                    buffers: if matches!(stage, Stage::Post | Stage::Occlusion | Stage::Skylight) {
+                    buffers: if matches!(
+                        stage,
+                        Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds
+                    ) {
                         &[]
                     } else {
                         &layouts
@@ -680,14 +744,17 @@ impl Renderer {
                     compilation_options: Default::default(),
                 },
                 primitive: Default::default(),
-                depth_stencil: (!matches!(stage, Stage::Post | Stage::Occlusion | Stage::Skylight))
-                    .then_some(wgpu::DepthStencilState {
-                        format: DEPTH,
-                        depth_write_enabled: Some(stage != Stage::Glass),
-                        depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
-                        stencil: Default::default(),
-                        bias: Default::default(),
-                    }),
+                depth_stencil: (!matches!(
+                    stage,
+                    Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds
+                ))
+                .then_some(wgpu::DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: Some(stage != Stage::Glass),
+                    depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
                 multisample: Default::default(),
                 fragment: fs.map(|name| wgpu::FragmentState {
                     module: &shader,
@@ -701,6 +768,28 @@ impl Renderer {
                 }),
                 cache: None,
                 multiview_mask: None,
+            };
+            let pipeline = device.create_render_pipeline(&desc);
+            let depth_only = (stage == Stage::Solid && !scene.studio).then(|| {
+                const DEPTH_TARGETS: [Option<wgpu::ColorTargetState>; 1] =
+                    [Some(wgpu::ColorTargetState {
+                        format: HDR,
+                        blend: None,
+                        write_mask: wgpu::ColorWrites::empty(),
+                    })];
+                let fs = desc.fragment.as_mut().unwrap();
+                fs.entry_point = Some("fs_depth");
+                fs.targets = &DEPTH_TARGETS;
+                let depth = device.create_render_pipeline(&desc);
+                let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("gym.depth"),
+                    layout: &depth.get_bind_group_layout(0),
+                    entries: &[wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: uniforms.as_entire_binding(),
+                    }],
+                });
+                (depth, bind)
             });
             check(gpu);
             use wgpu::{BindGroupEntry as Entry, BindingResource as Res};
@@ -718,6 +807,10 @@ impl Renderer {
                     | Stage::River
             ) {
                 entries.push(Entry {
+                    binding: 19,
+                    resource: Res::TextureView(&cloud_view),
+                });
+                entries.push(Entry {
                     binding: 17,
                     resource: Res::TextureView(&sky_view),
                 });
@@ -728,6 +821,22 @@ impl Renderer {
                 entries.push(Entry {
                     binding: 2,
                     resource: Res::Sampler(&compare),
+                });
+            }
+            if stage == Stage::Banks {
+                entries.push(Entry {
+                    binding: 1,
+                    resource: Res::TextureView(&sun_view),
+                });
+                entries.push(Entry {
+                    binding: 2,
+                    resource: Res::Sampler(&compare),
+                });
+            }
+            if stage == Stage::Glass {
+                entries.push(Entry {
+                    binding: 18,
+                    resource: Res::TextureView(&bank_view),
                 });
             }
             if stage == Stage::Fixtures {
@@ -781,7 +890,12 @@ impl Renderer {
             }
             if matches!(
                 stage,
-                Stage::Canopy | Stage::Mirror | Stage::Sun | Stage::Horizon | Stage::Panel
+                Stage::Canopy
+                    | Stage::Mirror
+                    | Stage::Sun
+                    | Stage::Horizon
+                    | Stage::Banks
+                    | Stage::Panel
             ) {
                 entries.push(Entry {
                     binding: 11,
@@ -799,6 +913,8 @@ impl Renderer {
                     | Stage::Mirror
                     | Stage::Sun
                     | Stage::Horizon
+                    | Stage::Banks
+                    | Stage::Glass
             ) {
                 entries.push(Entry {
                     binding: 6,
@@ -867,13 +983,14 @@ impl Renderer {
                     .map(|b| b.instances.borrow().len())
                     .sum::<usize>()
                     * scene.downlights.len()
-            } else if stage == Stage::Horizon {
-                16 * scene
-                    .batches
-                    .iter()
-                    .filter(|b| blocks_sky(b))
-                    .map(|b| b.instances.borrow().len())
-                    .sum::<usize>()
+            } else if matches!(stage, Stage::Horizon | Stage::Banks) {
+                (if stage == Stage::Horizon { 16 } else { 4 })
+                    * scene
+                        .batches
+                        .iter()
+                        .filter(|b| blocks_sky(b))
+                        .map(|b| b.instances.borrow().len())
+                        .sum::<usize>()
             } else if stage == Stage::Contact {
                 2 * scene.count
             } else {
@@ -890,6 +1007,7 @@ impl Renderer {
                 scene: scene.clone(),
                 uniform: state.clone(),
                 pipeline,
+                depth_only,
                 bind,
                 alternate,
                 matrices,
@@ -900,6 +1018,7 @@ impl Renderer {
                 stage,
                 Stage::Horizon
                     | Stage::Skylight
+                    | Stage::Banks
                     | Stage::Sun
                     | Stage::Contact
                     | Stage::Occlusion
