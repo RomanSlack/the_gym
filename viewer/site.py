@@ -151,6 +151,85 @@ def forest(emit, points):
                     scatter(emit, tree, matrices[chosen & (quadrant == q)])
 
 
+def cliffs(emit, h, water, voids):
+    """Trace each exposed bank on horizontal contours, then fracture the continuous face."""
+    yy = np.arange(-94., 39., .075)
+    zz = np.arange(-16.5, 3., .085)
+    rng = np.random.default_rng(387)
+    # The stream meanders. Find the two sides starting from the local wet midpoint.
+    wet = np.isfinite(water[(yy+1000).astype(int),966:1034])
+    west = wet.argmax(axis=1) - 33.5
+    east = 33.5 - wet[:,::-1].argmax(axis=1)
+    centre = (west + east) * .5
+    for sign in (-1,1):
+        # Each row uses the first outward crossing of each elevation. A steep
+        # 1 m DEM cell can span an entire floor vertically at the river windows.
+        xx = centre[:,None] + sign * np.arange(22)
+        section = ndimage.map_coordinates(h, [np.broadcast_to(yy[:,None], xx.shape)+999.5, xx+999.5], order=1)
+        x = np.zeros((len(yy),len(zz)))
+        active = np.zeros_like(x, bool)
+        for i, row in enumerate(section):
+            j = np.searchsorted(np.maximum.accumulate(row), zz)
+            k = np.clip(j,1,len(row)-1)
+            rise = row[k]-row[k-1]
+            active[i] = (j > 0) & (j < len(row)) & (rise > .54)
+            x[i] = xx[i,k-1] + sign*np.clip((zz-row[k-1])/np.maximum(.001,rise),0,1)
+        for (x0,y0,x1,y1),low,high in voids:
+            active &= ~((x>=x0-.33) & (x<=x1+.33) & (yy[:,None] >= y0-.33) & (yy[:,None] <= y1+.33)
+                        & (zz[None,:] >= low-.12) & (zz[None,:] <= high+.12))
+        # A contour at the lip can jump to a distant hillside. Terminate there,
+        # extending the last bank sample into the ground to hide the seam.
+        active &= (np.abs(x-centre[:,None]) < 12.8)
+        distance, nearest = ndimage.distance_transform_edt(~active,return_indices=True)
+        x = x[tuple(nearest)]
+        y,z = np.meshgrid(yy,zz,indexing="ij")
+
+        def field(scale):
+            points = rng.normal(size=(int(136/scale)+5,int(22/scale)+5))
+            return ndimage.map_coordinates(points,[(y+94)/scale,(z+17)/scale],order=1)
+
+        # Near-vertical joints cross the dipping beds. Their opposing sawtooth
+        # faces meet in narrow dark fissures, softened by fine weathering.
+        coarse = field(2.7)
+        chips = field(.29)
+        def fracture(phase):
+            f = phase % 1
+            lip = np.minimum(f*8,(1.-f)*1.14)
+            crack = np.minimum(f,1-f)
+            return lip, np.clip(1.-crack*10,0,1)
+
+        joint,c1 = fracture((y + .33*z + .47*coarse + .04*chips)/2.36)
+        bed,c2 = fracture((z - .21*y + .24*field(1.13) + .024*chips)/1.37)
+        line,c3 = fracture((z - .22*y + .08*field(.86))/.46)
+        depth = np.clip(.38+.29*joint+.21*bed+.048*line+.136*coarse+.03*chips-.15*c1-.11*c2,.04,1.28)
+        # Embed the perimeter under the existing terrain rather than leaving an open ledge.
+        taper = np.minimum(1.,ndimage.distance_transform_edt(active)*.23)
+        p = np.stack((x-sign*((depth+.12)*taper-.12), y, z), -1)
+        dy,dz = np.gradient(p,axis=(0,1))
+        n = -sign * np.cross(dy,dz)
+        n /= np.maximum(1e-7,np.linalg.norm(n,axis=-1,keepdims=True))
+        light = (1.-.51*c1)*(1.-.34*c2)*(1.-.11*c3)*np.clip(.92+.16*coarse+.11*chips,.45,1.35)
+        moss = np.clip(.46*field(.85)+.14*chips + .48*n[...,2] - .29,0.,1.)
+        # Wet rock and crevices below the pool receive less light.
+        damp = np.clip((-8.48-z)*.9,0,1)
+        rgb = np.array([.206,.197,.176]) * light[...,None]
+        rgb *= 1. - damp[...,None]*.48
+        rgb += (np.array([.059,.081,.021])-rgb) * (moss*(1.-damp))[...,None]
+        v = vertices(p,n,rgb,2)
+        keep = distance <= 1.5
+        j,i = np.nonzero(keep[:-1,:-1])
+        ids = (j*len(zz)+i)[:,None] + [0,1,len(zz),len(zz),1,len(zz)+1]
+        ids = ids[np.ptp(x.ravel()[ids],axis=1) < .85]
+        j = ids[:,0] // len(zz)
+        if sign == -1:
+            ids = ids[:,::-1]
+        for start in range(0,len(yy),320):
+            ix = ids[(j>=start) & (j<start+320)]
+            if ix.size:
+                used, remap = np.unique(ix.ravel(),return_inverse=True)
+                emit(v[used],remap.astype(np.uint32),None)
+
+
 def granite(emit, rng, xyz, size):
     # Truncated jointed blocks. Keep sloping fracture planes and varied cap silhouettes.
     for k in range(8):
@@ -168,8 +247,6 @@ def granite(emit, rng, xyz, size):
         faces.extend((14,14+i,15+i) for i in range(1,6))
         faces.extend((0,i+1,i) for i in range(1,6))
         rgb = np.array([.194,.183,.159]) * rng.uniform(.60,1.16)
-        if k == 3:
-            rgb *= [.52,.72,.37]
         mesh = facets(pts, faces, rgb, 2)
         pick = slice(k, None, 8)
         scatter(emit, mesh, transforms(xyz[pick], rng.uniform(-.6,.6,len(xyz[pick])), size[pick]))
@@ -306,8 +383,8 @@ def build(root, emit):
         grid(emit, wx[s], wy[s], surface[s], [.019,.122,.109], 4, wet[i:i+64], .072)
     falls(emit, sorted(stations,key=lambda s: -s["y"]), rng)
 
-    # Sample the steep walls vertically as well as horizontally, so granite
-    # continues down the near-vertical rock faces at the plunge pool.
+    cliffs(emit, h, water, voids)
+    # Sparse detached talus remains along the foot of the gorge.
     strip = h[815:1185, 955:1045]
     slope = np.hypot(*np.gradient(strip))
     site = flags[815:1185,955:1045].astype(int)
@@ -321,7 +398,10 @@ def build(root, emit):
     row,col = j + rng.uniform(-.48,.48,len(j)), i + rng.uniform(-.48,.48,len(i))
     points = np.stack((col - 44.5, row - 184.5, ndimage.map_coordinates(strip,[row,col],order=1,mode="nearest")), -1)
     size = rng.uniform(.24,1.21,(len(j),1)) * rng.uniform([.65,.64,.48],[1.2,1.35,1.78],(len(j),3))
-    granite(emit, rng, points, size)
+    near = (points[:,1]>-93) & (points[:,1]<39) & (np.abs(points[:,0])<20)
+    keep = ~near | (rng.random(len(points)) < .16)
+    size[near] *= [.54,.80,.41]
+    granite(emit, rng, points[keep], size[keep])
     j,i = np.nonzero((slope < .46) & ((site & (16|512|4096)) != 0) & ((site & (32|8192)) == 0))
     j,i = np.repeat(j,5), np.repeat(i,5)
     row,col = j + rng.uniform(-.5,.5,len(j)), i + rng.uniform(-.5,.5,len(i))
