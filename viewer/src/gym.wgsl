@@ -15,6 +15,7 @@ struct Camera {
     back_view: mat4x4f,
     aperture: vec4f,
     rear_aperture: vec4f,
+    hemisphere: array<mat4x4f,16>,
 }
 @group(0) @binding(0) var<uniform> cam: Camera;
 @group(0) @binding(1) var shadow: texture_depth_2d;
@@ -191,6 +192,58 @@ fn sky(d:vec3f)->vec3f{
     let cotton=mix(vec3f(.47,.52,.62),vec3f(2.3,2.13,2.06),smoothstep(.28,.64,lighting+.21*(wisps-.5)));
     return (.012+daylight())*(mix(clear*vec3f(.83,.93,1.23),cotton,cover)+beam);
 }
+@group(0) @binding(16) var horizon:texture_depth_2d;
+@group(0) @binding(17) var skylight:texture_2d<f32>;
+
+fn sky_tile(id:u32)->vec2f {
+    return vec2f(f32(id%4u),f32(id/4u));
+}
+@vertex fn vs_horizon(v:Vertex)->Varying {
+    let id=u32(v.origin.w);
+    var i=local(v,cam.hemisphere[id]);
+    let tile=sky_tile(id);
+    i.clip=vec4f(i.clip.xy*.25+(tile-1.5)*vec2f(.5,-.5),i.clip.z,1.);
+    i.model_xy=tile;
+    return i;
+}
+@fragment fn fs_horizon(i:Varying) {
+    if any(floor(i.clip.xy/768.)!=round(i.model_xy)) {discard;}
+    cutout(i);
+}
+
+// Store the first directional moment and visible fraction of the sky in
+// 64 horizontal slices. Each voxel spans 37.5 cm in all three directions.
+const sky_origin=vec3f(-24.,-95.,-16.);
+@fragment fn fs_skylight(@builtin(position) px:vec4f)->@location(0) vec4f {
+    let tile=floor(px.xy/vec2f(128,384));
+    let p=sky_origin+.375*vec3f(px.xy-tile*vec2f(128,384),tile.x+8.*tile.y+.5);
+    var sum=vec4f(0.);
+    for(var id=0u;id<16u;id++){
+        let m=cam.hemisphere[id];
+        let dir=vec3f(m[0].z,m[1].z,m[2].z)*320.;
+        let q=(m*vec4f(p,1.)).xyz;
+        let uv=(q.xy*vec2f(.5,-.5)+.5+sky_tile(id))*.25;
+        let access=textureSampleCompareLevel(horizon,compare_sun,uv,q.z+.00032);
+        sum+=vec4f(dir,1.)*access;
+    }
+    return vec4f(.5+sum.xyz/32.,sum.w/16.);
+}
+fn sky_slice(xy:vec2f,z:f32)->vec4f {
+    let tile=vec2f(z%8.,floor(z/8.));
+    let uv=(xy/vec2f(128,384)+tile)*.125;
+    return textureSampleLevel(skylight,linear_sampler,uv,0.);
+}
+fn openness(p:vec3f,n:vec3f)->f32 {
+    let q=(p+n*.34-sky_origin)/.375;
+    let edge=min(q,vec3f(128,384,64)-q);
+    let fade=smoothstep(1.,12.,min(edge.x,min(edge.y,edge.z)));
+    if fade<=0. {return 1.;}
+    let z=floor(q.z-.5);
+    let m=mix(sky_slice(q.xy,z),sky_slice(q.xy,z+1.),q.z-.5-z);
+    let light=(m.w+2.*dot(n,m.xyz*2.-1.))/max(.55,1.+n.z);
+    return mix(1.,saturate(light),fade);
+}
+
 fn visibility(p:vec3f,n:vec3f)->f32{
     let q=(cam.light*vec4f(p+n*.043,1)).xyz;
     let uv=q.xy*vec2f(.5,-.5)+.5;
@@ -202,6 +255,35 @@ fn visibility(p:vec3f,n:vec3f)->f32{
               + textureSampleCompareLevel(shadow,compare_sun,uv-o,z)
               + textureSampleCompareLevel(shadow,compare_sun,uv+t,z)
               + textureSampleCompareLevel(shadow,compare_sun,uv-t,z));
+}
+// The apparent solar radius is about 0.00465 radians. Estimate blocker
+// separation in metres so needles cast softer shadows than touching ledges.
+fn sun_disk(p:vec3f,n:vec3f)->f32{
+    let q=(cam.light*vec4f(p+n*.036,1.)).xyz;
+    let uv=q.xy*vec2f(.5,-.5)+.5;
+    if any(abs(q.xy)>vec2f(.995)) || q.z<0. || q.z>1. {return 1.;}
+    var separation=0.;
+    var blockers=0.;
+    for(var j=0;j<5;j++){
+        let a=2.4*f32(j);
+        let offset=vec2f(cos(a),sin(a))*sqrt(f32(j))*1.42;
+        let dz=(textureLoad(shadow,vec2i(uv*4096.+offset),0)-q.z)*350.;
+        if dz>.07 {
+            separation+=dz;
+            blockers+=1.;
+        }
+    }
+    let radius=clamp(.00465*separation/max(1.,blockers),.028,.28);
+    // Project the sloping receiver onto the depth map at each sample.
+    let slope=(cam.light*vec4f(n,0.)).xy*vec2f(93.,-93.)/max(.35,dot(cam.sun.xyz,n));
+    var sum=0.;
+    for(var j=0;j<12;j++){
+        let a=f32(j)*2.4;
+        let d=radius*sqrt((f32(j)+.5)/12.)*vec2f(cos(a),sin(a));
+        let z=q.z+(.022-dot(d,slope))/350.;
+        sum+=textureSampleCompareLevel(shadow,compare_sun,uv+d/186.,z);
+    }
+    return sum/12.;
 }
 fn haze(c:vec3f,d:vec3f,r:f32)->vec3f {
     let fog=(1.-exp(-max(0.,r-9.)*.00035));
@@ -301,7 +383,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     }
     if k==13u {
         let rim=smoothstep(.16,1.,length(i.surface.xy));
-        return vec3f(.76,.84,.87)*i.albedo.z*(1.-.5*rim)*(.02+daylight());
+        return vec3f(.76,.84,.87)*i.albedo.z*(1.-.5*rim)*(.02+daylight())*(.46+.54*openness(p,vec3f(0,0,1)));
     }
     if k==8u {return base*1.28;}
     if k==17u {
@@ -485,13 +567,33 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     if k==0u || k==9u {
         rough=sqrt(sqrt(min(1.,rough*rough*rough*rough+variance)));
     }
-    let sunlit=cam.plane.z*visibility(p,n)*smoothstep(-.015,.10,sun.z);
-    let direct=light_color()*sunlit*3.45;
+    var sun_visibility=0.;
+    if cam.plane.z>0. {
+        if k==12u || k==6u || k==22u {
+            sun_visibility=sun_disk(p,n);
+        } else {
+            sun_visibility=visibility(p,n);
+        }
+    }
+    let sunlit=sun_visibility*smoothstep(-.015,.10,sun.z);
+    let direct=light_color()*sunlit*select(3.45,2.74,k==12u || k==6u);
     let nv=clamp(dot(n,v),.02,1.);
     let diffuse=max(dot(n,sun),0.);
     let wing=smoothstep(-36.,-32.,p.x)*(1.-smoothstep(-7.,-6.38,p.x))*smoothstep(-46.,-43.,p.y)*(1.-smoothstep(13.,17.,p.y))*(1.-smoothstep(4.,5.9,p.z));
     let up=n.z*.5+.5;
-    let outside=mix(vec3f(.16,.14,.105),vec3f(.58,.70,.85),up)*(.02+.61*daylight());
+    var access=1.;
+    var indirect=vec3f(0.);
+    if cam.plane.z>0. && (k==12u || k==6u || k==10u || k==11u || (k==22u && wing<.1)) {
+        access=openness(p,normalize(i.n));
+        // Broad, diffuse return from the opposite wall and the pool. Keep
+        // occluded recesses dark as the available hemisphere closes.
+        let pool=(1.-smoothstep(0.,6.,abs(p.z-cam.sun.w)))*(1.-up);
+        let opposite=max(0.,-dot(n.xy,sun.xy));
+        indirect=(vec3f(.15,.153,.155)*(.55+.87*opposite)+vec3f(.052,.115,.154)*pool)
+            *daylight()*smoothstep(.0,.45,access);
+        access=1.-(1.-access)*.94;
+    }
+    let outside=mix(vec3f(.16,.14,.105),vec3f(.58,.70,.85),up)*(.02+.61*daylight())*(.40+.60*access)+indirect;
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     let ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
@@ -506,7 +608,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let env=select(vec3f(.036,.038,.048),mix(mix(vec3f(.075,.078,.066),vec3f(.55,.72,.91),smoothstep(-.1,.55,reflected.z))*(.01+daylight()),
                 vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*ceiling_fill+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing),cam.plane.z>0.);
     let leaf=select(0.,.11*abs(dot(n,sun)),k==3u||k==10u||k==11u);
-    var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + specular*f*(env*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
+    var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + specular*f*(env*(.28+.72*access)*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
     if k!=25u && k!=12u && k!=3u && k!=6u && k!=10u && k!=11u {
         result+=lamps(p,n,v,rough,base*(1.-metal),f0,budget);
     }
@@ -514,10 +616,6 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         result=mix(result,vec3f(.012,.062,.046)*(.08+daylight()),1.-exp((p.z-cam.sun.w)*.29));
     }
     result*=pow(grounding(p,n,k>=19u && k<=21u),select(1.,.69,cam.plane.z==0.));
-    if k==12u || k==6u {
-        let sky_access=smoothstep(-10.,2.,p.z);
-        result*=mix(.82,1.06,sky_access);
-    }
     // The exterior is exposed for daylight, with electric fixtures several
     // stops below skylight. Ease the exposure transition through the glazing.
     result*=1.-.93*wing*smoothstep(-6.5,-3.5,cam.eye.x)*daylight();
@@ -575,7 +673,8 @@ fn waterfall(i:Varying)->vec4f {
     let bubbles=smoothstep(.22,.91,density+.27*aeration);
     let jet=mix(vec3f(.024,.068,.071),vec3f(.66,.79,.81),bubbles*(.23+.77*aeration)*(.43+.9*churn));
     let glitter=smoothstep(.76,.99,streak)*(.42+.58*detail);
-    return vec4f((jet*i.albedo.z+vec3f(.29,.32,.34)*glitter)*(.02+daylight()),1.);
+    let light=.44+.56*openness(p,vec3f(0,0,1))+.36*sun_disk(p,vec3f(0,0,1));
+    return vec4f(light*(jet*i.albedo.z+vec3f(.29,.32,.34)*glitter)*(.02+daylight()),1.);
 }
 fn cutout(i:Varying) {
     let dx=dpdx(i.surface.xy);
@@ -738,14 +837,15 @@ fn on_panel(i:Varying)->bool{
     let uv=i.clip.xy/cam.size.xy+n.xy*.20;
     let s=textureSampleLevel(reflection,linear_sampler,uv,0.);
     let reflected=mix(sky(dir),s.rgb,s.a*(1.-smoothstep(.2,3.,abs(p.z-cam.sun.w)))*(1.-smoothstep(36.,65.,cam.eye.z)));
-    let sunlit=visibility(p,n)*daylight();
+    let sunlit=sun_disk(p,vec3f(0,0,1))*daylight();
     let sparkle=pow(saturate(dot(dir,cam.sun.xyz)),520.)*sunlit;
+    let access=openness(p,vec3f(0,0,1));
     let body=i.albedo*vec3f(.79,.24,.26)*(.31+.34*sunlit+.51*a)*(.09+daylight());
     let streak=fbm(stream*vec2f(3.7,1.22)+vec2f(eddy*2.3,a*.85));
     let foam=fast*smoothstep(.35,.72,mix(eddy,streak,.58))*(.38+.54*b)
              +plunge*pour*(1.-smoothstep(.25,2.3,abs(down)))*(.56+.68*streak);
     let swell=vec3f(.088,.125,.179)*(.14+1.14*curl*curl)*(.53+.47*fast)*daylight();
-    let c=mix(body+swell,reflected*.69,.9*fresnel)+light_color()*sparkle*4.+vec3f(.68,.79,.79)*foam*daylight();
+    let c=mix((body+swell)*(.37+.81*access),reflected*.69,.9*fresnel)+light_color()*sparkle*4.+vec3f(.68,.79,.79)*foam*daylight()*(.21+.58*access+.58*sunlit);
     return vec4f(haze(c,-v,distance(p,cam.eye.xyz)),.93+.07*fresnel);
 }
 @vertex fn vs_screen(@builtin(vertex_index) id:u32)->@builtin(position) vec4f{

@@ -154,3 +154,19 @@ blades receive shadows but do not cast individual shadows.
 Moss is a shading layer over the original rock mesh. It follows slope,
 seepage and wash height, with extra grass and ferns on suitable ledges.
 Dry stone and moss have less specular reflection than wet stone.
+
+### Gorge shadows
+
+The shadow graph renders 16 views of the opaque envelope and coarse
+canopy into a depth atlas. A 128 x 384 x 64 grid stores visible sky
+fraction and direction every 37.5 cm. The two textures cost 48 MiB
+in the outdoor scene. They refresh with the shadow maps, so wind does
+not move individual leaf shadows. Rock faces get an estimated diffuse
+return from the opposite bank and water. The river, foam and falls
+also sample the grid. Direct sunlight uses blocker depth to vary the
+filter radius from 2.8 to 28 cm on the banks and water.
+
+On the active RTX 4070 SUPER desktop at 1080p, v53 to v57 GPU p99
+changed from 8.347 to 9.883 ms for style_gorge and 7.501 to 8.209 ms
+for frame_gorge. These are moving-camera measurements after warmup.
+They exclude rebuilding the shadow cache.

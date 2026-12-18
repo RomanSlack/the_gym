@@ -529,3 +529,61 @@ These are live STW render-core viewer captures from the gym project. Compare aga
 - qa53-1024x768-gym_den_fall.png Moss and undergrowth viewport check at 1024x768.
 - v53-frame_gorge.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
 - v53-forest_floor.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
+- v54-frame_gorge.png Live viewer gorge lighting study at 1600x900.
+- v54-style_gorge.png Live viewer gorge lighting study at 1600x900.
+- v54-gorge_falls.png Live viewer gorge lighting study at 1600x900.
+- v54-gym_den_fall.png Live viewer gorge lighting study at 1600x900.
+- v54-forest_floor.png Live viewer gorge lighting study at 1600x900.
+- v54-roof_eaves.png Live viewer gorge lighting study at 1600x900.
+- v55-frame_gorge.png Live viewer gorge lighting study at 1600x900.
+- v55-style_gorge.png Live viewer gorge lighting study at 1600x900.
+- v55-gorge_falls.png Live viewer gorge lighting study at 1600x900.
+- v55-gym_den_fall.png Live viewer gorge lighting study at 1600x900.
+- v55-forest_floor.png Live viewer gorge lighting study at 1600x900.
+- v55-roof_eaves.png Live viewer gorge lighting study at 1600x900.
+- v55-0800-frame_gorge.png Sun angle study UTC 08:00 at 1440x810.
+- v55-0800-style_gorge.png Sun angle study UTC 08:00 at 1440x810.
+- v55-1130-frame_gorge.png Sun angle study UTC 11:30 at 1440x810.
+- v55-1130-style_gorge.png Sun angle study UTC 11:30 at 1440x810.
+- v55-1700-frame_gorge.png Sun angle study UTC 17:00 at 1440x810.
+- v55-1700-style_gorge.png Sun angle study UTC 17:00 at 1440x810.
+- v56-frame_gorge.png Live viewer gorge lighting study at 1600x900.
+- v56-style_gorge.png Live viewer gorge lighting study at 1600x900.
+- v56-gorge_falls.png Live viewer gorge lighting study at 1600x900.
+- v56-gym_den_fall.png Live viewer gorge lighting study at 1600x900.
+- v56-forest_floor.png Live viewer gorge lighting study at 1600x900.
+- v56-roof_eaves.png Live viewer gorge lighting study at 1600x900.
+- v57-frame_gorge.png Live viewer gorge lighting study at 1600x900.
+- v57-style_gorge.png Live viewer gorge lighting study at 1600x900.
+- v57-gorge_falls.png Live viewer gorge lighting study at 1600x900.
+- v57-gym_den_fall.png Live viewer gorge lighting study at 1600x900.
+- v57-forest_floor.png Live viewer gorge lighting study at 1600x900.
+- v57-roof_eaves.png Live viewer gorge lighting study at 1600x900.
+- v57-0800-frame_gorge.png Live gorge shadow study at 08:00 UTC at 1600x900.
+- v57-0800-style_gorge.png Live gorge shadow study at 08:00 UTC at 1600x900.
+- v57-1130-frame_gorge.png Live gorge shadow study at 11:30 UTC at 1600x900.
+- v57-1130-style_gorge.png Live gorge shadow study at 11:30 UTC at 1600x900.
+- v57-1700-frame_gorge.png Live gorge shadow study at 17:00 UTC at 1600x900.
+- v57-1700-style_gorge.png Live gorge shadow study at 17:00 UTC at 1600x900.
+- qa57-360x780-frame_gorge.png Gorge light viewport check at 360x780.
+- qa57-360x780-style_gorge.png Gorge light viewport check at 360x780.
+- qa57-360x780-gorge_falls.png Gorge light viewport check at 360x780.
+- qa57-360x780-gym_den_fall.png Gorge light viewport check at 360x780.
+- qa57-390x844-frame_gorge.png Gorge light viewport check at 390x844.
+- qa57-390x844-style_gorge.png Gorge light viewport check at 390x844.
+- qa57-390x844-gorge_falls.png Gorge light viewport check at 390x844.
+- qa57-390x844-gym_den_fall.png Gorge light viewport check at 390x844.
+- qa57-430x932-frame_gorge.png Gorge light viewport check at 430x932.
+- qa57-430x932-style_gorge.png Gorge light viewport check at 430x932.
+- qa57-430x932-gorge_falls.png Gorge light viewport check at 430x932.
+- qa57-430x932-gym_den_fall.png Gorge light viewport check at 430x932.
+- qa57-768x1024-frame_gorge.png Gorge light viewport check at 768x1024.
+- qa57-768x1024-style_gorge.png Gorge light viewport check at 768x1024.
+- qa57-768x1024-gorge_falls.png Gorge light viewport check at 768x1024.
+- qa57-768x1024-gym_den_fall.png Gorge light viewport check at 768x1024.
+- qa57-1024x768-frame_gorge.png Gorge light viewport check at 1024x768.
+- qa57-1024x768-style_gorge.png Gorge light viewport check at 1024x768.
+- qa57-1024x768-gorge_falls.png Gorge light viewport check at 1024x768.
+- qa57-1024x768-gym_den_fall.png Gorge light viewport check at 1024x768.
+- v57-frame_gorge.mp4 Live Gym viewer, five seconds at river level with updated gorge shadows.
+- v57-style_gorge.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.

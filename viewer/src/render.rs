@@ -10,6 +10,8 @@ use wgpu::{TextureFormat as Format, TextureUsages as Usage};
 const SUPPORT: ResourceId = ResourceId::Shared("gym.support");
 const CONTACT: ResourceId = ResourceId::Shared("gym.contact");
 const LAMPS: ResourceId = ResourceId::Shared("gym.lamps");
+const HORIZON: ResourceId = ResourceId::Shared("gym.horizon");
+const SKY: ResourceId = ResourceId::Shared("gym.skylight");
 const SHADOW: ResourceId = ResourceId::Shared("gym.sun");
 const REFLECTION: ResourceId = ResourceId::Shared("gym.reflection");
 const MIRROR_Z: ResourceId = ResourceId::Shared("gym.reflection.z");
@@ -45,12 +47,15 @@ struct Uniform {
     back_view: Mat4,
     aperture: Vec4,
     rear_aperture: Vec4,
+    hemisphere: [Mat4; 16],
 }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Stage {
     Contact,
     Occlusion,
+    Horizon,
+    Skylight,
     Sun,
     Fixtures,
     Mirror,
@@ -119,7 +124,12 @@ impl Pass for Draw {
                 None,
                 &[SUPPORT],
             ),
-            Stage::Canopy => ("gym.canopy", HDR_LOAD, LOAD_Z, &[SHADOW, CONTACT, LAMPS]),
+            Stage::Canopy => (
+                "gym.canopy",
+                HDR_LOAD,
+                LOAD_Z,
+                &[SKY, SHADOW, CONTACT, LAMPS],
+            ),
             Stage::Fixtures => (
                 "gym.fixture_shadows",
                 &[],
@@ -128,6 +138,24 @@ impl Pass for Draw {
                     clear: Some(0.),
                 }),
                 &[],
+            ),
+            Stage::Horizon => (
+                "gym.horizon",
+                &[],
+                Some(DepthTarget {
+                    id: HORIZON,
+                    clear: Some(0.),
+                }),
+                &[],
+            ),
+            Stage::Skylight => (
+                "gym.skylight",
+                &[ColorTarget {
+                    id: SKY,
+                    clear: Some(wgpu::Color::WHITE),
+                }],
+                None,
+                &[HORIZON],
             ),
             Stage::Sun => (
                 "gym.sun",
@@ -148,7 +176,7 @@ impl Pass for Draw {
                     id: FLOOR_Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT, LAMPS, LAST_PANEL],
+                &[SKY, SHADOW, CONTACT, LAMPS, LAST_PANEL],
             ),
             Stage::Panel => (
                 "gym.panel",
@@ -160,7 +188,7 @@ impl Pass for Draw {
                     id: PANEL_Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT, LAMPS, FLOOR],
+                &[SKY, SHADOW, CONTACT, LAMPS, FLOOR],
             ),
             Stage::Mirror => (
                 "gym.reflection",
@@ -169,7 +197,7 @@ impl Pass for Draw {
                     id: MIRROR_Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT, LAMPS],
+                &[SKY, SHADOW, CONTACT, LAMPS],
             ),
             Stage::Solid => (
                 "gym.opaque",
@@ -178,9 +206,9 @@ impl Pass for Draw {
                     id: Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT, LAMPS, PANEL, FLOOR],
+                &[SKY, SHADOW, CONTACT, LAMPS, PANEL, FLOOR],
             ),
-            Stage::River => ("gym.river", HDR_LOAD, LOAD_Z, &[SHADOW, REFLECTION]),
+            Stage::River => ("gym.river", HDR_LOAD, LOAD_Z, &[SKY, SHADOW, REFLECTION]),
             Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION, PANEL]),
             Stage::Post => ("gym.camera", DISPLAY, None, &[COLOR, Z, PREVIOUS]),
         };
@@ -197,7 +225,7 @@ impl Pass for Draw {
         if let Some(alt) = &mut self.alternate {
             std::mem::swap(&mut self.bind, alt);
         }
-        if matches!(self.stage, Stage::Post | Stage::Occlusion) {
+        if matches!(self.stage, Stage::Post | Stage::Occlusion | Stage::Skylight) {
             let mut p = ctx.raster();
             p.set_pipeline(&self.pipeline);
             p.set_bind_group(0, &self.bind, &[]);
@@ -273,7 +301,7 @@ impl Pass for Draw {
         self.visible.clear();
         for (idx, b) in self.scene.batches.iter().enumerate() {
             let use_batch = match self.stage {
-                Stage::Post | Stage::Occlusion => unreachable!(),
+                Stage::Post | Stage::Occlusion | Stage::Skylight => unreachable!(),
                 Stage::Contact => b.equipment,
                 Stage::Canopy => matches!(b.kind, 5 | 11 | 16),
                 Stage::Solid => {
@@ -287,6 +315,7 @@ impl Pass for Draw {
                     !matches!(b.kind, 4 | 7 | 16) && (self.scene.studio || !b.equipment)
                 }
                 Stage::Fixtures => b.equipment,
+                Stage::Horizon => !self.scene.studio && blocks_sky(b),
                 Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8 | 13 | 15),
             };
             // The roof deck hides its planting below the eaves. Fade the
@@ -302,6 +331,18 @@ impl Pass for Draw {
             }
             let first = self.visible.len() as u32;
             for &(m, center, extent) in b.instances.borrow().iter() {
+                if self.stage == Stage::Horizon {
+                    // The low-detail canopy and opaque envelope block diffuse light.
+                    let gap = (center - Vec3::new(0., -23., 0.)).abs() - extent;
+                    if gap.x < 52. && gap.y < 103. {
+                        for id in 0..16 {
+                            let mut caster = m;
+                            caster.w_axis.w = id as f32;
+                            self.visible.push(caster);
+                        }
+                    }
+                    continue;
+                }
                 if (b.kind == 26 && center.distance_squared(u.eye.truncate()) > 39. * 39.)
                     || (b.kind == 24 && center.distance_squared(u.eye.truncate()) > 18. * 18.)
                     || (matches!(b.kind, 23 | 24) && center.z > u.eye.z + 1.)
@@ -485,6 +526,7 @@ impl Renderer {
             back_view: Mat4::IDENTITY,
             aperture: Vec4::ZERO,
             rear_aperture: Vec4::ZERO,
+            hemisphere: std::array::from_fn(sky_matrix),
             plane: if scene.studio {
                 scene.plane
             } else {
@@ -516,7 +558,7 @@ impl Renderer {
         let panels: [_; 2] =
             std::array::from_fn(|_| texture(gpu, fw, fh, HDR, Usage::TEXTURE_BINDING));
         graph.import_texture(PANEL_Z, texture(gpu, fw, fh, DEPTH, Usage::empty()));
-        let mut shadows = FrameGraph::new(gpu, 4);
+        let mut shadows = FrameGraph::new(gpu, 6);
         let lamps = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
         let lamps_view = lamps.create_view(&Default::default());
         shadows.import_texture(LAMPS, lamps.clone());
@@ -528,6 +570,20 @@ impl Renderer {
         let contact_view = contact.create_view(&Default::default());
         shadows.import_texture(CONTACT, contact.clone());
         graph.import_texture(CONTACT, contact);
+        let side = if scene.studio { 1 } else { 3072 };
+        let horizon = texture(gpu, side, side, DEPTH, Usage::TEXTURE_BINDING);
+        let horizon_view = horizon.create_view(&Default::default());
+        shadows.import_texture(HORIZON, horizon);
+        let sky = texture(
+            gpu,
+            (side / 3).max(1),
+            side,
+            Format::Rgba8Unorm,
+            Usage::TEXTURE_BINDING,
+        );
+        let sky_view = sky.create_view(&Default::default());
+        shadows.import_texture(SKY, sky.clone());
+        graph.import_texture(SKY, sky);
         let sun_map = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
         let history = std::array::from_fn(|_| texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING));
         let color = texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING);
@@ -563,6 +619,8 @@ impl Renderer {
             (Stage::Contact, "vs_contact", None),
             (Stage::Occlusion, "vs_screen", Some("fs_occlusion")),
             (Stage::Fixtures, "vs_fixture", Some("fs_fixture")),
+            (Stage::Horizon, "vs_horizon", Some("fs_horizon")),
+            (Stage::Skylight, "vs_screen", Some("fs_skylight")),
             (Stage::Sun, "vs_sun", Some("fs_sun")),
             (Stage::Mirror, "vs_mirror", Some("fs_mirror")),
             (Stage::Floor, "vs_floor", Some("fs_floor")),
@@ -595,6 +653,7 @@ impl Renderer {
                 format: match stage {
                     Stage::Post => format,
                     Stage::Occlusion => Format::R8Unorm,
+                    Stage::Skylight => Format::Rgba8Unorm,
                     _ => HDR,
                 },
                 blend,
@@ -613,7 +672,7 @@ impl Renderer {
                 vertex: wgpu::VertexState {
                     module: &shader,
                     entry_point: Some(vs),
-                    buffers: if matches!(stage, Stage::Post | Stage::Occlusion) {
+                    buffers: if matches!(stage, Stage::Post | Stage::Occlusion | Stage::Skylight) {
                         &[]
                     } else {
                         &layouts
@@ -621,20 +680,19 @@ impl Renderer {
                     compilation_options: Default::default(),
                 },
                 primitive: Default::default(),
-                depth_stencil: (!matches!(stage, Stage::Post | Stage::Occlusion)).then_some(
-                    wgpu::DepthStencilState {
+                depth_stencil: (!matches!(stage, Stage::Post | Stage::Occlusion | Stage::Skylight))
+                    .then_some(wgpu::DepthStencilState {
                         format: DEPTH,
                         depth_write_enabled: Some(stage != Stage::Glass),
                         depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
                         stencil: Default::default(),
                         bias: Default::default(),
-                    },
-                ),
+                    }),
                 multisample: Default::default(),
                 fragment: fs.map(|name| wgpu::FragmentState {
                     module: &shader,
                     entry_point: Some(name),
-                    targets: if matches!(stage, Stage::Sun | Stage::Fixtures) {
+                    targets: if matches!(stage, Stage::Horizon | Stage::Sun | Stage::Fixtures) {
                         &[]
                     } else {
                         &targets
@@ -659,6 +717,10 @@ impl Renderer {
                     | Stage::Panel
                     | Stage::River
             ) {
+                entries.push(Entry {
+                    binding: 17,
+                    resource: Res::TextureView(&sky_view),
+                });
                 entries.push(Entry {
                     binding: 1,
                     resource: Res::TextureView(&sun_view),
@@ -719,7 +781,7 @@ impl Renderer {
             }
             if matches!(
                 stage,
-                Stage::Canopy | Stage::Mirror | Stage::Sun | Stage::Panel
+                Stage::Canopy | Stage::Mirror | Stage::Sun | Stage::Horizon | Stage::Panel
             ) {
                 entries.push(Entry {
                     binding: 11,
@@ -736,10 +798,21 @@ impl Renderer {
                     | Stage::Canopy
                     | Stage::Mirror
                     | Stage::Sun
+                    | Stage::Horizon
             ) {
                 entries.push(Entry {
                     binding: 6,
                     resource: Res::Sampler(&linear),
+                });
+            }
+            if stage == Stage::Skylight {
+                entries.push(Entry {
+                    binding: 16,
+                    resource: Res::TextureView(&horizon_view),
+                });
+                entries.push(Entry {
+                    binding: 2,
+                    resource: Res::Sampler(&compare),
                 });
             }
             if stage == Stage::Occlusion {
@@ -794,6 +867,13 @@ impl Renderer {
                     .map(|b| b.instances.borrow().len())
                     .sum::<usize>()
                     * scene.downlights.len()
+            } else if stage == Stage::Horizon {
+                16 * scene
+                    .batches
+                    .iter()
+                    .filter(|b| blocks_sky(b))
+                    .map(|b| b.instances.borrow().len())
+                    .sum::<usize>()
             } else if stage == Stage::Contact {
                 2 * scene.count
             } else {
@@ -818,7 +898,12 @@ impl Renderer {
             });
             if matches!(
                 stage,
-                Stage::Sun | Stage::Contact | Stage::Occlusion | Stage::Fixtures
+                Stage::Horizon
+                    | Stage::Skylight
+                    | Stage::Sun
+                    | Stage::Contact
+                    | Stage::Occlusion
+                    | Stage::Fixtures
             ) {
                 shadows.add_pass(pass);
             } else {
@@ -938,4 +1023,37 @@ fn light_matrix(sun: Vec3) -> Mat4 {
 pub fn check(gpu: &GpuContext) {
     let errors = gpu.take_errors();
     assert!(errors.is_empty(), "{}", errors.join("\n"));
+}
+
+fn blocks_sky(b: &crate::scene::Batch) -> bool {
+    !b.equipment && !matches!(b.kind, 4 | 5 | 7 | 8 | 10 | 13 | 16 | 23 | 24 | 26)
+}
+
+fn sky_matrix(i: usize) -> Mat4 {
+    // Equal solid angles along a golden-angle spiral.
+    let z = (i as f32 + 0.5) / 16.;
+    let r = (1. - z * z).sqrt();
+    let (s, c) = (i as f32 * 2.3999631).sin_cos();
+    let dir = Vec3::new(r * c, r * s, z);
+    Mat4::orthographic_rh(-84., 84., -84., 84., 320., 0.)
+        * Mat4::look_to_rh(Vec3::new(0., -23., 0.) + dir * 160., -dir, Vec3::Z)
+}
+
+#[test]
+fn sky_atlas_covers_gorge_with_reversed_depth() {
+    for i in 0..16 {
+        let m = sky_matrix(i);
+        let dir = m.row(2).truncate() * 320.;
+        assert!(dir.z > 0. && (dir.length() - 1.).abs() < 1e-5);
+        for x in [-24., 24.] {
+            for y in [-95., 49.] {
+                for z in [-16., 8.] {
+                    let p = Vec3::new(x, y, z);
+                    let q = m.transform_point3(p);
+                    assert!(q.x.abs() < 1. && q.y.abs() < 1. && (0.0..1.).contains(&q.z));
+                    assert!(m.transform_point3(p + dir).z > q.z);
+                }
+            }
+        }
+    }
 }
