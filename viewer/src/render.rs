@@ -161,7 +161,7 @@ impl Pass for Draw {
                 Stage::Glass => b.kind == 7,
                 Stage::River => b.kind == 4,
                 Stage::Mirror => !matches!(b.kind, 4 | 7) && !b.equipment,
-                Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8),
+                Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8 | 13),
             };
             if !use_batch {
                 continue;
@@ -303,7 +303,7 @@ impl Renderer {
         });
         for (stage, vs, fs) in [
             (Stage::Contact, "vs_contact", None),
-            (Stage::Sun, "vs_sun", None),
+            (Stage::Sun, "vs_sun", Some("fs_sun")),
             (Stage::Mirror, "vs_mirror", Some("fs_mirror")),
             (Stage::Solid, "vs_scene", Some("fs_opaque")),
             (Stage::Canopy, "vs_scene", Some("fs_canopy")),
@@ -359,7 +359,7 @@ impl Renderer {
                 fragment: fs.map(|name| wgpu::FragmentState {
                     module: &shader,
                     entry_point: Some(name),
-                    targets: &targets,
+                    targets: if stage == Stage::Sun { &[] } else { &targets },
                     compilation_options: Default::default(),
                 }),
                 cache: None,
@@ -414,7 +414,16 @@ impl Renderer {
                     resource: Res::TextureView(&depth_view),
                 });
             }
-            if matches!(stage, Stage::Post | Stage::River) {
+            if matches!(stage, Stage::Canopy | Stage::Mirror | Stage::Sun) {
+                entries.push(Entry {
+                    binding: 11,
+                    resource: Res::TextureView(&scene.needles),
+                });
+            }
+            if matches!(
+                stage,
+                Stage::Post | Stage::River | Stage::Canopy | Stage::Mirror | Stage::Sun
+            ) {
                 entries.push(Entry {
                     binding: 6,
                     resource: Res::Sampler(&linear),
@@ -510,7 +519,7 @@ impl Renderer {
         u.size.w = if self.dirty || u.size.z != exposure {
             0.
         } else {
-            1.
+            (self.frame % 8 + 1) as f32
         };
         u.view = Mat4::from_translation(Vec3::new(2. * x / u.size.x, 2. * y / u.size.y, 0.))
             * camera.matrix(self.size[0] as f32 / self.size[1] as f32);

@@ -85,6 +85,7 @@ pub struct Batch {
 }
 
 pub struct Scene {
+    pub needles: wgpu::TextureView,
     pub lights: wgpu::Buffer,
     pub cells: wgpu::Buffer,
     pub vertices: wgpu::Buffer,
@@ -189,7 +190,28 @@ impl Scene {
         };
         let vertices = upload(&verts, wgpu::BufferUsages::VERTEX);
         let indices = upload(&indices, wgpu::BufferUsages::INDEX);
+        let needles = gpu.device.create_texture_with_data(
+            &gpu.queue,
+            &wgpu::TextureDescriptor {
+                label: Some("gym.spruce"),
+                size: wgpu::Extent3d {
+                    width: 512,
+                    height: 1024,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 11,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::R8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            },
+            wgpu::util::TextureDataOrder::LayerMajor,
+            &fs::read(root.join("needles.bin")).unwrap(),
+        );
         Self {
+            needles: needles.create_view(&Default::default()),
             lights: upload(
                 &fs::read(root.join("lights.bin")).unwrap(),
                 wgpu::BufferUsages::STORAGE,

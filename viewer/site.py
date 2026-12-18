@@ -59,10 +59,10 @@ def crown(index, detail):
     pine = 6 <= index < 10
     radius = (.16 if pine else .12) * h + .6
     base = rng.uniform(.48, .63) if pine else rng.uniform(.08, .22)
-    tint = np.array([.068, .113, .053] if pine else [.039, .083, .048]) * rng.uniform(.74, 1.22)
+    tint = np.array([.074, .113, .042] if pine else [.067, .097, .038]) * rng.uniform(.74, 1.22)
     wood = np.array([.16, .073, .031] if pine else [.091, .061, .039])
     parts = []
-    sides = [4, 6, 9][detail]
+    sides = [4, 6, 9, 12][detail]
     angles = np.arange(sides) * 2 * np.pi / sides
     ring = np.stack((np.cos(angles), np.sin(angles), np.zeros(sides)), -1)
     stem = np.vstack((ring * h * .012 - [0, 0, .45], ring * h * .003 + [0, 0, h * .93]))
@@ -74,16 +74,16 @@ def crown(index, detail):
 
     # Spire silhouettes come from many small shoots rather than opaque branch envelopes.
     # The leaf shader interprets the last two material channels as lateral/axial UV.
-    count = [20, 62, 115][detail]
+    count = [20, 62, 115, 97][detail]
     t = np.arange(count)[:, None] / count
     az = np.arange(count)[:, None] * 2.39996 + rng.uniform(-.41, .41, t.shape)
     up = np.array([0., 0., 1.])
     ray = np.hstack((np.cos(az), np.sin(az), 0*t))
     side = np.cross(up, ray)
-    length = radius * rng.uniform(.74, 1.13, t.shape) * (1 - t) ** (.36 if pine else .68)
+    length = radius * rng.uniform(.57, 1.38, t.shape) * (1 - t) ** (.36 if pine else .68)
     root = h * (base + (1 - base) * t) * up
     # More light on the tips than underneath the crown. Low spruce branches droop.
-    lift = (.35 if pine else -.25) + .35*t + rng.uniform(-.17,.17,t.shape)
+    lift = (.35 if pine else -.19) + .27*t + rng.uniform(-.29,.24,t.shape)
     limb = length * (ray + lift * up)
     rgb = tint * (.47 + .65*t) * rng.uniform(.75, 1.26, t.shape)
     corners = [0,1,2,2,1,3]
@@ -101,25 +101,25 @@ def crown(index, detail):
         v[:,9:11] = np.tile([[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]], (count,1))
         parts.append(v)
 
-    span = length * [.86,.46,.23][detail]
+    span = length * [.86,.46,.107,.059][detail]
     spray(root, limb, span*side, .84)
     spray(root, limb, .78*span*up, .79)
-    if detail == 2:
+    if detail >= 2:
         # Bark along the branch axis, visible through the gaps between sprays.
         tip = root + .92*limb
         for w in (side,up):
-            w = .012*length*w
+            w = .008*length*w
             p = np.stack((root-w,root+w,tip-w*.2,tip+w*.2),1)
             parts.append(vertices(p[:,corners],ray[:,None,:],wood*.61,1))
     for sign in (-1, 1):
-        for f in np.linspace(.16,.84,[0,2,8][detail]):
+        for f in np.linspace(.16,.84,[0,2,8,9][detail]):
             a = f + rng.uniform(-.044,.044,t.shape)
             joint = root + a * limb - .28 * length * a * (1.-a) * up
             lateral = sign * side
-            drop = rng.uniform(-.62,.24,t.shape) + (.26 if pine else .0)
+            drop = rng.uniform(-.62,.29,t.shape) + (.26 if pine else .0)
             extent = length * (1.-.58*a) * rng.uniform(.78,1.14,t.shape)
             shoot = extent * (.51*ray + .43*lateral + drop*up)
-            width = [.0,.39,.22][detail] * extent
+            width = [.0,.39,.135,.065][detail] * extent
             twist = rng.uniform(-.88,.88,t.shape)
             # Finer, uneven tips on the outer shoots avoid a comb-like silhouette.
             brightness = rng.uniform(.88,1.35,t.shape)
@@ -127,6 +127,18 @@ def crown(index, detail):
                 spray(joint+.53*shoot, .56*shoot+.121*extent*up, width*.45*(lateral+.6*up), brightness*1.12)
                 width *= .78
             spray(joint, shoot, width*(up+twist*lateral), brightness)
+            if detail==3:
+                # On nearby trees, each side shoot carries 7 thinner hanging twigs.
+                # Space the tufts along a visible axis, with a sparse trailing tip.
+                for j in range(7):
+                    u = (j + rng.uniform(.17,.87,t.shape))/7.
+                    V = rng.uniform(-.83,.37,t.shape)*up
+                    L = rng.uniform(.45,1.15,t.shape)*extent*(1.-u*.58)
+                    twig = L*(.24*(ray+lateral)+.22*(-1)**j*(lateral-ray)+V*.51)
+                    width3 = rng.uniform(.036,.091,t.shape)*L
+                    spray(joint+u*shoot,twig,width3*(up+.74*twist*lateral),
+                          brightness*rng.uniform(.62,1.74,t.shape))
+
     # Terminal leaders fill the narrow gap above the last side branch.
     leader = .12*h*up
     for w in ([.15*radius,0.,0.],[0.,.15*radius,0.]):
@@ -144,10 +156,11 @@ def forest(emit, points):
     # The downstream gorge has eye-level forest in the foreground as well.
     gorge = np.hypot(pos[:,0]-3, pos[:,1]+88)
     distance = np.where(gorge < 60, np.minimum(distance, gorge*1.45), distance)
+    distance = np.where(gorge<37.,gorge,distance)
     variants = points["index"]
     matrices = transforms(pos, points["rot"], points["scale"][:, None])
     # Static tiers relative to the site, so walking cannot switch silhouettes.
-    for detail, (lo, hi) in enumerate([(180, 485), (95, 180), (0, 95)]):
+    for detail, (lo, hi) in enumerate([(180, 485), (95, 180), (37, 95), (0,37)]):
         for index in np.unique(variants):
             chosen = (variants == index) & (lo <= distance) & (distance < hi)
             if chosen.any():
@@ -163,6 +176,90 @@ def forest(emit, points):
                     group = matrices[chosen & (quadrant == q)]
                     if len(group):
                         emit(tree, indices, group)
+
+
+def jointed_wall(emit, rng, bank, mask, sign, voids, water):
+    """The river studio's joint sets in landscape/elements/river/rocks.py.
+    Intersect the cutting planes directly, then chip each exposed facet.
+    """
+    from scipy.spatial import ConvexHull, HalfspaceIntersection
+    from scipy.spatial.transform import Rotation
+
+    # Get candidates at random heights, then reject ones too near an accepted centre.
+    candidates = bank[mask & ~((bank[:,:,1]>32.) & (abs(bank[:,:,0]+3.)<4.8))]
+    if not len(candidates):
+        return
+    candidates = candidates[rng.choice(len(candidates),min(9500,len(candidates)),replace=False)]
+    centers = np.empty_like(candidates)
+    count = 0
+    for c in candidates:
+        if np.any(np.sum((centers[:count]-c)**2,axis=1) < 1.52**2):
+            continue
+        if any(x0-1.7<c[0]<x1+1.7 and y0-1.6<c[1]<y1+1.6 and low-2<c[2]<high+2
+               for (x0,y0,x1,y1),low,high in voids):
+            continue
+        centers[count] = c
+        count += 1
+    centers = centers[:count]
+    # Use the underlying bank to keep the tops from forming a parapet.
+    side = np.array([-sign,0.,0.])
+    ledges = []
+    for index in range(24):
+        where = centers[index::24]
+        if not len(where):
+            continue
+        half = rng.uniform([.29,.41,.51],[.45,.66,.87])
+        axes = np.r_[np.eye(3),-np.eye(3)]
+        cut = np.vstack((axes+rng.normal(0,.18,(6,3)),rng.normal(0,1,(10,3))))
+        planes = np.vstack((axes,cut))
+        offsets = np.r_[half,half, (abs(cut)@half)*rng.uniform(.61,.94,len(cut))]
+        points = HalfspaceIntersection(np.c_[planes,-offsets],np.zeros(3)).intersections
+        hull = ConvexHull(points)
+        faces = hull.simplices.copy()
+        a,b,c = points[faces].transpose(1,0,2)
+        flip = (np.cross(b-a,c-a)*a).sum(1)<0
+        faces[flip] = faces[flip,::-1]
+        # Subdivide the large planes with common edge points before erosion.
+        for _ in range(3):
+            edges = np.stack((faces, np.roll(faces,-1,axis=1)),axis=-1)
+            pair, inverse = np.unique(np.sort(edges.reshape(-1,2),1),axis=0,return_inverse=True)
+            i,j,k = faces.T
+            u,v,w = inverse.reshape(-1,3).T + len(points)
+            faces = np.vstack((np.c_[i,u,w],np.c_[u,j,v],np.c_[w,v,k],np.c_[u,v,w]))
+            points = np.vstack((points,points[pair].mean(1)))
+        # Ridges are worn deeper than the main face, on a spatially continuous field.
+        distance = np.partition((offsets-points@planes.T)/np.linalg.norm(planes,axis=1),1,axis=1)[:,1]
+        seed = rng.normal(size=(24,24,24))
+        pits = ndimage.map_coordinates(seed,(points.T+1.)*11,order=1)
+        points *= (1.-.043*np.exp(-distance*32.) + .019*pits)[:,None]
+        rgb = np.array([.148,.141,.126])*rng.uniform(.52,1.22)
+        mesh = facets(points,faces,rgb,12)
+        # Blend fractured normals only across small cuts. Keep the major bedding planes.
+        mesh[:,3:6] += np.repeat(hull.equations[:,:3].reshape(1,-1,3),64,axis=0).reshape(-1,3).repeat(3,0)*1.2
+        mesh[:,3:6] /= np.linalg.norm(mesh[:,3:6],axis=1,keepdims=True)
+        scale = rng.uniform(1.68,3.81,(len(where),1))
+        size = scale*rng.uniform([.86,.81,.73],[1.24,1.3,1.18],(len(where),3))
+        rot = Rotation.from_rotvec(rng.normal(0,[.12,.13,.21],(len(where),3))).as_matrix()
+        matrices = transforms(where-side*.12*scale,np.zeros(len(where)),size)
+        matrices[:,:3,:3] = rot*size[:,None,:]
+        top = np.where(mask,bank[:,:,2],-17.).max(1)
+        rim = np.interp(where[:,1],bank[:,0,1],top)
+        matrices[:,2,3] = np.minimum(matrices[:,2,3],rim+.24-size[:,2]*points[:,2].max())
+        scatter(emit,mesh,matrices)
+        # Anchor vegetation in fissures visible above the wet line.
+        anchors = points[points@side > .64*(points@side).max()]
+        for mat in matrices:
+            local = anchors[rng.integers(len(anchors),size=rng.integers(1,6))]
+            ledges.extend(local@mat[:3,:3].T+mat[:3,3])
+    if ledges:
+        roots = np.asarray(ledges)
+        surface = water[(roots[:,1]+1000).astype(int),970:1030]
+        wet = np.nanmedian(surface,axis=1)
+        roots = roots[roots[:,2]>wet+.12]
+        for k in range(4):
+            sub = roots[k::4]
+            scatter(emit,fronds(rng,True),transforms(sub,rng.uniform(0,6.28,len(sub)),rng.uniform(.38,1.52,(len(sub),1))))
+        grasses(emit,rng,roots[::2])
 
 
 def cliffs(emit, h, water, voids):
@@ -237,7 +334,8 @@ def cliffs(emit, h, water, voids):
         rgb = np.array([.177,.155,.137]) * light[...,None]
         rgb *= 1. - damp[...,None]*.48
         rgb += (np.array([.056,.074,.021])-rgb) * (moss*(1.-damp))[...,None]
-        v = vertices(p,n,rgb,2)
+        jointed_wall(emit, np.random.default_rng(101+sign), p, active & (z > surface-.6), sign, voids, water)
+        v = vertices(p,n,rgb*.53,12)
         keep = distance <= 1.5
         j,i = np.nonzero(keep[:-1,:-1])
         ids = (j*len(zz)+i)[:,None] + [0,1,len(zz),len(zz),1,len(zz)+1]
@@ -269,7 +367,7 @@ def granite(emit, rng, xyz, size):
         faces.extend((14,14+i,15+i) for i in range(1,6))
         faces.extend((0,i+1,i) for i in range(1,6))
         rgb = np.array([.194,.183,.159]) * rng.uniform(.60,1.16)
-        mesh = facets(pts, faces, rgb, 2)
+        mesh = facets(pts, faces, rgb*.57, 12)
         pick = slice(k, None, 8)
         scatter(emit, mesh, transforms(xyz[pick], rng.uniform(-.6,.6,len(xyz[pick])), size[pick]))
 
@@ -399,32 +497,65 @@ def garden(emit, rng, surfaces, h):
 
 
 def falls(emit, stations, rng):
-    # The river runs south. Follow each lip across the width along its local tangent.
+    """Break the stream into pours with different launch speeds and impact points."""
     for a, b in zip(stations, stations[1:]):
         drop = a["water"] - b["water"]
         if drop <= 2 or a["y"] - b["y"] >= 6:
             continue
-        start = np.array([a["x"], a["y"]])
-        displacement = np.array([b["x"], b["y"]]) - start
-        tangent = np.array([-displacement[1], displacement[0]]) / np.linalg.norm(displacement)
+        center = .5*(a["x"]+b["x"])
+        lip = .5*(a["y"]+b["y"]) + .6
+        hw = a["half_bed"]
+        lobes = np.linspace(-.72,.72,4)*hw+rng.normal(0,.30,4)
+        knots = np.arange(-hw,hw+1,.8)
+        notches = rng.uniform(0,.27,len(knots))
+        # A submerged face set behind the jets shows through their gaps.
+        xx,zz = np.meshgrid(np.linspace(-hw-1,hw+1,141),np.linspace(b["water"]-.35,a["water"],96))
+        rock = ndimage.gaussian_filter(rng.normal(0,1,xx.shape),(5,3))
+        yy = lip+.11+.067*(zz-a["water"])+rock*1.5
+        wall = np.stack((xx+center,yy,zz),-1)
+        dz,dx = np.gradient(wall,axis=(0,1))
+        v = vertices(wall,np.cross(dx,dz),[.031,.026,.022],12,.34)
+        j,i = np.indices(xx[:-1,:-1].shape)
+        stride = xx.shape[1]
+        emit(v,(j*stride+i)[...,None]+[0,1,stride,1,stride+1,stride],None)
         curtain = []
-        for offset in np.linspace(-a["half_bed"], a["half_bed"], 84):
-            if rng.random() < .13:
+        launches = []
+        for offset in rng.uniform(-hw,hw,390):
+            flow = .13+.86*np.exp(-np.min((offset-lobes)**2)/1.28)
+            if rng.random()>flow:
                 continue
-            width = rng.uniform(.034,.14)
-            run = rng.uniform(1.06,1.43)
-            center = start + tangent * offset
-            strip = []
-            for t in np.linspace(0,1,12):
-                xy = center + displacement * run * t
-                z = a["water"] + .012 - (drop + .1) * t*t
-                for sign in (1,-1):
-                    p = xy + tangent * width * sign * (1 + .55*t)
-                    strip.append([*p, z])
-            faces = [[i,i+1,i+2] for i in range(0,22,2)] + [[i+2,i+1,i+3] for i in range(0,22,2)]
-            rgb = np.array([.64,.85,.86]) * rng.uniform(.48,.98)
-            curtain.append(facets(strip, faces, rgb, 5, .36))
-        scatter(emit, np.vstack(curtain), np.eye(4,dtype=np.float32)[None])
+            width = rng.uniform(.014,.085)*flow
+            speed = rng.uniform(1.1,3.6)*(.63+.44*flow)
+            z0 = a["water"]-np.interp(offset,knots,notches)
+            duration = np.sqrt(2*(z0-b["water"]+.2)/9.81)
+            t = np.linspace(0,1,28)
+            x = center+offset+rng.normal(0,.13)*t**2+rng.normal(0,.022,len(t))*t
+            y = lip-speed*t*duration+rng.normal(0,.035,len(t))*t
+            z = z0-4.905*(t*duration)**2
+            w = width*(1+t*t*rng.uniform(.4,1.9))
+            strip = np.stack([np.c_[x-w,y,z],np.c_[x+w,y,z]],1)
+            mesh = vertices(strip,[0.,-1.,0.],np.array([.64,.74,.83])*rng.uniform(.25,1.1),5)
+            mesh[:,9] = np.tile([0.,1.],len(t))
+            mesh[:,10] = np.repeat(t,2)
+            ix = 2*np.arange(len(t)-1)[:,None]+[0,1,2,2,1,3]
+            curtain.append(mesh[ix.ravel()])
+            launches.append([x[-1],y[-1],b["water"]])
+        scatter(emit,np.vstack(curtain),np.eye(4)[None])
+        # A drop's vertex carries its launch velocity and phase. Its position
+        # follows the same ballistic arc on every cycle in the vertex shader.
+        count = 11000
+        roots = np.array(launches)[rng.integers(len(launches),size=count)]
+        vel = rng.normal(0,1.36,(count,3))
+        vel[:,2] = rng.uniform(1.1,4.8,count)
+        drops = np.zeros((count,3,12),np.float32)
+        drops[:,:,:3] = roots[:,None,:]
+        drops[:,:,3:6] = vel[:,None,:]
+        drops[:,:,6] = rng.random((count,1))
+        drops[:,:,7] = rng.uniform(.007,.03,(count,1))
+        drops[:,:,8] = rng.uniform(.25,.96,(count,1))
+        drops[:,:,9:11] = [[-1.,-1.],[1.,-1.],[0.,1.]]
+        drops[:,:,11] = 13
+        scatter(emit,drops.reshape(-1,12),np.eye(4)[None])
 
 
 def build(root, emit):
@@ -492,6 +623,14 @@ def build(root, emit):
     for i in range(0,len(w)-1,64):
         s = np.s_[i:i+65,:]
         grid(emit, wx[s], wy[s], surface[s], [.019,.122,.109], 4, wet[i:i+64], .072)
+    # Exposed boulders at the lower cascade. Match local river elevation.
+    brng = np.random.default_rng(23)
+    bx = brng.uniform(-3.8,8.5,27)
+    by = brng.normal(-67.,2.65,len(bx))
+    bz = water[(by+1000).astype(int),(bx+1000).astype(int)]
+    valid = np.isfinite(bz)
+    sz = brng.uniform(.28,1.19,(len(bx),1))*brng.uniform([.8,.6,.48],[1.4,1.1,.92],(len(bx),3))
+    granite(emit,brng,np.c_[bx,by,bz-.63*sz[:,2]][valid],sz[valid])
     falls(emit, sorted(stations,key=lambda s: -s["y"]), rng)
 
     cliffs(emit, h, water, voids)
@@ -526,3 +665,32 @@ def build(root, emit):
     garden(emit, rng, site_plan["features"]["surfaces"], h)
     with np.load(out / "forest_points.npz") as forest_points:
         forest(emit, forest_points)
+
+
+def needles():
+    """One recursively branching spray, with subpixel coverage at each mip level."""
+    from PIL import Image, ImageDraw
+    rng = np.random.default_rng(274)
+    field = Image.new("L", (512, 1024))
+    draw = ImageDraw.Draw(field)
+
+    def twig(p, direction, width, depth):
+        end = p+direction
+        draw.line([tuple(p),tuple(end)],fill=255,width=width)
+        if depth==0:
+            return
+        count = (0,10,8,15)[depth]
+        for sign in (-1,1):
+            for i in range(count):
+                t = (i + rng.uniform(.05,.98))/count
+                a = sign*rng.uniform(.38,1.24)
+                rotation = np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])
+                ratio = (.32 if depth==3 else .42)*rng.uniform(.72,1.11)*(1.-.65*t)
+                twig(p+t*direction,rotation@direction*ratio,max(1,width//2),depth-1)
+    twig(np.array([256.,-2.]),np.array([0.,1020.]),11,3)
+    levels = []
+    while True:
+        levels.append(field.tobytes())
+        if field.height==1:
+            return b"".join(levels)
+        field = field.resize((max(1,field.width//2),field.height//2),Image.Resampling.BOX)

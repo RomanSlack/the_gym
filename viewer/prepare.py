@@ -151,6 +151,8 @@ def bake(filename, inputs, generate):
             if any(np.any(v[:,11] == k) and not np.all(v[:,11] == k) for k in (4,7)):
                 raise ValueError(f"Split water and glass batches in {path}")
             bounds = np.r_[v[:,:3].min(axis=0), v[:,:3].max(axis=0)]
+            if kind == 13:
+                bounds += [-7.,-7.,-.1,7.,7.,1.4]
             f.write(struct.pack("<4I6f",len(v),len(indices),len(matrices),kind,*bounds))
             v.tofile(f)
             indices.tofile(f)
@@ -212,6 +214,11 @@ def prepare():
     bake("landscape.bin",[building,ROOT/"model/forest_sr16.npz",Path(site.__file__),*(ROOT/"terrain/out/ravine").glob("*.npy"),
            *(ROOT/"construction/out").glob("*1m.npy"),ROOT/"construction/out/forest_points.npz",
            ROOT/"construction/out/voids.json"],lambda emit:site.build(ROOT,emit))
+    spray = OUT/"needles.bin"
+    if not spray.exists() or spray.stat().st_mtime_ns < Path(site.__file__).stat().st_mtime_ns:
+        tmp = spray.with_suffix(".tmp")
+        tmp.write_bytes(site.needles())
+        tmp.replace(spray)
     for key in ("architecture.bin","landscape.bin"):
         info["models"][key] = [np.eye(4).ravel().tolist()]
     dest = OUT/"scene.json"
