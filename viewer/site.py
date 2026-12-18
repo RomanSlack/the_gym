@@ -152,9 +152,17 @@ def forest(emit, points):
             chosen = (variants == index) & (lo <= distance) & (distance < hi)
             if chosen.any():
                 tree = crown(index, detail)
+                # Share spray corners within each indexed draw. Preserve first-use
+                # ordering for locality and the leading bark material in the header.
+                _, first, remap = np.unique(tree, axis=0, return_index=True, return_inverse=True)
+                order = first.argsort()
+                tree = tree[first[order]]
+                indices = order.argsort()[remap.ravel()].astype(np.uint32)
                 quadrant = (pos[:, 0] > 0).astype(int) + 2 * (pos[:, 1] > 0)
                 for q in range(4):
-                    scatter(emit, tree, matrices[chosen & (quadrant == q)])
+                    group = matrices[chosen & (quadrant == q)]
+                    if len(group):
+                        emit(tree, indices, group)
 
 
 def cliffs(emit, h, water, voids):
