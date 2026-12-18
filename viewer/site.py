@@ -3,6 +3,7 @@ import json
 
 import numpy as np
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
 
 def vertices(pos, normals, rgb, kind, rough=.84):
@@ -193,33 +194,38 @@ def cliffs(emit, h, water, voids):
             points = rng.normal(size=(int(136/scale)+5,int(22/scale)+5))
             return ndimage.map_coordinates(points,[(y+94)/scale,(z+17)/scale],order=1)
 
-        # Near-vertical joints cross the dipping beds. Their opposing sawtooth
-        # faces meet in narrow dark fissures, softened by fine weathering.
-        coarse = field(2.7)
-        chips = field(.29)
-        def fracture(phase):
-            f = phase % 1
-            lip = np.minimum(f*8,(1.-f)*1.14)
-            crack = np.minimum(f,1-f)
-            return lip, np.clip(1.-crack*10,0,1)
-
-        joint,c1 = fracture((y + .33*z + .47*coarse + .04*chips)/2.36)
-        bed,c2 = fracture((z - .21*y + .24*field(1.13) + .024*chips)/1.37)
-        line,c3 = fracture((z - .22*y + .08*field(.86))/.46)
-        depth = np.clip(.38+.29*joint+.21*bed+.048*line+.136*coarse+.03*chips-.15*c1-.11*c2,.04,1.28)
-        # Embed the perimeter under the existing terrain rather than leaving an open ledge.
+        # Intersect irregular fracture cells with independently inclined planes.
+        # Stretch the joint field along the dipping beds, then break the edges.
+        coarse = field(3.4)
+        chips = field(.23)
+        u = y+.24*z+.31*coarse+.03*chips
+        v = z-.31*y+.17*field(1.18)
+        nodes = rng.uniform([-100,-35],[46,41],(840,2))
+        distance2, indices = cKDTree(nodes).query(np.stack((u,1.14*v),-1),k=2)
+        cell = indices[:,:,0]
+        crack = np.maximum(0.,1.-(distance2[:,:,1]-distance2[:,:,0])*4.1)
+        face = rng.uniform([-.22,-.18,-.12],[.22,.18,.14],(len(nodes),3))[cell]
+        relief = face[:,:,0]+(u-nodes[cell,0])*face[:,:,1]+(1.14*v-nodes[cell,1])*face[:,:,2]
+        veins = np.abs(np.sin(v*4.6+.76*coarse+.34*chips))
+        depth = np.clip(.57+.15*coarse+.025*chips+.04*veins+relief-.17*crack,.06,1.4)
+        # Embed the perimeter under the existing terrain, raising an uneven rim
+        # where the wall crests so the rock does not terminate in a straight line.
         taper = np.minimum(1.,ndimage.distance_transform_edt(active)*.23)
-        p = np.stack((x-sign*((depth+.12)*taper-.12), y, z), -1)
+        top = np.max(np.where(active,z,-17.),axis=1)[:,None]
+        crest = np.clip(1.-(top-z)*.52,0.,1.)*taper
+        p = np.stack((x-sign*((depth+.12)*taper-.12), y,
+                      z+crest*np.clip(.34+.24*coarse+.07*chips,0.,.9)), -1)
         dy,dz = np.gradient(p,axis=(0,1))
         n = -sign * np.cross(dy,dz)
         n /= np.maximum(1e-7,np.linalg.norm(n,axis=-1,keepdims=True))
-        light = (1.-.51*c1)*(1.-.34*c2)*(1.-.11*c3)*np.clip(.92+.16*coarse+.11*chips,.45,1.35)
-        moss = np.clip(.46*field(.85)+.14*chips + .48*n[...,2] - .29,0.,1.)
+        light = (1.-.67*crack)*np.clip(.79+.11*coarse+.11*chips+.14*veins+.51*relief,.31,1.24)
+        moss = np.clip(.62*field(.75)+.15*chips + .53*n[...,2]+.45*crest-.39,0.,1.)
         # Wet rock and crevices below the pool receive less light.
-        damp = np.clip((-8.48-z)*.9,0,1)
-        rgb = np.array([.206,.197,.176]) * light[...,None]
+        surface = water[(yy+1000).astype(int),(centre+1000).astype(int)][:,None]
+        damp = np.clip((surface+.31-z+.13*chips)*1.7,0,1)
+        rgb = np.array([.177,.155,.137]) * light[...,None]
         rgb *= 1. - damp[...,None]*.48
-        rgb += (np.array([.059,.081,.021])-rgb) * (moss*(1.-damp))[...,None]
+        rgb += (np.array([.056,.074,.021])-rgb) * (moss*(1.-damp))[...,None]
         v = vertices(p,n,rgb,2)
         keep = distance <= 1.5
         j,i = np.nonzero(keep[:-1,:-1])
