@@ -6,7 +6,8 @@ use wgpu::{BindingResource as Res, BufferUsages as U, util::DeviceExt};
 pub const VOLUME: ResourceId = ResourceId::Shared("gym.water_density");
 pub const WAVES: ResourceId = ResourceId::Shared("gym.plunge_pool");
 const PARTICLES: u32 = 131072;
-const WARMUP: u32 = 240;
+// Fill the channel through impact and roughly three foam decay times.
+const WARMUP: u32 = 432;
 
 pub struct Water {
     pub volume: wgpu::TextureView,
@@ -171,6 +172,7 @@ impl Water {
                     (6, pool[i].as_entire_binding()),
                     (7, pool[1 - i].as_entire_binding()),
                     (8, Res::TextureView(&waves)),
+                    (10, rocks.as_entire_binding()),
                 ],
             )
         });
@@ -281,10 +283,30 @@ fn both_pools_respond_pause_and_replay() {
         .zip(moved.chunks_exact(128 * 128 * 8))
     {
         assert!(before != after);
-        assert!(after.chunks_exact(8).any(|p| p[4] != 0 || p[5] != 0));
+        // Positive half floats are ordered like unsigned integers. Both
+        // surface foam and turbulence are fractions, with 1.0 at 0x3c00.
+        for offset in [4, 6] {
+            let mut peak = 0;
+            for p in after.chunks_exact(8) {
+                peak = peak.max(u16::from_le_bytes([p[offset], p[offset + 1]]));
+            }
+            assert!((1..=0x3c00).contains(&peak));
+        }
         // Half float exponent 31 denotes infinity or NaN.
         assert!(after.chunks_exact(2).all(|p| p[1] & 0x7c != 0x7c));
     }
+    // A plume must move into the downstream reach, outside the jets.
+    let downstream = |waves: &[u8]| {
+        waves[64 * 128 * 8..78 * 128 * 8]
+            .chunks_exact(8)
+            .filter(|p| u16::from_le_bytes([p[4], p[5]]) > 0x2400)
+            .count()
+    };
+    let mut settled = moved;
+    for i in 1..=8 {
+        settled = sample(3 + i * 20);
+    }
+    assert!(downstream(&settled) > downstream(&first));
     assert!(first == sample(0));
 
     // A solid bank across one domain must stop every impact in that pool.

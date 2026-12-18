@@ -362,6 +362,25 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->ve
     }
     return sum;
 }
+@group(0) @binding(22) var mineral:texture_3d<f32>;
+@group(0) @binding(23) var rock_sampler:sampler;
+fn stone(p:vec3f)->vec4f {
+    return textureSampleLevel(mineral,rock_sampler,p/64.,0.);
+}
+// Integrate the sunward column of moving water at a rock or droplet.
+// The box test prevents the two stacked volumes sampling one another.
+fn water_light(local:vec3f,id:u32)->f32 {
+    let step=cam.sun.xyz*.21;
+    var thickness=0.;
+    var q=local+step*.5;
+    for(var j=0;j<16;j++){
+        if any(q<=vec3f(0.,0.,.05)) || any(q>=vec3f(12.,7.,8.95)) {break;}
+        let uvw=vec3f(q.x/12.,q.y/7.,(q.z+9.*f32(id))/18.);
+        thickness+=textureSampleLevel(density_map,linear_sampler,uvw,0.).r;
+        q+=step;
+    }
+    return exp(-1.36*thickness);
+}
 fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let p=i.p;
     let v=normalize(eye-p);
@@ -372,7 +391,8 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     // Exposed terrain between the banks and sill is the same wet stone.
     if k==6u && cam.plane.z>0. {
         let origin=cam.falls[u32(p.y< -110.)].xyz;
-        if all(abs(p-origin-vec3f(6.,5.,4.))<vec3f(6.,3.,5.)) {k=12u;}
+        let bank=p-origin;
+        if all(abs(bank.xy-vec2f(6.,5.))<vec2f(7.,5.)) && bank.z<12. && i.surface.y<.1 {k=12u;}
     }
     let metal=select(i.surface.y,0.,k==11u || k==6u);
     var rough=select(max(.065,i.surface.x),.88,k==9u);
@@ -470,19 +490,23 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let bed=p.z+.065*p.x-.26*p.y-.18*sin(.19*p.y);
         let along=p.y+.37*p.x;
         let rock_uv=vec2f(p.x+.31*p.y,p.y+.58*p.z);
-        let weather=fbm(rock_uv*.48);
+        let weather=.61*fbm(rock_uv*.48)+.39*stone(p*.68).r;
         let seep=fbm(vec2f(along*1.9,p.z*.54)+weather*.6);
         let warp=bed+.084*(weather-.5)+.031*(seep-.5);
         let band=noise(vec2f(warp*3.8,along*.17));
         let lamina=noise(vec2f(warp*28.,along*1.3));
-        // Keep cross-grain variation on faces transverse to the river.
-        let strata=vec2f(along+.69*p.x,warp);
-        let cross_grain=noise(vec2f(p.x-p.y,warp)*vec2f(11.,8.));
-        let grain=mix(fbm(strata*vec2f(9.,13.)),cross_grain,.45);
-        let grit=noise(strata*94.);
-        let split=abs(fract(along*.44+.27*p.z+.38*weather+.04*grain)-.5);
-        let crack=abs(fract(warp*.93+.23*weather+.041*grain)-.5);
-        let joint=(1.-smoothstep(.001,.021+footprint,min(crack,split)))*smoothstep(.43,.61,seep)*detail;
+        let grain_scale=sqrt(max(1.e-8,length(cross(px,py))));
+        let worn=p+vec3f(.21*weather,.17*seep,.08*weather);
+        let coarse=stone(worn*vec3f(7.3,8.5,11.));
+        let small=stone(p*27.3+1.35*coarse.r);
+        let grit=stone(p*83.+small.r).r;
+        let grain=.58*coarse.r+.42*small.r;
+        let layers=stone(vec3f(p.xy*.84,warp*5.8)).r;
+        let erosion=stone(p*1.97+coarse.r*.14).r;
+        let inclusions=stone(p*43.6+.72*coarse.r).r;
+        let split=abs(fract(along*.44+.27*p.z+.41*weather+.08*erosion+.018*grain)-.5);
+        let crack=abs(fract(warp*.93+.29*weather+.052*erosion+.015*grain)-.5);
+        let joint=(1.-smoothstep(.001,.016+.65*footprint,min(crack,split)))*smoothstep(.39,.60,seep)*detail;
         let water=cam.sun.w+6.5*smoothstep(35.5,38.,p.y)-.223*clamp(-p.y-62.,0.,10.)
                   -2.*saturate((-p.y-72.)/58.)-.6*saturate((-p.y-130.)/20.)
                   -8.*smoothstep(150.,152.5,-p.y);
@@ -491,37 +515,40 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let runoff=smoothstep(.53,.74,seep)*smoothstep(.32,.64,weather);
         let shelf=smoothstep(.14,.88,n.z);
         // Moist shelves and seepage lines support colonies above the wash.
-        let tuft=fbm(strata*vec2f(27.,39.)+grain);
-        let colony=fbm(strata*vec2f(.71,1.26)+.42*seep);
-        let mat=weather+.195*shelf+.25*(seep-.5)+.23*(tuft-.5)+.24*(grain-.5)+.59*(colony-.5);
-        let moss=smoothstep(.56,.67,mat)*(1.-wet)*smoothstep(-.28,.17,n.z);
+        let tuft=stone(p*37.6+grain).r;
+        let colony=stone(worn*1.4+.42*seep).r;
+        let mat=weather+.145*shelf+.29*(seep-.5)+.16*(tuft-.5)+.23*(grain-.5)+.66*(colony-.5);
+        let moss=smoothstep(.541,.71,mat)*(1.-wet)*smoothstep(-.28,.17,n.z);
         let fiber=(tuft-.5)+detail*.38*(grit-.5);
-        let patina=fbm(strata*3.5+.31*grain)+.49*(cross_grain-.5);
+        let patina=stone(worn*3.6+.31*grain).r+.26*(coarse.r-.5);
         // Chalky lichen catches sky light on dry faces. Integrate the edge
         // across the pixel footprint rather than aliasing distant flecks.
         let bandpass=1.-smoothstep(.04,.18,footprint);
-        let grit_filter=1.-smoothstep(.003,.018,footprint);
-        let fleck=patina+.29*(grain-.5)+.56*(tuft-.5)*bandpass+.15*(colony-.5);
-        let lichen=mix(.071,smoothstep(.675,.84,fleck),bandpass)*(1.-wet)*(1.-runoff);
+        let grit_filter=1.-smoothstep(.004,.016,grain_scale);
+        let chip_filter=1.-smoothstep(.013,.043,grain_scale);
+        let chips=chip_filter*(inclusions-.5);
+        let fleck=patina+.29*(grain-.5)+.56*(tuft-.5)*bandpass+.15*(colony-.5)+.34*chips;
+        let lichen=mix(.039,smoothstep(.762,.981,fleck),bandpass)*(1.-wet)*(1.-runoff);
         let tone=mix(vec3f(.88,.92,.98),vec3f(1.08,1.02,.94),smoothstep(.14,.86,band));
-        base*=tone*(.56+.74*weather+1.03*(grain-.5)*bandpass+grit_filter*(.35*(grit-.5)+.21*(lamina-.5))-.42*joint);
+        let chalk=smoothstep(.37,.71,erosion);
+        let bedding=.42*(layers-.5)+.32*(band-.5)+.15*(lamina-.5)*bandpass;
+        base*=tone*(.56+.76*weather+bedding+.76*(grain-.5)*bandpass
+            +grit_filter*.52*(grit-.5)-.55*joint);
         base=max(base,vec3f(.006));
-        base=mix(base,vec3f(.155,.151,.127)*(.53+.88*tuft),lichen*.61);
-        let cushion=mix(vec3f(.015,.021,.009),vec3f(.087,.107,.041),saturate(.41+1.85*fiber+.48*(shelf-.5)));
+        base=mix(base,vec3f(.194,.189,.164)*(.53+.88*tuft),lichen*.61);
+        let cushion=mix(vec3f(.012,.019,.008),vec3f(.078,.101,.036),saturate(.41+1.85*fiber+.48*(shelf-.5)));
+        base*=max(.14,1.+(.82+.83*chalk)*chips+.42*(tuft-.5)*bandpass);
+        base+=vec3f(.101,.094,.085)*smoothstep(.71,.88,inclusions)*chip_filter*chalk;
         base=mix(base,cushion,moss*.95);
         base*=1.-.24*moss*(1.-moss)*4.;
-        base*=(1.-.55*wet-.26*runoff)*(.21+.79*smoothstep(.12,.34,patina));
-        rough=mix(.91-.52*wet-.22*runoff+.12*(grain-.5),.97,moss);
+        base*=(1.-.55*wet-.26*runoff)*(.54+.46*smoothstep(.13,.38,patina));
+        rough=mix(.91-.45*wet-.18*runoff+.12*(grain-.5)+.15*chips,.97,moss);
         specular=mix(.23,.55,max(wet,runoff))*(1.-.82*moss);
         let plane=normalize(cross(px,py));
-        n=normalize(n+.21*plane*sign(dot(plane,n)));
-        // Surface gradient of mineral chips and recesses, in metres.
-        let height=.012*grain+.002*lamina*bandpass-.012*joint+.003*grit_filter*grit+.011*moss*(.65+fiber);
-        let r1=cross(py,n);
-        let r2=cross(n,px);
-        let det=dot(px,r1);
-        let gradient=(r1*dpdx(height)+r2*dpdy(height))*sign(det)/max(abs(det),1.e-8);
-        n=normalize(n-clamp(gradient,vec3f(-.48),vec3f(.48))*detail);
+        n=normalize(n+.92*plane*sign(dot(plane,n)));
+        // Project the mineral gradient onto the tangent plane.
+        let g=(.72*(coarse.gba-.5)*bandpass+1.01*(small.gba-.5)*chip_filter)*(.72+.86*chalk);
+        n=normalize(n-(g-n*dot(n,g))*(1.-.52*moss));
     } else if k==22u {
         // Split stone on the plinth and den. Keep the grain within each
         // masonry course, with finer fractures across the cleavage planes.
@@ -617,6 +644,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         } else {
             sun_visibility=visibility(p,n);
         }
+    }
+    if k==12u && sun_visibility>.01 && cam.plane.z>0. {
+        let id=u32(p.y< -110.);
+        sun_visibility*=water_light(p-cam.falls[id].xyz,id);
     }
     let sunlit=sun_visibility*smoothstep(-.015,.10,sun.z)*transmission(p);
     let direct=light_color()*sunlit*select(2.27,1.66,cam.plane.z>0. && (k==12u || k==6u || k==27u || k==11u))*daylight_gain();
@@ -883,13 +914,15 @@ fn cascade(bg:vec3f,eye:vec3f,ray:vec3f,far:f32,id:u32)->vec3f {
     if end<=first {return bg;}
     let step_m=clamp((end-first)/112.,.061,.16);
     var dist=first+.5*step_m;
+    var front=0.;
+    var spray_light=0.;
     var remaining=1.;
     var light=vec3f(0.);
-    let center=source+vec3f(6.,4.,4.);
-    let sun=daylight()*transmission(center)*visibility(center,vec3f(0.,0.,1.));
-    let skylight_at_base=openness(center-vec3f(0.,1.,3.),vec3f(0.,0.,1.));
-    let skylight_at_lip=openness(center+vec3f(0.,1.,3.),vec3f(0.,0.,1.));
     let head=cam.falls[id].w;
+    // The apparent size of an aerated clump changes with the lens.
+    let metre_per_pixel=2.*length(cam.inv[0].xyz)*first/cam.size.x;
+    let fine=1.-smoothstep(.018,.043,metre_per_pixel);
+    let breakup=1.-smoothstep(.043,.091,metre_per_pixel);
     for(var j=0;j<113;j++){
         if dist>=end || remaining<.015 {break;}
         let p=start+ray*dist;
@@ -902,11 +935,11 @@ fn cascade(bg:vec3f,eye:vec3f,ray:vec3f,far:f32,id:u32)->vec3f {
             let vel=(cell.gba-.5)*32.;
             let age=sqrt(max(0.,2.*(head+.12-p.z)/9.81));
             let phase=cam.eye.w-age;
-            let churn=noise(vec2f(p.x*3.+p.y,phase*7.));
-            let filament=noise(vec2f(p.x*29.+p.y*.58,phase*7.)+2.4*churn);
-            let froth=noise(vec2f(p.x*69.,phase*27.)+p.y*2.);
+            let churn=noise(vec2f(p.x*3.3+p.y,phase*5.));
+            let filament=noise(vec2f(p.x*14.+p.y*1.7,phase*18.)+2.1*churn);
             let spray=smoothstep(-2.,1.,vel.z)*(1.-smoothstep(1.,2.4,p.z));
-            let air=smoothstep(.08,.74,age)*smoothstep(.45,3.7,-vel.z);
+            // Acceleration draws air into the sheet as it rolls off the sill.
+            let air=smoothstep(.01,.55,age)*smoothstep(.28,3.6,-vel.z);
             let white=max(air,spray);
             // Integrate the parcel path over a short shutter interval. This
             // preserves gaps between jets without freezing voxel-sized beads.
@@ -916,21 +949,41 @@ fn cascade(bg:vec3f,eye:vec3f,ray:vec3f,far:f32,id:u32)->vec3f {
             let far0=textureSampleLevel(density_map,linear_sampler,uvw-2.*offset,0.).r;
             let far1=textureSampleLevel(density_map,linear_sampler,uvw+2.*offset,0.).r;
             let mass=.30*cell.r+.22*(before+after)+.13*(far0+far1);
-            let density=mass*(.16+1.5*filament*filament+.46*froth);
+            let density=mass*(.40+.92*filament);
             let falloff=smoothstep(.0,.8,p.z);
-            let edge=smoothstep(.003,.105,density+.10*spray);
-            let extinction=1.-exp(-density*edge*step_m*(4.6+(1.-falloff)*12.+11.*white));
-            let scatter=mix(vec3f(.023,.074,.088),vec3f(.74,.81,.86),
-                saturate(.09+.77*white+.72*(filament-.5)+.59*(froth-.5)));
+            let edge=smoothstep(.001,.065,density+.10*spray);
+            let extinction=1.-exp(-density*edge*step_m*(1.75+(1.-falloff)*18.+17.*white));
+            let scatter=mix(vec3f(.05,.112,.121),vec3f(.78,.825,.838),
+                saturate(.15+.71*white+.28*(filament-.5)));
             let up=textureSampleLevel(density_map,linear_sampler,uvw+vec3f(0.,0.,.011),0.).r;
-            let rim=1.-.31*mass-.23*up+.34*(churn-.5)+.24*(froth-.5);
-            let access=mix(skylight_at_base,skylight_at_lip,smoothstep(0.,head,p.z));
-            light+=remaining*extinction*scatter*rim*(.02+(.60+1.17*access)*daylight()+.57*sun);
+            let rim=1.-.27*mass-.25*up+.45*(churn-.5);
+            light+=remaining*extinction*scatter*rim;
+            front+=dist*remaining*extinction;
+            spray_light+=white*remaining*extinction;
             remaining*=1.-extinction;
         }
         dist+=step_m;
     }
-    return light+bg*remaining;
+    // Resolve subcell bubbles once at the optical centre of the ray.
+    // Gravity advects the breaking surface. Fine drops fade with footprint.
+    let opacity=1.-remaining;
+    if opacity<.002 {return bg;}
+    let p=start+ray*(front/opacity);
+    let drop=head+.16-p.z;
+    let age=mix((6.17-p.y)/3.1,sqrt(max(.0,2.*drop/9.81)),smoothstep(.03,.46,drop));
+    let advected=vec2f(p.x,(cam.eye.w-age)*8.);
+    let foam=noise(advected*vec2f(16.,13.)+p.y*6.);
+    let bead=noise(advected*vec2f(56.,58.)+vec2f(13.,-19.)*p.y+foam);
+    let air=saturate(.23+.82*spray_light/opacity);
+    let variation=(.53*breakup*(foam-.5)+.91*fine*(bead-.5))*air;
+    let cover=saturate(opacity+1.42*variation*opacity*remaining);
+    let position=source+p;
+    let up=vec3f(0.,0.,1.);
+    let sky_access=openness(position,up);
+    let beam=transmission(position)*sun_disk(position,up)*water_light(p,id);
+    let lighting=.02+daylight()*(.68+1.31*sky_access+.86*beam);
+    let radiance=lighting*light/opacity*max(.12,1.+1.03*variation);
+    return mix(bg,radiance,cover);
 }
 
 fn pool_uv(p:vec2f,id:u32)->vec2f {
@@ -955,7 +1008,7 @@ fn pool_uv(p:vec2f,id:u32)->vec2f {
     let t=cam.eye.w;
     let lower=p.y< -110.;
     let footprint=min(1.,max(length(dpdx(p.xy)),length(dpdy(p.xy))));
-    // Each pour in site.falls feeds a narrow boil that widens downstream.
+    // The same surface grid drives displacement, aeration and wave slopes.
     let id=u32(lower);
     let pool=cam.falls[id].xyz+vec3f(6.,2.6,0.);
     let waves_uv=pool_uv(p.xy,id);
@@ -967,19 +1020,16 @@ fn pool_uv(p:vec2f,id:u32)->vec2f {
         textureSampleLevel(pool_waves,linear_sampler,waves_uv,0.,vec2i(0,-1)).x)*4.*base;
     let down=pool.y-p.y;
     let across=p.x-pool.x-clamp(down,0.,16.)*select(.16,-.18,lower);
-    let jets=abs(vec4f(across)-vec4f(-3.6,-1.25,.8,3.3));
-    let dx=min(min(jets.x,jets.y),min(jets.z,jets.w));
-    let spread=.48+.13*clamp(down,0.,11.);
-    let pour=1.-smoothstep(.1,spread+footprint,dx);
-    let plunge=smoothstep(-2.4,-.4,down)*(1.-smoothstep(1.2,14.,down));
+    let plume=saturate(wave.w*1.5+.42*wave.z);
+    let near_pool=base*(1.-smoothstep(5.,17.,abs(down)));
     let rapid=smoothstep(61.,66.,-p.y)*(1.-smoothstep(70.,79.,-p.y));
     let channel=smoothstep(.22,.74,noise(p.xy*vec2f(.72,.31)));
-    let fast=max(rapid*(.21+.79*channel),plunge*(.52+.48*pour));
+    let fast=max(rapid*(.21+.79*channel),plume);
 
     // Separate advected layers keep shear bounded even on long walks. The pool
     // drifts south slowly while entrained bubbles and ripples pass over it.
     let q=vec2f(p.x,p.y+.38*t);
-    let stream=vec2f(across,p.y+2.12*t);
+    let stream=vec2f(across,p.y+1.56*t);
     let a=fbm(q*vec2f(1.4,2.8)+vec2f(.22*t,0));
     let b=fbm(q*vec2f(4.,7.)-vec2f(.6*t,t));
     let eddy=fbm(stream*vec2f(1.3,.65)+vec2f(a,b)*1.1);
@@ -989,9 +1039,17 @@ fn pool_uv(p:vec2f,id:u32)->vec2f {
     // Match the length of wavelets across and along the current. The finer
     // train travels obliquely, breaking up long bands of reflected sky.
     let capillary=detail*(noise(q*vec2f(12.,18.)+vec2f(t*2.,a*4.))-.5);
-    let slopes=vec2f((a-.5)*.53+.29*(mix(b,eddy,fast)-.5)+.17*capillary,
-                     (curl-.5)*.68+.33*(b-.5)+.062*ripple+.33*capillary);
-    let n=normalize(vec3f(slopes*(.68+.70*fast)*(.55+.45*detail)-grad,1.));
+    let slopes=vec2f((a-.5)*.47+.29*(mix(b,eddy,fast)-.5)+.17*capillary,
+                     (curl-.5)*.54+.33*(b-.5)+.062*ripple+.33*capillary);
+    // Short, oblique capillary waves are unresolved along grazing rays.
+    // Keep their cross-stream variation until the near pixel footprint grows.
+    let dx=length(dpdx(p.xy));
+    let short=1.-smoothstep(.018,.064,dx);
+    let fine_slope=vec2f(noise(vec2f(q.x*27.+a,q.y*8.-t*.62)),
+                          noise(vec2f(q.x*31.-.43*t,q.y*12.+b)))-.5;
+    // Short waves break up the return current around impact sites.
+    let n=normalize(vec3f(slopes*(.66+.46*fast+.27*near_pool)*(.56+.44*detail)
+        +fine_slope*short*(.15+.18*fast+.14*near_pool)-grad*(1.+near_pool),1.));
     let dir=reflect(-v,n);
     let fresnel=.023+.958*pow(1.-saturate(dot(v,n)),5.);
     // Project a point along the reflected ray into the planar capture.
@@ -1003,16 +1061,29 @@ fn pool_uv(p:vec2f,id:u32)->vec2f {
     let s=textureSampleLevel(reflection,linear_sampler,uv,0.);
     let sky_light=sky(dir);
     let coverage=border*(1.-smoothstep(.2,3.,abs(p.z-cam.sun.w)))*(1.-smoothstep(36.,65.,cam.eye.z));
-    let reflected=cascade(mix(sky_light,s.rgb+sky_light*(1.-s.a),coverage),p,dir,100.,id);
+    // A ray that hits the back of another ripple sees the pool, not
+    // unoccluded sky. Blend over the unresolved distribution of slopes.
+    let horizon=smoothstep(-.085,.084,dir.z);
+    let sky_return=mix(vec3f(.076,.099,.083)*daylight(),sky_light,horizon);
+    let reflected=cascade(mix(sky_return,s.rgb+sky_return*(1.-s.a),coverage),p,dir,100.,id);
     let sunlit=sun_disk(p,vec3f(0,0,1))*daylight()*transmission(p);
     let sparkle=pow(saturate(dot(dir,cam.sun.xyz)),520.)*sunlit;
     let access=openness(p,vec3f(0,0,1));
-    let body=i.albedo*vec3f(.83,.245,.193)*(.235+.36*sunlit+.35*a)*(.09+daylight());
+    let body=i.albedo*vec3f(1.48,.304,.209)*(.31+.38*sunlit+.39*a)*(.09+daylight());
     let streak=fbm(stream*vec2f(3.7,1.22)+vec2f(eddy*2.3,a*.85));
-    let foam=fast*smoothstep(.35,.72,mix(eddy,streak,.58))*(.38+.54*b)
-             +wave.z*(.55+.86*streak)+plunge*min(.4,abs(wave.y)*39.);
-    let swell=vec3f(.046,.113,.094)*(.11+.85*curl*curl)*(.19+.81*fast)*daylight();
-    let c=mix((body+swell)*daylight_gain()*(.37+.81*access),reflected,.95*fresnel)+light_color()*sparkle*4.+daylight_gain()*vec3f(.68,.79,.79)*foam*daylight()*(.13+.42*access+.38*sunlit);
+    // Turbulence produced at impact outlasts the entrained bubbles.
+    let lace=noise(stream*vec2f(14.,11.)+vec2f(b,streak)*3.);
+    let fizz=noise(stream*vec2f(49.,42.)+b*3.);
+    let folds=.5*(streak+eddy)+.42*(lace-.5)+.46*detail*(fizz-.5);
+    let concentration=saturate(wave.z+1.25*wave.z*(1.-wave.z)*(folds-.5));
+    let trail=concentration*(.29+.92*folds);
+    let cap=rapid*smoothstep(.35,.72,mix(eddy,streak,.58))*(.38+.54*b);
+    let foam=saturate(cap+trail+wave.w*(.13+.31*folds));
+    let swell=vec3f(.079,.119,.084)*(.16+.74*curl*curl)*(.19+.81*fast)*daylight();
+    let clear=mix((body+swell)*daylight_gain()*(.37+.81*access),reflected,.95*fresnel)
+        +light_color()*sparkle*4.;
+    let bubbles=vec3f(.75,.84,.82)*daylight_gain()*daylight()*(.17+.46*access+.31*sunlit);
+    let c=mix(clear,bubbles*(.92+detail*.78*(fizz-.5)),foam);
     return vec4f(haze(c,-v,distance(p,cam.eye.xyz)),.93+.07*fresnel);
 }
 @vertex fn vs_screen(@builtin(vertex_index) id:u32)->@builtin(position) vec4f{

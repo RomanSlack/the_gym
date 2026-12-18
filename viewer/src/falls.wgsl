@@ -26,7 +26,7 @@ fn bed(p:vec2f,fall:u32)->f32 {
     return rocks[fall*33600u+u32(c.y*240+c.x)];
 }
 const step_s=1./120.;
-const period=264u;
+const period=256u;
 const dims=vec3u(144,56,108);
 fn hash32(a:u32)->u32 {
     var x=a*747796405u+2891336453u;
@@ -38,14 +38,15 @@ fn index_of(c:vec3u)->u32 {return (c.z*56u+c.y)*144u+c.x;}
 fn emit(id:u32,tick:u32)->Parcel {
     let seed=hash32(id+tick*65537u);
     let fall=id/65536u;
-    let j=jets[256u*fall+(seed&255u)];
+    // A 256 tick cycle releases one parcel per inlet per tick.
+    let j=jets[256u*fall+((id>>8u)&255u)];
     let u=vec3f(rnd(seed+1u),rnd(seed+2u),rnd(seed+3u))-.5;
     // Coherent surges cross adjacent notches. Jitter the inlet depth and
     // turbulence independently for each equal-volume parcel.
     let t=f32(tick)*step_s;
-    let surge=.37*sin(t*4.5+j.x*2.3)+.18*sin(t*10.-j.x*5.1);
+    let surge=.18*sin(t*3.9+j.x*1.8)+.083*sin(t*8.-j.x*4.2);
     let p=j.xyz+vec3f(.048*u.x,.21+.42*u.y,.16+.28*u.z);
-    let v=vec3f(.21*sin(j.x*4.+t*2.)+.72*u.x,-j.w+surge+.64*u.y,.32*u.z);
+    let v=vec3f(.106*sin(j.x*4.+t*2.)+.48*u.x,-j.w+surge+.48*u.y,.25*u.z);
     return Parcel(p,tick,v,0u);
 }
 @compute @workgroup_size(128)
@@ -161,13 +162,20 @@ fn resolve(@builtin(global_invocation_id) c:vec3u) {
 }
 // Damped shallow-water waves. At 3.4 m/s, dt=1/120 s and dx=.125 m
 // the Courant number is .227. The impact buffer contains vertical momentum.
+// Upwind surface transport. A positive pressure difference pushes
+// bubbles away from the aerated core. Adjacent cells share one flux.
+fn foam_flux(c:vec4f,other:vec4f,drift:f32)->f32 {
+    let outflow=clamp(.58*(c.w-other.w)+drift,-.19,.19);
+    return outflow*select(other.z,c.z,outflow>=0.);
+}
 @compute @workgroup_size(8,8)
 fn ripple(@builtin(global_invocation_id) c:vec3u) {
     let j=c.y*128u+c.x;
     let impact=f32(atomicExchange(&impacts[j],0u))/384.;
     var value=vec4f(0.);
     let y=c.y%128u;
-    if c.x>0u && c.x<127u && y>0u && y<127u {
+    let local=(vec2f(f32(c.x),f32(y))+.5)/8.-vec2f(2.,10.);
+    if c.x>0u && c.x<127u && y>0u && y<127u && bed(local,c.y/128u)<=0. {
         let old=last[j];
         let a=last[j-1u];
         let b=last[j+1u];
@@ -180,8 +188,11 @@ fn ripple(@builtin(global_invocation_id) c:vec3u) {
         // continuously accelerate the whole pool downward.
         let v=(old.y+.05138*lap.x)*damping;
         let height=(old.x+v-.006*min(impact,6.))*.998;
-        let foam=(mix(old.z,u.z,.102)+.044*lap.z)*.994;
-        value=vec4f(height,v,min(1.,foam+.17*impact),0.);
+        let boil=saturate(.966*old.w+.17*lap.w+.18*impact);
+        let flux=foam_flux(old,a,0.)+foam_flux(old,b,0.)+
+                 foam_flux(old,d,.104)+foam_flux(old,u,-.104);
+        let foam=(old.z-flux+.043*lap.z)*.988;
+        value=vec4f(height,v,saturate(foam+.21*impact),boil);
     }
     next[j]=value;
     textureStore(waves,c.xy,value);

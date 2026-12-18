@@ -137,7 +137,7 @@ impl Pass for Draw {
                 "gym.canopy",
                 HDR_LOAD,
                 LOAD_Z,
-                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS],
+                &[CLOUDS, SKY, SHADOW, CONTACT, VOLUME, LAMPS],
             ),
             Stage::Fixtures => (
                 "gym.fixture_shadows",
@@ -194,7 +194,7 @@ impl Pass for Draw {
                     id: FLOOR_Z,
                     clear: Some(0.),
                 }),
-                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS, LAST_PANEL],
+                &[CLOUDS, SKY, SHADOW, CONTACT, VOLUME, LAMPS, LAST_PANEL],
             ),
             Stage::Panel => (
                 "gym.panel",
@@ -206,7 +206,7 @@ impl Pass for Draw {
                     id: PANEL_Z,
                     clear: Some(0.),
                 }),
-                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS, FLOOR],
+                &[CLOUDS, SKY, SHADOW, CONTACT, VOLUME, LAMPS, FLOOR],
             ),
             Stage::Mirror => (
                 "gym.reflection",
@@ -215,7 +215,7 @@ impl Pass for Draw {
                     id: MIRROR_Z,
                     clear: Some(0.),
                 }),
-                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS],
+                &[CLOUDS, SKY, SHADOW, CONTACT, VOLUME, LAMPS],
             ),
             Stage::Solid => (
                 "gym.opaque",
@@ -224,7 +224,7 @@ impl Pass for Draw {
                     id: Z,
                     clear: Some(0.),
                 }),
-                &[CLOUDS, SKY, SHADOW, CONTACT, LAMPS, PANEL, FLOOR],
+                &[CLOUDS, SKY, SHADOW, CONTACT, VOLUME, LAMPS, PANEL, FLOOR],
             ),
             Stage::River => (
                 "gym.river",
@@ -551,6 +551,53 @@ pub struct Renderer {
     frame: usize,
 }
 
+// A periodic scalar field and its central differences in three axes.
+// The gradient travels with the material even on edge-on ledges.
+fn mineral_field(gpu: &GpuContext) -> wgpu::TextureView {
+    use wgpu::util::DeviceExt;
+    const N: u32 = 64;
+    let sample = |x: u32, y: u32, z: u32| {
+        let i = (x % N) + N * ((y % N) + N * (z % N));
+        let a = i.wrapping_mul(747796405).wrapping_add(2891336453);
+        let b = ((a >> ((a >> 28) + 4)) ^ a).wrapping_mul(277803737);
+        (b >> 24) as i16
+    };
+    let mut bytes = Vec::with_capacity((4 * N * N * N) as usize);
+    for z in 0..N {
+        for y in 0..N {
+            for x in 0..N {
+                let dx = sample(x + 1, y, z) - sample(x + N - 1, y, z);
+                let dy = sample(x, y + 1, z) - sample(x, y + N - 1, z);
+                let dz = sample(x, y, z + 1) - sample(x, y, z + N - 1);
+                bytes.push(sample(x, y, z) as u8);
+                bytes.extend([dx, dy, dz].map(|d| (128 + d / 2) as u8));
+            }
+        }
+    }
+    gpu.device
+        .create_texture_with_data(
+            &gpu.queue,
+            &wgpu::TextureDescriptor {
+                label: Some("gym.mineral"),
+                texture_binding_view_dimension: None,
+                size: wgpu::Extent3d {
+                    width: N,
+                    height: N,
+                    depth_or_array_layers: N,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D3,
+                format: Format::Rgba8Unorm,
+                usage: Usage::TEXTURE_BINDING,
+                view_formats: &[],
+            },
+            wgpu::util::TextureDataOrder::LayerMajor,
+            &bytes,
+        )
+        .create_view(&Default::default())
+}
+
 impl Renderer {
     pub fn new(
         gpu: &GpuContext,
@@ -683,6 +730,15 @@ impl Renderer {
             ..Default::default()
         });
         let linear = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let mineral = mineral_field(gpu);
+        let repeat = device.create_sampler(&wgpu::SamplerDescriptor {
+            address_mode_u: wgpu::AddressMode::Repeat,
+            address_mode_v: wgpu::AddressMode::Repeat,
+            address_mode_w: wgpu::AddressMode::Repeat,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
@@ -864,6 +920,14 @@ impl Renderer {
                 Stage::Solid | Stage::Mirror | Stage::Canopy | Stage::Floor | Stage::Panel
             ) {
                 entries.push(Entry {
+                    binding: 22,
+                    resource: Res::TextureView(&mineral),
+                });
+                entries.push(Entry {
+                    binding: 23,
+                    resource: Res::Sampler(&repeat),
+                });
+                entries.push(Entry {
                     binding: 12,
                     resource: Res::TextureView(&lamps_view),
                 });
@@ -892,7 +956,16 @@ impl Renderer {
                     resource: Res::TextureView(&mirror_view),
                 });
             }
-            if matches!(stage, Stage::Post | Stage::River) {
+            if matches!(
+                stage,
+                Stage::Post
+                    | Stage::River
+                    | Stage::Solid
+                    | Stage::Mirror
+                    | Stage::Canopy
+                    | Stage::Floor
+                    | Stage::Panel
+            ) {
                 entries.push(Entry {
                     binding: 20,
                     resource: Res::TextureView(&fluid.volume),

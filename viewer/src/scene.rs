@@ -26,6 +26,14 @@ impl Camera {
                 probe = serde_json::json!([[-5.7, 36.3, 1.35], [-8.47, 39.28, 2.35], 32]);
                 &probe
             }
+            "falls_bank" => {
+                probe = serde_json::json!([[1.95, 17.2, -3.0], [-2.85, 35., -5.07], 27]);
+                &probe
+            }
+            "plunge_pool" => {
+                probe = serde_json::json!([[-0.1, 24.7, -1.55], [-2.7, 33.7, -7.06], 24]);
+                &probe
+            }
             "falls_side" => {
                 probe = serde_json::json!([[1.4, 30.0, -5.1], [-3.3, 36.0, -5.5], 21]);
                 &probe
@@ -135,7 +143,7 @@ fn refine_stem(
     base: usize,
     start: usize,
     reflection: bool,
-) {
+) -> Option<(Vec3, Vec3)> {
     let first: [f32; 12] = bytemuck::pod_read_unaligned(&verts[base..base + 48]);
     let radius = first[0];
     let mut skip = 0;
@@ -153,7 +161,7 @@ fn refine_stem(
         skip += 24;
     }
     if skip == 0 || height < 4. {
-        return;
+        return None;
     }
     indices.drain(start..start + skip);
     let mut ring = |center: Vec3, x: Vec3, y: Vec3, r: f32, sides: u32, connect: bool| {
@@ -217,14 +225,83 @@ fn refine_stem(
             true,
         );
     }
-    // Apply the same sweep to the limbs, needles and trunk.
+    // Recompute culling bounds while bending limbs, needles and trunk.
+    let mut lo = Vec3::splat(f32::INFINITY);
+    let mut hi = Vec3::splat(f32::NEG_INFINITY);
     for v in verts[base..].chunks_exact_mut(48) {
         let mut p: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
         let t = p[2].max(0.) / height;
         p[0] += t * height * 0.035 + radius * 0.42 * (t * 9.).sin();
         p[1] += radius * 0.31 * (t * 13.).sin();
         v[..12].copy_from_slice(bytemuck::bytes_of(&p));
+        lo = lo.min(Vec3::from_array(p));
+        hi = hi.max(Vec3::from_array(p));
     }
+    Some((lo, hi))
+}
+
+// Refine vertical joint edges before building either collision or GPU buffers.
+// Use one continuous field across the chunk seams. Leave planted shelves fixed.
+fn chip_wall(bytes: &mut [u8]) {
+    for v in bytes.chunks_exact_mut(48) {
+        let [x, y, z, nx, ny, nz]: [f32; 6] = bytemuck::pod_read_unaligned(&v[..24]);
+        let steep = (1. - nz.abs() * 2.6).clamp(0., 1.);
+        if steep == 0. {
+            continue;
+        }
+        let bed = z + 0.065 * x - 0.26 * y - 0.18 * (0.19 * y).sin();
+        let u = x + y * 0.73 + 0.29 * z;
+        let cross = (1.91 * u + 1.7 * bed).sin() + 0.52 * (5.7 * u - 2.62 * bed).sin();
+        let seam = bed * 3.47 + 0.62 * cross;
+        let wear = (seam.sin() * 5.).clamp(-1., 1.);
+        let flake = (18.3 * u + 0.9 * cross).sin() * (21.2 * bed - 3.1 * u).sin();
+        let depth = steep * (0.035 * wear + 0.019 * cross + 0.012 * flake);
+        let p = [x + nx * depth, y + ny * depth, z];
+        v[..12].copy_from_slice(bytemuck::bytes_of(&p));
+    }
+}
+
+// Loose rock prototypes from site.granite have unshared triangle corners.
+// Midpoints on either side of a joint must move by exactly the same amount.
+fn spall_blocks(
+    verts: &mut Vec<u8>,
+    indices: &mut Vec<u8>,
+    base: usize,
+    start: usize,
+) -> (Vec3, Vec3) {
+    let midpoint =
+        |a: [f32; 12], b: [f32; 12]| -> [f32; 12] { std::array::from_fn(|i| (a[i] + b[i]) * 0.5) };
+    {
+        let old = verts.split_off(base);
+        for face in old.chunks_exact(144) {
+            let [a, b, c]: [[f32; 12]; 3] = bytemuck::pod_read_unaligned(face);
+            let ab = midpoint(a, b);
+            let bc = midpoint(b, c);
+            let ac = midpoint(a, c);
+            verts.extend_from_slice(bytemuck::cast_slice(&[
+                a, ab, ac, ab, b, bc, ac, bc, c, ab, bc, ac,
+            ]));
+        }
+    }
+    indices.truncate(start);
+    let mut lo = Vec3::splat(f32::INFINITY);
+    let mut hi = Vec3::splat(f32::NEG_INFINITY);
+    for (j, v) in verts[base..].chunks_exact_mut(48).enumerate() {
+        let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
+        let q = Vec3::new(x, y, z);
+        let bedding = z + 0.24 * x - 0.13 * y;
+        let offset =
+            0.098 * (6.1 * bedding + 1.4 * x).sin() + 0.048 * (8.7 * y + 4.4 * x - 2.8 * z).sin();
+        let mut p = q * (1. + offset);
+        for cut in [Vec3::new(0.65, 0.38, 0.66), Vec3::new(-0.74, -0.51, 0.44)] {
+            p -= cut * (p.dot(cut) - 0.88).max(0.);
+        }
+        v[..12].copy_from_slice(bytemuck::bytes_of(&p.to_array()));
+        indices.extend_from_slice(&(j as u32).to_le_bytes());
+        lo = lo.min(p);
+        hi = hi.max(p);
+    }
+    (lo, hi)
 }
 
 pub struct Batch {
@@ -311,13 +388,13 @@ impl Scene {
             while !buf.is_empty() {
                 let [nv, ni, nm, kind]: [u32; 4] = bytemuck::pod_read_unaligned(take(&mut buf, 16));
                 let [x, y, z, a, b, c]: [f32; 6] = bytemuck::pod_read_unaligned(take(&mut buf, 24));
-                let low = Vec3::new(x, y, z);
-                let high = Vec3::new(a, b, c);
-                let mid = (low + high) * 0.5;
-                let half = (high - low) * 0.5;
+                let mut bounds = (Vec3::new(x, y, z), Vec3::new(a, b, c));
                 let base = (verts.len() / 48) as i32;
                 let start = (indices.len() / 4) as u32;
                 verts.extend_from_slice(take(&mut buf, nv as usize * 48));
+                if name == "landscape.bin" && kind == 12 && nm == 1 && c - z > 4. {
+                    chip_wall(&mut verts[base as usize * 48..]);
+                }
                 // Forest batches mix needles and wood. Separate their bark from
                 // material 1 used on indoor timber in the existing site cache.
                 if name == "landscape.bin" && matches!(kind, 1 | 15 | 16) {
@@ -328,15 +405,33 @@ impl Scene {
                     }
                 }
                 indices.extend_from_slice(take(&mut buf, ni as usize * 4));
+                if name == "landscape.bin"
+                    && kind == 12
+                    && ni == nv
+                    && indices[start as usize * 4..]
+                        .chunks_exact(4)
+                        .enumerate()
+                        .all(|(j, raw)| raw == (j as u32).to_le_bytes())
+                {
+                    bounds = spall_blocks(
+                        &mut verts,
+                        &mut indices,
+                        base as usize * 48,
+                        start as usize * 4,
+                    );
+                }
                 if name == "landscape.bin" && matches!(kind, 15 | 16) {
-                    refine_stem(
+                    bounds = refine_stem(
                         &mut verts,
                         &mut indices,
                         base as usize * 48,
                         start as usize * 4,
                         kind == 15,
-                    );
+                    )
+                    .unwrap_or(bounds);
                 }
+                let mid = (bounds.0 + bounds.1) * 0.5;
+                let half = (bounds.1 - bounds.0) * 0.5;
                 let ni = (indices.len() / 4) as u32 - start;
                 let mut instances = Vec::new();
                 for _ in 0..nm {
@@ -632,6 +727,42 @@ pub fn opposite_mirror(panels: &[[Vec3; 3]], eye: Vec3, plane: Vec4) -> Vec4 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn bent_stems_keep_shoots_and_update_bounds() {
+        let mut sizes = vec![];
+        for reflection in [false, true] {
+            // A stem panel followed by a shoot in a nonzero mesh range.
+            let mut verts = vec![0u8; 48];
+            for (x, z) in [
+                (0.12, -0.45),
+                (-0.12, -0.45),
+                (0.03, 10.),
+                (-0.03, 10.),
+                (1., 9.),
+            ] {
+                let mut v = [0f32; 12];
+                v[0] = x;
+                v[2] = z;
+                verts.extend_from_slice(bytemuck::bytes_of(&v));
+            }
+            let mut indices =
+                bytemuck::cast_slice(&[10u32, 11, 12, 0, 1, 2, 1, 3, 2, 2, 3, 4]).to_vec();
+            let (lo, hi) = refine_stem(&mut verts, &mut indices, 48, 12, reflection).unwrap();
+            assert!(hi.x > 1.);
+            assert_eq!(
+                &indices[..24],
+                bytemuck::cast_slice::<u32, u8>(&[10u32, 11, 12, 2, 3, 4])
+            );
+            for id in indices[12..].chunks_exact(4) {
+                let pos = 48 + 48 * u32::from_le_bytes(id.try_into().unwrap()) as usize;
+                let p = Vec3::from_array(bytemuck::pod_read_unaligned(&verts[pos..pos + 12]));
+                assert!(p.is_finite() && p.cmpge(lo).all() && p.cmple(hi).all());
+            }
+            sizes.push(indices.len());
+        }
+        assert!(sizes[1] < sizes[0]);
+    }
+
     #[test]
     fn panel_faces_the_eye_and_rejects_backed_mirrors() {
         let eye = Vec3::ZERO;
