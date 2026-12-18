@@ -85,6 +85,8 @@ pub struct Batch {
 }
 
 pub struct Scene {
+    pub studio: bool,
+    pub downlights: Vec<Vec3>,
     pub needles: wgpu::TextureView,
     pub lights: wgpu::Buffer,
     pub cells: wgpu::Buffer,
@@ -169,7 +171,7 @@ impl Scene {
                     indices: start..start + ni,
                     base,
                     kind,
-                    equipment: name.starts_with("eq_"),
+                    equipment: name.trim_start_matches("../").starts_with("eq_"),
                     instances: instances.into(),
                     layout: movable.then(|| (name.clone(), mid, half)),
                 });
@@ -208,14 +210,24 @@ impl Scene {
                 texture_binding_view_dimension: None,
             },
             wgpu::util::TextureDataOrder::LayerMajor,
-            &fs::read(root.join("needles.bin")).unwrap(),
+            &fs::read(root.join(if data["studio"] == true {
+                "../needles.bin"
+            } else {
+                "needles.bin"
+            }))
+            .unwrap(),
         );
+        let lights = fs::read(root.join("lights.bin")).unwrap();
+        let downlights = lights
+            .chunks_exact(64)
+            .take(64)
+            .map(|raw| Vec3::from_array(bytemuck::pod_read_unaligned(&raw[..12])))
+            .collect();
         Self {
+            downlights,
+            studio: data["studio"] == true,
             needles: needles.create_view(&Default::default()),
-            lights: upload(
-                &fs::read(root.join("lights.bin")).unwrap(),
-                wgpu::BufferUsages::STORAGE,
-            ),
+            lights: upload(&lights, wgpu::BufferUsages::STORAGE),
             cells: upload(
                 &fs::read(root.join("cells.bin")).unwrap(),
                 wgpu::BufferUsages::STORAGE,

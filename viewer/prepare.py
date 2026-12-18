@@ -137,7 +137,7 @@ def bake(filename, inputs, generate):
     temp = path.with_suffix(".tmp")
     with temp.open("wb") as f:
         f.write(b"GYM1")
-        def emit(vert, ix, transforms):
+        def emit(vert, ix, transforms, batch_kind=None):
             v = np.ascontiguousarray(vert, dtype="<f4")
             indices = np.ascontiguousarray(ix, dtype="<u4").reshape(-1)
             matrices = np.asarray(np.eye(4) if transforms is None else transforms, dtype="<f4").reshape(-1, 4, 4)
@@ -147,7 +147,7 @@ def bake(filename, inputs, generate):
                 raise ValueError(f"Bad triangles in {path}")
             if not (np.isfinite(v).all() and np.isfinite(matrices).all()):
                 raise ValueError(f"Non-finite data in {path}")
-            kind = 11 if np.any(v[:,11]==11) else int(v[0,11])
+            kind = batch_kind or (11 if np.any(v[:,11]==11) else int(v[0,11]))
             if any(np.any(v[:,11] == k) and not np.all(v[:,11] == k) for k in (4,7)):
                 raise ValueError(f"Split water and glass batches in {path}")
             bounds = np.r_[v[:,:3].min(axis=0), v[:,:3].max(axis=0)]

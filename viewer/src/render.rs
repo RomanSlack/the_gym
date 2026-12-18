@@ -30,6 +30,7 @@ struct Uniform {
     eye: Vec4,
     sun: Vec4,
     size: Vec4,
+    plane: Vec4,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -120,7 +121,7 @@ impl Pass for Draw {
                 &[SHADOW, CONTACT],
             ),
             Stage::River => ("gym.river", HDR_LOAD, LOAD_Z, &[SHADOW, REFLECTION]),
-            Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[]),
+            Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION]),
             Stage::Post => ("gym.camera", DISPLAY, None, &[COLOR, Z, PREVIOUS]),
         };
         PassDesc {
@@ -144,34 +145,68 @@ impl Pass for Draw {
             return;
         }
         let u = self.uniform.get();
+        if self.stage == Stage::Mirror && !self.scene.studio && u.eye.z > 65. {
+            // From altitude, blend fully to the sky term before dropping the pass.
+            return;
+        }
         let matrix = match self.stage {
             Stage::Sun => u.light,
             Stage::Mirror => u.mirror,
             _ => u.view,
         };
         let frustum = planes(matrix);
+        let reflected_eye =
+            u.eye.truncate() - 2. * u.plane.truncate() * u.plane.dot(u.eye.truncate().extend(1.));
         self.calls.clear();
         self.visible.clear();
         for (idx, b) in self.scene.batches.iter().enumerate() {
             let use_batch = match self.stage {
                 Stage::Post => unreachable!(),
                 Stage::Contact => b.equipment,
-                Stage::Canopy => b.kind == 11,
-                Stage::Solid => !matches!(b.kind, 4 | 7 | 11),
+                Stage::Canopy => matches!(b.kind, 11 | 16),
+                Stage::Solid => !matches!(b.kind, 4 | 7 | 11 | 15 | 16),
                 Stage::Glass => b.kind == 7,
                 Stage::River => b.kind == 4,
-                Stage::Mirror => !matches!(b.kind, 4 | 7) && !b.equipment,
-                Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8 | 13),
+                Stage::Mirror => {
+                    !matches!(b.kind, 4 | 7 | 16) && (self.scene.studio || !b.equipment)
+                }
+                Stage::Sun if self.scene.studio => b.equipment,
+                Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8 | 13 | 15),
             };
             if !use_batch {
                 continue;
             }
             let first = self.visible.len() as u32;
             for &(m, center, extent) in b.instances.borrow().iter() {
-                if self.stage == Stage::Mirror && center.z + extent.z < u.sun.w {
-                    continue;
+                if self.stage == Stage::Mirror && !self.scene.studio {
+                    if center.z + extent.z < u.sun.w {
+                        continue;
+                    }
+                    // Clip reflected objects to rays that can hit the flat reach.
+                    let height = u.sun.w - reflected_eye.z;
+                    let near = (center.z - extent.z - u.sun.w).max(0.);
+                    let far = center.z + extent.z - u.sun.w;
+                    let offset = reflected_eye - Vec3::new(0., -24., 0.);
+                    let half = Vec3::new(14., 72., 0.);
+                    let mid = (near + far) * 0.5;
+                    let q = (center - Vec3::new(0., -24., 0.)) * height + offset * mid;
+                    let size =
+                        half * (height + far) + extent * height + offset.abs() * (far - near) * 0.5;
+                    if height > 0. && (q.x.abs() > size.x || q.y.abs() > size.y) {
+                        continue;
+                    }
                 }
-                if self.stage == Stage::Contact || visible(&frustum, center, extent) {
+                if self.stage == Stage::Sun && self.scene.studio {
+                    // Store the atlas tile in the unused affine homogeneous component.
+                    for (id, lamp) in self.scene.downlights.iter().enumerate() {
+                        let d = (center - *lamp).abs() - extent;
+                        if d.x.max(d.y) < 5.6 && d.z < 4.5 {
+                            let mut caster = m;
+                            caster.w_axis.w = id as f32;
+                            self.visible.push(caster);
+                        }
+                    }
+                } else if self.stage == Stage::Contact || visible(&frustum, center, extent) {
                     self.visible.push(m);
                 }
             }
@@ -252,6 +287,11 @@ impl Renderer {
             mirror: Mat4::IDENTITY,
             eye: Vec4::ZERO,
             sun: sun.extend(water),
+            plane: if scene.studio {
+                Vec4::new(-1., 0., 0., -12.10)
+            } else {
+                Vec4::new(0., 0., 1., -water)
+            },
             size: Vec4::new(w as f32, h as f32, 1., 0.),
         }));
         let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
@@ -384,6 +424,12 @@ impl Renderer {
                     resource: Res::Sampler(&compare),
                 });
             }
+            if stage == Stage::Sun {
+                entries.push(Entry {
+                    binding: 7,
+                    resource: scene.lights.as_entire_binding(),
+                });
+            }
             if matches!(stage, Stage::Solid | Stage::Mirror | Stage::Canopy) {
                 entries.push(Entry {
                     binding: 9,
@@ -398,7 +444,7 @@ impl Renderer {
                     resource: scene.cells.as_entire_binding(),
                 });
             }
-            if stage == Stage::River {
+            if matches!(stage, Stage::River | Stage::Glass) {
                 entries.push(Entry {
                     binding: 3,
                     resource: Res::TextureView(&mirror_view),
@@ -422,7 +468,12 @@ impl Renderer {
             }
             if matches!(
                 stage,
-                Stage::Post | Stage::River | Stage::Canopy | Stage::Mirror | Stage::Sun
+                Stage::Post
+                    | Stage::Glass
+                    | Stage::River
+                    | Stage::Canopy
+                    | Stage::Mirror
+                    | Stage::Sun
             ) {
                 entries.push(Entry {
                     binding: 6,
@@ -452,7 +503,13 @@ impl Renderer {
             check(gpu);
             let matrices = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("gym.transforms"),
-                size: 64 * scene.count as u64,
+                size: 64
+                    * scene.count as u64
+                    * if stage == Stage::Sun && scene.studio {
+                        64
+                    } else {
+                        1
+                    },
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             });
@@ -524,11 +581,12 @@ impl Renderer {
         u.view = Mat4::from_translation(Vec3::new(2. * x / u.size.x, 2. * y / u.size.y, 0.))
             * camera.matrix(self.size[0] as f32 / self.size[1] as f32);
         u.inv = u.view.inverse();
+        let n = u.plane.truncate();
         u.mirror = u.view
             * Mat4::from_scale_rotation_translation(
-                Vec3::new(1., 1., -1.),
+                Vec3::ONE - 2. * n.abs(),
                 glam::Quat::IDENTITY,
-                Vec3::Z * 2. * u.sun.w,
+                -2. * n * u.plane.w,
             );
         u.size.z = exposure;
         self.state.set(u);

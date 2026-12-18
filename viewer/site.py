@@ -175,7 +175,15 @@ def forest(emit, points):
                 for q in range(4):
                     group = matrices[chosen & (quadrant == q)]
                     if len(group):
-                        emit(tree, indices, group)
+                        if detail>=2:
+                            # Detailed branches only contribute to the main camera and
+                            # shadows. The rippled half-size mirror uses the same trees
+                            # and transforms with the middle tier of shoots.
+                            emit(tree,indices,group,batch_kind=16)
+                            mirror = crown(index,1)
+                            emit(mirror,np.arange(len(mirror),dtype=np.uint32),group,batch_kind=15)
+                        else:
+                            emit(tree,indices,group)
 
 
 def jointed_wall(emit, rng, bank, mask, sign, voids, water):

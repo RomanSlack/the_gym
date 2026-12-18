@@ -6,7 +6,8 @@ struct Camera {
     mirror: mat4x4f,
     eye: vec4f, // xyz position, simulation seconds
     sun: vec4f, // unit local direction, pool elevation
-    size: vec4f, // pixel dimensions, exposure
+    size: vec4f,
+    plane: vec4f, // pixel dimensions, exposure
 }
 @group(0) @binding(0) var<uniform> cam: Camera;
 @group(0) @binding(1) var shadow: texture_depth_2d;
@@ -96,8 +97,39 @@ fn grounding(p:vec3f,n:vec3f)->f32 {
     }
     return exp(-occlusion*.105);
 }
-@vertex fn vs_sun(v:Vertex)->Varying{return local(v,cam.light);}
-@fragment fn fs_sun(i:Varying){cutout(i);}
+// In a sealed room the sun map is available for an 8 by 8 ceiling light atlas.
+fn tile(id:u32)->vec2f {return vec2f(f32(id%8u),f32(id/8u))+.5;}
+@vertex fn vs_sun(v:Vertex)->Varying{
+    var i=local(v,cam.light);
+    if cam.plane.x!=0. {
+        let id=u32(v.origin.w);
+        let delta=i.p-fixtures[id].center.xyz;
+        let w=-delta.z;
+        i.clip=vec4f(((tile(id)*w+delta.xy/3.)*.25-w)*vec2f(1.,-1.),.08,w);
+        i.surface=vec3f(f32(id),0.,0.);
+    }
+    return i;
+}
+@fragment fn fs_sun(i:Varying){
+    if cam.plane.x!=0. {
+        if any(abs(i.clip.xy/512.-tile(u32(round(i.surface.x))))>vec2f(.5)) {discard;}
+    } else {cutout(i);}
+}
+
+fn lamp_shadow(id:u32,p:vec3f,n:vec3f)->f32 {
+    let delta=p+.012*n-fixtures[id].center.xyz;
+    let w=-delta.z;
+    if w<.1 || max(abs(delta.x),abs(delta.y))>1.45*w {return 1.;}
+    let uv=(tile(id)+delta.xy/(3.*w))*.125;
+    let z=.08/(w-.023);
+    let a=hash(floor(p.xy*190.)+cam.size.w)*6.283;
+    let axis=vec2f(cos(a),sin(a))*.00048;
+    let perp=vec2f(-axis.y,axis.x);
+    return .06+.235*(textureSampleCompareLevel(shadow,compare_sun,uv+axis,z)
+           +textureSampleCompareLevel(shadow,compare_sun,uv-axis,z)
+           +textureSampleCompareLevel(shadow,compare_sun,uv+perp,z)
+           +textureSampleCompareLevel(shadow,compare_sun,uv-perp,z));
+}
 @vertex fn vs_mirror(v:Vertex)->Varying{return local(v,cam.mirror);}
 @vertex fn vs_scene(v:Vertex)->Varying{return local(v,cam.view);}
 fn daylight()->f32{return smoothstep(-.10,.25,cam.sun.z);}
@@ -171,6 +203,9 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f)->vec3f{
         if l.aim.w>0. {
             power=smoothstep(l.aim.w,mix(l.aim.w,1.,max(.01,l.axis.w)),cone)*2.;
         } else if l.aim.w< -1.5 {power=.37;}
+        if cam.plane.x!=0. && index<64u && power>.01 {
+            power*=lamp_shadow(index,p,n);
+        }
         let irr=l.tint.xyz*(l.tint.w*power*.031)*(1.-smoothstep(42.,160.,d2))/(d2+len*sqrt(d2)*.63);
         let lambert=max(0.,dot(dir,n));
         let spec_pos=clamp(dot(ray*length(span)-delta,axis),-len,len);
@@ -193,6 +228,9 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     let metal=select(i.surface.y,0.,k==11u);
     var rough=select(max(.065,i.surface.x),.88,k==9u);
     var base=i.albedo;
+    if cam.plane.x!=0. && base.r>.3 && base.g<.026 && k!=8u {
+        base=vec3f(.027,.028,.034);
+    }
     let axis=abs(n);
     let uv=select(select(p.yz,p.xz,axis.y>axis.x),p.xy,axis.z>max(axis.x,axis.y));
     let footprint=max(length(dpdx(p)),length(dpdy(p)));
@@ -274,8 +312,22 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
         }
         rough=clamp(rough+.04*micro,.05,1.);
     }
+    if k==9u && base.r>.024 && base.r<.039 && i.surface.x<.835 {
+        rough=.54;
+        let wear=fbm(uv*7.);
+        base*=.81+.32*wear;
+        n=normalize(n+.033*vec3f(noise(uv*376.)-.5,noise(uv*320.)-.5,0.));
+    }
+    if k==14u {
+        let chip=hash(floor(p.xy*268.));
+        let amount=select(.61,2.49,chip>.83);
+        base*=mix(1.,amount,1.-smoothstep(.003,.058,footprint));
+        base*=.8+.32*fbm(p.xy*3.);
+        base+=vec3f(.045,.038,.03)*step(.915,hash(floor(p.xy*125.)));
+        n=normalize(n+.15*vec3f(chip-.5,hash(floor(p.xy*284.))-.5,0.));
+    }
     let sun=cam.sun.xyz;
-    let sunlit=visibility(p,n)*smoothstep(-.015,.10,sun.z);
+    let sunlit=cam.plane.z*visibility(p,n)*smoothstep(-.015,.10,sun.z);
     let direct=light_color()*sunlit*3.45;
     let nv=max(.02,dot(n,v));
     let diffuse=max(dot(n,sun),0.);
@@ -284,7 +336,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     let outside=mix(vec3f(.16,.14,.105),vec3f(.58,.70,.85),up)*(.02+.61*daylight());
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
-    let ambient=mix(outside,bounce,wing);
+    let ambient=select(vec3f(.085,.077,.081),mix(outside,bounce,wing),cam.plane.z>0.);
     let h=normalize(sun+v);
     let a2=pow(max(.08,rough),4.);
     let den=pow(saturate(dot(n,h)),2.)*(a2-1.)+1.;
@@ -293,8 +345,8 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     let f=(f0+(1.-f0)*pow(1.-nv,5.)*(1.-rough))*select(1.,.17,k==11u||k==10u);
     let reflected=reflect(-v,n);
     let light_streak=pow(saturate(reflected.z),6.)*(.22+1.9*pow(max(0.,cos((p.x+reflected.x*3.)*1.85)),14.));
-    let env=mix(mix(vec3f(.075,.078,.066),vec3f(.55,.72,.91),smoothstep(-.1,.55,reflected.z))*(.01+daylight()),
-                vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*light_streak+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing);
+    let env=select(vec3f(.036,.038,.048),mix(mix(vec3f(.075,.078,.066),vec3f(.55,.72,.91),smoothstep(-.1,.55,reflected.z))*(.01+daylight()),
+                vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*light_streak+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing),cam.plane.z>0.);
     let leaf=select(0.,.11*abs(dot(n,sun)),k==3u||k==10u||k==11u);
     var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + f*(env*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
     if k!=12u && k!=3u && k!=6u && k!=10u && k!=11u {
@@ -303,7 +355,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     if p.z<cam.sun.w && p.x>=-6.44 && p.x<9. && abs(p.y+12.)<30. {
         result=mix(result,vec3f(.012,.062,.046)*(.08+daylight()),1.-exp((p.z-cam.sun.w)*.29));
     }
-    result*=grounding(p,n);
+    result*=pow(grounding(p,n),select(1.,.69,cam.plane.x!=0.));
     if k==12u || k==6u {
         let sky_access=smoothstep(-10.,2.,p.z);
         result*=mix(.82,1.06,sky_access);
@@ -314,6 +366,22 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     if k==11u {
         result+=base*vec3f(.19,.158,.086)*daylight()*(.32+i.surface.y);
         result*=vec3f(1.07,.93,.84);
+    }
+    if cam.plane.x!=0. {
+        // Solid angle of the marquee and blue cove in the room reflection.
+        let hit=p+reflected*((-12.84-p.x)/max(.001,reflected.x));
+        let dist=length(max(abs(hit.yz-vec2f(-6.3,3.1))-vec2f(3.95,.38),vec2f(0.)));
+        let footprint_sign=.15+rough*rough*length(hit-p);
+        let light=vec3f(1.93,.68,.33)*exp(-dist/footprint_sign)/(1.+footprint_sign*.63);
+        let rim=vec3f(.16,.24,.41)*smoothstep(.02,.67,reflected.z);
+        let sheen=vec3f(.032,.035,.045)*pow(1.-nv,3.)*smoothstep(.34,.9,n.z);
+        let polished=(.21+.79*metal)*(1.-smoothstep(.29,.73,rough));
+        let edge=pow(1.-nv,2.)*(.014+.036*polished);
+        let ceiling=pow(saturate(reflected.z),.6);
+        let lightbar=pow(max(0.,cos((p.y+reflected.y*3.)*2.)),21.)*ceiling;
+        let chrome=mix(vec3f(.093,.087,.083),vec3f(.24,.29,.41),ceiling)+vec3f(1.4,1.5,1.7)*lightbar;
+        let matte=select(vec3f(0.),sheen,k==9u);
+        return result+matte+f*(light+rim*.47+chrome*polished)*(1.-.65*rough)+edge*polished;
     }
     return haze(result,-v,r);
 }
@@ -336,11 +404,15 @@ fn cutout(i:Varying) {
 @fragment fn fs_opaque(i:Varying)->@location(0) vec4f{return vec4f(shade(i,cam.eye.xyz),1);}
 @fragment fn fs_mirror(i:Varying)->@location(0) vec4f{
     cutout(i);
-    if i.p.z<cam.sun.w {discard;}
-    let eye=vec3f(cam.eye.xy,2.*cam.sun.w-cam.eye.z);
+    if dot(cam.plane,vec4f(i.p,1.))<0. {discard;}
+    let eye=cam.eye.xyz-2.*cam.plane.xyz*dot(cam.plane,vec4f(cam.eye.xyz,1.));
     return vec4f(shade(i,eye),1);
 }
 @fragment fn fs_glass(i:Varying)->@location(0) vec4f{
+    if cam.plane.x!=0. {
+        let reflected=textureSampleLevel(reflection,linear_sampler,i.clip.xy/cam.size.xy,0.);
+        return vec4f(reflected.rgb*vec3f(.76,.79,.78),1.);
+    }
     let dir=normalize(i.p-cam.eye.xyz);
     let n=normalize(i.n);
     let grazing=pow(1.-saturate(abs(dot(n,dir))),5.);
@@ -367,7 +439,7 @@ fn cutout(i:Varying) {
     let uv=i.clip.xy/cam.size.xy+n.xy*.23;
     if abs(i.n.z)<.58 && p.y>30. {discard;}
     let s=textureSampleLevel(reflection,linear_sampler,uv,0.);
-    let reflected=mix(sky(dir),s.rgb,s.a*(1.-smoothstep(.2,3.,abs(p.z-cam.sun.w))));
+    let reflected=mix(sky(dir),s.rgb,s.a*(1.-smoothstep(.2,3.,abs(p.z-cam.sun.w)))*(1.-smoothstep(36.,65.,cam.eye.z)));
     let sunlit=visibility(p,n)*daylight();
     let sparkle=pow(saturate(dot(dir,cam.sun.xyz)),520.)*sunlit;
     let body=i.albedo*vec3f(.79,.24,.26)*(.31+.34*sunlit+.51*a)*(.09+daylight());
@@ -444,7 +516,7 @@ fn film(col:vec3f)->vec3f {
             let off=vec2f(cos(a),sin(a))*(f32(j)+1.)*1.3/cam.size.xy;
             glow+=max(vec3f(0.),textureSampleLevel(color,linear_sampler,uv+off,0.).rgb-1.2);
         }
-        col+=glow*.008;
+        col+=glow*select(.008,.022,cam.plane.x!=0.);
     }
     let lens=uv-.5;
     let exposure=cam.size.z*(1.-.38*dot(lens,lens));

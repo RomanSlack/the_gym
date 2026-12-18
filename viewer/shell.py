@@ -13,6 +13,8 @@ import shapely as sh
 
 
 def material(name):
+    if isinstance(name, tuple):
+        return name
     # Linear reflectance, roughness, metalness and shader family.
     if name == "water_sheet":
         return (.93, .94, .94, .02, 0, 7)

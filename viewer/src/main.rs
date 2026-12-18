@@ -92,6 +92,9 @@ fn parse() -> Config {
             ),
         }
     }
+    if c.camera == "gymnation" {
+        c.root.push("calibration");
+    }
     c
 }
 
@@ -513,11 +516,12 @@ impl ApplicationHandler for App {
                 if !s.keys.insert(k) {
                     return;
                 }
-                if let Some(i) = [
-                    Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8,
-                ]
-                .iter()
-                .position(|a| *a == k)
+                if !s.scene.studio
+                    && let Some(i) = [
+                        Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8,
+                    ]
+                    .iter()
+                    .position(|a| *a == k)
                 {
                     self.c.camera = VIEWS[i].into();
                     s.camera = Camera::from_shot(&self.data, &self.c.camera);
@@ -532,12 +536,14 @@ impl ApplicationHandler for App {
                     }
                     Equal => self.c.exposure = (self.c.exposure * 1.2).min(20.),
                     Minus => self.c.exposure = (self.c.exposure / 1.2).max(0.05),
-                    KeyR => s.prepare(true),
+                    KeyR if !s.scene.studio => s.prepare(true),
                     _ => {}
                 }
             }
             WindowEvent::RedrawRequested => {
-                s.refresh(&self.c, &mut self.data);
+                if !s.scene.studio {
+                    s.refresh(&self.c, &mut self.data);
+                }
                 let now = Instant::now();
                 let dt = (now - s.last).as_secs_f32().min(0.05);
                 s.last = now;
