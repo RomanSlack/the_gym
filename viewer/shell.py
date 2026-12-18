@@ -200,4 +200,129 @@ def build(root, emit):
                 ri, ro = e["r"]
                 mesh.prism("oak", [(x+r*math.cos(t),y+r*math.sin(t)) for r,t in
                                    ((ri,a),(ro,a),(ro,(a+b)/2),(ro,b),(ri,b))], z-.06, z)
+    for f in model["furnishings"]:
+        if f["id"] not in names and f.get("zone") in ("bridge", "deck", "reception", "cafe"):
+            furnish(mesh, f)
     mesh.flush(emit)
+
+
+def furnish(mesh, f):
+    """Bridge lights use the exact rail and rung paths. Seating uses simpler joinery."""
+    a = math.radians(f["rot_deg"])
+    ux, uy = math.cos(a), math.sin(a)
+    x, y = f["at"]
+    z = f["z"]
+    length = f.get("length", 0.)
+    kind = f["kind"]
+    steel = "steel_dark"
+
+    def xy(u,v):
+        return x + ux*u - uy*v, y + uy*u + ux*v
+
+    def box(mat, u, v, bottom, w, d, h):
+        mesh.prism(mat, [xy(u+i*w/2, v+j*d/2) for i,j in ((-1,-1),(1,-1),(1,1),(-1,1))],
+                   z+bottom, z+bottom+h)
+
+    def disc(mat, radius, bottom, height):
+        mesh.prism(mat, [xy(radius*math.cos(t), radius*math.sin(t))
+                         for t in np.arange(32)*math.tau/32], z+bottom, z+bottom+height)
+
+    if kind == "glass_floor":
+        box("glass", 0, 0, -.045, 1, 1, .045)
+        for side in (-.51,.51):
+            box(steel, side, 0, -f["depth"], .02, 1, f["depth"])
+            box(steel, 0, side, -f["depth"], 1.04, .02, f["depth"])
+    elif kind == "glass_fence":
+        box("glass", 0, 0, 0, length, .016, 1.2)
+        box(steel, 0, 0, 0, length, .065, .09)
+    elif kind == "floor_strip":
+        box(steel, 0, 0, 0, length, f["w"], .002)
+    elif kind == "slide_wall":
+        width = (length-.10)/f["n"]
+        mesh.prism(steel, [xy(i,j) for i,j in ((0,-.05),(length,-.05),(length,.05),(0,.05))],
+                   [z+2.74, z+2.74+f["rise"], z+2.74+f["rise"], z+2.74], z+f["head"])
+        for i in range(f["n"]):
+            if f["state"] == "closed":
+                u, v, w, d = .05+(i+.5)*width, 0, width-.004, .01
+            else:
+                start = .08 + min(i, f["n"]-i-1)*.045
+                u = start if i < f["n"]//2 else length-start
+                v, w, d = -width/2, .01, width-.004
+            base = f["rise"]*u/length + .012
+            box("glass", u, v, base+.04, w, d, 2.633)
+            for h in (base, base+2.673):
+                box(steel, u, v, h, max(.03,w), max(.03,d), .04)
+    elif kind == "laksetrappa":
+        for rail in f["rails"]:
+            for p,q in zip(rail, rail[1:]):
+                rod(mesh, "oak", (x,y,z), p, q, .032)
+        for p,q in f["rungs"]:
+            rod(mesh, "light", (x,y,z), p, q, .018)
+        for u,v,b,t in f["cables"]:
+            box(steel, u, v, b, .0024, .0024, t-b)
+    elif kind == "bridge_bench":
+        box("walnut", 0, 0, .39, length, .48, .06)
+        for side in (-1,1):
+            u = side*(length/2-.42)
+            box(steel, u, 0, 0, .012, .46, .012)
+            for v in (-.204,.204):
+                box(steel, u, v, 0, .012, .012, .39)
+        box("canvas", length/2-.55, 0, .45, .6, .44, .025)
+    elif kind in ("standing_table", "deck_table", "cafe_table", "coffee_table", "side_table"):
+        h = f.get("h", {"standing_table":1.08, "cafe_table":.74}.get(kind,.38))
+        d = f.get("d", .7)
+        disc("stone" if kind == "deck_table" else "oak", d/2, h-.04, .04)
+        disc(steel, .038, .025, h-.065)
+        disc(steel, .24, 0, .025)
+    elif kind in ("deck_sofa", "deck_chair", "sofa", "lounge_chair", "dining_chair", "bar_stool"):
+        w = length or (.48 if kind in ("dining_chair","bar_stool") else .82)
+        d = min(.78,w)
+        h = f.get("height", .45)
+        for side in (-1,1):
+            for end in (-1,1):
+                box("oak", side*(w/2-.06), end*(d/2-.06), 0, .048, .048, h-.1)
+            if w > .6:
+                box("oak", side*(w/2-.04), 0, h, .055, d, .18)
+        box("oak", 0, 0, h-.16, w, d, .06)
+        count = max(1, round(w/.76))
+        for i in range(count):
+            u = (w-.14)*((i+.5)/count-.5)
+            box("canvas", u, 0, h-.10, (w-.14)/count-.01, d, .10)
+            if kind != "bar_stool":
+                box("canvas", u, -d/2+.05, h, (w-.14)/count-.01, .10, .37)
+    elif kind == "downlight":
+        disc(steel, .065, f["z_ceiling"]-z-.015, .015)
+        disc("light", .055, f["z_ceiling"]-z-.017, .002)
+    elif kind == "reception_desk":
+        box("oak", 0, 0, 0, length, .68, .98)
+        box("stone_light", 0, 0, .98, length+.08, .75, .04)
+        for u in np.arange(-length/2+.03,length/2,.055):
+            box("oak", u, .35, .035, .043, .02, .93)
+    elif kind in ("ring_pendant", "cafe_island"):
+        pendant = kind == "ring_pendant"
+        for k in range(96):
+            if not pendant and abs(360*k/96-f["gap_deg"]) < 10:
+                continue
+            def arc(mat, radius, width, h, top):
+                points = [xy(r*math.cos(t),r*math.sin(t)) for r,t in
+                          ((radius-width,a),(radius,a),(radius,b),(radius-width,b))]
+                mesh.prism(mat, points, z+h, z+top)
+            a, b = k*math.tau/96, (k+1)*math.tau/96
+            if pendant:
+                arc("light", f["r"], .085, f["hang"], f["hang"]+.1)
+            else:
+                arc("oak", f["r_out"]-.10, .45, 0, 1.04)
+                arc("stone_light", f["r_out"], .66, 1.04, 1.08)
+
+
+def rod(mesh, mat, origin, a, b, radius):
+    axis = np.subtract(b,a)
+    axis /= np.linalg.norm(axis)
+    u = np.cross(axis, (0,0,1) if abs(axis[2]) < .9 else (1,0,0))
+    u /= np.linalg.norm(u)
+    v = np.cross(axis,u)
+    theta = np.arange(8)[:,None]*math.tau/8
+    ring = np.array(origin) + radius*(np.cos(theta)*u + np.sin(theta)*v)
+    p, q = ring + a, ring + b
+    for i in range(len(p)):
+        mesh.face(mat, [p[i-1], p[i], q[i], q[i-1]])
