@@ -3,8 +3,9 @@ import ast
 from collections import defaultdict
 import json
 from pathlib import Path
-import struct
 import sys
+import struct
+
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -45,7 +46,30 @@ def material(mat):
     return [*rgb, rough, metal, kind]
 
 
-def prototype(path, emit):
+def relocate_bars(v, indices):
+    """The cached PWR Play assembly predates the E,N -> F,N station move.
+
+    Compare the two identical core faces. Move only the extra geometry in
+    front of E, including the placard, keeping both cores' feet and posts.
+    """
+    from scipy.spatial import cKDTree
+    spacing = 3.273
+    north = v[:, 1] >= 2 * spacing + .398 - .00001
+    e = np.flatnonzero(north & (abs(v[:, 0]) < .43))
+    f = np.flatnonzero(north & (abs(v[:, 0] - spacing) < .43))
+    delta = np.zeros(12)
+    delta[0] = spacing
+    distance, _ = cKDTree(v[f]).query(v[e] + delta)
+    bars = e[distance > .001]
+    selected = np.zeros(len(v), dtype=bool)
+    selected[bars] = True
+    mask = selected[indices.reshape(-1, 3)]
+    if len(bars) != 1456 or mask.all(1).sum() != 2790 or mask.any(1).sum() != 2790:
+        raise ValueError("Unknown maze mesh. Refresh eq_maze-den in viewer_export.")
+    v[bars, 0] += spacing
+
+
+def prototype(path, emit, move_bars=False):
     """The local export uses tightly packed float attributes and indexed triangles."""
     with path.open("rb") as f:
         magic, version, _, length, tag = struct.unpack("<4sIIII", f.read(20))
@@ -99,7 +123,11 @@ def prototype(path, emit):
         for vert, ix in parts:
             ix += offset
             offset += len(vert)
-        emit(np.concatenate([v for v,_ in parts]), np.concatenate([i for _,i in parts]), None)
+        vertices = np.concatenate([v for v,_ in parts])
+        indices = np.concatenate([i for _,i in parts])
+        if move_bars:
+            relocate_bars(vertices, indices)
+        emit(vertices, indices, None)
 
 
 def bake(filename, inputs, generate):
@@ -153,15 +181,17 @@ def prepare():
     OUT.mkdir(exist_ok=True, parents=True)
     manifest, missing = viewer_manifest.layout()
     models = manifest["models"]
+    move_from = None
     if missing == {"eq_maze-den (changed: re-export)"}:
-        # Retain the last exported maze only for the known station swap.
+        # Restrict the correction to this exact layout change.
         layout = json.loads((ROOT/"model/layouts/gym_f3.json").read_text())
         maze = next(i for i in layout["items"] if i["kind"] == "pwr_meta" and i["group"] == "maze-den")
         cache = json.loads((SOURCE/"index.json").read_text())["protos"]["eq_maze-den"]
         signature = json.loads(cache["sig"])
+        original = (signature["faces"]["E,N"], signature["faces"]["F,N"])
         signature["faces"].update({"E,N":None, "F,N":"stallbars"})
-        if all(maze[k] == v for k,v in signature.items()):
-            print("F3: using cached wall bars at E,N, current design has F,N", file=sys.stderr)
+        if original == ("stallbars", None) and signature["spacing"] == 3.273 and all(maze[k] == v for k,v in signature.items()):
+            move_from = cache["file"]
             z = json.loads((ROOT/"model/building.json").read_text())["levels"]
             matrix = viewer_manifest.T(*maze["origin"], next(l["elevation"] for l in z if l["id"] == "F3"))
             models.append({"src":cache["file"],"instances":[{"m":np.ravel(matrix).tolist()}]})
@@ -173,8 +203,9 @@ def prepare():
     info["models"] = {}
     for entry in models:
         src = SOURCE / entry["src"]
-        name = src.stem + ".bin"
-        bake(name,[src],lambda emit: prototype(src, emit))
+        move = entry["src"] == move_from
+        name = src.stem + ("-bars-f.bin" if move else ".bin")
+        bake(name,[src],lambda emit: prototype(src, emit, move))
         info["models"][name] = [i["m"] for i in entry["instances"]]
     building = ROOT/"model/building.json"
     bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",Path(shell.__file__)],lambda emit:shell.build(ROOT,emit))

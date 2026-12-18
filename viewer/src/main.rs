@@ -38,6 +38,7 @@ struct Config {
     size: [u32; 2],
     camera: String,
     shot: Option<PathBuf>,
+    clip: Option<PathBuf>,
     frames: usize,
     minute: u32,
     time: f32,
@@ -51,6 +52,7 @@ fn parse() -> Config {
         size: [1600, 900],
         camera: VIEWS[0].into(),
         shot: None,
+        clip: None,
         frames: 0,
         minute: 870,
         time: 0.,
@@ -65,6 +67,7 @@ fn parse() -> Config {
         };
         match arg.as_str() {
             "--camera" => c.camera = val(),
+            "--clip" => c.clip = Some(val().into()),
             "--shot" => c.shot = Some(val().into()),
             "--bench" => c.frames = val().parse().unwrap(),
             "--smoke" => c.smoke = val().parse().unwrap(),
@@ -85,7 +88,7 @@ fn parse() -> Config {
                 assert!(c.size.iter().all(|d| (1..=8192).contains(d)));
             }
             _ => panic!(
-                "Usage: gym-live [--camera name] [--size 1920x1080] [--utc HH:MM] [--exposure factor] [--time seconds] [--shot file.png] [--bench frames]"
+                "Usage: gym-live [--camera name] [--size 1920x1080] [--utc HH:MM] [--exposure factor] [--time seconds] [--shot file.png] [--clip file.mp4] [--bench frames]"
             ),
         }
     }
@@ -98,7 +101,7 @@ fn load(config: &Config) -> Value {
         .unwrap()
 }
 
-fn capture(gpu: &GpuContext, tex: &wgpu::Texture, path: &Path) {
+fn readback(gpu: &GpuContext, tex: &wgpu::Texture) -> Vec<u8> {
     let (w, h) = (tex.width(), tex.height());
     let stride = (w * 4).next_multiple_of(256);
     let buf = gpu.device.create_buffer(&wgpu::BufferDescriptor {
@@ -130,6 +133,12 @@ fn capture(gpu: &GpuContext, tex: &wgpu::Texture, path: &Path) {
     for row in mapped.chunks_exact(stride as usize) {
         bytes.extend_from_slice(&row[..4 * w as usize]);
     }
+    bytes
+}
+
+fn capture(gpu: &GpuContext, tex: &wgpu::Texture, path: &Path) {
+    let (w, h) = (tex.width(), tex.height());
+    let bytes = readback(gpu, tex);
     let mut png = png::Encoder::new(
         std::io::BufWriter::new(fs::File::create_new(path).unwrap()),
         w,
@@ -173,8 +182,71 @@ fn headless(c: Config, data: &Value) {
     renderer.draw(&gpu, tex.clone(), camera, c.time, c.exposure);
     renderer.graph.finish(&gpu);
     render::check(&gpu);
-    if let Some(path) = c.shot {
-        capture(&gpu, &tex, &path);
+    if c.shot.is_some() || c.clip.is_some() {
+        for _ in 1..12 {
+            renderer.draw(&gpu, tex.clone(), camera, c.time, c.exposure);
+        }
+        renderer.graph.finish(&gpu);
+        if let Some(path) = c.shot {
+            capture(&gpu, &tex, &path);
+        }
+        if let Some(path) = c.clip {
+            use std::{
+                io::Write,
+                process::{Command, Stdio},
+            };
+            let size = format!("{}x{}", c.size[0], c.size[1]);
+            let mut encoder = Command::new("ffmpeg")
+                .args([
+                    "-nostdin",
+                    "-n",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "rawvideo",
+                    "-pixel_format",
+                    "rgba",
+                    "-video_size",
+                    &size,
+                    "-framerate",
+                    "60",
+                    "-i",
+                    "-",
+                    "-an",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "veryfast",
+                    "-crf",
+                    "16",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-threads",
+                    "4",
+                    "-filter_threads",
+                    "4",
+                    "-movflags",
+                    "+faststart",
+                ])
+                .arg(path)
+                .stdin(Stdio::piped())
+                .spawn()
+                .expect("ffmpeg");
+            let mut pipe = encoder.stdin.take().unwrap();
+            for i in 0..300 {
+                let mut pose = camera;
+                let u = i as f32 / 299.;
+                let travel = if c.camera == "style_gorge" { 15. } else { 1.25 };
+                let ease = u * u * (3. - 2. * u);
+                pose.eye += camera.forward() * (travel * ease);
+                pose.yaw += 0.09 * ease;
+                renderer.draw(&gpu, tex.clone(), pose, c.time + i as f32 / 60., c.exposure);
+                pipe.write_all(&readback(&gpu, &tex)).unwrap();
+                let _ = renderer.graph.drain_timings();
+            }
+            drop(pipe);
+            assert!(encoder.wait().unwrap().success());
+        }
     }
     if c.frames > 0 {
         eprintln!("First frame in {:.3}s", started.elapsed().as_secs_f64());
@@ -248,6 +320,79 @@ struct State {
     frames: usize,
     tick: Instant,
     tick_count: usize,
+    last_check: Instant,
+    layouts: [Option<std::time::SystemTime>; 3],
+    preparing: Option<(std::process::Child, bool)>,
+}
+
+fn layout_times() -> [Option<std::time::SystemTime>; 3] {
+    [1, 2, 3].map(|level| {
+        fs::metadata(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join(format!("../model/layouts/gym_f{level}.json")),
+        )
+        .and_then(|m| m.modified())
+        .ok()
+    })
+}
+
+impl State {
+    fn prepare(&mut self, full: bool) {
+        if self.preparing.is_none() {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+            let child = std::process::Command::new(root.join("../terrain/.venv/bin/python"))
+                .arg(root.join("prepare.py"))
+                .spawn()
+                .unwrap();
+            self.preparing = Some((child, full));
+        }
+    }
+    fn refresh(&mut self, config: &Config, data: &mut Value) {
+        if self.last_check.elapsed().as_millis() < 200 {
+            return;
+        }
+        self.last_check = Instant::now();
+        if let Some((child, full)) = &mut self.preparing {
+            let Some(status) = child.try_wait().unwrap() else {
+                return;
+            };
+            let full = *full;
+            self.preparing = None;
+            if !status.success() {
+                eprintln!("Preparation failed. Keeping the previous scene.");
+                return;
+            }
+            let new = load(config);
+            let sun = scene::sunlight(&new, config.minute);
+            if !full && self.scene.reposition(data, &new) {
+                self.renderer.set_sun(sun);
+            } else {
+                self.scene = Rc::new(Scene::load(&self.gpu, &config.root, &new));
+                self.renderer = Renderer::new(
+                    &self.gpu,
+                    self.scene.clone(),
+                    [self.surface.config.width, self.surface.config.height],
+                    self.surface.config.format,
+                    sun,
+                    new["water"].as_f64().unwrap() as f32,
+                );
+            }
+            *data = new;
+            eprintln!("Updated live scene");
+        }
+        let times = layout_times();
+        if times != self.layouts {
+            self.layouts = times;
+            self.prepare(false);
+        }
+    }
+}
+impl Drop for State {
+    fn drop(&mut self) {
+        if let Some((child, _)) = &mut self.preparing {
+            let _ = child.wait();
+        }
+    }
 }
 
 struct App {
@@ -309,6 +454,9 @@ impl ApplicationHandler for App {
             frames: 0,
             tick: Instant::now(),
             tick_count: 0,
+            last_check: Instant::now(),
+            layouts: layout_times(),
+            preparing: None,
         });
     }
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
@@ -384,22 +532,12 @@ impl ApplicationHandler for App {
                     }
                     Equal => self.c.exposure = (self.c.exposure * 1.2).min(20.),
                     Minus => self.c.exposure = (self.c.exposure / 1.2).max(0.05),
-                    KeyR => {
-                        self.data = load(&self.c);
-                        s.scene = Rc::new(Scene::load(&s.gpu, &self.c.root, &self.data));
-                        s.renderer = Renderer::new(
-                            &s.gpu,
-                            s.scene.clone(),
-                            [s.surface.config.width, s.surface.config.height],
-                            s.surface.config.format,
-                            scene::sunlight(&self.data, self.c.minute),
-                            self.data["water"].as_f64().unwrap() as f32,
-                        );
-                    }
+                    KeyR => s.prepare(true),
                     _ => {}
                 }
             }
             WindowEvent::RedrawRequested => {
+                s.refresh(&self.c, &mut self.data);
                 let now = Instant::now();
                 let dt = (now - s.last).as_secs_f32().min(0.05);
                 s.last = now;
@@ -466,7 +604,7 @@ impl ApplicationHandler for App {
 fn main() {
     let c = parse();
     let data = load(&c);
-    if c.shot.is_some() || c.frames > 0 {
+    if c.shot.is_some() || c.clip.is_some() || c.frames > 0 {
         headless(c, &data);
     } else {
         EventLoop::new()

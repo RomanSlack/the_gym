@@ -1,6 +1,7 @@
 struct Camera {
     view: mat4x4f,
     inv: mat4x4f,
+    previous: mat4x4f,
     light: mat4x4f,
     mirror: mat4x4f,
     eye: vec4f, // xyz position, simulation seconds
@@ -98,8 +99,8 @@ fn sky(d:vec3f)->vec3f{
     let horizon=pow(1.-saturate(d.z),3.);
     let evening=1.-smoothstep(-.02,.38,cam.sun.z);
     let a=max(dot(cam.sun.xyz,d),0.);
-    let front=vec3f(.95,1.12,1.25)+vec3f(1.1,.39,.08)*evening;
-    let clear=mix(vec3f(.16,.39,.72),front,horizon);
+    let front=vec3f(.76,.89,1.05)+vec3f(1.1,.39,.08)*evening;
+    let clear=mix(vec3f(.098,.23,.53),front,horizon);
     let beam=vec3f(1.,.82,.57)*(pow(a,8.)*.34+pow(a,400.)*4.+smoothstep(.99996,.99999,a)*60.);
     let cloud=smoothstep(.46,.74,fbm(d.xy*3./max(d.z+.06,.035)+vec2f(cam.eye.w*.003,0)))*smoothstep(.015,.28,d.z);
     return (.012+daylight())*(mix(clear,vec3f(1.35,1.38,1.4),cloud)+beam);
@@ -117,7 +118,7 @@ fn visibility(p:vec3f,n:vec3f)->f32{
               + textureSampleCompareLevel(shadow,compare_sun,uv-t,z));
 }
 fn haze(c:vec3f,d:vec3f,r:f32)->vec3f {
-    let fog=(1.-exp(-max(0.,r-9.)*.00162));
+    let fog=(1.-exp(-max(0.,r-9.)*.00112));
     return mix(c,vec3f(.62,.75,.84)*(.03+daylight())+vec3f(.25,.17,.085)*pow(max(0.,dot(d,cam.sun.xyz)),5.)*daylight(),fog);
 }
 fn light_color()->vec3f {
@@ -189,7 +190,14 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     }
     if k==8u {return base*1.28;}
     if k==1u {
-        let grain=uv*select(vec2f(8.,1.25),vec2f(1.2,8.),axis.z>.65);
+        let beam=base.r>.57;
+        let grain=uv*select(vec2f(8.,1.25),vec2f(1.2,8.),axis.z>.65 || beam);
+        if beam {
+            let strip=uv.y*19.;
+            let ring=fbm(uv*vec2f(1.,29.)+floor(strip));
+            let seam=1.-smoothstep(0.,.05,min(fract(strip),1.-fract(strip)));
+            base*=vec3f(.71,.80,1.09)*(.65+.60*ring+.145*hash(vec2f(floor(strip),4.))-.21*seam*detail);
+        }
         let vein=fbm(grain+noise(uv*.33)*3.);
         let fiber=sin(vein*58.)*detail;
         base*=.58+.64*vein+.11*fiber;
@@ -199,7 +207,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
         let cloud=fbm(q*1.7);
         let grit=noise(q*46.);
         let coarse=fbm(q*.28);
-        let relief=vec3f(cloud-.5,coarse-.5,grit-.5);
+        let relief=vec3f(cloud-.5,coarse-.5,grit-.5)*select(1.,.1,k==2u && base.r>.3);
         let variation=.48+cloud*.58+coarse*.52+(grit-.5)*detail*.32;
         base*=mix(variation,1.,.68*step(.3,base.r)*step(abs(p.x+18.),12.));
         n=normalize(n+relief*select(.19,.37,k==6u));
@@ -214,7 +222,15 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
         return base*(.61+1.2*streak)*(.1+daylight());
     } else {
         let micro=detail*(noise(uv*120.)-.5);
-        base*=1.+micro*select(.08,.25,k==9u);
+        base*=1.+micro*select(.08,.38,k==9u);
+        if k==9u && n.z>.96 {
+            let tile=fract(uv);
+            let dist=min(tile,1.-tile);
+            let joint=1.-smoothstep(0.,max(.002,footprint),min(dist.x,dist.y));
+            let fleck=step(.85,micro+.5);
+            base*=vec3f(.79,.88,.98)*(1.-joint*.52*min(1.,.004/max(.0001,footprint))
+                   +.05*(hash(floor(uv))-.5)+.42*fleck);
+        }
         rough=clamp(rough+.04*micro,.05,1.);
     }
     let sun=cam.sun.xyz;
@@ -224,9 +240,9 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     let diffuse=max(dot(n,sun),0.);
     let wing=smoothstep(-36.,-32.,p.x)*(1.-smoothstep(-7.,-6.38,p.x))*smoothstep(-46.,-43.,p.y)*(1.-smoothstep(13.,17.,p.y))*(1.-smoothstep(4.,5.9,p.z));
     let up=n.z*.5+.5;
-    let outside=mix(vec3f(.23,.21,.16),vec3f(.61,.77,1.),up)*(.02+.82*daylight());
+    let outside=mix(vec3f(.16,.14,.105),vec3f(.58,.70,.85),up)*(.02+.61*daylight());
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
-    let bounce=vec3f(.31,.258,.207)*(.62+.54*up)+vec3f(.49,.61,.73)*spill*(.43+max(n.x,0.));
+    let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     let ambient=mix(outside,bounce,wing);
     let h=normalize(sun+v);
     let a2=pow(max(.08,rough),4.);
@@ -290,15 +306,16 @@ fn cutout(i:Varying) {
     let q=vec2f(p.x,p.y+t*.68);
     let a=fbm(q*vec2f(1.4,2.8)+vec2f(.43*t,0));
     let b=fbm(q*vec2f(4.,7.)-vec2f(.6*t,t));
-    let n=normalize(vec3f((a-.5)*.31,(b-.5)*.43,1.));
+    let ripple=sin(19.*q.y+9.*a+3.*sin(q.x*.8+t*.64));
+    let n=normalize(vec3f((a-.5)*.16,(b-.5)*.245+.022*ripple,1.));
     let dir=reflect(-v,n);
-    let fresnel=.04+.92*pow(1.-saturate(dot(v,n)),4.);
+    let fresnel=.023+.958*pow(1.-saturate(dot(v,n)),5.);
     let uv=i.clip.xy/cam.size.xy+n.xy*.115;
     let s=textureSampleLevel(reflection,linear_sampler,uv,0.);
     let reflected=mix(sky(dir),s.rgb,s.a*(1.-smoothstep(.2,3.,abs(p.z-cam.sun.w))));
     let sunlit=visibility(p,n)*daylight();
     let sparkle=pow(saturate(dot(dir,cam.sun.xyz)),520.)*sunlit;
-    let body=i.albedo*vec3f(1.05,.57,.65)*(.48+.72*sunlit+.42*a)*(.09+daylight());
+    let body=i.albedo*vec3f(1.7,.48,.49)*(.48+.72*sunlit+.42*a)*(.09+daylight());
     let foam=smoothstep(.21,.8,1.-abs(i.n.z))*(.22+.78*b);
     let c=mix(body,reflected,fresnel)+light_color()*sparkle*4.+vec3f(.68,.79,.79)*foam*daylight();
     return vec4f(haze(c,-v,distance(p,cam.eye.xyz)),.78+.22*fresnel);
@@ -310,7 +327,36 @@ fn cutout(i:Varying) {
 fn eye_distance(p:vec2i)->f32{
     return .035/max(.000001,textureLoad(depth,p,0));
 }
-@fragment fn fs_post(@builtin(position) frag:vec4f)->@location(0) vec4f{
+struct Resolve {
+    @location(0) output:vec4f,
+    @location(1) history:vec4f,
+}
+@group(0) @binding(10) var history:texture_2d<f32>;
+// Reproject with cubic weights. Merge the two middle taps on each axis.
+fn sample_history(uv:vec2f)->vec4f{
+    let px=uv*cam.size.xy;
+    let center=floor(px-.5)+.5;
+    let f=px-center;
+    let w0= -.5*f*(1.-f)*(1.-f);
+    let w3= -.5*f*f*(1.-f);
+    let w2=f*(.5+f*(2.-1.5*f));
+    let mid=1.-w0-w3;
+    let p=(center+w2/mid)/cam.size.xy;
+    let lo=(center-1.)/cam.size.xy;
+    let hi=(center+2.)/cam.size.xy;
+    let c=textureSampleLevel(history,linear_sampler,p,0.);
+    let x=w0.x*textureSampleLevel(history,linear_sampler,vec2f(lo.x,p.y),0.)
+        +w3.x*textureSampleLevel(history,linear_sampler,vec2f(hi.x,p.y),0.);
+    let y=w0.y*textureSampleLevel(history,linear_sampler,vec2f(p.x,lo.y),0.)
+        +w3.y*textureSampleLevel(history,linear_sampler,vec2f(p.x,hi.y),0.);
+    return (c*mid.x*mid.y+x*mid.y+y*mid.x)/(1.-(1.-mid.x)*(1.-mid.y));
+}
+fn film(col:vec3f)->vec3f {
+    let x=max(vec3f(0),col);
+    let y=saturate(x*(2.51*x+.06)/(x*(2.43*x+.59)+.14));
+    return mix(y,vec3f(dot(y,vec3f(.2126,.7152,.0722))),.09);
+}
+@fragment fn fs_post(@builtin(position) frag:vec4f)->Resolve{
     let px=vec2i(frag.xy);
     let uv=frag.xy/cam.size.xy;
     let scene=textureLoad(color,px,0);
@@ -341,7 +387,26 @@ fn eye_distance(p:vec2i)->f32{
         col+=glow*.008;
     }
     let lens=uv-.5;
-    let x=max(vec3f(0),col*cam.size.z*(1.-.38*dot(lens,lens)));
-    let toned=saturate(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14));
-    return vec4f(toned,1);
+    let exposure=cam.size.z*(1.-.38*dot(lens,lens));
+    var result=film(col*exposure);
+    let world=cam.inv*vec4f(uv*vec2f(2,-2)+vec2f(-1,1),textureLoad(depth,px,0),1.);
+    let prev=cam.previous*world;
+    let at=prev.xy/prev.w*vec2f(.5,-.5)+.5;
+    if cam.size.w>0. && prev.w>0. && all(abs(at-.5)<vec2f(.5)) {
+        let old=sample_history(at);
+        var lo=result;
+        var hi=result;
+        for(var j=0;j<9;j++){
+            let tap=textureLoad(color,px+vec2i(j%3-1,j/3-1),0);
+            let sample=film(tap.rgb*exposure);
+            lo=min(lo,sample);
+            hi=max(hi,sample);
+        }
+        let motion=length((uv-at)*cam.size.xy);
+        let confidence=1.-smoothstep(.01,.065,abs(old.a-prev.w*z)/max(.25,z));
+        let moving=smoothstep(1.,5.,motion);
+        let weight=mix(.81,.68,moving)*mix(1.,confidence,moving);
+        result=mix(result,clamp(old.rgb,lo-.018,hi+.018),weight);
+    }
+    return Resolve(vec4f(result,1.),vec4f(result,z));
 }

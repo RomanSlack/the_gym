@@ -62,12 +62,26 @@ pub fn sunlight(scene: &Value, minute: u32) -> Vec3 {
     (basis.transpose() * (sky.sun.pos_ecef - anchor).normalize()).as_vec3()
 }
 
+fn placements(values: &Value) -> impl Iterator<Item = Mat4> + '_ {
+    values.as_array().unwrap().iter().map(|m| {
+        Mat4::from_cols_array(&std::array::from_fn(|i| m[i].as_f64().unwrap() as f32)).transpose()
+    })
+}
+
+fn instance(m: Mat4, mid: Vec3, half: Vec3) -> (Mat4, Vec3, Vec3) {
+    let extent = m.x_axis.truncate().abs() * half.x
+        + m.y_axis.truncate().abs() * half.y
+        + m.z_axis.truncate().abs() * half.z;
+    (m, m.transform_point3(mid), extent + Vec3::splat(0.16))
+}
+
 pub struct Batch {
     pub indices: std::ops::Range<u32>,
     pub base: i32,
     pub kind: u32,
     pub equipment: bool,
-    pub instances: Vec<(Mat4, Vec3, Vec3)>,
+    pub instances: std::cell::RefCell<Vec<(Mat4, Vec3, Vec3)>>,
+    layout: Option<(String, Vec3, Vec3)>,
 }
 
 pub struct Scene {
@@ -86,6 +100,28 @@ fn take<'a>(data: &mut &'a [u8], n: usize) -> &'a [u8] {
 }
 
 impl Scene {
+    // The exporter packs each movable prototype once with an identity transform.
+    pub fn reposition(&self, old: &Value, new: &Value) -> bool {
+        let before = old["models"].as_object().unwrap();
+        let after = new["models"].as_object().unwrap();
+        if !before.keys().eq(after.keys())
+            || before
+                .iter()
+                .any(|(k, v)| v.as_array().unwrap().len() != after[k].as_array().unwrap().len())
+        {
+            return false;
+        }
+        for batch in &self.batches {
+            if let Some((name, mid, half)) = &batch.layout {
+                let mut instances = batch.instances.borrow_mut();
+                for (item, m) in instances.iter_mut().zip(placements(&after[name])) {
+                    *item = instance(m, *mid, *half);
+                }
+            }
+        }
+        true
+    }
+
     pub fn load(gpu: &GpuContext, root: &Path, data: &Value) -> Self {
         let mut verts = Vec::new();
         let mut indices = Vec::new();
@@ -96,15 +132,11 @@ impl Scene {
             let bytes = fs::read(root.join(name)).unwrap();
             let mut buf = bytes.as_slice();
             assert_eq!(take(&mut buf, 4), b"GYM1");
-            let transforms: Vec<_> = placements
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|m| {
-                    Mat4::from_cols_array(&std::array::from_fn(|i| m[i].as_f64().unwrap() as f32))
-                        .transpose()
-                })
-                .collect();
+            let transforms: Vec<_> = self::placements(placements).collect();
+            let movable = !matches!(
+                name.as_str(),
+                "shell.bin" | "architecture.bin" | "landscape.bin"
+            );
             while !buf.is_empty() {
                 let [nv, ni, nm, kind]: [u32; 4] = bytemuck::pod_read_unaligned(take(&mut buf, 16));
                 let [x, y, z, a, b, c]: [f32; 6] = bytemuck::pod_read_unaligned(take(&mut buf, 24));
@@ -120,13 +152,15 @@ impl Scene {
                 for _ in 0..nm {
                     let local =
                         Mat4::from_cols_array(&bytemuck::pod_read_unaligned(take(&mut buf, 64)));
-                    for world in &transforms {
-                        let m = *world * local;
-                        let extent = m.x_axis.truncate().abs() * half.x
-                            + m.y_axis.truncate().abs() * half.y
-                            + m.z_axis.truncate().abs() * half.z;
-                        instances.push((m, m.transform_point3(mid), extent + Vec3::splat(0.16)));
+                    if movable {
+                        assert_eq!(nm, 1);
+                        assert_eq!(local, Mat4::IDENTITY);
                     }
+                    instances.extend(
+                        transforms
+                            .iter()
+                            .map(|world| instance(*world * local, mid, half)),
+                    );
                 }
                 count += instances.len();
                 triangles += instances.len() * ni as usize / 3;
@@ -135,7 +169,8 @@ impl Scene {
                     base,
                     kind,
                     equipment: name.starts_with("eq_"),
-                    instances,
+                    instances: instances.into(),
+                    layout: movable.then(|| (name.clone(), mid, half)),
                 });
             }
         }
