@@ -1,0 +1,72 @@
+# The Gym live viewer
+
+Run from the Gym checkout. The Rust package links the sibling
+`../simulate_the_world/engine/layers` crates for render-core, planet-shape and
+celestial. The window, scene adapter and shaders belong to this repo. This is a
+standalone viewer, separate from the planetary Dive application.
+
+```sh
+viewer/live
+viewer/live --camera gym_den_river --utc 14:30
+viewer/live --camera shangri_la --size 1444x900
+viewer/live --camera gymnation --size 1600x900
+viewer/live --list
+```
+
+Drag or use arrow keys to look. WASD moves, Q/E change height, left Shift moves
+faster. Space pauses motion, +/- changes exposure, T/G changes solar time by
+30 minutes, Escape exits. In Elverum, keys 1 through 8 jump to gorge, river
+den, F1, F2, F3, stair, glass and aerial. R prepares and reloads the main scene.
+Saving a gym_f1, gym_f2 or gym_f3 layout starts an automatic background refresh.
+Moves reuse GPU geometry. Changed counts or prototypes trigger a full reload.
+The two studies are separate sets and do not write to the real layouts.
+
+## Local dependencies
+
+Rust 1.92.0, Vulkan, the STW build dependencies and the Gym's terrain Python
+environment (numpy, scipy, Pillow, shapely, pyproj). FFmpeg is needed for clips.
+Use viewer/live --prepare for a cache refresh without a window. The original
+generated shell and equipment in construction/out/viewer must already exist.
+A fresh project lacking them needs construction/viewer_export.py on stage 5.
+The site needs the finished terrain, voids, forest points, ravine data and SR16.
+Generated viewer buffers stay under construction/out/live. No Blender process
+is needed to render, move machines, change lights or edit the viewer.
+
+The site uses EPSG 25833, origin 303729 E / 6763432 N, rotation 59 degrees,
+F1 at 496.30 m. The sun uses 21 June 2026 at 14:30 UTC by default, with
+meridian convergence accounted for. Camera positions use local metres. The
+hotel and weight-room studies use local luminaires, estimated camera parameters
+and substitute equipment. Neither photograph is a texture or backdrop.
+
+## Repeatable checks
+
+```sh
+viewer/live --camera shangri_la --size 1444x900 --shot /tmp/day.png
+viewer/live --camera gymnation --size 1600x900 --shot /tmp/dark.png
+terrain/.venv/bin/python viewer/compare.py --hotel /tmp/day.png
+terrain/.venv/bin/python viewer/compare.py /tmp/dark.png
+viewer/bench shangri_la 620
+viewer/bench gymnation 620
+viewer/bench gym_f3_floor 620
+```
+
+Choose unused filenames for shots or --clip file.mp4. PNGs settle temporal
+history over 12 frames. Benchmark the built binary with no open viewer sharing
+the GPU lock. The bench saves pass statistics and 100 ms clock samples.
+Short headless runs exclude scene upload, initial shadow maps, vsync and encoding.
+
+Open gallery/2026-12-17/Hotel.html or Compare.html locally. Reference photographs
+and full captures stay on this desktop. Attribution and original links are in
+the gallery. The score is mean absolute difference of 8-bit RGB channels after
+resizing to 980 pixels wide and applying a six-pixel Gaussian. Lower is closer
+in broad tone and arrangement. It cannot establish realism or geometry accuracy.
+
+## Boundaries
+
+Main campus geometry extends the clipped export programmatically. Some furniture
+and rooms are simplified. The old maze's wall bars move only for the known E-to-F
+layout change after triangle membership verification. Material maps, labels,
+indirect lighting, reflections, canopy tiers and distant water are approximations.
+The hotel enables a second planar reflection for the floor. The studies use
+different finishes, room light parameters and analytic reflection terms in the
+same shader. Compare both rooms after changes. This is not an unseen-scene test.

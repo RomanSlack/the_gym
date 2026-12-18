@@ -12,6 +12,8 @@ const LAMPS: ResourceId = ResourceId::Shared("gym.lamps");
 const SHADOW: ResourceId = ResourceId::Shared("gym.sun");
 const REFLECTION: ResourceId = ResourceId::Shared("gym.reflection");
 const MIRROR_Z: ResourceId = ResourceId::Shared("gym.reflection.z");
+const FLOOR: ResourceId = ResourceId::Shared("gym.floor");
+const FLOOR_Z: ResourceId = ResourceId::Shared("gym.floor.z");
 const COLOR: ResourceId = ResourceId::Shared("gym.color");
 const Z: ResourceId = ResourceId::Shared("gym.z");
 const PREVIOUS: ResourceId = ResourceId::Shared("gym.previous");
@@ -32,6 +34,7 @@ struct Uniform {
     sun: Vec4,
     size: Vec4,
     plane: Vec4,
+    ambient: Vec4,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -40,6 +43,7 @@ enum Stage {
     Sun,
     Fixtures,
     Mirror,
+    Floor,
     Solid,
     Canopy,
     River,
@@ -113,6 +117,18 @@ impl Pass for Draw {
                 }),
                 &[],
             ),
+            Stage::Floor => (
+                "gym.floor",
+                &[ColorTarget {
+                    id: FLOOR,
+                    clear: Some(wgpu::Color::TRANSPARENT),
+                }],
+                Some(DepthTarget {
+                    id: FLOOR_Z,
+                    clear: Some(0.),
+                }),
+                &[SHADOW, CONTACT, LAMPS],
+            ),
             Stage::Mirror => (
                 "gym.reflection",
                 MIRROR,
@@ -129,7 +145,7 @@ impl Pass for Draw {
                     id: Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT, LAMPS],
+                &[SHADOW, CONTACT, LAMPS, FLOOR],
             ),
             Stage::River => ("gym.river", HDR_LOAD, LOAD_Z, &[SHADOW, REFLECTION]),
             Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION]),
@@ -163,6 +179,7 @@ impl Pass for Draw {
         let matrix = match self.stage {
             Stage::Sun => u.light,
             Stage::Mirror => u.mirror,
+            Stage::Floor => u.view * Mat4::from_scale(Vec3::new(1., 1., -1.)),
             _ => u.view,
         };
         let frustum = planes(matrix);
@@ -176,6 +193,7 @@ impl Pass for Draw {
                 Stage::Contact => b.equipment,
                 Stage::Canopy => matches!(b.kind, 11 | 16),
                 Stage::Solid => !matches!(b.kind, 4 | 7 | 11 | 15 | 16),
+                Stage::Floor => !matches!(b.kind, 4 | 7 | 16),
                 Stage::Glass => b.kind == 7,
                 Stage::River => b.kind == 4,
                 Stage::Mirror => {
@@ -197,13 +215,16 @@ impl Pass for Draw {
                     let height = u.sun.w - reflected_eye.z;
                     let near = (center.z - extent.z - u.sun.w).max(0.);
                     let far = center.z + extent.z - u.sun.w;
-                    let offset = reflected_eye - Vec3::new(0., -24., 0.);
-                    let half = Vec3::new(14., 72., 0.);
-                    let mid = (near + far) * 0.5;
-                    let q = (center - Vec3::new(0., -24., 0.)) * height + offset * mid;
-                    let size =
-                        half * (height + far) + extent * height + offset.abs() * (far - near) * 0.5;
-                    if height > 0. && (q.x.abs() > size.x || q.y.abs() > size.y) {
+                    // An affine inequality at each side of the pool. Use the
+                    // extremal height for that side, not a bound on all four.
+                    let min = Vec3::new(-9., -96., 0.);
+                    let max = Vec3::new(14., 43., 0.);
+                    let left = reflected_eye - min;
+                    let right = max - reflected_eye;
+                    let lower = (center + extent - min) * height + (left * near).max(left * far);
+                    let upper = (max - center + extent) * height + (right * near).max(right * far);
+                    let margin = lower.min(upper);
+                    if height > 0. && margin.x.min(margin.y) < 0. {
                         continue;
                     }
                 }
@@ -299,8 +320,9 @@ impl Renderer {
             mirror: Mat4::IDENTITY,
             eye: Vec4::ZERO,
             sun: sun.extend(water),
+            ambient: scene.ambient,
             plane: if scene.studio {
-                Vec4::new(-1., 0., 0., -12.10)
+                scene.plane
             } else {
                 Vec4::new(0., 0., 1., -water)
             },
@@ -312,7 +334,16 @@ impl Renderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mut graph = FrameGraph::new(gpu, 6);
+        let mut graph = FrameGraph::new(gpu, if scene.polished { 7 } else { 6 });
+        let (fw, fh) = if scene.polished {
+            (w.div_ceil(2), h.div_ceil(2))
+        } else {
+            (1, 1)
+        };
+        let floor = texture(gpu, fw, fh, HDR, Usage::TEXTURE_BINDING);
+        let floor_view = floor.create_view(&Default::default());
+        graph.import_texture(FLOOR, floor);
+        graph.import_texture(FLOOR_Z, texture(gpu, fw, fh, DEPTH, Usage::empty()));
         let mut shadows = FrameGraph::new(gpu, 3);
         let lamps = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
         let lamps_view = lamps.create_view(&Default::default());
@@ -362,12 +393,16 @@ impl Renderer {
             (Stage::Fixtures, "vs_fixture", Some("fs_fixture")),
             (Stage::Sun, "vs_sun", Some("fs_sun")),
             (Stage::Mirror, "vs_mirror", Some("fs_mirror")),
+            (Stage::Floor, "vs_floor", Some("fs_floor")),
             (Stage::Solid, "vs_scene", Some("fs_opaque")),
             (Stage::Canopy, "vs_scene", Some("fs_canopy")),
             (Stage::River, "vs_scene", Some("fs_water")),
             (Stage::Glass, "vs_scene", Some("fs_glass")),
             (Stage::Post, "vs_screen", Some("fs_post")),
         ] {
+            if stage == Stage::Floor && !scene.polished {
+                continue;
+            }
             let layouts = [
                 wgpu::VertexBufferLayout {
                     array_stride: 48,
@@ -434,7 +469,7 @@ impl Renderer {
             }];
             if matches!(
                 stage,
-                Stage::Mirror | Stage::Solid | Stage::Canopy | Stage::River
+                Stage::Mirror | Stage::Solid | Stage::Canopy | Stage::Floor | Stage::River
             ) {
                 entries.push(Entry {
                     binding: 1,
@@ -451,7 +486,10 @@ impl Renderer {
                     resource: scene.lights.as_entire_binding(),
                 });
             }
-            if matches!(stage, Stage::Solid | Stage::Mirror | Stage::Canopy) {
+            if matches!(
+                stage,
+                Stage::Solid | Stage::Mirror | Stage::Canopy | Stage::Floor
+            ) {
                 entries.push(Entry {
                     binding: 12,
                     resource: Res::TextureView(&lamps_view),
@@ -467,6 +505,12 @@ impl Renderer {
                 entries.push(Entry {
                     binding: 8,
                     resource: scene.cells.as_entire_binding(),
+                });
+            }
+            if stage == Stage::Solid {
+                entries.push(Entry {
+                    binding: 13,
+                    resource: Res::TextureView(&floor_view),
                 });
             }
             if matches!(stage, Stage::River | Stage::Glass) {
@@ -494,6 +538,7 @@ impl Renderer {
             if matches!(
                 stage,
                 Stage::Post
+                    | Stage::Solid
                     | Stage::Glass
                     | Stage::River
                     | Stage::Canopy

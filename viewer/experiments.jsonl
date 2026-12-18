@@ -1,0 +1,46 @@
+{"scene": "gymnation", "pass_number": 1, "blurred_mae": 16.2, "verdict": "iteration"}
+{"scene": "gymnation", "pass_number": 2, "blurred_mae": 16.1, "verdict": "iteration"}
+{"scene": "gymnation", "pass_number": 3, "blurred_mae": 18.6, "verdict": "iteration"}
+{"scene": "gymnation", "pass_number": 4, "blurred_mae": 14.5, "verdict": "iteration"}
+{"scene": "gymnation", "pass_number": 5, "blurred_mae": 15.3, "verdict": "iteration"}
+{"scene": "gymnation", "pass_number": 6, "blurred_mae": 14.1, "verdict": "selected"}
+{"scene": "shangri_la", "pass_number": 1, "blurred_mae": 51.8, "verdict": "iteration"}
+{"scene": "shangri_la", "pass_number": 2, "blurred_mae": 48.8, "verdict": "iteration"}
+{"scene": "shangri_la", "pass_number": 3, "blurred_mae": 41.1, "verdict": "iteration"}
+{"scene": "shangri_la", "pass_number": 4, "blurred_mae": 37.9, "verdict": "iteration"}
+{"scene": "shangri_la", "pass_number": 5, "blurred_mae": 36.1, "verdict": "iteration"}
+{"scene": "shangri_la", "pass_number": 6, "blurred_mae": 33.7, "verdict": "selected"}
+{"run": "20261217-200944-style_gorge", "desktop_active": true, "summary": "style_gorge 520 frames, 239.48 fps wall, p50/p95/p99 ms GPU [3.998, 4.878, 5.342], CPU record [0.867, 1.206, 1.348], submit interval [4.057, 4.978, 5.390]"}
+{"run": "20261217-200948-gym_den_river", "desktop_active": true, "summary": "gym_den_river 520 frames, 290.51 fps wall, p50/p95/p99 ms GPU [3.375, 4.069, 4.398], CPU record [0.707, 0.902, 1.124], submit interval [3.399, 4.128, 4.496]"}
+{"run": "20261217-201645-gym_f2_machines", "desktop_active": true, "summary": "gym_f2_machines 450 frames, 120.42 fps wall, p50/p95/p99 ms GPU [8.191, 9.122, 9.307], CPU record [1.211, 1.593, 1.884], submit interval [8.229, 9.197, 9.435]"}
+{"run": "20261217-201835-gym_f2_machines", "desktop_active": true, "summary": "gym_f2_machines 520 frames, 176.86 fps wall, p50/p95/p99 ms GPU [5.555, 6.500, 6.765], CPU record [1.139, 1.446, 1.659], submit interval [5.608, 6.545, 7.069]"}
+{"run": "20261217-201840-style_gorge", "desktop_active": true, "summary": "style_gorge 520 frames, 168.89 fps wall, p50/p95/p99 ms GPU [5.799, 6.756, 7.291], CPU record [1.535, 1.985, 2.139], submit interval [5.840, 6.839, 7.394]"}
+{"run": "20261217-201844-gym_den_river", "desktop_active": true, "summary": "gym_den_river 520 frames, 172.32 fps wall, p50/p95/p99 ms GPU [5.790, 6.750, 7.145], CPU record [1.240, 1.564, 1.832], submit interval [5.800, 6.928, 7.648]"}
+{"run": "20261217-202302-gym_f1_hall", "desktop_active": true, "summary": "gym_f1_hall 600 frames, 189.15 fps wall, p50/p95/p99 ms GPU [5.170, 5.884, 6.064], CPU record [1.814, 1.974, 2.134], submit interval [5.218, 5.888, 6.198]"}
+{"run": "20261217-202306-site_aerial", "desktop_active": true, "summary": "site_aerial 600 frames, 129.38 fps wall, p50/p95/p99 ms GPU [7.547, 8.374, 8.649], CPU record [2.335, 2.867, 3.291], submit interval [7.633, 8.508, 8.865]"}
+{"run": "20261217-202313-gym_f3_floor", "desktop_active": true, "summary": "gym_f3_floor 600 frames, 135.80 fps wall, p50/p95/p99 ms GPU [7.169, 7.982, 8.586], CPU record [2.011, 2.396, 2.632], submit interval [7.268, 8.304, 8.804]"}
+{"run": "20261217-202939-style_gorge", "desktop_active": true, "summary": "style_gorge 580 frames, 141.63 fps wall, p50/p95/p99 ms GPU [6.948, 7.624, 7.827], CPU record [2.226, 2.471, 2.722], submit interval [7.038, 7.643, 7.939]"}
+{"run": "20261217-203028-style_gorge", "desktop_active": true, "summary": "style_gorge 450 frames, 136.28 fps wall, p50/p95/p99 ms GPU [7.236, 7.937, 8.271], CPU record [2.270, 2.585, 2.901], submit interval [7.297, 8.015, 8.261]"}
+{"run": "20261217-204216-gymnation", "desktop_active": true, "summary": "gymnation 640 frames, 377.34 fps wall, p50/p95/p99 ms GPU [2.571, 3.104, 3.396], CPU record [0.121, 0.219, 0.280], submit interval [2.612, 3.116, 3.492]"}
+{"run": "20261217-204218-style_gorge", "desktop_active": true, "summary": "style_gorge 640 frames, 129.37 fps wall, p50/p95/p99 ms GPU [7.514, 8.503, 8.830], CPU record [2.298, 3.114, 8.680], submit interval [7.613, 8.708, 10.091]"}
+{"run": "20261217-204225-gym_den_river", "desktop_active": true, "summary": "gym_den_river 640 frames, 129.24 fps wall, p50/p95/p99 ms GPU [7.629, 8.895, 9.316], CPU record [2.121, 2.655, 2.980], submit interval [7.683, 8.959, 9.492]"}
+{"run": "20261217-204231-gym_f2_machines", "desktop_active": true, "summary": "gym_f2_machines 640 frames, 138.76 fps wall, p50/p95/p99 ms GPU [7.035, 8.002, 8.484], CPU record [2.032, 2.580, 2.899], submit interval [7.120, 8.209, 8.699]"}
+{"run": "20261217-204238-gym_f3_floor", "desktop_active": true, "summary": "gym_f3_floor 640 frames, 122.69 fps wall, p50/p95/p99 ms GPU [7.943, 9.091, 10.016], CPU record [2.313, 3.276, 5.005], submit interval [8.066, 9.398, 11.781]"}
+{"run": "20261217-204245-site_aerial", "desktop_active": true, "summary": "site_aerial 640 frames, 101.80 fps wall, p50/p95/p99 ms GPU [9.758, 10.524, 10.935], CPU record [2.523, 2.906, 3.300], submit interval [9.807, 10.635, 11.042]"}
+{"run": "20261217-204403-site_aerial", "desktop_active": true, "summary": "site_aerial 480 frames, 153.28 fps wall, p50/p95/p99 ms GPU [6.405, 7.146, 7.496], CPU record [1.453, 1.636, 1.789], submit interval [6.449, 7.220, 7.651]"}
+{"run": "20261217-204408-gym_f3_floor", "desktop_active": true, "summary": "gym_f3_floor 480 frames, 132.23 fps wall, p50/p95/p99 ms GPU [7.507, 8.134, 8.396], CPU record [2.083, 2.453, 2.832], submit interval [7.523, 8.240, 8.510]"}
+{"run": "20261217-204413-style_gorge", "desktop_active": true, "summary": "style_gorge 480 frames, 138.64 fps wall, p50/p95/p99 ms GPU [7.020, 7.959, 8.247], CPU record [1.968, 2.354, 2.616], submit interval [7.111, 8.036, 8.332]"}
+{"run": "20261217-204522-gym_f3_floor", "desktop_active": true, "summary": "gym_f3_floor 520 frames, 119.40 fps wall, p50/p95/p99 ms GPU [8.273, 8.971, 9.261], CPU record [2.279, 2.975, 4.197], submit interval [8.324, 9.115, 9.743]"}
+{"run": "20261217-204528-gym_f1_hall", "desktop_active": true, "summary": "gym_f1_hall 520 frames, 167.81 fps wall, p50/p95/p99 ms GPU [5.749, 6.808, 7.170], CPU record [1.936, 2.677, 3.188], submit interval [5.871, 6.861, 7.249]"}
+{"run": "20261217-204533-gym_den_river", "desktop_active": true, "summary": "gym_den_river 520 frames, 131.32 fps wall, p50/p95/p99 ms GPU [7.557, 8.678, 9.055], CPU record [2.143, 2.648, 3.203], submit interval [7.577, 8.738, 9.205]"}
+{"run": "20261217-205357-shangri_la", "desktop_active": true, "summary": "shangri_la 620 frames, 349.79 fps wall, p50/p95/p99 ms GPU [2.764, 3.229, 3.524], CPU record [0.183, 0.338, 0.400], submit interval [2.800, 3.330, 3.656]"}
+{"run": "20261217-205400-gymnation", "desktop_active": true, "summary": "gymnation 620 frames, 380.35 fps wall, p50/p95/p99 ms GPU [2.550, 2.986, 3.262], CPU record [0.133, 0.250, 0.294], submit interval [2.579, 3.080, 3.471]"}
+{"run": "20261217-205402-style_gorge", "desktop_active": true, "summary": "style_gorge 620 frames, 134.91 fps wall, p50/p95/p99 ms GPU [7.276, 8.068, 8.349], CPU record [2.028, 2.465, 3.340], submit interval [7.328, 8.137, 8.603]"}
+{"run": "20261217-205409-gym_den_river", "desktop_active": true, "summary": "gym_den_river 620 frames, 129.78 fps wall, p50/p95/p99 ms GPU [7.658, 8.651, 9.105], CPU record [2.267, 2.936, 3.298], submit interval [7.678, 8.741, 9.330]"}
+{"run": "20261217-205415-gym_f3_floor", "desktop_active": true, "summary": "gym_f3_floor 620 frames, 111.35 fps wall, p50/p95/p99 ms GPU [8.900, 10.130, 10.464], CPU record [2.754, 3.721, 4.282], submit interval [9.014, 10.768, 11.303]"}
+{"run": "20261217-205423-site_aerial", "desktop_active": true, "summary": "site_aerial 620 frames, 141.82 fps wall, p50/p95/p99 ms GPU [6.826, 8.062, 8.522], CPU record [1.687, 2.355, 2.646], submit interval [6.858, 8.393, 9.145]"}
+{"run": "20261217-205429-gym_f1_hall", "desktop_active": true, "summary": "gym_f1_hall 620 frames, 167.59 fps wall, p50/p95/p99 ms GPU [5.848, 6.487, 6.820], CPU record [1.893, 2.411, 2.862], submit interval [5.920, 6.666, 7.260]"}
+{"run": "20261217-205435-gym_f2_machines", "desktop_active": true, "summary": "gym_f2_machines 620 frames, 138.32 fps wall, p50/p95/p99 ms GPU [7.120, 7.745, 8.056], CPU record [2.124, 2.918, 3.274], submit interval [7.200, 7.933, 8.340]"}
+{"run": "20261217-205529-gym_f3_floor", "desktop_active": true, "summary": "gym_f3_floor 620 frames, 132.62 fps wall, p50/p95/p99 ms GPU [7.399, 8.399, 8.952], CPU record [2.288, 3.073, 3.517], submit interval [7.455, 8.533, 9.169]"}
+{"run": "20261217-205536-style_gorge", "desktop_active": true, "summary": "style_gorge 620 frames, 138.87 fps wall, p50/p95/p99 ms GPU [7.037, 7.839, 8.206], CPU record [2.017, 2.301, 2.581], submit interval [7.098, 7.849, 8.384]"}
+{"run": "20261217-205542-gym_den_river", "desktop_active": true, "summary": "gym_den_river 620 frames, 134.22 fps wall, p50/p95/p99 ms GPU [7.380, 8.288, 8.546], CPU record [2.278, 3.558, 4.304], submit interval [7.442, 8.496, 8.931]"}

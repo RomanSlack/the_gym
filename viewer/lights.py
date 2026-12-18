@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 
-def write(model, out):
+def write(model, out, limit=256):
     fixtures = []
     for f in model["furnishings"]:
         light = f.get("light")
@@ -28,7 +28,7 @@ def write(model, out):
     down = ((lights[:,0] < -6.) & (lights[:,0] > -35.) & (lights[:,1] < 16.) &
             (lights[:,2] > -9.76) & (lights[:,6] < -.75))
     lights = np.concatenate((lights[down], lights[~down]))
-    lights[min(256, int(down.sum())):,14] = -1.
+    lights[min(limit, int(down.sum())):,14] = -1.
     # 2 m squares, four floors. Cull lamps in the rooms above and below.
     y,x = np.mgrid[-43:36:2,-39:40:2]
     grid = []

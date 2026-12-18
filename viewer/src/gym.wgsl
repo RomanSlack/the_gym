@@ -7,7 +7,8 @@ struct Camera {
     eye: vec4f, // xyz position, simulation seconds
     sun: vec4f, // unit local direction, pool elevation
     size: vec4f,
-    plane: vec4f, // pixel dimensions, exposure
+    plane: vec4f,
+    ambient: vec4f,
 }
 @group(0) @binding(0) var<uniform> cam: Camera;
 @group(0) @binding(1) var shadow: texture_depth_2d;
@@ -101,7 +102,7 @@ fn grounding(p:vec3f,n:vec3f)->f32 {
 @fragment fn fs_sun(i:Varying){cutout(i);}
 
 @group(0) @binding(12) var fixture_map:texture_depth_2d;
-fn tiles()->u32 {return select(16u,8u,cam.plane.x!=0.);}
+fn tiles()->u32 {return select(16u,8u,cam.plane.z==0.);}
 fn tile(id:u32)->vec2f {return vec2f(f32(id%tiles()),f32(id/tiles()))+.5;}
 @vertex fn vs_fixture(v:Vertex)->Varying{
     var i=local(v,cam.light);
@@ -227,7 +228,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     let metal=select(i.surface.y,0.,k==11u);
     var rough=select(max(.065,i.surface.x),.88,k==9u);
     var base=i.albedo;
-    if cam.plane.x!=0. && base.r>.3 && base.g<.026 && k!=8u {
+    if cam.plane.z==0. && base.r>.3 && base.g<.026 && k!=8u {
         base=vec3f(.027,.028,.034);
     }
     let axis=abs(n);
@@ -242,7 +243,16 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     }
     if k==13u {return vec3f(.71,.78,.85)*base.z*(.02+daylight());}
     if k==8u {return base*1.28;}
-    if k==1u {
+    if k==17u {
+        let plank=floor(p.x*6.);
+        let coord=vec2f(p.x*6.,p.y*.58+hash(vec2f(plank,9.)));
+        let joints=min(fract(coord),1.-fract(coord));
+        let grain=fbm(uv*vec2f(84.,1.55)+noise(uv*vec2f(5.,.8)));
+        let seam=1.-smoothstep(.0,.002+footprint,min(joints.x/6.,joints.y/.58));
+        base*=.54+.39*grain+.32*hash(floor(coord))-.32*seam;
+        n=normalize(n+vec3f(.06*(grain-.5),.012*(noise(uv*18.)-.5),0.));
+        rough+=.08*(grain-.5);
+    } else if k==1u {
         let beam=base.r>.57;
         let grain=uv*select(vec2f(8.,1.25),vec2f(1.2,8.),axis.z>.65 || beam);
         if beam {
@@ -301,7 +311,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     } else {
         let micro=detail*(noise(uv*120.)-.5);
         base*=1.+micro*select(.08,.38,k==9u);
-        if k==9u && n.z>.96 {
+        if k==14u && n.z>.96 && cam.plane.z>0. {
             let tile=fract(uv);
             let dist=min(tile,1.-tile);
             let joint=1.-smoothstep(0.,max(.002,footprint),min(dist.x,dist.y));
@@ -317,7 +327,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
         base*=.81+.32*wear;
         n=normalize(n+.033*vec3f(noise(uv*376.)-.5,noise(uv*320.)-.5,0.));
     }
-    if k==14u || (k==9u && base.r>.045 && n.z>.97) {
+    if k==14u {
         let chip=hash(floor(p.xy*268.));
         let amount=select(.61,2.49,chip>.83);
         base*=mix(1.,amount,1.-smoothstep(.003,.058,footprint));
@@ -335,7 +345,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     let outside=mix(vec3f(.16,.14,.105),vec3f(.58,.70,.85),up)*(.02+.61*daylight());
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
-    let ambient=select(vec3f(.085,.077,.081),mix(outside,bounce,wing),cam.plane.z>0.);
+    let ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
     let h=normalize(sun+v);
     let a2=pow(max(.08,rough),4.);
     let den=pow(saturate(dot(n,h)),2.)*(a2-1.)+1.;
@@ -354,7 +364,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
     if p.z<cam.sun.w && p.x>=-6.44 && p.x<9. && abs(p.y+12.)<30. {
         result=mix(result,vec3f(.012,.062,.046)*(.08+daylight()),1.-exp((p.z-cam.sun.w)*.29));
     }
-    result*=pow(grounding(p,n),select(1.,.69,cam.plane.x!=0.));
+    result*=pow(grounding(p,n),select(1.,.69,cam.plane.z==0.));
     if k==12u || k==6u {
         let sky_access=smoothstep(-10.,2.,p.z);
         result*=mix(.82,1.06,sky_access);
@@ -366,7 +376,15 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
         result+=base*vec3f(.19,.158,.086)*daylight()*(.32+i.surface.y);
         result*=vec3f(1.07,.93,.84);
     }
-    if cam.plane.x!=0. {
+    if cam.plane.z==0. && cam.ambient.w>0. {
+        if k==3u || k==6u {
+            let light=fbm(p.xy*.71+p.z*.29);
+            result+=base*vec3f(1.32,1.22,.9)*(.37+2.2*diffuse)*light;
+        }
+        let reflection=cam.ambient.rgb*(.55+.65*reflected.z)+vec3f(.83,.91,1.)*pow(max(0.,reflected.x),5.)*1.65;
+        return result+f*reflection*(1.-.75*rough);
+    }
+    if cam.plane.z==0. {
         // Solid angle of the marquee and blue cove in the room reflection.
         let hit=p+reflected*((-12.84-p.x)/max(.001,reflected.x));
         let dist=length(max(abs(hit.yz-vec2f(-6.3,3.1))-vec2f(3.95,.38),vec2f(0.)));
@@ -400,7 +418,33 @@ fn cutout(i:Varying) {
     cutout(i);
     return vec4f(shade(i,cam.eye.xyz),1);
 }
-@fragment fn fs_opaque(i:Varying)->@location(0) vec4f{return vec4f(shade(i,cam.eye.xyz),1);}
+@group(0) @binding(13) var floor_map:texture_2d<f32>;
+@vertex fn vs_floor(v:Vertex)->Varying{
+    let reflect_z=mat4x4f(vec4f(1,0,0,0),vec4f(0,1,0,0),vec4f(0,0,-1,0),vec4f(0,0,0,1));
+    return local(v,cam.view*reflect_z);
+}
+@fragment fn fs_floor(i:Varying)->@location(0) vec4f{
+    if i.p.z<.003 {discard;}
+    return vec4f(shade(i,cam.eye.xyz*vec3f(1.,1.,-1.)),1.);
+}
+@fragment fn fs_opaque(i:Varying)->@location(0) vec4f{
+    var c=shade(i,cam.eye.xyz);
+    if u32(i.surface.z+.5)==17u {
+        let uv=i.clip.xy/cam.size.xy;
+        let view=normalize(cam.eye.xyz-i.p);
+        let a=hash(floor(i.clip.xy)+cam.size.w)*6.28;
+        var sum=vec3f(0.);
+        for(var j=0;j<16;j++){
+            let t=a+f32(j)*2.4;
+            let r=sqrt((f32(j)+.5)/16.);
+            let offset=vec2f(cos(t)*.019,sin(t)*.046)*r*i.surface.x*2.;
+            sum+=textureSampleLevel(floor_map,linear_sampler,uv+offset,0.).rgb;
+        }
+        let fresnel=.061+.34*pow(1.-abs(view.z),4.);
+        c=mix(c,sum/16.,fresnel);
+    }
+    return vec4f(c,1.);
+}
 @fragment fn fs_mirror(i:Varying)->@location(0) vec4f{
     cutout(i);
     if dot(cam.plane,vec4f(i.p,1.))<0. {discard;}
@@ -408,7 +452,7 @@ fn cutout(i:Varying) {
     return vec4f(shade(i,eye),1);
 }
 @fragment fn fs_glass(i:Varying)->@location(0) vec4f{
-    if cam.plane.x!=0. {
+    if cam.plane.z==0. && i.surface.x<.05 {
         let reflected=textureSampleLevel(reflection,linear_sampler,i.clip.xy/cam.size.xy,0.);
         return vec4f(reflected.rgb*vec3f(.76,.79,.78),1.);
     }
@@ -515,7 +559,7 @@ fn film(col:vec3f)->vec3f {
             let off=vec2f(cos(a),sin(a))*(f32(j)+1.)*1.3/cam.size.xy;
             glow+=max(vec3f(0.),textureSampleLevel(color,linear_sampler,uv+off,0.).rgb-1.2);
         }
-        col+=glow*select(.008,.022,cam.plane.x!=0.);
+        col+=glow*select(.008,.022,cam.plane.z==0.);
     }
     let lens=uv-.5;
     let exposure=cam.size.z*(1.-.38*dot(lens,lens));

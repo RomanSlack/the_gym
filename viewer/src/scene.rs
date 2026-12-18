@@ -86,6 +86,9 @@ pub struct Batch {
 
 pub struct Scene {
     pub studio: bool,
+    pub polished: bool,
+    pub plane: Vec4,
+    pub ambient: Vec4,
     pub downlights: Vec<Vec3>,
     pub needles: wgpu::TextureView,
     pub lights: wgpu::Buffer,
@@ -138,7 +141,7 @@ impl Scene {
             let transforms: Vec<_> = self::placements(placements).collect();
             let movable = !matches!(
                 name.as_str(),
-                "shell.bin" | "architecture.bin" | "landscape.bin"
+                "room.bin" | "shell.bin" | "architecture.bin" | "landscape.bin"
             );
             while !buf.is_empty() {
                 let [nv, ni, nm, kind]: [u32; 4] = bytemuck::pod_read_unaligned(take(&mut buf, 16));
@@ -227,6 +230,17 @@ impl Scene {
         Self {
             downlights,
             studio: data["studio"] == true,
+            polished: data["polished"] == true,
+            plane: if data["plane"].is_array() {
+                point(&data["plane"]).extend(data["plane"][3].as_f64().unwrap() as f32)
+            } else {
+                Vec4::new(-1., 0., 0., -12.10)
+            },
+            ambient: if data["ambient"].is_array() {
+                point(&data["ambient"]).extend(1.)
+            } else {
+                Vec4::new(0.085, 0.077, 0.081, 0.)
+            },
             needles: needles.create_view(&Default::default()),
             lights: upload(&lights, wgpu::BufferUsages::STORAGE),
             cells: upload(

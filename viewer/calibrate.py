@@ -223,7 +223,7 @@ def prepare():
         light(7.6,y,1.8,105,[.014,.046,1.],[X+5,Y+y,1.8])
     for y in (1.,4.,7.,10.,13.):
         light(5.7,y,2.75,100,[.32,.48,1.],[X+6.7,Y+y,1.7])
-    lights.write(dict(furnishings=fixtures),ROOM)
+    lights.write(dict(furnishings=fixtures),ROOM,64)
     (ROOM/"scene.json").write_text(json.dumps(base,allow_nan=False))
     print(f"GymNation study, fitted {36*f/980:.2f} mm lens, {z:.2f} m eye, {step:.2f} m bench row spacing")
 

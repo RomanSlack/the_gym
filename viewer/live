@@ -6,6 +6,7 @@ export CARGO_BUILD_JOBS=4 RAYON_NUM_THREADS=4 OMP_NUM_THREADS=4 OPENBLAS_NUM_THR
 export RUSTUP_TOOLCHAIN=1.92.0
 nice -n 19 "$root/terrain/.venv/bin/python" "$here/prepare.py"
 if [[ " $* " == *" gymnation "* ]]; then nice -n 19 "$root/terrain/.venv/bin/python" "$here/calibrate.py"; fi
+if [[ " $* " == *" shangri_la "* ]]; then nice -n 19 "$root/terrain/.venv/bin/python" "$here/daylight.py"; fi
 if [[ ${1:-} == --prepare ]]; then exit 0; fi
 if [[ ${1:-} == --list ]]; then
     exec "$root/terrain/.venv/bin/python" -c 'import json, sys; print(*sorted(json.load(open(sys.argv[1]))["cameras"]), sep="\n")' "$root/construction/out/live/scene.json"

@@ -94,6 +94,8 @@ fn parse() -> Config {
     }
     if c.camera == "gymnation" {
         c.root.push("calibration");
+    } else if c.camera == "shangri_la" {
+        c.root.push("daylight");
     }
     c
 }

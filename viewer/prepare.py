@@ -41,6 +41,8 @@ def material(mat):
         kind = 2
     elif name in ("sod", "preserved_moss"):
         rgb, kind = [.085, .115, .037], 6
+    elif name == "gym_rubber":
+        kind, rough = 14, .88
     elif "rubber" in name or "pad" in name:
         kind = 9
     return [*rgb, rough, metal, kind]
@@ -69,7 +71,7 @@ def relocate_bars(v, indices):
     v[bars, 0] += spacing
 
 
-def prototype(path, emit, move_bars=False):
+def prototype(path, emit, move_bars=False, finish=None):
     """The local export uses tightly packed float attributes and indexed triangles."""
     with path.open("rb") as f:
         magic, version, _, length, tag = struct.unpack("<4sIIII", f.read(20))
@@ -90,7 +92,7 @@ def prototype(path, emit, move_bars=False):
         return np.frombuffer(data, dtype, a["count"] * width, offset).reshape(-1, width)
 
     groups = defaultdict(list)
-    mats = [material(m) for m in g["materials"]]
+    mats = [finish(m["name"],material(m)) if finish else material(m) for m in g["materials"]]
     def visit(i, parent):
         node = g["nodes"][i]
         m = np.eye(4)

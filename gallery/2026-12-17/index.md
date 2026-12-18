@@ -1,0 +1,108 @@
+# The Gym, Elverum
+
+These are live STW render-core viewer captures from the gym project. Compare against construction/renders in this repository.
+
+- v01-style_gorge.png  First native daylight, terrain, river reflection and forest.
+- v01-gym_den_river.png  First interior check of the river window and F3 equipment.
+- v01-gym_f2_machines.png Initial room and landscape review at 960x540.
+- v01-gym_f1_hall.png Initial room and landscape review at 960x540.
+- v01-gym_f3_floor.png Initial room and landscape review at 960x540.
+- v01-gym_den_glass.png Initial room and landscape review at 960x540.
+- v01-site_aerial.png Initial room and landscape review at 960x540.
+- v01-gym_stair_top.png Initial room and landscape review at 960x540.
+- v02-style_gorge.png Feathered conifers, den stream and floor lighting fix at 1280x720.
+- v02-gym_den_river.png Feathered conifers, den stream and floor lighting fix at 1280x720.
+- v02-gym_f2_machines.png Feathered conifers, den stream and floor lighting fix at 1280x720.
+- v03-style_gorge.png First placement-driven lighting, slate and granite gorge at 1280x720.
+- v03-gym_den_river.png First placement-driven lighting, slate and granite gorge at 1280x720.
+- v03-gym_f2_machines.png First placement-driven lighting, slate and granite gorge at 1280x720.
+- v03-gym_f1_hall.png First placement-driven lighting, slate and granite gorge at 1280x720.
+- v04-style_gorge.png SR16 understory and fractured rock at 1280x720.
+- v04-gym_den_river.png SR16 understory and fractured rock at 1280x720.
+- v05-gym_f2_machines.png Floor contact shadows and roughness at 1280x720.
+- v05-gym_den_river.png Floor contact shadows and roughness at 1280x720.
+- v05-style_gorge.png Floor contact shadows and roughness at 1280x720.
+- v06-gym_den_river.png Temporal edge smoothing, brighter interior bounce at 1280x720.
+- v06-style_gorge.png Temporal edge smoothing, brighter interior bounce at 1280x720.
+- v06-gym_f2_machines.png Temporal edge smoothing, brighter interior bounce at 1280x720.
+- v06-gym_f1_hall.png Temporal edge smoothing, brighter interior bounce at 1280x720.
+- v06-gym_f3_floor.png Temporal edge smoothing, brighter interior bounce at 1280x720.
+- v07-gym_den_river.png Cubic reprojection, rubber, glulam and river detail at 1280x720.
+- v07-style_gorge.png Cubic reprojection, rubber, glulam and river detail at 1280x720.
+- v07-gym_f2_machines.png Cubic reprojection, rubber, glulam and river detail at 1280x720.
+- v07-gym_f1_hall.png Cubic reprojection, rubber, glulam and river detail at 1280x720.
+- v07-gym_den_glass.png Cubic reprojection, rubber, glulam and river detail at 1280x720.
+- v07-gym_stair_top.png Cubic reprojection, rubber, glulam and river detail at 1280x720.
+- v07-site_aerial.png Cubic reprojection, rubber, glulam and river detail at 1280x720.
+- v07-style_gorge.mp4 Gym viewer evaluation, five second dolly, 60 fps playback. Encoding speed is independent of frame timing.
+- v07-gym_den_river.mp4 Gym viewer evaluation, five second dolly, 60 fps playback. Encoding speed is independent of frame timing.
+- v07-gym_f1_hall.mp4 Gym viewer evaluation, five second dolly, 60 fps playback. Encoding speed is independent of frame timing.
+- v08-style_gorge.png Granite joint sets, lichen, wet seams, cascade boulders and broken flow at 1600x900.
+- v08-frame_gorge.png Granite joint sets, lichen, wet seams, cascade boulders and broken flow at 1600x900.
+- v08-gorge_falls.png Granite joint sets, lichen, wet seams, cascade boulders and broken flow at 1600x900.
+- v08-gym_den_river.png Granite joint sets, lichen, wet seams, cascade boulders and broken flow at 1600x900.
+- v09-style_gorge.png Branch coverage and shadows, chipped stone, turbulent water at 1600x900.
+- v09-frame_gorge.png Branch coverage and shadows, chipped stone, turbulent water at 1600x900.
+- v09-gorge_falls.png Branch coverage and shadows, chipped stone, turbulent water at 1600x900.
+- v10-style_gorge.png Thinned sprays, ballistic plunges and spray at 1600x900.
+- v10-gorge_falls.png Thinned sprays, ballistic plunges and spray at 1600x900.
+- v10-frame_gorge.png Thinned sprays, ballistic plunges and spray at 1600x900.
+- v10am-style_gorge.png Solar angle comparison 11.45 UTC at 1600x900.
+- v11-style_gorge.png Fine branchlets, near-field test at 1600x900.
+- v12-style_gorge.png Daylight balance and cumulus study at 1600x900.
+- v12-gym_den_river.png Daylight balance and cumulus study at 1600x900.
+- v12-frame_gorge.png Daylight balance and cumulus study at 1600x900.
+- v12am-style_gorge.png Midday lighting study at 1600x900.
+- study01-gymnation.png First GymNation camera fit, physical geometry only at 1600x900.
+- study02-gymnation.png Ceiling-light shadow atlas and flecked rubber at 1600x900.
+- study03-gymnation.png Physical weight storage, marquee and fixture bounce at 1600x900.
+- study04-gymnation.png Reduced rear wash, calibrated pendant output and reflected sign glow at 1600x900.
+- study05-gymnation.png Surface response under grazing light, background density and ceiling detail at 1600x900.
+- study06-gymnation.png Adjusted material highlights, restraint and rear spill at 1600x900.
+- [Compare the calibration passes](Compare.html) with the [original photo by GymNation](https://commons.wikimedia.org/wiki/File:GymNation_gym_interior_2024.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified evaluation reference gymnation-photo-2024.jpg. The renderer never reads this photograph.
+- qa/compare-360.png Local comparison control check at 360px, including the credited evaluation photograph.
+- qa/compare-390.png Local comparison control check at 390px, including the credited evaluation photograph.
+- qa/compare-430.png Local comparison control check at 430px, including the credited evaluation photograph.
+- qa/compare-768.png Local comparison control check at 768px, including the credited evaluation photograph.
+- qa/compare-1024.png Local comparison control check at 1024px, including the credited evaluation photograph.
+- qa/compare-1440.png Local comparison control check at 1440px, including the credited evaluation photograph.
+- v13-gym_den_river.png Shared shadow atlas and calibrated speckled rubber at 1600x900.
+- v13-gym_f2_machines.png Shared shadow atlas and calibrated speckled rubber at 1600x900.
+- v13-gym_f1_hall.png Shared shadow atlas and calibrated speckled rubber at 1600x900.
+- v13-style_gorge.png Shared shadow atlas and calibrated speckled rubber at 1600x900.
+- v13-gymnation.png Shared shadow atlas and calibrated speckled rubber at 1600x900.
+- shangri-la-photo-2010.jpg Unmodified evaluation photograph by [Shangri-La Kuala Lumpur](https://commons.wikimedia.org/wiki/File:Health_Club_%26_Spa_at_Shangri-La_Kuala_Lumpur.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- hotel01-shangri_la.png Hotel daylight study, garden and ceiling recesses at 1444x900.
+- hotel02-shangri_la.png Second planar camera for varnished timber floor at 1444x900.
+- hotel03-shangri_la.png Platinum equipment, back wall, planted garden and window daylight at 1444x900.
+- hotel04-shangri_la.png Glazing, corrected fixtures and bench placement at 1444x900.
+- control01-gymnation.png Dark room regression check after adding daylight at 1600x900.
+- hotel05-shangri_la.png Matched underside reflectance, glass transoms and garden fill at 1444x900.
+- hotel06-shangri_la.png Updated material classification and indirect light at 1444x900.
+- control02-gymnation.png Second GymNation control, same viewer as hotel06 at 1600x900.
+- [Hotel comparison](Hotel.html) and [dark room control](Compare.html), same executable, different lighting and materials.
+- qa/hotel-360.png Local comparison control check at 360px, including the credited evaluation photograph.
+- qa/hotel-390.png Local comparison control check at 390px, including the credited evaluation photograph.
+- qa/hotel-430.png Local comparison control check at 430px, including the credited evaluation photograph.
+- qa/hotel-768.png Local comparison control check at 768px, including the credited evaluation photograph.
+- qa/hotel-1024.png Local comparison control check at 1024px, including the credited evaluation photograph.
+- qa/hotel-1440.png Local comparison control check at 1440px, including the credited evaluation photograph.
+- qa/dark-360.png Local comparison control check at 360px, including the credited evaluation photograph.
+- qa/dark-390.png Local comparison control check at 390px, including the credited evaluation photograph.
+- qa/dark-430.png Local comparison control check at 430px, including the credited evaluation photograph.
+- qa/dark-768.png Local comparison control check at 768px, including the credited evaluation photograph.
+- qa/dark-1024.png Local comparison control check at 1024px, including the credited evaluation photograph.
+- qa/dark-1440.png Local comparison control check at 1440px, including the credited evaluation photograph.
+- qa/native-360x640.png Native viewer at 360x640
+- qa/native-390x844.png Native viewer at 390x844
+- qa/native-430x932.png Native viewer at 430x932
+- qa/native-768x1024.png Native viewer at 768x1024
+- qa/native-1024x768.png Native viewer at 1024x768
+- qa/native-1440x900.png Native viewer at 1440x900
+- v14-gym_f3_floor.png Tighter river frustum and fixture shadows at 1600x900.
+- v14-style_gorge.png Tighter river frustum and fixture shadows at 1600x900.
+- v14-gym_den_river.png Tighter river frustum and fixture shadows at 1600x900.
+- live-shangri_la.mp4 Five second native Gym viewer study at 60 fps playback, encoded separately from benchmarks.
+- live-gymnation.mp4 Five second native Gym viewer study at 60 fps playback, encoded separately from benchmarks.
+- qa/recheck-shangri_la.png Final viewer/live end-to-end test at 1444x900.
+- qa/recheck-gymnation.png Final viewer/live end-to-end test at 1600x900.
