@@ -18,8 +18,8 @@ def material(name):
     # Linear reflectance, roughness, metalness and shader family.
     if name == "water_sheet":
         return (.93, .94, .94, .02, 0, 7)
-    if name == "granite_split":
-        return (.054, .047, .043, .32, 0, 2)
+    if name in ("granite_split", "stone_split", "slate_riven"):
+        return (.054, .047, .046, .56, 0, 22)
     if name == "black_sand":
         return (.012, .012, .013, .7, 0, 2)
     if name.startswith("glass"):
@@ -29,7 +29,7 @@ def material(name):
     if name == "light":
         return (1., .68, .36, .25, 0, 8)
     if name == "sod":
-        return (.095, .138, .032, .87, 0, 6)
+        return (.095, .138, .032, .87, 0, 25)
     if name in ("felt_black", "impact_mat", "tile_ink", "paint_charcoal", "plaster_charcoal"):
         return (.035, .032, .029, .82, 0, 9)
     if name == "timber_clad":
@@ -38,7 +38,9 @@ def material(name):
         return (.165, .079, .037, .48, 0, 1)
     if name.startswith(("timber", "oak", "glulam", "clt", "ash")):
         return (.46, .273, .13, .57, 0, 1)
-    if name in ("stone_nero", "stone_blue", "stone"):
+    if name == "stone":
+        return (.075, .073, .07, .86, 0, 22)
+    if name in ("stone_nero", "stone_blue"):
         return (.086, .084, .08, .46, 0, 2)
     if name.startswith(("lime", "plaster", "tile", "stone_light", "porcelain", "canvas")):
         return (.68, .604, .48, .71, 0, 0)

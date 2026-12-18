@@ -275,9 +275,9 @@ impl Pass for Draw {
             let use_batch = match self.stage {
                 Stage::Post | Stage::Occlusion => unreachable!(),
                 Stage::Contact => b.equipment,
-                Stage::Canopy => matches!(b.kind, 11 | 16),
+                Stage::Canopy => matches!(b.kind, 5 | 11 | 16),
                 Stage::Solid => {
-                    !(matches!(b.kind, 4 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
+                    !(matches!(b.kind, 4 | 5 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
                 }
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
                 Stage::Panel => (gorge || !b.landscape) && !matches!(b.kind, 4 | 7 | 15 | 16),
@@ -289,11 +289,21 @@ impl Pass for Draw {
                 Stage::Fixtures => b.equipment,
                 Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8 | 13 | 15),
             };
+            // The roof deck hides its planting below the eaves. Fade the
+            // short understory into the turf before culling it at 18 metres.
+            if matches!(b.kind, 23 | 24) && (self.stage != Stage::Solid || u.eye.z < -1.0) {
+                continue;
+            }
             if !use_batch {
                 continue;
             }
             let first = self.visible.len() as u32;
             for &(m, center, extent) in b.instances.borrow().iter() {
+                if (b.kind == 24 && center.distance_squared(u.eye.truncate()) > 18. * 18.)
+                    || (matches!(b.kind, 23 | 24) && center.z > u.eye.z + 1.)
+                {
+                    continue;
+                }
                 // Exterior detail must project through the river windows.
                 if wing
                     && b.landscape
@@ -302,7 +312,12 @@ impl Pass for Draw {
                 {
                     let distance = -6.45 - eye_x;
                     let far = center.x + extent.x - eye_x;
-                    if (center.z - extent.z - u.eye.z) * distance > (head - u.eye.z) * far
+                    // Only the river side of the facade can be visible through
+                    // this opening. Project the full width as well as the sill.
+                    if far < distance
+                        || (center.y + extent.y - u.eye.y) * distance < (-34.1 - u.eye.y) * far
+                        || (center.y - extent.y - u.eye.y) * distance > (12.1 - u.eye.y) * far
+                        || (center.z - extent.z - u.eye.z) * distance > (head - u.eye.z) * far
                         || (center.z + extent.z - u.eye.z) * distance < (sill - u.eye.z) * far
                     {
                         continue;

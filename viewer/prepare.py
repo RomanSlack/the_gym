@@ -43,9 +43,13 @@ def material(mat):
         kind = 1
         if "oak" in name and rgb[0] > .75:
             rgb = np.multiply(rgb,[.53,.43,.33])
+    elif name in ("granite_plinth", "hewn_granite", "slate_riven_wall", "slate_riven_wf", "riven_slate_v2"):
+        kind = 22
     elif any(x in name for x in ("granite", "slate", "concrete", "stone", "precast", "plaster")):
         kind = 2
-    elif name in ("sod", "preserved_moss"):
+    elif name == "sod":
+        kind = 25
+    elif name == "preserved_moss":
         rgb, kind = [.085, .115, .037], 6
     elif name == "gym_rubber":
         kind, rough = 14, .88
@@ -176,6 +180,8 @@ def bake(filename, inputs, generate):
             if any(np.any(v[:,11] == k) and not np.all(v[:,11] == k) for k in (4,7)):
                 raise ValueError(f"Split water and glass batches in {path}")
             bounds = np.r_[v[:,:3].min(axis=0), v[:,:3].max(axis=0)]
+            if kind in (23,24):
+                bounds += [-.12,-.12,0,.12,.12,0]
             if kind == 13:
                 bounds += [-7.,-7.,-.1,7.,7.,1.4]
             f.write(struct.pack("<4I6f",len(v),len(indices),len(matrices),kind,*bounds))
@@ -200,6 +206,8 @@ def scene_info():
     cameras = next(n.value for n in module.body if isinstance(n, ast.Assign)
                    and any(getattr(t, "id", "") == "CAMS" for t in n.targets))
     shots = {name:cam for name,cam in ast.literal_eval(cameras).items() if isinstance(cam[2], (int,float))}
+    shots["roof_meadow"] = [[-8.,-28.,7.03],[-14.,-14.,6.55],32]
+    shots["roof_edge"] = [[-3.,-20.,7.84],[-6.,-8.,6.45],28]
     shots["gym_tiles"] = [[-23.85,-21.9,-3.6],[-25.5,-22.8,-4.87],21]
     shots["gym_impact"] = [[-24.4,2,-3.45],[-27,2.4,-4.9],20]
     shots["gym_half"] = [[-25.95,-6.33,-3.4],[-24.4,-4.9,-4.9],19]

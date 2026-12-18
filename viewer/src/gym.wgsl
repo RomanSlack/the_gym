@@ -61,12 +61,31 @@ fn local(v:Vertex, view:mat4x4f)->Varying{
     let mat=mat3x3f(v.x.xyz,v.y.xyz,v.z.xyz);
     var p=mat*v.p+v.origin.xyz;
     let k=u32(v.surface.z+.5);
-    if k==13u {
+    if k==23u || k==24u {
+        let h=max(0.,v.p.z);
+        let t=cam.eye.w;
+        let gust=sin(p.x*.83+p.y*.51-t*2.)+.54*sin(p.y*2.9+p.x*1.7-t*3.4);
+        p+=vec3f(.12+.26*gust,.10*gust,0.)*h*h;
+        if k==24u {
+            p.z-=h*v.z.z*smoothstep(10.,17.,distance(cam.eye.xyz,v.origin.xyz));
+        }
+    } else if k==4u {
+        let q=p.y+.38*cam.eye.w;
+        p.z+=.012*sin(1.83*q+.83*p.x)+.009*sin(2.21*p.x-q);
+    } else if k==13u {
         let lifetime=2.*v.n.z/9.81;
         let t=fract(cam.eye.w/lifetime+v.albedo.x)*lifetime;
         p+=v.n*t-vec3f(0.,0.,4.905*t*t);
         let right=normalize(cross(vec3f(0,0,1),cam.eye.xyz-p));
-        p+=v.albedo.y*(right*v.surface.x+vec3f(0.,0.,v.surface.y));
+        let velocity=v.n-vec3f(0.,0.,9.81*t);
+        let radius=v.albedo.y*smoothstep(0.,.13,1.-t/lifetime);
+        p+=radius*(right*v.surface.x+(vec3f(0.,0.,1.)+.29*velocity)*v.surface.y);
+    } else if k==5u {
+        let t=max(0.,v.surface.y);
+        let flow=cam.eye.w-v.surface.y;
+        let q=vec2f(v.albedo.x*3.,flow*5.);
+        let drift=vec2f(noise(q),noise(q*1.43+3.))-.5;
+        p+=vec3f(drift*t*(.17+.48*t),0.);
     }
     if k==3u || k==10u || k==11u {
         let t=cam.eye.w;
@@ -260,15 +279,27 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let variance=min(.07,.16*(dot(dx,dx)+dot(dy,dy)));
     let axis=abs(n);
     let uv=select(select(p.yz,p.xz,axis.y>axis.x),p.xy,axis.z>max(axis.x,axis.y));
-    let footprint=max(length(dpdx(p)),length(dpdy(p)));
+    let px=dpdx(p);
+    let py=dpdy(p);
+    let footprint=max(length(px),length(py));
     let detail=1.-smoothstep(.016,.11,footprint);
+    if k==23u || k==24u {
+        let dry=smoothstep(.25,.88,fbm(p.xy*.26)+.39*(noise(p.xy*2.6)-.5));
+        let tint=mix(vec3f(.58,.72,.86),vec3f(1.52,1.03,1.48),dry);
+        let sun=visibility(p,vec3f(0.,0.,1.))*daylight();
+        let light=vec3f(.36,.45,.52)*daylight()+light_color()*sun*(.62+1.52*abs(dot(n,cam.sun.xyz)));
+        return base*tint*(light+.012);
+    }
     if k==11u {
         let along=i.surface.y;
         rough=.86;
         base*=vec3f(1.,.91,.69)*(.36+.84*along);
         base*=mix(.44,1.24,noise(p.xy*.5+p.z*.38));
     }
-    if k==13u {return vec3f(.71,.78,.85)*base.z*(.02+daylight());}
+    if k==13u {
+        let rim=smoothstep(.16,1.,length(i.surface.xy));
+        return vec3f(.76,.84,.87)*i.albedo.z*(1.-.5*rim)*(.02+daylight());
+    }
     if k==8u {return base*1.28;}
     if k==17u {
         let plank=floor(p.x*6.);
@@ -314,27 +345,68 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         base*=.58+.64*vein+.11*fiber;
         rough+=.055*fiber;
     } else if k==12u {
-        // Inclined gneiss bands cut by pale lichen and dark wet seams.
-        let slope=p.z+.24*p.x-.19*p.y;
-        let xy=select(select(vec2f(p.x,slope),vec2f(p.y,slope),axis.x>axis.y),
-                      p.xy,axis.z>max(axis.x,axis.y));
-        let weather=fbm(xy*1.3);
-        let stain=fbm(xy*vec2f(3.1,1.4)+weather*1.7);
-        let grain=fbm(xy*vec2f(16.,37.)+weather*3.1);
-        let vein=abs(sin(17.*slope+weather*9.+grain*1.6));
-        let crack=(1.-smoothstep(.02,.19,vein))*smoothstep(.39,.68,stain);
-        let spray=cam.sun.w-.225*clamp(-p.y-62.,0.,10.)+6.5*smoothstep(35.5,38.,p.y);
-        let wet=1.-smoothstep(-.25,1.46,p.z-spray+stain*.25);
-        let moss=smoothstep(.64,.96,stain+.61*max(0.,n.z)+.27*(grain-.5))*(1.-wet);
-        let lichen=smoothstep(.61,.73,grain+.36*(weather-.5));
-        let grit=noise(xy*102.);
-        base*=clamp(.08+.65*weather+.85*stain+1.37*(grain-.5)+detail*.68*(grit-.5)-.49*crack,.12,1.76);
-        base=mix(base,vec3f(.36,.347,.288)*(.4+grain),lichen*.68);
-        base=mix(base,vec3f(.126,.118,.027)*(.12+1.64*grain*grain+detail*.32*grit),moss);
-        base*=1.-.67*wet;
-        rough=.83-.58*wet;
-        n=normalize(n+vec3f(stain-.5,grain-.5,noise(xy*23.)-.5)*(.54+.29*detail));
-    } else if k==2u || k==6u {
+        // The designed cut exposes Vardal sandstone. Use the same modelled
+        // dip as the ledge geometry, continuous across separate fractures.
+        let bed=p.z+.065*p.x-.13*p.y-.18*sin(.19*p.y);
+        let along=p.y+.37*p.x;
+        let rock_uv=vec2f(p.x+.31*p.y,p.y+.58*p.z);
+        let weather=fbm(rock_uv*.48);
+        let seep=fbm(vec2f(along*1.9,p.z*.54)+weather*.6);
+        let warp=bed+.084*(weather-.5)+.031*(seep-.5);
+        let band=noise(vec2f(warp*3.8,along*.17));
+        let lamina=noise(vec2f(warp*28.,along*1.3));
+        let strata=vec2f(along,warp);
+        let grain=fbm(strata*vec2f(6.,21.));
+        let grit=noise(strata*94.);
+        let split=abs(fract(along*.70+.54*p.z+.27*weather+.04*grain)-.5);
+        let crack=abs(fract(warp*2.5+.23*weather+.061*grain)-.5);
+        let joint=(1.-smoothstep(.001,.021+footprint,min(crack,split)))*smoothstep(.26,.6,seep)*detail;
+        let water=cam.sun.w+6.5*smoothstep(35.5,38.,p.y)-.223*clamp(-p.y-62.,0.,10.)
+                  -2.*saturate((-p.y-72.)/58.)-.6*saturate((-p.y-130.)/20.)
+                  -8.*smoothstep(150.,152.5,-p.y);
+        let wash=.11+.47*(seep-.5)+.14*(grain-.5);
+        let wet=1.-smoothstep(-.045,.33+.56*seep,p.z-water-wash);
+        let runoff=smoothstep(.53,.74,seep)*smoothstep(.32,.64,weather);
+        let shelf=smoothstep(.14,.88,n.z);
+        let moss=smoothstep(.47,.67,weather+.16*shelf+.16*(grain-.5))*shelf*(1.-wet);
+        let lichen=smoothstep(.56,.70,grain+.26*(weather-.5))*(1.-wet);
+        let tone=mix(vec3f(.88,.92,.98),vec3f(1.08,1.02,.94),smoothstep(.14,.86,band));
+        base*=tone*(.84+.32*weather+.42*(grain-.5)+detail*(.24*(grit-.5)+.22*(lamina-.5))-.62*joint);
+        base=mix(base,vec3f(.32,.33,.28),lichen*.045);
+        base=mix(base,vec3f(.072,.091,.033)*(.47+grain),moss*.42);
+        base*=1.-.51*wet-.23*runoff;
+        rough=.82-.5*wet-.19*runoff;
+        let plane=normalize(cross(px,py));
+        n=normalize(n+.63*plane*sign(dot(plane,n)));
+        // Surface gradient of mineral chips and recesses, in metres.
+        let height=.009*grain+.005*lamina-.014*joint+.003*grit;
+        let r1=cross(py,n);
+        let r2=cross(n,px);
+        let det=dot(px,r1);
+        let gradient=(r1*dpdx(height)+r2*dpdy(height))*sign(det)/max(abs(det),1.e-8);
+        n=normalize(n-clamp(gradient,vec3f(-.48),vec3f(.48))*detail);
+    } else if k==22u {
+        // Split stone on the plinth and den. Keep the grain within each
+        // masonry course, with finer fractures across the cleavage planes.
+        let q=uv+p.z*.013;
+        if i.surface.x>.85 && n.z<.7 {
+            let row=floor(uv.y*4.);
+            let course=vec2f(uv.x*1.22+hash(vec2f(row,3.)),uv.y*4.);
+            let inset=(.5-abs(fract(course)-.5))/vec2f(1.22,4.);
+            let seam=1.-smoothstep(.001,.009+footprint,min(inset.x,inset.y));
+            base*=.91+.18*hash(floor(course))-.49*seam*min(1.,.012/max(.001,footprint));
+        }
+        let cloud=fbm(q*1.46);
+        let cut=fbm(q*vec2f(5.,16.)+.68*cloud);
+        let chip=noise(q*vec2f(39.,61.)+cut*3.);
+        let vein=1.-smoothstep(.0,.045+footprint,abs(cut-.58));
+        let fine=1.-smoothstep(.003,.026,footprint);
+        let crystal=noise(q*165.);
+        base*=.98+.43*(cloud-.5)+.47*(cut-.5)+.28*(chip-.5)*detail
+            +.42*(crystal-.5)*fine+.11*vein;
+        rough=clamp(rough+.19*(cut-.5)+.12*detail*(chip-.5),.32,.94);
+        n=normalize(n+vec3f(cut-.5,cloud-.5,chip-.5)*(.14+.22*detail));
+    } else if k==2u || k==6u || k==25u {
         let q=uv+p.z*.17;
         let cloud=fbm(q*1.7);
         let grit=noise(q*46.);
@@ -343,19 +415,16 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let variation=.48+cloud*.58+coarse*.52+(grit-.5)*detail*.32;
         base*=mix(variation,1.,.68*step(.3,base.r)*step(abs(p.x+18.),12.));
         n=normalize(n+relief*select(.19,.37,k==6u));
+        if k==25u {
+            let dry=smoothstep(.25,.88,fbm(p.xy*.26)+.39*(noise(p.xy*2.6)-.5));
+            base=mix(vec3f(.05,.081,.021),vec3f(.122,.11,.036),dry)*(.84+.32*grit);
+        }
         if k==6u && n.z<.7 {
             base=mix(base,vec3f(.15,.147,.138)*(.36+cloud),1.-smoothstep(.25,.7,n.z));
         }
     } else if k==3u || k==10u || k==11u {
         let fine=noise(uv*32.);
         base*=.76+.42*noise(uv*4.)+detail*(fine-.5)*.42;
-    } else if k==5u {
-        let t=i.surface.y;
-        let flow=cam.eye.w-1.16*t;
-        let streak=fbm(vec2f(p.x*12.+p.y*2.,flow*7.));
-        let bubbles=fbm(vec2f(p.x*31.,flow*14.));
-        let air=smoothstep(.09,.79,t+streak*.45);
-        return mix(vec3f(.021,.048,.054),base,air)*(.18+streak+.75*bubbles)*(.02+daylight());
     } else {
         let micro=detail*(noise(uv*120.)-.5);
         base*=1.+micro*select(.08,.38,k==9u);
@@ -418,7 +487,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
                 vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*ceiling_fill+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing),cam.plane.z>0.);
     let leaf=select(0.,.11*abs(dot(n,sun)),k==3u||k==10u||k==11u);
     var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + f*(env*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
-    if k!=12u && k!=3u && k!=6u && k!=10u && k!=11u {
+    if k!=25u && k!=12u && k!=3u && k!=6u && k!=10u && k!=11u {
         result+=lamps(p,n,v,rough,base*(1.-metal),f0,budget);
     }
     if p.z<cam.sun.w && p.x>=-6.44 && p.x<9. && abs(p.y+12.)<30. {
@@ -466,6 +535,28 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
 fn shade(i:Varying,eye:vec3f)->vec3f{
     return light_surface(i,eye,select(9u,16u,cam.plane.z==0.));
 }
+// Keep discards in the cutout passes so opaque stone, turf and equipment
+// can reject hidden fragments before lighting.
+fn waterfall(i:Varying)->vec4f {
+    let p=i.p;
+    let detail=1.-smoothstep(.016,.11,max(length(dpdx(p)),length(dpdy(p))));
+    let t=i.surface.y;
+    let flow=cam.eye.w-t;
+    let edge=abs(i.surface.x);
+    let aeration=smoothstep(.04,1.08,t);
+    let q=vec2f(i.albedo.x*4.,flow*3.8);
+    let swell=noise(q);
+    let streak=noise(vec2f(p.x*21.,flow*8.)+swell*2.);
+    let froth=noise(vec2f(p.x*48.,flow*24.)+streak*2.);
+    // Pockets of entrained air break up the jets as they accelerate.
+    let churn=fbm(vec2f(p.x*2.4,flow*14.)+vec2f(streak,swell)*1.3);
+    let density=mix(.50*swell+.29*streak+.21*froth,.58*churn+.42*froth,aeration);
+    if density+.17*i.albedo.y<.085+.32*edge*edge+.44*aeration {discard;}
+    let bubbles=smoothstep(.22,.91,density+.27*aeration);
+    let jet=mix(vec3f(.024,.068,.071),vec3f(.66,.79,.81),bubbles*(.23+.77*aeration)*(.43+.9*churn));
+    let glitter=smoothstep(.76,.99,streak)*(.42+.58*detail);
+    return vec4f((jet*i.albedo.z+vec3f(.29,.32,.34)*glitter)*(.02+daylight()),1.);
+}
 fn cutout(i:Varying) {
     let dx=dpdx(i.surface.xy);
     let dy=dpdy(i.surface.xy);
@@ -478,6 +569,7 @@ fn cutout(i:Varying) {
     }
 }
 @fragment fn fs_canopy(i:Varying)->@location(0) vec4f{
+    if u32(i.surface.z+.5)==5u {return waterfall(i);}
     cutout(i);
     return vec4f(shade(i,cam.eye.xyz),1);
 }
@@ -522,6 +614,7 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
     if dot(cam.panel,vec4f(i.p,1.))<select(.003,.22,cam.panel.w>28. && cam.panel.x>0.) {discard;}
     let eye=virtual_eye(cam.eye.xyz,cam.panel);
     if !through(eye,i.p,cam.panel,cam.aperture) {discard;}
+    if u32(i.surface.z+.5)==5u {return waterfall(i);}
     if u32(i.surface.z+.5)==18u && abs(dot(cam.back.xyz,i.n))>.98 && abs(dot(cam.back,vec4f(i.p,1.)))<.42 {
         let reflected=textureLoad(floor_map,vec2i(i.clip.xy),0);
         if reflected.a>.5 {return vec4f(reflected.rgb*vec3f(.87,.91,.90),1.);}
@@ -561,6 +654,7 @@ fn on_panel(i:Varying)->bool{
 @fragment fn fs_mirror(i:Varying)->@location(0) vec4f{
     cutout(i);
     if dot(cam.plane,vec4f(i.p,1.))<0. {discard;}
+    if u32(i.surface.z+.5)==5u {return waterfall(i);}
     let eye=cam.eye.xyz-2.*cam.plane.xyz*dot(cam.plane,vec4f(cam.eye.xyz,1.));
     return vec4f(shade(i,eye),1);
 }
@@ -593,29 +687,45 @@ fn on_panel(i:Varying)->bool{
     let p=i.p;
     let v=normalize(cam.eye.xyz-p);
     let t=cam.eye.w;
-    let q=vec2f(p.x,p.y+t*.68);
-    let a=fbm(q*vec2f(1.4,2.8)+vec2f(.43*t,0));
+    let lower=p.y< -110.;
+    let footprint=min(1.,max(length(dpdx(p.xy)),length(dpdy(p.xy))));
+    // Each pour in site.falls feeds a narrow boil that widens downstream.
+    let down=select(34.5,-153.8,lower)-p.y;
+    let across=p.x-select(-2.75,10.,lower)-clamp(down,0.,16.)*select(.16,-.18,lower);
+    let jets=abs(vec4f(across)-vec4f(-3.6,-1.25,.8,3.3));
+    let dx=min(min(jets.x,jets.y),min(jets.z,jets.w));
+    let spread=.48+.13*clamp(down,0.,11.);
+    let pour=1.-smoothstep(.1,spread+footprint,dx);
+    let plunge=smoothstep(-2.4,-.4,down)*(1.-smoothstep(1.2,14.,down));
+    let rapid=smoothstep(61.,66.,-p.y)*(1.-smoothstep(70.,79.,-p.y));
+    let channel=smoothstep(.22,.74,noise(p.xy*vec2f(.72,.31)));
+    let fast=max(rapid*(.21+.79*channel),plunge*(.52+.48*pour));
+
+    // Separate advected layers keep shear bounded even on long walks. The pool
+    // drifts south slowly while entrained bubbles and ripples pass over it.
+    let q=vec2f(p.x,p.y+.38*t);
+    let stream=vec2f(across,p.y+2.12*t);
+    let a=fbm(q*vec2f(1.4,2.8)+vec2f(.22*t,0));
     let b=fbm(q*vec2f(4.,7.)-vec2f(.6*t,t));
-    let ripple=sin(19.*q.y+9.*a+3.*sin(q.x*.8+t*.64));
-    let eddy=fbm(q*.75+vec2f(a,b)*1.4);
-    let curl=fbm(q*vec2f(1.3,2.8)+vec2f(0.,eddy*3.4));
-    let n=normalize(vec3f((a-.5)*.36+.19*(eddy-.5),(curl-.5)*.64+.057*ripple,1.));
+    let eddy=fbm(stream*vec2f(1.3,.65)+vec2f(a,b)*1.1);
+    let curl=fbm(q*vec2f(1.3,2.8)+vec2f(.5*b,a+eddy*fast));
+    let detail=1.-smoothstep(.045,.30,footprint);
+    let ripple=sin(19.*q.y+9.*a+3.*sin(q.x*.8+t*.64))*detail;
+    let slopes=vec2f((a-.5)*.36+.19*(mix(b,eddy,fast)-.5),(curl-.5)*.64+.057*ripple);
+    let n=normalize(vec3f(slopes*(.43+fast)*(.6+.4*detail),1.));
     let dir=reflect(-v,n);
     let fresnel=.023+.958*pow(1.-saturate(dot(v,n)),5.);
-    let uv=i.clip.xy/cam.size.xy+n.xy*.23;
-    if abs(i.n.z)<.58 && p.y>30. {discard;}
+    let uv=i.clip.xy/cam.size.xy+n.xy*.20;
     let s=textureSampleLevel(reflection,linear_sampler,uv,0.);
     let reflected=mix(sky(dir),s.rgb,s.a*(1.-smoothstep(.2,3.,abs(p.z-cam.sun.w)))*(1.-smoothstep(36.,65.,cam.eye.z)));
     let sunlit=visibility(p,n)*daylight();
     let sparkle=pow(saturate(dot(dir,cam.sun.xyz)),520.)*sunlit;
     let body=i.albedo*vec3f(.79,.24,.26)*(.31+.34*sunlit+.51*a)*(.09+daylight());
-    let cascade=1.-smoothstep(.35,4.8,abs(p.y+68.));
-    let turbulence=fbm(vec2f(q.x*2.6,q.y*.94)+a*2.);
-    let plunge=1.-smoothstep(0.,9.,distance(p.xy,vec2f(-2.,34.)));
-    let foam=(.54*cascade+plunge)*smoothstep(.42,.77,turbulence)*(.23+.6*b)
-        +smoothstep(.69,.77,eddy)*(.04+.19*b);
-    let swell=vec3f(.088,.125,.179)*(.17+1.34*curl*curl)*daylight();
-    let c=mix(body+swell,reflected*.69,.76*fresnel)+light_color()*sparkle*4.+vec3f(.68,.79,.79)*foam*daylight();
+    let streak=fbm(stream*vec2f(3.7,1.22)+vec2f(eddy*2.3,a*.85));
+    let foam=fast*smoothstep(.35,.72,mix(eddy,streak,.58))*(.38+.54*b)
+             +plunge*pour*(1.-smoothstep(.25,2.3,abs(down)))*(.56+.68*streak);
+    let swell=vec3f(.088,.125,.179)*(.14+1.14*curl*curl)*(.53+.47*fast)*daylight();
+    let c=mix(body+swell,reflected*.69,.9*fresnel)+light_color()*sparkle*4.+vec3f(.68,.79,.79)*foam*daylight();
     return vec4f(haze(c,-v,distance(p,cam.eye.xyz)),.93+.07*fresnel);
 }
 @vertex fn vs_screen(@builtin(vertex_index) id:u32)->@builtin(position) vec4f{

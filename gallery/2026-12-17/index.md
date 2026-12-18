@@ -300,3 +300,160 @@ These are live STW render-core viewer captures from the gym project. Compare aga
 - v32-gym_river_glass.png Live viewer nearest panel and deck verification at 1920x1080.
 - v32-gym_tiles.png Live viewer nearest panel and deck verification at 1920x1080.
 - v32-gym_f2_west.png Live viewer nearest panel and deck verification at 1920x1080.
+- v32-style_gorge.png Live viewer gorge baseline at 1600x900.
+- v32-gorge_falls.png Live viewer gorge baseline at 1600x900.
+- v32-gym_acrylic.png Live viewer gorge baseline at 1600x900.
+- v32-frame_gorge.png Live viewer gorge baseline at 1600x900.
+- v33-style_gorge.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v33-gorge_falls.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v33-gym_acrylic.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v33-gym_river_glass.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v33-frame_gorge.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v34-style_gorge.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v34-gorge_falls.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v34-gym_acrylic.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v34-gym_river_glass.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v34-frame_gorge.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v35-style_gorge.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v35-gorge_falls.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v35-gym_acrylic.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v35-gym_river_glass.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v35-frame_gorge.png Live viewer Vardal bedding and animated water test at 1600x900.
+- v36-gorge_falls.png Live viewer jet breakup and foam at 1600x900.
+- v36-style_gorge.png Live viewer jet breakup and foam at 1600x900.
+- v37-gorge_falls.png Live viewer continuous bank isolation test at 1440x810.
+- v37-frame_gorge.png Live viewer continuous bank isolation test at 1440x810.
+- v37-gym_river_glass.png Live viewer continuous bank isolation test at 1440x810.
+- v37-frame_east.png Live viewer continuous bank isolation test at 1440x810.
+- v37-west_garden.png Live viewer continuous bank isolation test at 1440x810.
+- v37-style_gorge.png Live viewer continuous bank isolation test at 1440x810.
+- v37-gym_den_fall.png Live viewer cladding baseline at 1280x720.
+- v37-style_arrival.png Live viewer cladding baseline at 1280x720.
+- v37-ravine_upstream.png Live viewer cladding baseline at 1280x720.
+- v37-gym_den_river.png Live viewer cladding baseline at 1280x720.
+- v37-gym_den_outfall.png Live viewer cladding baseline at 1280x720.
+- v38-gorge_falls.png Live viewer continuous strata and split granite at 1600x900.
+- v38-frame_gorge.png Live viewer continuous strata and split granite at 1600x900.
+- v38-gym_den_fall.png Live viewer continuous strata and split granite at 1600x900.
+- v38-gym_den_river.png Live viewer continuous strata and split granite at 1600x900.
+- v38-gym_river_glass.png Live viewer continuous strata and split granite at 1600x900.
+- v38-style_gorge.png Live viewer continuous strata and split granite at 1600x900.
+- v38-roof_eaves.png Roof before grass at 1440x810.
+- v38-style_aerial.png Roof before grass at 1440x810.
+- v39-roof_meadow.png Live viewer planted roof and ravine at 1600x900.
+- v39-roof_edge.png Live viewer planted roof and ravine at 1600x900.
+- v39-roof_eaves.png Live viewer planted roof and ravine at 1600x900.
+- v39-style_aerial.png Live viewer planted roof and ravine at 1600x900.
+- v39-style_gorge.png Live viewer planted roof and ravine at 1600x900.
+- v39-gorge_falls.png Live viewer planted roof and ravine at 1600x900.
+- v39-gym_den_fall.png Live viewer planted roof and ravine at 1600x900.
+- v39-frame_gorge.png Live viewer planted roof and ravine at 1600x900.
+- v40-roof_meadow.png Live viewer planted roof and ravine at 1600x900.
+- v40-roof_edge.png Live viewer planted roof and ravine at 1600x900.
+- v40-roof_eaves.png Live viewer planted roof and ravine at 1600x900.
+- v40-style_aerial.png Live viewer planted roof and ravine at 1600x900.
+- v40-style_gorge.png Live viewer planted roof and ravine at 1600x900.
+- v40-gorge_falls.png Live viewer planted roof and ravine at 1600x900.
+- v40-gym_den_fall.png Live viewer planted roof and ravine at 1600x900.
+- v40-frame_gorge.png Live viewer planted roof and ravine at 1600x900.
+- v41-roof_meadow.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-roof_edge.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-roof_eaves.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-style_aerial.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-style_gorge.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-gorge_falls.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-gym_den_fall.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-frame_gorge.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-gym_acrylic.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v41-gym_river_glass.png Live viewer sod roofs with spikelets, stone and moving river at 1920x1080.
+- v42-gorge_falls.png Live Gym cut rock study at 1600x900.
+- v42-frame_gorge.png Live Gym cut rock study at 1600x900.
+- v42-gym_den_fall.png Live Gym cut rock study at 1600x900.
+- v42-style_gorge.png Live Gym cut rock study at 1600x900.
+- v42-gym_river_glass.png Live Gym cut rock study at 1600x900.
+- v43-gorge_falls.png Live viewer variable bed depth and split continuity at 1600x900.
+- v43-frame_gorge.png Live viewer variable bed depth and split continuity at 1600x900.
+- v43-gym_den_fall.png Live viewer variable bed depth and split continuity at 1600x900.
+- v43-style_gorge.png Live viewer variable bed depth and split continuity at 1600x900.
+- v43-gym_river_glass.png Live viewer variable bed depth and split continuity at 1600x900.
+- v44-gorge_falls.png Live viewer chipped planes and discontinuous cross joints at 1600x900.
+- v44-frame_gorge.png Live viewer chipped planes and discontinuous cross joints at 1600x900.
+- v44-gym_den_fall.png Live viewer chipped planes and discontinuous cross joints at 1600x900.
+- v44-style_gorge.png Live viewer chipped planes and discontinuous cross joints at 1600x900.
+- v44-gym_river_glass.png Live viewer chipped planes and discontinuous cross joints at 1600x900.
+- v45-roof_meadow.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-roof_edge.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-roof_eaves.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-style_aerial.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-style_gorge.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-frame_gorge.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-gorge_falls.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-gym_den_fall.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-gym_den_river.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-gym_acrylic.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-gym_river_glass.png Live viewer planted roof, Vardal cut and flowing river at 1920x1080.
+- v45-roof_meadow.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
+- v45-gorge_falls.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
+- v45-style_gorge.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
+- v45-roof_edge.mp4 Live Gym viewer five seconds at 60 fps, procedural vegetation, stone and flowing water.
+- qa45-360x780-roof_meadow.png Live viewer sod and gorge viewport verification at 360x780.
+- qa45-360x780-roof_eaves.png Live viewer sod and gorge viewport verification at 360x780.
+- qa45-360x780-style_gorge.png Live viewer sod and gorge viewport verification at 360x780.
+- qa45-360x780-gorge_falls.png Live viewer sod and gorge viewport verification at 360x780.
+- qa45-360x780-gym_den_fall.png Live viewer sod and gorge viewport verification at 360x780.
+- qa45-390x844-roof_meadow.png Live viewer sod and gorge viewport verification at 390x844.
+- qa45-390x844-roof_eaves.png Live viewer sod and gorge viewport verification at 390x844.
+- qa45-390x844-style_gorge.png Live viewer sod and gorge viewport verification at 390x844.
+- qa45-390x844-gorge_falls.png Live viewer sod and gorge viewport verification at 390x844.
+- qa45-390x844-gym_den_fall.png Live viewer sod and gorge viewport verification at 390x844.
+- qa45-430x932-roof_meadow.png Live viewer sod and gorge viewport verification at 430x932.
+- qa45-430x932-roof_eaves.png Live viewer sod and gorge viewport verification at 430x932.
+- qa45-430x932-style_gorge.png Live viewer sod and gorge viewport verification at 430x932.
+- qa45-430x932-gorge_falls.png Live viewer sod and gorge viewport verification at 430x932.
+- qa45-430x932-gym_den_fall.png Live viewer sod and gorge viewport verification at 430x932.
+- qa45-768x1024-roof_meadow.png Live viewer sod and gorge viewport verification at 768x1024.
+- qa45-768x1024-roof_eaves.png Live viewer sod and gorge viewport verification at 768x1024.
+- qa45-768x1024-style_gorge.png Live viewer sod and gorge viewport verification at 768x1024.
+- qa45-768x1024-gorge_falls.png Live viewer sod and gorge viewport verification at 768x1024.
+- qa45-768x1024-gym_den_fall.png Live viewer sod and gorge viewport verification at 768x1024.
+- qa45-1024x768-roof_meadow.png Live viewer sod and gorge viewport verification at 1024x768.
+- qa45-1024x768-roof_eaves.png Live viewer sod and gorge viewport verification at 1024x768.
+- qa45-1024x768-style_gorge.png Live viewer sod and gorge viewport verification at 1024x768.
+- qa45-1024x768-gorge_falls.png Live viewer sod and gorge viewport verification at 1024x768.
+- qa45-1024x768-gym_den_fall.png Live viewer sod and gorge viewport verification at 1024x768.
+- motion45-gorge_falls.png Stationary motion check at 0.45 seconds at 1920x1080.
+- motion45-roof_meadow.png Stationary motion check at 0.45 seconds at 1920x1080.
+- v45-gym_racks_mirror.png Live viewer reflection visibility control at 1920x1080.
+- v45-gym_den_mirror.png Live viewer reflection visibility control at 1920x1080.
+- v46-gym_racks_mirror.png Unchanged live viewer control repeat at 1920x1080.
+- v46-gym_den_mirror.png Unchanged live viewer control repeat at 1920x1080.
+- v46-gym_den_river.png Unchanged live viewer control repeat at 1920x1080.
+- v46-gym_den_fall.png Unchanged live viewer control repeat at 1920x1080.
+- v46-gym_acrylic.png Unchanged live viewer control repeat at 1920x1080.
+- v46-gym_river_glass.png Unchanged live viewer control repeat at 1920x1080.
+- qa46-360x780-gym_den_fall.png Window culling viewport control at 360x780.
+- qa46-360x780-gym_racks_mirror.png Window culling viewport control at 360x780.
+- qa46-390x844-gym_den_fall.png Window culling viewport control at 390x844.
+- qa46-390x844-gym_racks_mirror.png Window culling viewport control at 390x844.
+- qa46-430x932-gym_den_fall.png Window culling viewport control at 430x932.
+- qa46-430x932-gym_racks_mirror.png Window culling viewport control at 430x932.
+- qa46-768x1024-gym_den_fall.png Window culling viewport control at 768x1024.
+- qa46-768x1024-gym_racks_mirror.png Window culling viewport control at 768x1024.
+- qa46-1024x768-gym_den_fall.png Window culling viewport control at 1024x768.
+- qa46-1024x768-gym_racks_mirror.png Window culling viewport control at 1024x768.
+- v47-gym_racks_mirror.png Live viewer river facade bounds at 1920x1080.
+- v47-gym_den_mirror.png Live viewer river facade bounds at 1920x1080.
+- v47-gym_den_river.png Live viewer river facade bounds at 1920x1080.
+- v47-gym_den_fall.png Live viewer river facade bounds at 1920x1080.
+- v47-gym_acrylic.png Live viewer river facade bounds at 1920x1080.
+- v47-gym_river_glass.png Live viewer river facade bounds at 1920x1080.
+- qa47-360x780-gym_den_fall.png River facade clipping check at 360x780.
+- qa47-360x780-gym_racks_mirror.png River facade clipping check at 360x780.
+- qa47-390x844-gym_den_fall.png River facade clipping check at 390x844.
+- qa47-390x844-gym_racks_mirror.png River facade clipping check at 390x844.
+- qa47-430x932-gym_den_fall.png River facade clipping check at 430x932.
+- qa47-430x932-gym_racks_mirror.png River facade clipping check at 430x932.
+- qa47-768x1024-gym_den_fall.png River facade clipping check at 768x1024.
+- qa47-768x1024-gym_racks_mirror.png River facade clipping check at 768x1024.
+- qa47-1024x768-gym_den_fall.png River facade clipping check at 1024x768.
+- qa47-1024x768-gym_racks_mirror.png River facade clipping check at 1024x768.

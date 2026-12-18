@@ -3,7 +3,6 @@ import json
 
 import numpy as np
 from scipy import ndimage
-from scipy.spatial import cKDTree
 
 
 def vertices(pos, normals, rgb, kind, rough=.84):
@@ -186,94 +185,10 @@ def forest(emit, points):
                             emit(tree,indices,group)
 
 
-def jointed_wall(emit, rng, bank, mask, sign, voids, water):
-    """The river studio's joint sets in landscape/elements/river/rocks.py.
-    Intersect the cutting planes directly, then chip each exposed facet.
-    """
-    from scipy.spatial import ConvexHull, HalfspaceIntersection
-    from scipy.spatial.transform import Rotation
-
-    # Get candidates at random heights, then reject ones too near an accepted centre.
-    candidates = bank[mask & ~((bank[:,:,1]>32.) & (abs(bank[:,:,0]+3.)<4.8))]
-    if not len(candidates):
-        return
-    candidates = candidates[rng.choice(len(candidates),min(9500,len(candidates)),replace=False)]
-    centers = np.empty_like(candidates)
-    count = 0
-    for c in candidates:
-        if np.any(np.sum((centers[:count]-c)**2,axis=1) < 1.52**2):
-            continue
-        if any(x0-1.7<c[0]<x1+1.7 and y0-1.6<c[1]<y1+1.6 and low-2<c[2]<high+2
-               for (x0,y0,x1,y1),low,high in voids):
-            continue
-        centers[count] = c
-        count += 1
-    centers = centers[:count]
-    # Use the underlying bank to keep the tops from forming a parapet.
-    side = np.array([-sign,0.,0.])
-    ledges = []
-    for index in range(24):
-        where = centers[index::24]
-        if not len(where):
-            continue
-        half = rng.uniform([.29,.41,.51],[.45,.66,.87])
-        axes = np.r_[np.eye(3),-np.eye(3)]
-        cut = np.vstack((axes+rng.normal(0,.18,(6,3)),rng.normal(0,1,(10,3))))
-        planes = np.vstack((axes,cut))
-        offsets = np.r_[half,half, (abs(cut)@half)*rng.uniform(.61,.94,len(cut))]
-        points = HalfspaceIntersection(np.c_[planes,-offsets],np.zeros(3)).intersections
-        hull = ConvexHull(points)
-        faces = hull.simplices.copy()
-        a,b,c = points[faces].transpose(1,0,2)
-        flip = (np.cross(b-a,c-a)*a).sum(1)<0
-        faces[flip] = faces[flip,::-1]
-        # Subdivide the large planes with common edge points before erosion.
-        for _ in range(3):
-            edges = np.stack((faces, np.roll(faces,-1,axis=1)),axis=-1)
-            pair, inverse = np.unique(np.sort(edges.reshape(-1,2),1),axis=0,return_inverse=True)
-            i,j,k = faces.T
-            u,v,w = inverse.reshape(-1,3).T + len(points)
-            faces = np.vstack((np.c_[i,u,w],np.c_[u,j,v],np.c_[w,v,k],np.c_[u,v,w]))
-            points = np.vstack((points,points[pair].mean(1)))
-        # Ridges are worn deeper than the main face, on a spatially continuous field.
-        distance = np.partition((offsets-points@planes.T)/np.linalg.norm(planes,axis=1),1,axis=1)[:,1]
-        seed = rng.normal(size=(24,24,24))
-        pits = ndimage.map_coordinates(seed,(points.T+1.)*11,order=1)
-        points *= (1.-.043*np.exp(-distance*32.) + .019*pits)[:,None]
-        rgb = np.array([.148,.141,.126])*rng.uniform(.52,1.22)
-        mesh = facets(points,faces,rgb,12)
-        # Blend fractured normals only across small cuts. Keep the major bedding planes.
-        mesh[:,3:6] += np.repeat(hull.equations[:,:3].reshape(1,-1,3),64,axis=0).reshape(-1,3).repeat(3,0)*1.2
-        mesh[:,3:6] /= np.linalg.norm(mesh[:,3:6],axis=1,keepdims=True)
-        scale = rng.uniform(1.68,3.81,(len(where),1))
-        size = scale*rng.uniform([.86,.81,.73],[1.24,1.3,1.18],(len(where),3))
-        rot = Rotation.from_rotvec(rng.normal(0,[.12,.13,.21],(len(where),3))).as_matrix()
-        matrices = transforms(where-side*.12*scale,np.zeros(len(where)),size)
-        matrices[:,:3,:3] = rot*size[:,None,:]
-        top = np.where(mask,bank[:,:,2],-17.).max(1)
-        rim = np.interp(where[:,1],bank[:,0,1],top)
-        matrices[:,2,3] = np.minimum(matrices[:,2,3],rim+.24-size[:,2]*points[:,2].max())
-        scatter(emit,mesh,matrices)
-        # Anchor vegetation in fissures visible above the wet line.
-        anchors = points[points@side > .64*(points@side).max()]
-        for mat in matrices:
-            local = anchors[rng.integers(len(anchors),size=rng.integers(1,6))]
-            ledges.extend(local@mat[:3,:3].T+mat[:3,3])
-    if ledges:
-        roots = np.asarray(ledges)
-        surface = water[(roots[:,1]+1000).astype(int),970:1030]
-        wet = np.nanmedian(surface,axis=1)
-        roots = roots[roots[:,2]>wet+.12]
-        for k in range(4):
-            sub = roots[k::4]
-            scatter(emit,fronds(rng,True),transforms(sub,rng.uniform(0,6.28,len(sub)),rng.uniform(.38,1.52,(len(sub),1))))
-        grasses(emit,rng,roots[::2])
-
-
 def cliffs(emit, h, water, voids):
     """Trace each exposed bank on horizontal contours, then fracture the continuous face."""
-    yy = np.arange(-94., 39., .075)
-    zz = np.arange(-16.5, 3., .085)
+    yy = np.arange(-94., 39., .048)
+    zz = np.arange(-16.5, 3., .048)
     rng = np.random.default_rng(387)
     # The stream meanders. Find the two sides starting from the local wet midpoint.
     wet = np.isfinite(water[(yy+1000).astype(int),966:1034])
@@ -307,23 +222,30 @@ def cliffs(emit, h, water, voids):
             points = rng.normal(size=(int(136/scale)+5,int(22/scale)+5))
             return ndimage.map_coordinates(points,[(y+94)/scale,(z+17)/scale],order=1)
 
-        # Intersect irregular fracture cells with independently inclined planes.
-        # Stretch the joint field along the dipping beds, then break the edges.
+        # Stepped cross joints truncate shallow beds. Each exposed face
+        # follows a plane between fractures, with offsets on several scales.
         coarse = field(3.4)
-        chips = field(.23)
-        u = y+.24*z+.31*coarse+.03*chips
-        v = z-.31*y+.17*field(1.18)
-        nodes = rng.uniform([-100,-35],[46,41],(840,2))
-        distance2, indices = cKDTree(nodes).query(np.stack((u,1.14*v),-1),k=2)
-        cell = indices[:,:,0]
-        crack = np.maximum(0.,1.-(distance2[:,:,1]-distance2[:,:,0])*4.1)
-        face = rng.uniform([-.22,-.18,-.12],[.22,.18,.14],(len(nodes),3))[cell]
-        relief = face[:,:,0]+(u-nodes[cell,0])*face[:,:,1]+(1.14*v-nodes[cell,1])*face[:,:,2]
-        veins = np.abs(np.sin(v*4.6+.76*coarse+.34*chips))
-        depth = np.clip(.57+.15*coarse+.025*chips+.04*veins+relief-.17*crack,.06,1.4)
-        # Blend the step between adjacent fracture planes over ~10 cm. At the
-        # native contour spacing, a hard jump turns into striped edge triangles.
-        depth = ndimage.gaussian_filter(depth,1.25)
+        chips = field(.135)
+        bed = z+.065*x-.13*y-.18*np.sin(.19*y)
+        def fault(u,spacing,wear):
+            # One side of each split is recessed. The narrow gap weathers
+            # faster than the face and carries a shadow even under skylight.
+            edges = np.cumsum(rng.uniform(.35,1.7,int(260/spacing)))*spacing-130.
+            k = np.searchsorted(edges,u)
+            t = (u-edges[k-1])/(edges[k]-edges[k-1])
+            return t-.5-wear*np.maximum(0.,1.-np.minimum(t,1.-t)*14.)
+        u = y+.37*z+.42*coarse+.065*field(.65)+.014*chips
+        v = bed+.21*field(2.3)+.042*field(.45)+.012*chips
+        shear = .35*field(2.1)+.15*field(.8)
+        strata = fault(v+.28*shear,1.65,.24)
+        joints = fault(u+.13*shear,2.28,.14)
+        ledge = fault(v-.19*shear,.67,.32)
+        split = fault(v+.33*field(2.15)+.07*field(.46),.94,.26)
+        relief = (.26+.18*shear)*strata+(.26-.24*shear)*joints
+        relief += (.077+.076*field(1.6))*ledge+(.098+.09*field(1.1))*split
+        # Resolve the split over a few centimetres to suppress grid stairs.
+        depth = np.clip(.95+.34*coarse+ndimage.gaussian_filter(relief,.57)+.018*chips,.095,1.9)
+        recess = np.maximum(0.,ndimage.gaussian_filter(depth,7.)-depth)
         # Embed the perimeter under the existing terrain, raising an uneven rim
         # where the wall crests so the rock does not terminate in a straight line.
         taper = ndimage.gaussian_filter(np.minimum(1.,ndimage.distance_transform_edt(active)*.19),1.15)
@@ -334,16 +256,42 @@ def cliffs(emit, h, water, voids):
         dy,dz = np.gradient(p,axis=(0,1))
         n = -sign * np.cross(dy,dz)
         n /= np.maximum(1e-7,np.linalg.norm(n,axis=-1,keepdims=True))
-        light = (1.-.67*crack)*np.clip(.79+.11*coarse+.11*chips+.14*veins+.51*relief,.31,1.24)
-        moss = np.clip(.62*field(.75)+.15*chips + .53*n[...,2]+.45*crest-.39,0.,1.)
+        light = np.clip(.81+.048*coarse+.023*chips+.14*strata-1.15*recess,.39,1.12)
+        moss = np.clip(.43*field(.75)+.10*chips + .38*n[...,2]+.45*crest-.39,0.,1.)
         # Wet rock and crevices below the pool receive less light.
         surface = water[(yy+1000).astype(int),(centre+1000).astype(int)][:,None]
         damp = np.clip((surface+.31-z+.13*chips)*1.7,0,1)
-        rgb = np.array([.177,.155,.137]) * light[...,None]
+        rgb = np.array([.137,.138,.138]) * light[...,None]
         rgb *= 1. - damp[...,None]*.48
         rgb += (np.array([.056,.074,.021])-rgb) * (moss*(1.-damp))[...,None]
-        jointed_wall(emit, np.random.default_rng(101+sign), p, active & (z > surface-.6), sign, voids, water)
-        v = vertices(p,n,rgb*.53,12)
+        rim = p[active & (crest>.43) & (n[...,2]>.42) & (z>surface+1.)]
+        if len(rim):
+            grasses(emit,np.random.default_rng(744+sign),rim[::14])
+        ledges = p[active & (n[...,2]>.57) & (z>surface+.48) & (moss>.31)]
+        plants = np.random.default_rng(101+sign)
+        if len(ledges):
+            roots = ledges[plants.choice(len(ledges),len(ledges)//85,replace=False)]
+            scatter(emit,fronds(plants,True),transforms(roots,plants.uniform(0,6.28,len(roots)),plants.uniform(.3,1.,(len(roots),1))))
+            grasses(emit,plants,roots[::2])
+        # Rockfall collects in pockets at the foot of the cut. Place chips
+        # on the wet contour and leave the designed spillway and voids open.
+        toe = np.argmin(abs(z-surface),axis=1)
+        row = np.arange(len(yy))
+        exposed = active[row,toe] & (yy<31.) & (np.sin(.63*yy+sign)+.55*np.sin(2.3*yy)>.5)
+        foot = p[row,toe][exposed]
+        debris = np.random.default_rng(492+sign)
+        if len(foot):
+            blocks = np.repeat(foot,2,axis=0)
+            size = debris.uniform(.11,.66,(len(blocks),1))**1.25
+            blocks[:,0] -= sign*debris.uniform(.35,1.63,len(blocks))
+            blocks[:,1] += debris.normal(0,.12,len(blocks))
+            blocks[:,2] -= .27*size[:,0]
+            keep = np.ones(len(blocks),bool)
+            for (x0,y0,x1,y1),low,high in voids:
+                keep &= ~((blocks[:,0]>x0-.8)&(blocks[:,0]<x1+.8)&(blocks[:,1]>y0-.8)&(blocks[:,1]<y1+.8)
+                          &(blocks[:,2]>low-.8)&(blocks[:,2]<high+.8))
+            granite(emit,debris,blocks[keep],size[keep]*[.91,1.31,.76])
+        v = vertices(p,n,rgb*.81,12)
         keep = distance <= 1.5
         j,i = np.nonzero(keep[:-1,:-1])
         ids = (j*len(zz)+i)[:,None] + [0,1,len(zz),len(zz),1,len(zz)+1]
@@ -376,6 +324,12 @@ def granite(emit, rng, xyz, size):
         faces.extend((0,i+1,i) for i in range(1,6))
         rgb = np.array([.194,.183,.159]) * rng.uniform(.60,1.16)
         mesh = facets(pts, faces, rgb*.57, 12)
+        # Round off the cut edges of loose talus.
+        normals = np.zeros_like(pts)
+        ids = np.ravel(faces)
+        np.add.at(normals,ids,mesh[:,3:6])
+        normals /= np.linalg.norm(normals,axis=1,keepdims=True)
+        mesh[:,3:6] += 1.6*normals[ids]
         pick = slice(k, None, 8)
         scatter(emit, mesh, transforms(xyz[pick], rng.uniform(-.6,.6,len(xyz[pick])), size[pick]))
 
@@ -391,6 +345,62 @@ def grasses(emit, rng, roots):
         rgb = np.array([.16,.21,.042]) * rng.uniform(.63,1.36)
         tufts.append(facets([base - .011*side, base + .011*side, tip], [(0,1,2)], rgb, 10))
     scatter(emit, np.vstack(tufts), transforms(roots, rng.uniform(0,6.28,len(roots)), rng.uniform(.55,1.3,(len(roots),1))))
+
+
+def turf(emit, elements):
+    """Clumps on actual planted footprints, including recessed core cutouts."""
+    import shapely as sh
+    rng = np.random.default_rng(3819)
+    roots = []
+    for e in elements:
+        if e.get("material") != "sod":
+            continue
+        plot = sh.box(*e["rect"])
+        for hole in e.get("holes",[]):
+            r = hole["rect"]
+            plot = plot.difference(sh.Polygon(r) if isinstance(r[0],list) else sh.box(*r))
+        # Jitter a grid so random gaps never expose a bald centre.
+        x0,y0,x1,y1 = plot.bounds
+        grid = np.mgrid[x0+.21:x1:.41,y0+.21:y1:.41].reshape(2,-1)
+        x,y = grid+rng.uniform(-.068,.068,grid.shape)
+        keep = sh.contains_xy(plot.buffer(-.16),x,y)
+        roots.append(np.c_[x[keep],y[keep],np.full(keep.sum(),e["z"][1]-.012)])
+    pos = np.vstack(roots)
+    x,y = pos[:,:2].T
+    patch = ndimage.map_coordinates(rng.normal(size=(63,63)),[(x+46)*.62,(y+46)*.62],order=3)
+    scale = np.ones_like(pos)
+    scale[:,2] = np.clip(.92+.26*patch+rng.normal(0,.15,len(pos)),.43,1.58)
+    mats = transforms(pos,rng.uniform(0,2*np.pi,len(pos)),scale)
+    for j in range(5):
+        # Tall blades define the skyline. Finer blades fill the gaps up close.
+        for kind,count in [(23,21),(24,142)]:
+            blades = []
+            for i in range(count):
+                a = i*2.39996
+                d = np.array([np.cos(a),np.sin(a),0])
+                seed = i==0 and kind==23 and j%2==0
+                h = rng.uniform(.28,.45) if seed else rng.uniform(.09,.30 if kind==23 else .21)
+                base = d*np.sqrt(rng.random())*.294
+                side = np.array([-d[1],d[0],0])*(.005 if seed else rng.uniform(.003,.009))
+                bend = d*rng.uniform(.03,.17)
+                mid = base+.23*bend+[0,0,.64*h]
+                tip = base+bend+[0,0,h]
+                color = np.array([.16,.209,.043])*rng.uniform(.69,1.14)
+                if kind==23 and not seed:
+                    blade = facets([base-1.55*side,base+1.55*side,tip],[(0,1,2)],color,kind)
+                else:
+                    blade = facets([base-side,base+side,mid-.62*side,mid+.62*side,tip],
+                                   [(0,1,2),(1,3,2),(2,3,4)],color,kind)
+                blade[:,6:9] *= (.23+blade[:,2:3]/h)
+                blades.append(blade)
+                if seed:
+                    # Narrow oat-like spikelets alternate along the stalk.
+                    for k in range(7):
+                        start = tip-(.38-.058*k)*(tip-mid)
+                        end = start+.18*(tip-mid)+(-1)**k*(2.3-.22*k)*side
+                        blades.append(facets([start-.46*side,start+.46*side,end],
+                                             [(0,1,2)],[.36,.285,.12],kind))
+            scatter(emit,np.vstack(blades),mats[j::5])
 
 
 def habitat(sr, x, y):
@@ -467,6 +477,8 @@ def understory(emit, h, flags, water, rock, voids, site, sr):
             patch = pos[tiles==key]
             if group == 2:
                 grasses(emit,rng,patch)
+                bank = patch[abs(patch[:,0])<17]
+                grasses(emit,rng,np.repeat(bank,4,axis=0)+rng.uniform([-.22,-.22,0],[.22,.22,0],(4*len(bank),3)))
             else:
                 scatter(emit,mesh,transforms(patch,rng.uniform(0,6.28,len(patch)), rng.uniform(.68,1.41,(len(patch),1))))
 
@@ -511,55 +523,71 @@ def falls(emit, stations, rng):
         if drop <= 2 or a["y"] - b["y"] >= 6:
             continue
         center = .5*(a["x"]+b["x"])
-        lip = .5*(a["y"]+b["y"]) + .6
         hw = a["half_bed"]
-        lobes = np.linspace(-.72,.72,4)*hw+rng.normal(0,.30,4)
-        knots = np.arange(-hw,hw+1,.8)
-        notches = rng.uniform(0,.27,len(knots))
-        # A submerged face set behind the jets shows through their gaps.
-        xx,zz = np.meshgrid(np.linspace(-hw-1,hw+1,141),np.linspace(b["water"]-.35,a["water"],96))
+        lobes = hw*np.array([-.72,-.25,.16,.66])
+        knots = np.linspace(-hw-1,hw+1,29)
+        notches = rng.uniform(-.22,.24,len(knots))
+        flow = np.exp(-((knots[:,None]-lobes)/[.74,.94,.34,.72])**2).max(1)
+        crest = a["water"]+.18-.35*flow+.72*notches
+        lip = a["y"]+.09+notches
+        # A jagged wet rock sill closes the gap to the last flat upstream row.
+        xx,tt = np.meshgrid(np.linspace(-hw-1,hw+1,141),np.linspace(0.,1.,96))
         rock = ndimage.gaussian_filter(rng.normal(0,1,xx.shape),(5,3))
-        yy = lip+.11+.067*(zz-a["water"])+rock*1.5
+        top = np.interp(xx,knots,crest)
+        zz = top+tt*(b["water"]-.35-top)
+        yy = np.interp(xx,knots,lip)-.47*tt+rock*1.8
         wall = np.stack((xx+center,yy,zz),-1)
+        upstream = wall[:1].copy()
+        upstream[:,:,1] = a["y"]+.68
+        upstream[:,:,2] = a["water"]-.08
+        wall = np.vstack((upstream,wall))
         dz,dx = np.gradient(wall,axis=(0,1))
-        v = vertices(wall,np.cross(dx,dz),[.031,.026,.022],12,.34)
-        j,i = np.indices(xx[:-1,:-1].shape)
+        v = vertices(wall,np.cross(dz,dx),[.084,.079,.069],12,.34)
+        j,i = np.indices(wall[:-1,:-1,0].shape)
         stride = xx.shape[1]
-        emit(v,(j*stride+i)[...,None]+[0,1,stride,1,stride+1,stride],None)
+        emit(v,(j*stride+i)[...,None]+[0,stride,1,1,stride,stride+1],None)
         curtain = []
         launches = []
-        for offset in rng.uniform(-hw,hw,390):
-            flow = .13+.86*np.exp(-np.min((offset-lobes)**2)/1.28)
-            if rng.random()>flow:
+        # Adjacent strands leave each notch with correlated speeds. The shader
+        # transports disturbances in seconds of free fall, not metres of height.
+        for offset in rng.uniform(-hw,hw,460):
+            flux = np.interp(offset,knots,flow)
+            if rng.random()>.035+.88*flux:
                 continue
-            width = rng.uniform(.014,.085)*flow
-            speed = rng.uniform(1.1,3.6)*(.63+.44*flow)
-            z0 = a["water"]-np.interp(offset,knots,notches)
+            width = rng.uniform(.014,.074)*(.42+.84*flux)
+            speed = 2.18+1.19*flux+.29*np.sin(5.*offset)+rng.normal(0,.26)
+            z0 = np.interp(offset,knots,crest)+.022
+            y0 = np.interp(offset,knots,lip)
             duration = np.sqrt(2*(z0-b["water"]+.2)/9.81)
-            t = np.linspace(0,1,28)
-            x = center+offset+rng.normal(0,.13)*t**2+rng.normal(0,.022,len(t))*t
-            y = lip-speed*t*duration+rng.normal(0,.035,len(t))*t
-            z = z0-4.905*(t*duration)**2
-            w = width*(1+t*t*rng.uniform(.4,1.9))
+            t = np.linspace(0.,duration,30)
+            x = center+offset+rng.normal(0,.21)*t*t
+            y = y0-speed*t
+            z = z0-4.905*t*t
+            # Start just upstream to carry the moving streaks over the sill.
+            x,y,z,t = (np.r_[first,arr] for first,arr in (
+                (x[0],x),(a["y"]+.64,y),(a["water"]-.025,z),((y0-a["y"]-.64)/speed,t)))
+            w = width*(1.-.15*np.sin(3.*t)+.63*t*t)
             strip = np.stack([np.c_[x-w,y,z],np.c_[x+w,y,z]],1)
-            mesh = vertices(strip,[0.,-1.,0.],np.array([.64,.74,.83])*rng.uniform(.25,1.1),5)
-            mesh[:,9] = np.tile([0.,1.],len(t))
+            mesh = vertices(strip,[0.,-1.,0.],[offset,flux,rng.uniform(.68,1.12)],5)
+            mesh[:,9] = np.tile([-1.,1.],len(t))
             mesh[:,10] = np.repeat(t,2)
-            ix = 2*np.arange(len(t)-1)[:,None]+[0,1,2,2,1,3]
-            curtain.append(mesh[ix.ravel()])
+            curtain.append(mesh)
             launches.append([x[-1],y[-1],b["water"]])
-        scatter(emit,np.vstack(curtain),np.eye(4)[None])
+        ix = 2*np.arange(len(t)-1)[:,None]+[0,2,1,2,3,1]
+        ids = ix[None,:,:]+2*len(t)*np.arange(len(curtain))[:,None,None]
+        emit(np.vstack(curtain),ids.astype(np.uint32).ravel(),None)
         # A drop's vertex carries its launch velocity and phase. Its position
         # follows the same ballistic arc on every cycle in the vertex shader.
         count = 11000
         roots = np.array(launches)[rng.integers(len(launches),size=count)]
-        vel = rng.normal(0,1.36,(count,3))
-        vel[:,2] = rng.uniform(1.1,4.8,count)
+        vel = rng.normal(0,1.17,(count,3))
+        vel[:,1] -= .52
+        vel[:,2] = 1.12+5.35*rng.random(count)**3
         drops = np.zeros((count,3,12),np.float32)
         drops[:,:,:3] = roots[:,None,:]
         drops[:,:,3:6] = vel[:,None,:]
         drops[:,:,6] = rng.random((count,1))
-        drops[:,:,7] = rng.uniform(.007,.03,(count,1))
+        drops[:,:,7] = rng.uniform(.008,.042,(count,1))
         drops[:,:,8] = rng.uniform(.25,.96,(count,1))
         drops[:,:,9:11] = [[-1.,-1.],[1.,-1.],[0.,1.]]
         drops[:,:,11] = 13
@@ -575,7 +603,9 @@ def build(root, emit):
     rock = np.load(rv / "rock_1m.npy", mmap_mode="r")
     flags = np.load(rv / "features_1m.npy", mmap_mode="r")
     voids = json.loads((out / "voids.json").read_text())
-    site_plan = json.loads((root / "model/building.json").read_text())["site"]
+    model = json.loads((root / "model/building.json").read_text())
+    site_plan = model["site"]
+    turf(emit,model["elements"])
     stations = site_plan["ravine"]["stations"]
     rng = np.random.default_rng(1716)
 
@@ -628,6 +658,16 @@ def build(root, emit):
     wx[:,np.argmin(abs(wx[0] - wall))] = wall
     wet = np.minimum.reduce([dist[:-1,:-1],dist[1:,1:],dist[:-1,1:],dist[1:,:-1]]) <= 1
     wet &= ~((wx[:-1,:-1] < wall) & (wy[1:,:-1] > y0) & (wy[:-1,:-1] < y1))
+    # Replace the terrain raster's steep ramps with the explicit spillways.
+    # Carry the pool to the rock face and end the upper reach behind its lip.
+    stations = sorted(stations,key=lambda s: -s["y"])
+    for a,b in zip(stations,stations[1:]):
+        if a["water"]-b["water"] <= 2 or a["y"]-b["y"] >= 6:
+            continue
+        row = np.searchsorted(wy[:,0],a["y"])
+        surface[(wy[:,0]>=b["y"]-1) & (wy[:,0]<a["y"])] = b["water"]
+        surface[row] = a["water"]
+        wet[row-1] = False
     for i in range(0,len(w)-1,64):
         s = np.s_[i:i+65,:]
         grid(emit, wx[s], wy[s], surface[s], [.019,.122,.109], 4, wet[i:i+64], .072)
@@ -639,7 +679,7 @@ def build(root, emit):
     valid = np.isfinite(bz)
     sz = brng.uniform(.28,1.19,(len(bx),1))*brng.uniform([.8,.6,.48],[1.4,1.1,.92],(len(bx),3))
     granite(emit,brng,np.c_[bx,by,bz-.63*sz[:,2]][valid],sz[valid])
-    falls(emit, sorted(stations,key=lambda s: -s["y"]), rng)
+    falls(emit, stations, rng)
 
     cliffs(emit, h, water, voids)
     # Sparse detached talus remains along the foot of the gorge.
@@ -666,7 +706,7 @@ def build(root, emit):
     for (x0,y0,x1,y1), _, _ in voids:
         lawn[int(184+y0):int(187+y1),max(0,int(44+x0)):int(47+x1)] = False
     j,i = np.nonzero(lawn)
-    j,i = np.repeat(j,5), np.repeat(i,5)
+    j,i = np.repeat(j,12), np.repeat(i,12)
     row,col = j + rng.uniform(-.5,.5,len(j)), i + rng.uniform(-.5,.5,len(i))
     roots = np.stack((col-44.5,row-184.5,ndimage.map_coordinates(strip,[row,col],order=1,mode="nearest")-.02), -1)
     grasses(emit, rng, roots)

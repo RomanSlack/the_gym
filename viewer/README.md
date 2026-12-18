@@ -107,3 +107,28 @@ It lets the rack and bench feet shade the raised surface independently of
 the platform shadow on the floor. Each shadow cache refresh filters 144 taps
 per texel into R8 at 32 texels per metre. The main view and reflections then
 read the same filtered contact value with one bilinear sample.
+
+## Sod roofs and river cut
+
+Use `viewer/live --camera roof_meadow` for wind and seed heads,
+`roof_edge` for the bridge opening and `roof_eaves` for the approach.
+All eight sod slab footprints come from building.json. Subtract their holes
+before sampling. The current model has 17,834 clumps with 163 blades each.
+The finer layer fades into the turf at 10 to 17 m and is culled at 18 m.
+The main view draws blades. Shadows and reflections use the roof surface.
+
+Use `frame_gorge` for the building stone, `gorge_falls` for the plunge pool
+and `gym_den_fall` for the view through the glass. The model specifies a
+granite plinth. The cut follows the local bedrock map. The [NGU query](https://geo.ngu.no/mapserver/BerggrunnWMS3?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&SRS=EPSG:25833&BBOX=303628,6763331,303830,6763533&WIDTH=101&HEIGHT=101&X=50&Y=50&FORMAT=image/png&INFO_FORMAT=text/plain&LAYERS=Berggrunn_lokal_bergartsenheter_fullzoom&QUERY_LAYERS=Berggrunn_lokal_bergartsenheter_fullzoom)
+at 60.957027 N, 11.374736 E returned feature 49613, Vardalsandstein,
+Vangsås formation. See also [Fageråsen](https://geogleblog.com/vardalsandstein-fagerasen/)
+and [the regional section at Galåa](https://static.ngu.no/filearchive/NGUPublikasjoner/NGUnr_380_Bulletin_70_Bjorlykke_143_158.pdf#page=5).
+The channel is designed. Bed orientation, individual exposures and weathering
+are procedural estimates. Do not infer a surveyed rock face from this view.
+
+The bank contour grid is 48 mm. Discontinuous bed and joint offsets displace
+the surface. Smaller splits perturb shading with a surface gradient.
+The river mesh terminates at each sill. The two drops use 6.5 and 8 metres
+from the station elevations. Gravity drives jet travel time and spray.
+Pool ripples move south at 0.38 m/s and foam at 2.12 m/s. These are visual
+estimates. There is no fluid solver. Use `--time` for a repeatable phase.
