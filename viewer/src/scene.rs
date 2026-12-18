@@ -1,0 +1,202 @@
+use glam::{DMat3, Mat4, Vec3, Vec4};
+use serde_json::Value;
+use std::{fs, path::Path};
+use stw_celestial::{EarthOrientation, SkyState, Tt};
+use stw_planet_shape::{enu_basis, geodetic_to_ecef, normal_from_geodetic};
+use stw_render_core::GpuContext;
+use wgpu::util::DeviceExt;
+
+#[derive(Clone, Copy)]
+pub struct Camera {
+    pub eye: Vec3,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub lens: f32,
+}
+
+fn point(v: &Value) -> Vec3 {
+    Vec3::from_array(std::array::from_fn(|i| v[i].as_f64().unwrap() as f32))
+}
+
+impl Camera {
+    pub fn from_shot(scene: &Value, name: &str) -> Self {
+        let pose = &scene["cameras"][name];
+        assert!(pose.is_array(), "Unknown perspective camera {name}");
+        let eye = point(&pose[0]);
+        let dir = (point(&pose[1]) - eye).normalize();
+        Self {
+            eye,
+            yaw: dir.y.atan2(dir.x),
+            pitch: dir.z.asin().clamp(-1.569, 1.569),
+            lens: pose[2].as_f64().unwrap() as f32,
+        }
+    }
+    pub fn forward(&self) -> Vec3 {
+        let (s, c) = self.pitch.sin_cos();
+        Vec3::new(self.yaw.cos() * c, self.yaw.sin() * c, s)
+    }
+    pub fn matrix(&self, aspect: f32) -> Mat4 {
+        let fov = 2. * (18. / (self.lens * aspect.max(1.))).atan();
+        Mat4::perspective_infinite_reverse_rh(fov, aspect, 0.035)
+            * Mat4::look_to_rh(self.eye, self.forward(), Vec3::Z)
+    }
+}
+
+// The model's x axis is rotated relative to true east, including UTM convergence.
+// All geometry is relative to the F1 benchmark, never absolute f32 ECEF.
+pub fn sunlight(scene: &Value, minute: u32) -> Vec3 {
+    let lat = scene["lat"].as_f64().unwrap().to_radians();
+    let lon = scene["lon"].as_f64().unwrap().to_radians();
+    let height = scene["masl"].as_f64().unwrap();
+    let undulation = stw_planet_shape::geoid::global_grid()
+        .map(|g| g.n_bicubic(lat.to_degrees(), lon.to_degrees()))
+        .unwrap_or_else(|| {
+            eprintln!("EGM2008 missing, using the site datum without geoid correction");
+            0.
+        });
+    let anchor = geodetic_to_ecef(lat, lon, height + undulation);
+    let basis = enu_basis(normal_from_geodetic(lat, lon))
+        * DMat3::from_rotation_z(scene["angle"].as_f64().unwrap().to_radians());
+    let t = Tt::from_utc(2026, 6, 21, minute / 60, minute % 60, 0.);
+    let sky = SkyState::compute(t, EarthOrientation::assume_ut1_eq_utc(t)).unwrap();
+    (basis.transpose() * (sky.sun.pos_ecef - anchor).normalize()).as_vec3()
+}
+
+pub struct Batch {
+    pub indices: std::ops::Range<u32>,
+    pub base: i32,
+    pub kind: u32,
+    pub equipment: bool,
+    pub instances: Vec<(Mat4, Vec3, Vec3)>,
+}
+
+pub struct Scene {
+    pub lights: wgpu::Buffer,
+    pub cells: wgpu::Buffer,
+    pub vertices: wgpu::Buffer,
+    pub indices: wgpu::Buffer,
+    pub batches: Vec<Batch>,
+    pub count: usize,
+}
+
+fn take<'a>(data: &mut &'a [u8], n: usize) -> &'a [u8] {
+    let (chunk, rest) = data.split_at(n);
+    *data = rest;
+    chunk
+}
+
+impl Scene {
+    pub fn load(gpu: &GpuContext, root: &Path, data: &Value) -> Self {
+        let mut verts = Vec::new();
+        let mut indices = Vec::new();
+        let mut batches = Vec::new();
+        let mut count = 0;
+        let mut triangles = 0;
+        for (name, placements) in data["models"].as_object().unwrap() {
+            let bytes = fs::read(root.join(name)).unwrap();
+            let mut buf = bytes.as_slice();
+            assert_eq!(take(&mut buf, 4), b"GYM1");
+            let transforms: Vec<_> = placements
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|m| {
+                    Mat4::from_cols_array(&std::array::from_fn(|i| m[i].as_f64().unwrap() as f32))
+                        .transpose()
+                })
+                .collect();
+            while !buf.is_empty() {
+                let [nv, ni, nm, kind]: [u32; 4] = bytemuck::pod_read_unaligned(take(&mut buf, 16));
+                let [x, y, z, a, b, c]: [f32; 6] = bytemuck::pod_read_unaligned(take(&mut buf, 24));
+                let low = Vec3::new(x, y, z);
+                let high = Vec3::new(a, b, c);
+                let mid = (low + high) * 0.5;
+                let half = (high - low) * 0.5;
+                let base = (verts.len() / 48) as i32;
+                let start = (indices.len() / 4) as u32;
+                verts.extend_from_slice(take(&mut buf, nv as usize * 48));
+                indices.extend_from_slice(take(&mut buf, ni as usize * 4));
+                let mut instances = Vec::new();
+                for _ in 0..nm {
+                    let local =
+                        Mat4::from_cols_array(&bytemuck::pod_read_unaligned(take(&mut buf, 64)));
+                    for world in &transforms {
+                        let m = *world * local;
+                        let extent = m.x_axis.truncate().abs() * half.x
+                            + m.y_axis.truncate().abs() * half.y
+                            + m.z_axis.truncate().abs() * half.z;
+                        instances.push((m, m.transform_point3(mid), extent + Vec3::splat(0.16)));
+                    }
+                }
+                count += instances.len();
+                triangles += instances.len() * ni as usize / 3;
+                batches.push(Batch {
+                    indices: start..start + ni,
+                    base,
+                    kind,
+                    equipment: name.starts_with("eq_"),
+                    instances,
+                });
+            }
+        }
+        eprintln!(
+            "{count} draw instances, {} batches, {triangles} triangles before culling, {} MiB geometry",
+            batches.len(),
+            (verts.len() + indices.len()) >> 20
+        );
+        let upload = |contents, usage| {
+            gpu.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("gym.geometry"),
+                    contents,
+                    usage,
+                })
+        };
+        let vertices = upload(&verts, wgpu::BufferUsages::VERTEX);
+        let indices = upload(&indices, wgpu::BufferUsages::INDEX);
+        Self {
+            lights: upload(
+                &fs::read(root.join("lights.bin")).unwrap(),
+                wgpu::BufferUsages::STORAGE,
+            ),
+            cells: upload(
+                &fs::read(root.join("cells.bin")).unwrap(),
+                wgpu::BufferUsages::STORAGE,
+            ),
+            vertices,
+            indices,
+            batches,
+            count,
+        }
+    }
+}
+
+pub fn planes(m: Mat4) -> [Vec4; 6] {
+    let [x, y, z, w] = m.transpose().to_cols_array_2d().map(Vec4::from_array);
+    [w + x, w - x, w + y, w - y, z, w - z]
+}
+
+pub fn visible(planes: &[Vec4; 6], center: Vec3, extent: Vec3) -> bool {
+    planes
+        .iter()
+        .all(|p| p.dot(center.extend(1.0)) + p.truncate().abs().dot(extent) >= 0.)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reversed_depth_culls_behind_but_keeps_crossing_bounds() {
+        let c = Camera {
+            eye: Vec3::ZERO,
+            yaw: 0.,
+            pitch: 0.,
+            lens: 24.,
+        };
+        let p = planes(c.matrix(16. / 9.));
+        assert!(visible(&p, Vec3::X * 200., Vec3::ONE));
+        assert!(!visible(&p, -Vec3::X * 2., Vec3::ONE));
+        assert!(!visible(&p, Vec3::Y * 4., Vec3::ONE));
+        assert!(visible(&p, Vec3::ZERO, Vec3::ONE));
+    }
+}

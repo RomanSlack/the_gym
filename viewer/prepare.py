@@ -1,0 +1,196 @@
+"""Prepare the Gym's generated geometry for the STW viewer, without opening Blender."""
+import ast
+from collections import defaultdict
+import json
+from pathlib import Path
+import struct
+import sys
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+from pyproj import Transformer, Geod
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools import viewer_manifest
+from viewer import shell, site, lights
+
+OUT = ROOT / "construction/out/live"
+SOURCE = ROOT / "construction/out/viewer"
+
+
+def material(mat):
+    name = mat.get("name", "").lower()
+    p = mat.get("pbrMetallicRoughness", {})
+    rgb = p.get("baseColorFactor", [1, 1, 1])[:3]
+    metal = p.get("metallicFactor", 1.)
+    rough = p.get("roughnessFactor", .62)
+    kind = 0
+    if "emissiveFactor" in mat:
+        strength = mat.get("extensions", {}).get("KHR_materials_emissive_strength", {}).get("emissiveStrength", 1.)
+        rgb = np.multiply(mat["emissiveFactor"], strength)
+        kind = 8
+    elif name in ("arch_glass", "arch_glass_obscured", "glass_lowiron_ar", "arch_acrylic", "glass_privacy"):
+        kind = 7
+    elif any(x in name for x in ("wood", "oak", "spruce", "timber", "walnut", "birch", "decking", "clt_", "kebony")):
+        kind = 1
+        if "oak" in name and rgb[0] > .75:
+            rgb = np.multiply(rgb,[.53,.43,.33])
+    elif any(x in name for x in ("granite", "slate", "concrete", "stone", "precast", "plaster")):
+        kind = 2
+    elif name in ("sod", "preserved_moss"):
+        rgb, kind = [.085, .115, .037], 6
+    elif "rubber" in name or "pad" in name:
+        kind = 9
+    return [*rgb, rough, metal, kind]
+
+
+def prototype(path, emit):
+    """The local export uses tightly packed float attributes and indexed triangles."""
+    with path.open("rb") as f:
+        magic, version, _, length, tag = struct.unpack("<4sIIII", f.read(20))
+        if (magic, version, tag) != (b"glTF", 2, 0x4e4f534a):
+            raise ValueError(path)
+        g = json.loads(f.read(length))
+        length, tag = struct.unpack("<II", f.read(8))
+        data = f.read(length)
+
+    def array(i):
+        a = g["accessors"][i]
+        view = g["bufferViews"][a["bufferView"]]
+        dtype = {5126: "<f4", 5123: "<u2", 5125: "<u4", 5121: "u1"}[a["componentType"]]
+        width = {"SCALAR": 1, "VEC3": 3}[a["type"]]
+        offset = view.get("byteOffset", 0) + a.get("byteOffset", 0)
+        if "byteStride" in view and view["byteStride"] != width * np.dtype(dtype).itemsize:
+            raise ValueError(f"Unexpected interleaved export in {path}")
+        return np.frombuffer(data, dtype, a["count"] * width, offset).reshape(-1, width)
+
+    groups = defaultdict(list)
+    mats = [material(m) for m in g["materials"]]
+    def visit(i, parent):
+        node = g["nodes"][i]
+        m = np.eye(4)
+        if "rotation" in node:
+            m[:3,:3] = Rotation.from_quat(node["rotation"]).as_matrix()
+        m[:3,:3] *= node.get("scale", 1.)
+        m[:3,3] = node.get("translation", 0.)
+        m = parent @ m
+        for child in node.get("children", []):
+            visit(child, m)
+        if "mesh" not in node:
+            return
+        for prim in g["meshes"][node["mesh"]]["primitives"]:
+            attr = prim["attributes"]
+            pos = array(attr["POSITION"])
+            vert = np.empty((len(pos), 12), np.float32)
+            vert[:,:3] = pos @ m[:3,:3].T + m[:3,3]
+            vert[:,3:6] = array(attr["NORMAL"]) @ np.linalg.inv(m[:3,:3])
+            mat = mats[prim["material"]]
+            vert[:,6:] = mat
+            # Cull building cells independently, preserve each equipment prototype as a batch.
+            cell = tuple(np.floor(vert[:,:3].mean(axis=0) / [9., 9., 4.91])) if path.name == "shell.glb" else ()
+            groups[(mat[-1] == 7, cell)].append((vert, array(prim["indices"]).ravel().astype(np.uint32)))
+
+    # Undo the Blender export's glTF Y-up conversion exactly once.
+    for i in g["scenes"][g.get("scene", 0)]["nodes"]:
+        visit(i, np.array([[1,0,0,0],[0,0,-1,0],[0,1,0,0],[0,0,0,1]]))
+    for parts in groups.values():
+        offset = 0
+        for vert, ix in parts:
+            ix += offset
+            offset += len(vert)
+        emit(np.concatenate([v for v,_ in parts]), np.concatenate([i for _,i in parts]), None)
+
+
+def bake(filename, inputs, generate):
+    path = OUT / filename
+    if path.exists() and path.stat().st_mtime_ns > max(i.stat().st_mtime_ns for i in [*inputs, Path(__file__)]):
+        return
+    temp = path.with_suffix(".tmp")
+    with temp.open("wb") as f:
+        f.write(b"GYM1")
+        def emit(vert, ix, transforms):
+            v = np.ascontiguousarray(vert, dtype="<f4")
+            indices = np.ascontiguousarray(ix, dtype="<u4").reshape(-1)
+            matrices = np.asarray(np.eye(4) if transforms is None else transforms, dtype="<f4").reshape(-1, 4, 4)
+            if not len(matrices) or not len(indices):
+                return
+            if v.shape[1] != 12 or indices.max() >= len(v) or len(indices) % 3:
+                raise ValueError(f"Bad triangles in {path}")
+            if not (np.isfinite(v).all() and np.isfinite(matrices).all()):
+                raise ValueError(f"Non-finite data in {path}")
+            kind = 11 if np.any(v[:,11]==11) else int(v[0,11])
+            if any(np.any(v[:,11] == k) and not np.all(v[:,11] == k) for k in (4,7)):
+                raise ValueError(f"Split water and glass batches in {path}")
+            bounds = np.r_[v[:,:3].min(axis=0), v[:,:3].max(axis=0)]
+            f.write(struct.pack("<4I6f",len(v),len(indices),len(matrices),kind,*bounds))
+            v.tofile(f)
+            indices.tofile(f)
+            matrices.transpose(0,2,1).copy().tofile(f)
+        generate(emit)
+    temp.replace(path)
+
+
+def scene_info():
+    model = json.loads((ROOT / "model/building.json").read_text())
+    geo = model["site"]["georef"]
+    x,y = geo["origin_utm"]
+    project = Transformer.from_crs(geo["epsg"], 4326, always_xy=True)
+    lon,lat = project.transform(x,y)
+    ang = np.deg2rad(geo["rotation_deg"])
+    along_x = project.transform(x+np.cos(ang), y+np.sin(ang))
+    azimuth,_,_ = Geod(ellps="WGS84").inv(lon, lat, *along_x)
+    # Read the camera literals without importing bpy or running scene.py.
+    module = ast.parse((ROOT/"construction/scene.py").read_text())
+    cameras = next(n.value for n in module.body if isinstance(n, ast.Assign)
+                   and any(getattr(t, "id", "") == "CAMS" for t in n.targets))
+    shots = {name:cam for name,cam in ast.literal_eval(cameras).items() if isinstance(cam[2], (int,float))}
+    return dict(lat=lat, lon=lon, angle=90-azimuth, masl=model["project"]["datum"]["masl"],
+                water=model["site"]["water_level"], cameras=shots)
+
+
+def prepare():
+    OUT.mkdir(exist_ok=True, parents=True)
+    manifest, missing = viewer_manifest.layout()
+    models = manifest["models"]
+    if missing == {"eq_maze-den (changed: re-export)"}:
+        # Retain the last exported maze only for the known station swap.
+        layout = json.loads((ROOT/"model/layouts/gym_f3.json").read_text())
+        maze = next(i for i in layout["items"] if i["kind"] == "pwr_meta" and i["group"] == "maze-den")
+        cache = json.loads((SOURCE/"index.json").read_text())["protos"]["eq_maze-den"]
+        signature = json.loads(cache["sig"])
+        signature["faces"].update({"E,N":None, "F,N":"stallbars"})
+        if all(maze[k] == v for k,v in signature.items()):
+            print("F3: using cached wall bars at E,N, current design has F,N", file=sys.stderr)
+            z = json.loads((ROOT/"model/building.json").read_text())["levels"]
+            matrix = viewer_manifest.T(*maze["origin"], next(l["elevation"] for l in z if l["id"] == "F3"))
+            models.append({"src":cache["file"],"instances":[{"m":np.ravel(matrix).tolist()}]})
+            missing.clear()
+    if missing or manifest["boxes"]:
+        raise ValueError(f"Refresh equipment export before loading: {missing}")
+    info = scene_info()
+    lights.write(json.loads((ROOT/"model/building.json").read_text()),OUT)
+    info["models"] = {}
+    for entry in models:
+        src = SOURCE / entry["src"]
+        name = src.stem + ".bin"
+        bake(name,[src],lambda emit: prototype(src, emit))
+        info["models"][name] = [i["m"] for i in entry["instances"]]
+    building = ROOT/"model/building.json"
+    bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",Path(shell.__file__)],lambda emit:shell.build(ROOT,emit))
+    bake("landscape.bin",[building,ROOT/"model/forest_sr16.npz",Path(site.__file__),*(ROOT/"terrain/out/ravine").glob("*.npy"),
+           *(ROOT/"construction/out").glob("*1m.npy"),ROOT/"construction/out/forest_points.npz",
+           ROOT/"construction/out/voids.json"],lambda emit:site.build(ROOT,emit))
+    for key in ("architecture.bin","landscape.bin"):
+        info["models"][key] = [np.eye(4).ravel().tolist()]
+    dest = OUT/"scene.json"
+    text = json.dumps(info, allow_nan=False)
+    if not dest.exists() or dest.read_text()!=text:
+        tmp = dest.with_suffix(".tmp")
+        tmp.write_text(text)
+        tmp.replace(dest)
+    print(f"{len(models)} prototypes, {sum(len(m['instances']) for m in models)} instances, "
+          f"{len(info['cameras'])} perspective views at {info['lat']:.6f}, {info['lon']:.6f}")
+
+if __name__ == "__main__":
+    prepare()

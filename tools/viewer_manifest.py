@@ -43,7 +43,7 @@ def turn(face, rot):
 base = lambda name: re.sub(r"\.\d{3}$", "", name)
 
 
-def main():
+def layout():
     idx = json.loads((OUT / "index.json").read_text())
     protos = {}
     for name, e in idx["protos"].items():
@@ -126,8 +126,14 @@ def main():
         "models": [{"src": f, "instances": [{"m": [v for r in M for v in r]} for M in ms]} for f, ms in models.items()],   # row-major
         "boxes": boxes,
     }
+    return manifest, missing
+
+
+def main():
+    manifest, missing = layout()
     (OUT / "gym.json").write_text(json.dumps(manifest, separators=(",", ":")))
-    n = sum(len(v) for v in models.values())
+    models, boxes = manifest["models"], manifest["boxes"]
+    n = sum(len(v["instances"]) for v in models)
     print(f"viewer manifest: {n} instances of {len(models)} models, {len(boxes)} placeholder boxes -> {OUT / 'gym.json'}")
     if missing:
         print("  not exported yet (boxes; run construction/viewer_export.py -- eq):", ", ".join(sorted(missing)))

@@ -1,0 +1,489 @@
+use crate::scene::{Camera, Scene, planes, visible};
+use glam::{Mat4, Vec3, Vec4};
+use std::{cell::Cell, rc::Rc};
+use stw_render_core::{
+    ColorTarget, DepthTarget, FrameGraph, GpuContext, Pass, PassContext, PassDesc, PassKind,
+    RasterTargets, ResourceId,
+};
+use wgpu::{TextureFormat as Format, TextureUsages as Usage};
+
+const CONTACT: ResourceId = ResourceId::Shared("gym.contact");
+const SHADOW: ResourceId = ResourceId::Shared("gym.sun");
+const REFLECTION: ResourceId = ResourceId::Shared("gym.reflection");
+const MIRROR_Z: ResourceId = ResourceId::Shared("gym.reflection.z");
+const COLOR: ResourceId = ResourceId::Shared("gym.color");
+const Z: ResourceId = ResourceId::Shared("gym.z");
+const PRESENT: ResourceId = ResourceId::Shared("gym.present");
+const DEPTH: Format = Format::Depth32Float;
+const HDR: Format = Format::Rgba16Float;
+
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct Uniform {
+    view: Mat4,
+    inv: Mat4,
+    light: Mat4,
+    mirror: Mat4,
+    eye: Vec4,
+    sun: Vec4,
+    size: Vec4,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Stage {
+    Contact,
+    Sun,
+    Mirror,
+    Solid,
+    Canopy,
+    River,
+    Glass,
+    Post,
+}
+
+struct Draw {
+    stage: Stage,
+    scene: Rc<Scene>,
+    uniform: Rc<Cell<Uniform>>,
+    pipeline: wgpu::RenderPipeline,
+    bind: wgpu::BindGroup,
+    matrices: wgpu::Buffer,
+    visible: Vec<Mat4>,
+    calls: Vec<(usize, std::ops::Range<u32>)>,
+}
+
+impl Pass for Draw {
+    fn desc(&self) -> PassDesc {
+        const HDR_CLEAR: &[ColorTarget] = &[ColorTarget {
+            id: COLOR,
+            clear: Some(wgpu::Color::TRANSPARENT),
+        }];
+        const HDR_LOAD: &[ColorTarget] = &[ColorTarget {
+            id: COLOR,
+            clear: None,
+        }];
+        const MIRROR: &[ColorTarget] = &[ColorTarget {
+            id: REFLECTION,
+            clear: Some(wgpu::Color::TRANSPARENT),
+        }];
+        const DISPLAY: &[ColorTarget] = &[ColorTarget {
+            id: PRESENT,
+            clear: Some(wgpu::Color::BLACK),
+        }];
+        const LOAD_Z: Option<DepthTarget> = Some(DepthTarget { id: Z, clear: None });
+        let (name, color, depth, reads): (_, &[_], _, &[_]) = match self.stage {
+            Stage::Contact => (
+                "gym.contact",
+                &[],
+                Some(DepthTarget {
+                    id: CONTACT,
+                    clear: Some(0.),
+                }),
+                &[],
+            ),
+            Stage::Canopy => ("gym.canopy", HDR_LOAD, LOAD_Z, &[SHADOW, CONTACT]),
+            Stage::Sun => (
+                "gym.sun",
+                &[],
+                Some(DepthTarget {
+                    id: SHADOW,
+                    clear: Some(0.),
+                }),
+                &[],
+            ),
+            Stage::Mirror => (
+                "gym.reflection",
+                MIRROR,
+                Some(DepthTarget {
+                    id: MIRROR_Z,
+                    clear: Some(0.),
+                }),
+                &[SHADOW, CONTACT],
+            ),
+            Stage::Solid => (
+                "gym.opaque",
+                HDR_CLEAR,
+                Some(DepthTarget {
+                    id: Z,
+                    clear: Some(0.),
+                }),
+                &[SHADOW, CONTACT],
+            ),
+            Stage::River => ("gym.river", HDR_LOAD, LOAD_Z, &[SHADOW, REFLECTION]),
+            Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[]),
+            Stage::Post => ("gym.camera", DISPLAY, None, &[COLOR, Z]),
+        };
+        PassDesc {
+            name,
+            kind: PassKind::Raster(RasterTargets { color, depth }),
+            reads,
+            writes: &[],
+            max_dispatches: 2048,
+        }
+    }
+
+    fn record(&mut self, ctx: &mut PassContext) {
+        if self.stage == Stage::Post {
+            let mut p = ctx.raster();
+            p.set_pipeline(&self.pipeline);
+            p.set_bind_group(0, &self.bind, &[]);
+            p.draw(0..3, 0..1);
+            return;
+        }
+        let u = self.uniform.get();
+        let matrix = match self.stage {
+            Stage::Sun => u.light,
+            Stage::Mirror => u.mirror,
+            _ => u.view,
+        };
+        let frustum = planes(matrix);
+        self.calls.clear();
+        self.visible.clear();
+        for (idx, b) in self.scene.batches.iter().enumerate() {
+            let use_batch = match self.stage {
+                Stage::Post => unreachable!(),
+                Stage::Contact => b.equipment,
+                Stage::Canopy => b.kind == 11,
+                Stage::Solid => !matches!(b.kind, 4 | 7 | 11),
+                Stage::Glass => b.kind == 7,
+                Stage::River => b.kind == 4,
+                Stage::Mirror => !matches!(b.kind, 4 | 7) && !b.equipment,
+                Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8),
+            };
+            if !use_batch {
+                continue;
+            }
+            let first = self.visible.len() as u32;
+            for &(m, center, extent) in &b.instances {
+                if self.stage == Stage::Mirror && center.z + extent.z < u.sun.w {
+                    continue;
+                }
+                if self.stage == Stage::Contact || visible(&frustum, center, extent) {
+                    self.visible.push(m);
+                }
+            }
+            let end = self.visible.len() as u32;
+            if end > first {
+                self.calls.push((idx, first..end));
+            }
+        }
+        if self.calls.is_empty() {
+            return;
+        }
+        ctx.gpu
+            .queue
+            .write_buffer(&self.matrices, 0, bytemuck::cast_slice(&self.visible));
+        let mut p = ctx.raster();
+        p.set_pipeline(&self.pipeline);
+        p.set_bind_group(0, &self.bind, &[]);
+        p.set_vertex_buffer(0, self.scene.vertices.slice(..));
+        p.set_vertex_buffer(1, self.matrices.slice(..));
+        p.set_index_buffer(self.scene.indices.slice(..), wgpu::IndexFormat::Uint32);
+        for (idx, r) in &self.calls {
+            let b = &self.scene.batches[*idx];
+            p.draw_indexed(b.indices.clone(), b.base, r.clone());
+        }
+    }
+}
+
+pub fn texture(gpu: &GpuContext, w: u32, h: u32, format: Format, usage: Usage) -> wgpu::Texture {
+    gpu.device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("gym.target"),
+        size: wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: usage | Usage::RENDER_ATTACHMENT,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
+}
+
+pub struct Renderer {
+    pub graph: FrameGraph,
+    shadows: FrameGraph,
+    uniforms: wgpu::Buffer,
+    state: Rc<Cell<Uniform>>,
+    size: [u32; 2],
+    dirty: bool,
+}
+
+impl Renderer {
+    pub fn new(
+        gpu: &GpuContext,
+        scene: Rc<Scene>,
+        size: [u32; 2],
+        format: Format,
+        sun: Vec3,
+        water: f32,
+    ) -> Self {
+        let [w, h] = size;
+        let device = &gpu.device;
+        let shader = device.create_shader_module(wgpu::include_wgsl!("gym.wgsl"));
+        for message in pollster::block_on(shader.get_compilation_info()).messages {
+            eprintln!("{message:?}");
+        }
+        check(gpu);
+        let state = Rc::new(Cell::new(Uniform {
+            view: Mat4::IDENTITY,
+            inv: Mat4::IDENTITY,
+            light: light_matrix(sun),
+            mirror: Mat4::IDENTITY,
+            eye: Vec4::ZERO,
+            sun: sun.extend(water),
+            size: Vec4::new(w as f32, h as f32, 1., 0.),
+        }));
+        let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("gym.camera"),
+            size: std::mem::size_of::<Uniform>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let mut graph = FrameGraph::new(gpu, 6);
+        let mut shadows = FrameGraph::new(gpu, 2);
+        let contact = texture(gpu, 3072, 2048, DEPTH, Usage::TEXTURE_BINDING);
+        let contact_view = contact.create_view(&Default::default());
+        shadows.import_texture(CONTACT, contact.clone());
+        graph.import_texture(CONTACT, contact);
+        let sun_map = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
+        let color = texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING);
+        let depth = texture(gpu, w, h, DEPTH, Usage::TEXTURE_BINDING);
+        let mirror = texture(
+            gpu,
+            w.div_ceil(2),
+            h.div_ceil(2),
+            HDR,
+            Usage::TEXTURE_BINDING,
+        );
+        let sun_view = sun_map.create_view(&Default::default());
+        let color_view = color.create_view(&Default::default());
+        let depth_view = depth.create_view(&Default::default());
+        let mirror_view = mirror.create_view(&Default::default());
+        shadows.import_texture(SHADOW, sun_map.clone());
+        graph.import_texture(SHADOW, sun_map);
+        graph.import_texture(COLOR, color);
+        graph.import_texture(Z, depth);
+        graph.import_texture(REFLECTION, mirror);
+        graph.import_texture(
+            MIRROR_Z,
+            texture(gpu, w.div_ceil(2), h.div_ceil(2), DEPTH, Usage::empty()),
+        );
+        let compare = device.create_sampler(&wgpu::SamplerDescriptor {
+            compare: Some(wgpu::CompareFunction::GreaterEqual),
+            min_filter: wgpu::FilterMode::Linear,
+            mag_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let linear = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        for (stage, vs, fs) in [
+            (Stage::Contact, "vs_contact", None),
+            (Stage::Sun, "vs_sun", None),
+            (Stage::Mirror, "vs_mirror", Some("fs_mirror")),
+            (Stage::Solid, "vs_scene", Some("fs_opaque")),
+            (Stage::Canopy, "vs_scene", Some("fs_canopy")),
+            (Stage::River, "vs_scene", Some("fs_water")),
+            (Stage::Glass, "vs_scene", Some("fs_glass")),
+            (Stage::Post, "vs_screen", Some("fs_post")),
+        ] {
+            let layouts = [
+                wgpu::VertexBufferLayout {
+                    array_stride: 48,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &wgpu::vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x3,3=>Float32x3],
+                },
+                wgpu::VertexBufferLayout {
+                    array_stride: 64,
+                    step_mode: wgpu::VertexStepMode::Instance,
+                    attributes: &wgpu::vertex_attr_array![4=>Float32x4,5=>Float32x4,6=>Float32x4,7=>Float32x4],
+                },
+            ];
+            let layouts = layouts.map(Some);
+            let blend = matches!(stage, Stage::Glass | Stage::River)
+                .then_some(wgpu::BlendState::ALPHA_BLENDING);
+            let targets = [Some(wgpu::ColorTargetState {
+                format: if stage == Stage::Post { format } else { HDR },
+                blend,
+                write_mask: wgpu::ColorWrites::ALL,
+            })];
+            let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(vs),
+                layout: None,
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some(vs),
+                    buffers: if stage == Stage::Post { &[] } else { &layouts },
+                    compilation_options: Default::default(),
+                },
+                primitive: Default::default(),
+                depth_stencil: (stage != Stage::Post).then_some(wgpu::DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: Some(stage != Stage::Glass),
+                    depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: Default::default(),
+                fragment: fs.map(|name| wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some(name),
+                    targets: &targets,
+                    compilation_options: Default::default(),
+                }),
+                cache: None,
+                multiview_mask: None,
+            });
+            check(gpu);
+            use wgpu::{BindGroupEntry as Entry, BindingResource as Res};
+            let mut entries = vec![Entry {
+                binding: 0,
+                resource: uniforms.as_entire_binding(),
+            }];
+            if matches!(
+                stage,
+                Stage::Mirror | Stage::Solid | Stage::Canopy | Stage::River
+            ) {
+                entries.push(Entry {
+                    binding: 1,
+                    resource: Res::TextureView(&sun_view),
+                });
+                entries.push(Entry {
+                    binding: 2,
+                    resource: Res::Sampler(&compare),
+                });
+            }
+            if matches!(stage, Stage::Solid | Stage::Mirror | Stage::Canopy) {
+                entries.push(Entry {
+                    binding: 9,
+                    resource: Res::TextureView(&contact_view),
+                });
+                entries.push(Entry {
+                    binding: 7,
+                    resource: scene.lights.as_entire_binding(),
+                });
+                entries.push(Entry {
+                    binding: 8,
+                    resource: scene.cells.as_entire_binding(),
+                });
+            }
+            if stage == Stage::River {
+                entries.push(Entry {
+                    binding: 3,
+                    resource: Res::TextureView(&mirror_view),
+                });
+            }
+            if stage == Stage::Post {
+                entries.push(Entry {
+                    binding: 4,
+                    resource: Res::TextureView(&color_view),
+                });
+                entries.push(Entry {
+                    binding: 5,
+                    resource: Res::TextureView(&depth_view),
+                });
+            }
+            if matches!(stage, Stage::Post | Stage::River) {
+                entries.push(Entry {
+                    binding: 6,
+                    resource: Res::Sampler(&linear),
+                });
+            }
+            if stage == Stage::Contact {
+                entries.clear();
+            }
+            let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some(vs),
+                layout: &pipeline.get_bind_group_layout(0),
+                entries: &entries,
+            });
+            check(gpu);
+            let matrices = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("gym.transforms"),
+                size: 64 * scene.count as u64,
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let pass = Box::new(Draw {
+                stage,
+                scene: scene.clone(),
+                uniform: state.clone(),
+                pipeline,
+                bind,
+                matrices,
+                visible: vec![],
+                calls: vec![],
+            });
+            if matches!(stage, Stage::Sun | Stage::Contact) {
+                shadows.add_pass(pass);
+            } else {
+                graph.add_pass(pass);
+            }
+        }
+        Self {
+            graph,
+            shadows,
+            uniforms,
+            state,
+            size,
+            dirty: true,
+        }
+    }
+
+    pub fn set_sun(&mut self, sun: Vec3) {
+        let mut u = self.state.get();
+        u.sun = sun.extend(u.sun.w);
+        u.light = light_matrix(sun);
+        self.state.set(u);
+        self.dirty = true;
+    }
+
+    pub fn draw(
+        &mut self,
+        gpu: &GpuContext,
+        target: wgpu::Texture,
+        camera: Camera,
+        time: f32,
+        exposure: f32,
+    ) {
+        let mut u = self.state.get();
+        u.eye = camera.eye.extend(time);
+        u.view = camera.matrix(self.size[0] as f32 / self.size[1] as f32);
+        u.inv = u.view.inverse();
+        u.mirror = u.view
+            * Mat4::from_scale_rotation_translation(
+                Vec3::new(1., 1., -1.),
+                glam::Quat::IDENTITY,
+                Vec3::Z * 2. * u.sun.w,
+            );
+        u.size.z = exposure;
+        self.state.set(u);
+        gpu.queue
+            .write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&u));
+        if self.dirty {
+            self.shadows.run_frame(gpu).unwrap();
+            self.dirty = false;
+        }
+        self.graph.import_texture(PRESENT, target);
+        self.graph.run_frame(gpu).unwrap();
+        check(gpu);
+    }
+}
+
+fn light_matrix(sun: Vec3) -> Mat4 {
+    let center = Vec3::new(0., -12., -3.);
+    Mat4::orthographic_rh(-93., 93., -93., 93., 350., 0.)
+        * Mat4::look_to_rh(center + sun * 175., -sun, Vec3::Z)
+}
+
+pub fn check(gpu: &GpuContext) {
+    let errors = gpu.take_errors();
+    assert!(errors.is_empty(), "{}", errors.join("\n"));
+}

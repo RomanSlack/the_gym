@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run after viewer/live has built the executable and prepared the cache.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ -z ${GYM_LOCKED:-} ]]; then
+    exec ../simulate_the_world/engine/tools/gpu-lock env GYM_LOCKED=1 nice -n 19 "$PWD/viewer/bench" "$@"
+fi
+camera=${1:-style_gorge}
+frames=${2:-480}
+out=construction/out/live/bench/$(date '+%Y%m%d-%H%M%S')-$camera
+mkdir -p "$out"
+nvidia-smi --query-gpu=timestamp,pstate,clocks.gr,utilization.gpu,memory.used --format=csv,noheader,nounits -lms 100 > "$out/clocks.csv" &
+monitor=$!
+trap 'kill "$monitor" 2>/dev/null || :; wait "$monitor" || :' EXIT
+timeout 220 viewer/target/release/gym-live --camera "$camera" --size 1920x1080 --bench "$frames" 2>&1 | tee "$out/frames.log"
+echo "$out"

@@ -1,0 +1,17 @@
+[package]
+name = "gym-live"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+stw-render-core = { path = "../../simulate_the_world/engine/layers/render-core" }
+stw-planet-shape = { path = "../../simulate_the_world/engine/layers/planet-shape" }
+stw-celestial = { path = "../../simulate_the_world/engine/layers/celestial" }
+wgpu = "31"
+winit = "0.30"
+glam = { version = "0.30", features = ["bytemuck"] }
+bytemuck = { version = "1", features = ["derive"] }
+serde_json = "1"
+png = "0.18"
+pollster = "0.4"
