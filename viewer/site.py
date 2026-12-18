@@ -120,7 +120,12 @@ def crown(index, detail):
             shoot = extent * (.51*ray + .43*lateral + drop*up)
             width = [.0,.39,.22][detail] * extent
             twist = rng.uniform(-.88,.88,t.shape)
-            spray(joint, shoot, width*(up+twist*lateral), rng.uniform(.88,1.35,t.shape))
+            # Finer, uneven tips on the outer shoots avoid a comb-like silhouette.
+            brightness = rng.uniform(.88,1.35,t.shape)
+            if detail == 2 and f > .80:
+                spray(joint+.53*shoot, .56*shoot+.121*extent*up, width*.45*(lateral+.6*up), brightness*1.12)
+                width *= .78
+            spray(joint, shoot, width*(up+twist*lateral), brightness)
     # Terminal leaders fill the narrow gap above the last side branch.
     leader = .12*h*up
     for w in ([.15*radius,0.,0.],[0.,.15*radius,0.]):
@@ -265,6 +270,84 @@ def grasses(emit, rng, roots):
     scatter(emit, np.vstack(tufts), transforms(roots, rng.uniform(0,6.28,len(roots)), rng.uniform(.55,1.3,(len(roots),1))))
 
 
+def habitat(sr, x, y):
+    """Nearest mapped SR16 stand attributes. Height < 4 m indicates regrowth."""
+    step, origin = float(sr["step"]), float(sr["origin"])
+    cell = (((y-origin)/step).astype(int), ((x-origin)/step).astype(int))
+    return sr["species"][cell], sr["cover"][cell]*.01, sr["dom_height_m"][cell]
+
+
+def fronds(rng, fern):
+    """Arched streamside fern or a low branching bilberry clump."""
+    parts = []
+    for i in range(7 if fern else 5):
+        angle = i * 2.39996 + rng.uniform(-.31,.31)
+        d = np.array([np.cos(angle),np.sin(angle),0])
+        cross = np.cross([0,0,1],d)
+        h = rng.uniform(.35,.61) if fern else rng.uniform(.17,.37)
+        reach = h * rng.uniform(.65,1.36)
+        rgb = np.array([.128,.216,.038] if fern else [.058,.116,.024])*rng.uniform(.68,1.13)
+        count = 4 if fern else 3
+        t = np.linspace(0,1,count+1)
+        length = t ** 1.12
+        z = h*t*(1.89-1.28*t) if fern else h*t
+        mid = length[:,None]*reach*d + z[:,None]*[0,0,1]
+        # The same cutout as spruce shoots, following the frond's curved axis.
+        width = (.21 if fern else .30) * h * np.array([.14,.84,1.,.83,.24] if fern else [.3,1.,1.,.56])
+        blade = np.stack((mid - cross*width[:,None],mid + cross*width[:,None]),1)
+        normals = np.gradient(z)[:,None]*(-d) + np.gradient(length)[:,None]*reach*[0,0,1]
+        v = vertices(blade,normals[:,None,:],rgb*(.41+.78*t[:,None,None]),11)
+        v[:,9] = np.tile([0,1],len(t))
+        v[:,10] = np.repeat(t,2)
+        ix = 2*np.arange(count)[:,None]+[0,1,2,2,1,3]
+        parts.append(v[ix.ravel()])
+    return np.vstack(parts)
+
+
+def understory(emit, h, flags, water, rock, voids, site, sr):
+    """Forest-floor plants follow the local shade, wet margins and model clearances."""
+    rng = np.random.default_rng(713)
+    area = np.s_[880:1100,912:1125]
+    yy,xx = np.mgrid[880:1100,912:1125] - 999.5
+    ground = h[area]
+    slope = np.hypot(*np.gradient(ground))
+    stream = ndimage.distance_transform_edt(np.isnan(water[area]))
+    avoid = (flags[area] != 0) | (stream <= 1.) | (rock[area] > .3) | (slope > .67)
+    for rect in [box for box,_,_ in voids] + [[-6.45,-12.5,12.,11.3]]:
+        x0,y0,x1,y1 = rect
+        avoid |= (x0 < xx) & (xx < x1) & (y0 < yy) & (yy < y1)
+    for pad in site["pads"]:
+        x0,y0 = np.min(pad["poly"],axis=0)
+        x1,y1 = np.max(pad["poly"],axis=0)
+        avoid |= (x0 < xx) & (xx < x1) & (y0 < yy) & (yy < y1)
+    species, cover, _ = habitat(sr,xx,yy)
+    pine = species == 2
+    # Correlated patches leave bare moss and dry litter visible between clumps.
+    patches = ndimage.gaussian_filter(rng.normal(size=ground.shape),1.7) * 5.8
+    available = ~ndimage.binary_dilation(avoid,structure=np.ones((3,3)))
+    fern = np.clip(.14+.49*(stream < 15)+.22*cover-.19*pine+.20*patches,0,.86)
+    berry = np.clip(.21+.29*cover-.17*patches,0,.79)
+    hair = np.clip(.65+.21*pine-.55*cover+.16*patches,0,.92)
+    # Emphasize wet banks and the margins of human clearings. Keep open woodland
+    # cheaper beyond the approach, where individual fronds fall below a pixel.
+    margin = ndimage.distance_transform_edt(flags[area] == 0)
+    density = .29+.79*np.exp(-np.minimum(stream, margin)*.093)
+    for group, chance in enumerate([fern,berry,hair]):
+        j,i = np.nonzero(available & (rng.random(ground.shape)<chance*density))
+        row,col = j+rng.uniform(-.42,.42,len(j)), i+rng.uniform(-.42,.42,len(i))
+        z = ndimage.map_coordinates(ground,[row,col],order=1,mode="nearest")-.035
+        pos = np.stack((col-87.5,row-119.5,z),-1)
+        if group != 2:
+            mesh = fronds(rng,group==0)
+        tiles = (j // 56) * 4 + i // 56
+        for key in np.unique(tiles):
+            patch = pos[tiles==key]
+            if group == 2:
+                grasses(emit,rng,patch)
+            else:
+                scatter(emit,mesh,transforms(patch,rng.uniform(0,6.28,len(patch)), rng.uniform(.68,1.41,(len(patch),1))))
+
+
 def garden(emit, rng, surfaces, h):
     """Low lingonberry clumps around the two specified beds, plus garden stones."""
     stems, rocks = [], []
@@ -352,6 +435,17 @@ def build(root, emit):
     feature = flags[ij].astype(int)
     stone = np.clip(rock[ij] * 1.55, 0, 1)
     colour = (.08,.108,.034) * (1-stone[...,None]) + (.17,.157,.131) * stone[...,None]
+    with np.load(root / "model/forest_sr16.npz") as sr:
+        species, cover, height = habitat(sr,x,y)
+        # Feather moss, litter and lichen by inferred forest type (docs/ECOLOGY.md).
+        pine = ndimage.gaussian_filter((species==2).astype(float),2.)
+        clear = ndimage.gaussian_filter((height<4).astype(float),2.)
+        tint = np.array([.066,.083,.027]) + pine[...,None]*[.048,.021,.014] + clear[...,None]*[.039,.033,.007]
+        tint *= (1.-.61*ndimage.gaussian_filter(cover,2.))[...,None]
+        tint *= (1.+.13*np.sin(x*.81+y*.42)+.09*np.sin(y*2.39-x*.68))[...,None]
+        woodland = ((feature==0)*(1.-stone))[...,None]
+        colour += woodland*(tint-colour)
+        understory(emit,h,flags,water,rock,voids,site_plan,sr)
     colour[(feature & (32|256|1024|2048)) != 0] = [.238,.20,.154]
     colour[(feature & (1|8)) != 0] = [.062,.060,.056]
     colour[np.isfinite(water[ij])] = [.092,.084,.061]
@@ -402,7 +496,12 @@ def build(root, emit):
     keep = ~near | (rng.random(len(points)) < .16)
     size[near] *= [.54,.80,.41]
     granite(emit, rng, points[keep], size[keep])
-    j,i = np.nonzero((slope < .46) & ((site & (16|512|4096)) != 0) & ((site & (32|8192)) == 0))
+    lawn = (slope < .46) & ((site & (16|512|4096)) != 0)
+    lawn &= (site & ~(16|512|4096)) == 0
+    lawn &= np.isnan(water[815:1185,955:1045])
+    for (x0,y0,x1,y1), _, _ in voids:
+        lawn[int(184+y0):int(187+y1),max(0,int(44+x0)):int(47+x1)] = False
+    j,i = np.nonzero(lawn)
     j,i = np.repeat(j,5), np.repeat(i,5)
     row,col = j + rng.uniform(-.5,.5,len(j)), i + rng.uniform(-.5,.5,len(i))
     roots = np.stack((col-44.5,row-184.5,ndimage.map_coordinates(strip,[row,col],order=1,mode="nearest")-.02), -1)
