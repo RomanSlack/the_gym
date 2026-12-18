@@ -220,7 +220,8 @@ impl Scene {
         let lights = fs::read(root.join("lights.bin")).unwrap();
         let downlights = lights
             .chunks_exact(64)
-            .take(64)
+            .take(256)
+            .take_while(|raw| f32::from_le_bytes(raw[56..60].try_into().unwrap()) >= 0.)
             .map(|raw| Vec3::from_array(bytemuck::pod_read_unaligned(&raw[..12])))
             .collect();
         Self {

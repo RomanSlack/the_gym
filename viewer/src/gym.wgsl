@@ -97,38 +97,37 @@ fn grounding(p:vec3f,n:vec3f)->f32 {
     }
     return exp(-occlusion*.105);
 }
-// In a sealed room the sun map is available for an 8 by 8 ceiling light atlas.
-fn tile(id:u32)->vec2f {return vec2f(f32(id%8u),f32(id/8u))+.5;}
-@vertex fn vs_sun(v:Vertex)->Varying{
+@vertex fn vs_sun(v:Vertex)->Varying{return local(v,cam.light);}
+@fragment fn fs_sun(i:Varying){cutout(i);}
+
+@group(0) @binding(12) var fixture_map:texture_depth_2d;
+fn tiles()->u32 {return select(16u,8u,cam.plane.x!=0.);}
+fn tile(id:u32)->vec2f {return vec2f(f32(id%tiles()),f32(id/tiles()))+.5;}
+@vertex fn vs_fixture(v:Vertex)->Varying{
     var i=local(v,cam.light);
-    if cam.plane.x!=0. {
-        let id=u32(v.origin.w);
-        let delta=i.p-fixtures[id].center.xyz;
-        let w=-delta.z;
-        i.clip=vec4f(((tile(id)*w+delta.xy/3.)*.25-w)*vec2f(1.,-1.),.08,w);
-        i.surface=vec3f(f32(id),0.,0.);
-    }
+    let id=u32(v.origin.w);
+    let delta=i.p-fixtures[id].center.xyz;
+    let w=-delta.z;
+    i.clip=vec4f(((tile(id)*w+delta.xy/3.)*(2./f32(tiles()))-w)*vec2f(1.,-1.),.08,w);
+    i.surface=vec3f(f32(id),0.,0.);
     return i;
 }
-@fragment fn fs_sun(i:Varying){
-    if cam.plane.x!=0. {
-        if any(abs(i.clip.xy/512.-tile(u32(round(i.surface.x))))>vec2f(.5)) {discard;}
-    } else {cutout(i);}
+@fragment fn fs_fixture(i:Varying){
+    if any(abs(i.clip.xy*(f32(tiles())/4096.)-tile(u32(round(i.surface.x))))>vec2f(.5)) {discard;}
 }
-
 fn lamp_shadow(id:u32,p:vec3f,n:vec3f)->f32 {
     let delta=p+.012*n-fixtures[id].center.xyz;
     let w=-delta.z;
     if w<.1 || max(abs(delta.x),abs(delta.y))>1.45*w {return 1.;}
-    let uv=(tile(id)+delta.xy/(3.*w))*.125;
+    let uv=(tile(id)+delta.xy/(3.*w))/f32(tiles());
     let z=.08/(w-.023);
     let a=hash(floor(p.xy*190.)+cam.size.w)*6.283;
     let axis=vec2f(cos(a),sin(a))*.00048;
     let perp=vec2f(-axis.y,axis.x);
-    return .06+.235*(textureSampleCompareLevel(shadow,compare_sun,uv+axis,z)
-           +textureSampleCompareLevel(shadow,compare_sun,uv-axis,z)
-           +textureSampleCompareLevel(shadow,compare_sun,uv+perp,z)
-           +textureSampleCompareLevel(shadow,compare_sun,uv-perp,z));
+    return .06+.235*(textureSampleCompareLevel(fixture_map,compare_sun,uv+axis,z)
+           +textureSampleCompareLevel(fixture_map,compare_sun,uv-axis,z)
+           +textureSampleCompareLevel(fixture_map,compare_sun,uv+perp,z)
+           +textureSampleCompareLevel(fixture_map,compare_sun,uv-perp,z));
 }
 @vertex fn vs_mirror(v:Vertex)->Varying{return local(v,cam.mirror);}
 @vertex fn vs_scene(v:Vertex)->Varying{return local(v,cam.view);}
@@ -203,7 +202,7 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f)->vec3f{
         if l.aim.w>0. {
             power=smoothstep(l.aim.w,mix(l.aim.w,1.,max(.01,l.axis.w)),cone)*2.;
         } else if l.aim.w< -1.5 {power=.37;}
-        if cam.plane.x!=0. && index<64u && power>.01 {
+        if l.axis.z>=0. && power>.01 {
             power*=lamp_shadow(index,p,n);
         }
         let irr=l.tint.xyz*(l.tint.w*power*.031)*(1.-smoothstep(42.,160.,d2))/(d2+len*sqrt(d2)*.63);
@@ -318,7 +317,7 @@ fn shade(i:Varying,eye:vec3f)->vec3f{
         base*=.81+.32*wear;
         n=normalize(n+.033*vec3f(noise(uv*376.)-.5,noise(uv*320.)-.5,0.));
     }
-    if k==14u {
+    if k==14u || (k==9u && base.r>.045 && n.z>.97) {
         let chip=hash(floor(p.xy*268.));
         let amount=select(.61,2.49,chip>.83);
         base*=mix(1.,amount,1.-smoothstep(.003,.058,footprint));

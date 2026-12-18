@@ -23,6 +23,12 @@ def write(model, out):
         fixtures.append([*pos,half, *direction,cone, *rgb,light["energy"], c,s,light.get("size_y",.1),light.get("blend",.6)])
 
     lights = np.array(fixtures, dtype="<f4")
+    # Keep down-facing luminaires first for the cached shadow atlas. The sign of
+    # the minor dimension marks entries outside the atlas while preserving scale.
+    down = ((lights[:,0] < -6.) & (lights[:,0] > -35.) & (lights[:,1] < 16.) &
+            (lights[:,2] > -9.76) & (lights[:,6] < -.75))
+    lights = np.concatenate((lights[down], lights[~down]))
+    lights[min(256, int(down.sum())):,14] = -1.
     # 2 m squares, four floors. Cull lamps in the rooms above and below.
     y,x = np.mgrid[-43:36:2,-39:40:2]
     grid = []

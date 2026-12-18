@@ -8,6 +8,7 @@ use stw_render_core::{
 use wgpu::{TextureFormat as Format, TextureUsages as Usage};
 
 const CONTACT: ResourceId = ResourceId::Shared("gym.contact");
+const LAMPS: ResourceId = ResourceId::Shared("gym.lamps");
 const SHADOW: ResourceId = ResourceId::Shared("gym.sun");
 const REFLECTION: ResourceId = ResourceId::Shared("gym.reflection");
 const MIRROR_Z: ResourceId = ResourceId::Shared("gym.reflection.z");
@@ -37,6 +38,7 @@ struct Uniform {
 enum Stage {
     Contact,
     Sun,
+    Fixtures,
     Mirror,
     Solid,
     Canopy,
@@ -92,7 +94,16 @@ impl Pass for Draw {
                 }),
                 &[],
             ),
-            Stage::Canopy => ("gym.canopy", HDR_LOAD, LOAD_Z, &[SHADOW, CONTACT]),
+            Stage::Canopy => ("gym.canopy", HDR_LOAD, LOAD_Z, &[SHADOW, CONTACT, LAMPS]),
+            Stage::Fixtures => (
+                "gym.fixture_shadows",
+                &[],
+                Some(DepthTarget {
+                    id: LAMPS,
+                    clear: Some(0.),
+                }),
+                &[],
+            ),
             Stage::Sun => (
                 "gym.sun",
                 &[],
@@ -109,7 +120,7 @@ impl Pass for Draw {
                     id: MIRROR_Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT],
+                &[SHADOW, CONTACT, LAMPS],
             ),
             Stage::Solid => (
                 "gym.opaque",
@@ -118,7 +129,7 @@ impl Pass for Draw {
                     id: Z,
                     clear: Some(0.),
                 }),
-                &[SHADOW, CONTACT],
+                &[SHADOW, CONTACT, LAMPS],
             ),
             Stage::River => ("gym.river", HDR_LOAD, LOAD_Z, &[SHADOW, REFLECTION]),
             Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION]),
@@ -170,7 +181,7 @@ impl Pass for Draw {
                 Stage::Mirror => {
                     !matches!(b.kind, 4 | 7 | 16) && (self.scene.studio || !b.equipment)
                 }
-                Stage::Sun if self.scene.studio => b.equipment,
+                Stage::Fixtures => b.equipment,
                 Stage::Sun => !matches!(b.kind, 4 | 5 | 7 | 8 | 13 | 15),
             };
             if !use_batch {
@@ -196,11 +207,12 @@ impl Pass for Draw {
                         continue;
                     }
                 }
-                if self.stage == Stage::Sun && self.scene.studio {
+                if self.stage == Stage::Fixtures {
                     // Store the atlas tile in the unused affine homogeneous component.
                     for (id, lamp) in self.scene.downlights.iter().enumerate() {
                         let d = (center - *lamp).abs() - extent;
-                        if d.x.max(d.y) < 5.6 && d.z < 4.5 {
+                        let h = lamp.z - m.w_axis.z;
+                        if d.x.max(d.y) < 5.6 && (0.12..4.82).contains(&h) {
                             let mut caster = m;
                             caster.w_axis.w = id as f32;
                             self.visible.push(caster);
@@ -301,7 +313,11 @@ impl Renderer {
             mapped_at_creation: false,
         });
         let mut graph = FrameGraph::new(gpu, 6);
-        let mut shadows = FrameGraph::new(gpu, 2);
+        let mut shadows = FrameGraph::new(gpu, 3);
+        let lamps = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
+        let lamps_view = lamps.create_view(&Default::default());
+        shadows.import_texture(LAMPS, lamps.clone());
+        graph.import_texture(LAMPS, lamps);
         let contact = texture(gpu, 3072, 2048, DEPTH, Usage::TEXTURE_BINDING);
         let contact_view = contact.create_view(&Default::default());
         shadows.import_texture(CONTACT, contact.clone());
@@ -343,6 +359,7 @@ impl Renderer {
         });
         for (stage, vs, fs) in [
             (Stage::Contact, "vs_contact", None),
+            (Stage::Fixtures, "vs_fixture", Some("fs_fixture")),
             (Stage::Sun, "vs_sun", Some("fs_sun")),
             (Stage::Mirror, "vs_mirror", Some("fs_mirror")),
             (Stage::Solid, "vs_scene", Some("fs_opaque")),
@@ -399,7 +416,11 @@ impl Renderer {
                 fragment: fs.map(|name| wgpu::FragmentState {
                     module: &shader,
                     entry_point: Some(name),
-                    targets: if stage == Stage::Sun { &[] } else { &targets },
+                    targets: if matches!(stage, Stage::Sun | Stage::Fixtures) {
+                        &[]
+                    } else {
+                        &targets
+                    },
                     compilation_options: Default::default(),
                 }),
                 cache: None,
@@ -424,13 +445,17 @@ impl Renderer {
                     resource: Res::Sampler(&compare),
                 });
             }
-            if stage == Stage::Sun {
+            if stage == Stage::Fixtures {
                 entries.push(Entry {
                     binding: 7,
                     resource: scene.lights.as_entire_binding(),
                 });
             }
             if matches!(stage, Stage::Solid | Stage::Mirror | Stage::Canopy) {
+                entries.push(Entry {
+                    binding: 12,
+                    resource: Res::TextureView(&lamps_view),
+                });
                 entries.push(Entry {
                     binding: 9,
                     resource: Res::TextureView(&contact_view),
@@ -501,15 +526,20 @@ impl Renderer {
             let bind = make_bind(1);
             let alternate = (stage == Stage::Post).then(|| make_bind(0));
             check(gpu);
+            let capacity = if stage == Stage::Fixtures {
+                scene
+                    .batches
+                    .iter()
+                    .filter(|b| b.equipment)
+                    .map(|b| b.instances.borrow().len())
+                    .sum::<usize>()
+                    * scene.downlights.len()
+            } else {
+                scene.count
+            };
             let matrices = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("gym.transforms"),
-                size: 64
-                    * scene.count as u64
-                    * if stage == Stage::Sun && scene.studio {
-                        64
-                    } else {
-                        1
-                    },
+                size: 64 * capacity.max(1) as u64,
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             });
@@ -524,7 +554,7 @@ impl Renderer {
                 visible: vec![],
                 calls: vec![],
             });
-            if matches!(stage, Stage::Sun | Stage::Contact) {
+            if matches!(stage, Stage::Sun | Stage::Contact | Stage::Fixtures) {
                 shadows.add_pass(pass);
             } else {
                 graph.add_pass(pass);
