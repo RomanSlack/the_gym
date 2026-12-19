@@ -1443,3 +1443,7 @@
 - v274-entry_walk.mp4 Live Gym viewer entrance study, entry_walk at 05:30 UTC, 300 frames at 1920x1080.
 - v274-entry_door.mp4 Live Gym viewer entrance study, entry_door at 05:30 UTC, 300 frames at 1920x1080.
 - v274-arrival.mp4 Live Gym viewer. Morning drive, walk and threshold at 05:30 UTC. Three 5 s shots, 1080p60.
+- v274-rec_entry.png Live Gym viewer, interior check, 05:30 UTC at 1920x1080.
+- v274-cafe_bar.png Live Gym viewer, interior check, 05:30 UTC at 1920x1080.
+- v274-gym_f1_hall.png Live Gym viewer, interior check, 05:30 UTC at 1920x1080.
+- v274-gym_f2_machines.png Live Gym viewer, interior check, 05:30 UTC at 1920x1080.
