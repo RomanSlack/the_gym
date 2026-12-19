@@ -868,6 +868,34 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         if k==6u && n.z<.7 {
             base=mix(base,vec3f(.15,.147,.138)*(.36+cloud),1.-smoothstep(.25,.7,n.z));
         }
+        // At the upper bank the site mask intentionally stops short
+        // of the drop. Thin humus and moss remain in protected pockets.
+        let bank=p-cam.falls[0].xyz;
+        if k==6u && bank.z>6.35 && bank.z<11.5 && abs(bank.x-6.)<12. && abs(bank.y-10.)<24. {
+            let rim=smoothstep(6.35,7.46,bank.z)*(1.-smoothstep(10.5,11.5,bank.z))
+                *(1.-smoothstep(9.,12.,abs(bank.x-6.)))*(1.-smoothstep(20.,24.,abs(bank.y-10.)));
+            let slope=saturate(abs(i.n.z));
+            let margin=1.-smoothstep(.70,1.,i.surface.y);
+            let cover=rim*max(margin,1.-smoothstep(.61,.92,slope));
+            let pockets=stone(p*3.6);
+            let crumb=mineral_band(p*43.,footprint,.009,.036);
+            let fibre=mineral_band(p*167.,footprint,.002,.009);
+            let relief=crumb+.86*fibre;
+            let pattern=pockets.r+.32*(cloud-.5)+.39*relief.r;
+            let moss=smoothstep(.40,.78,pattern+.19*(slope-.42));
+            let dirt=mix(vec3f(.043,.026,.013),vec3f(.119,.081,.041),cloud);
+            let soil=mix(dirt,vec3f(.052,.070,.020),moss);
+            let bed=mix(vec3f(.071,.058,.045),soil,smoothstep(.13,.51,slope+.39*(pattern-.5)));
+            base=mix(base,bed*max(.21,.95+1.06*relief.r+.49*(pockets.r-.5)),cover);
+            if footprint<.008 {
+                let litter=pine_litter(p.xy*19.,footprint*19.);
+                let straw=mix(vec3f(.05,.028,.012),vec3f(.21,.114,.038),litter.y/max(.001,litter.x));
+                base=mix(base,straw,saturate(litter.x)*cover*slope*(1.-smoothstep(.003,.008,footprint)));
+            }
+            n=normalize(n+cover*(.21*(pockets.gba-.5)+.87*relief.gba));
+            rough=mix(rough,.93,cover);
+            specular=mix(specular,.21,cover);
+        }
     } else if k==29u {
         // Local across-blade and stem-to-tip coordinates travel with the
         // shoot. Fade venation by its actual spacing, including foreshortening.

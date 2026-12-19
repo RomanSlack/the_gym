@@ -304,3 +304,8 @@ describes the geometry, surface grid and remaining optical approximations.
 Use `river_inlet` to look upstream and `river_sill` to look back across
 the drop at the lower reach. Compare with `falls_crest` at 08:30 UTC.
 The first two hold still for clips and timing.
+
+Use `bank_east` and `bank_edge` for opposing close views of the upper
+waterfall banks, `bank_top` for the forest floor and `bank_look` for the
+crest silhouette. All four stay fixed for clips and benchmarks. The rim
+grasses grow on supported ground and upper rock shelves near the falls.

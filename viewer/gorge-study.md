@@ -655,3 +655,25 @@ All runs reached P0. Sill and wide remain outside the 10 ms gate.
 | river_inlet | 240.77 | 5.120 | 5.490 |
 | style_gorge | 107.21 | 10.623 | 10.806 |
 | gorge_falls | 164.90 | 7.005 | 7.237 |
+
+## Upper waterfall banks, v254 to v259
+
+The east bank camera exposed a pale strip where the steep ground meets
+the woodland mask. Scatter roots on the underlying triangles, including
+upper shelves. Reject normals below 0.31 vertical and bury roots 12 mm
+along the negative face normal. Blend moss, soil and footprint-filtered
+needles over the transition so openings between plants still read as ground.
+
+Quick runs on the active RTX 4070 SUPER desktop, 480 frames at 1920x1080.
+Each entry gives wall FPS and GPU p99 in milliseconds.
+
+| View | v254 control | v258 dense | v259 reduced |
+| --- | --- | --- | --- |
+| bank_east | 360.95 / 3.474 | 347.61 / 3.766 | 328.98 / 3.422 |
+| bank_edge | 446.17 / 2.797 | 415.10 / 2.686 | 374.36 / 2.683 |
+| gorge_falls | 171.81 / 6.670 | 163.57 / 7.055 | 168.78 / 6.802 |
+| style_gorge | unmeasured | unmeasured | 113.73 / 10.136 |
+
+The final pass removes 570,360 pre-cull triangles from v258. Close views
+lost wall throughput despite comparable GPU p99. Check CPU submission
+before increasing density. The wide view remains over the 10 ms target.

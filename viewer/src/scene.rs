@@ -91,6 +91,22 @@ impl Camera {
                 probe = serde_json::json!([[-0.1, 24.7, -1.55], [-2.7, 33.7, -7.06], 24]);
                 &probe
             }
+            "bank_edge" => {
+                probe = serde_json::json!([[-6.1, 41.8, 1.42], [-8.9, 44.1, 0.03], 34]);
+                &probe
+            }
+            "bank_top" => {
+                probe = serde_json::json!([[-7.4, 34.6, 1.63], [-8.85, 31., -0.15], 30]);
+                &probe
+            }
+            "bank_east" => {
+                probe = serde_json::json!([[-2.4, 42., 1.82], [1.2, 46., 0.25], 32]);
+                &probe
+            }
+            "bank_look" => {
+                probe = serde_json::json!([[-3.2, 34.1, 4.2], [-8.8, 39., -0.35], 30]);
+                &probe
+            }
             "river_inlet" => {
                 probe = serde_json::json!([[-3.9, 39.1, -0.63], [-5.4, 46., -2.1], 28]);
                 &probe
@@ -573,12 +589,61 @@ fn bend_grass(
     (lo, hi)
 }
 
+// Sample projected area on the actual ground and upper rock shelves.
+// The normal tips the fan out over the drop without lifting its roots.
+fn bank_grass([a, b, c]: [Vec3; 3], origin: Vec3, grass: &mut Vec<(Mat4, Vec3, Vec3)>) {
+    let centre = (a + b + c) / 3.;
+    let q = centre - origin;
+    if !(7.25..11.).contains(&q.z) || !(-12.0..32.).contains(&q.y) || (q.x - 6.).abs() > 9.5 {
+        return;
+    }
+    let area = (b - a).cross(c - a);
+    let n = area.normalize_or_zero();
+    if n.z < 0.31 {
+        return;
+    }
+    let mut h =
+        a.x.to_bits().wrapping_mul(0x7feb352d) ^ b.y.to_bits().rotate_left(13) ^ c.x.to_bits();
+    let mut sample = || {
+        h = h.wrapping_mul(1664525).wrapping_add(1013904223);
+        (h >> 8) as f32 / 16777216.
+    };
+    let tilt = glam::Quat::from_rotation_arc(Vec3::Z, n.lerp(Vec3::Z, 0.24).normalize());
+    let count = (area.z * 21. + sample()) as usize;
+    for _ in 0..count {
+        let root = a.lerp(b, sample()).lerp(c, 1. - sample().sqrt());
+        if root.z < origin.z + 6.95 {
+            continue;
+        }
+        let patch = 0.5
+            + 0.26 * (root.x * 2.7 + root.y * 1.5).sin()
+            + 0.24 * (root.y * 3.4 - root.x * 1.2).cos();
+        if sample() > 0.22 + 0.95 * patch {
+            continue;
+        }
+        let size = (0.56 + 0.73 * patch) * (0.46 + 0.82 * sample());
+        let rot = tilt * glam::Quat::from_rotation_z(sample() * std::f32::consts::TAU);
+        let m = Mat4::from_scale_rotation_translation(
+            Vec3::new(size, size, size * (0.54 + 0.68 * sample())),
+            rot,
+            root - n * 0.012,
+        );
+        grass.push(instance(m, Vec3::Z * 0.16, Vec3::new(0.4, 0.4, 0.18)));
+    }
+}
+
 // The exporter masks out a metre of understory around steep terrain.
 // Continue the understory through the full woodland strip just
 // behind the mixed triangles so there is no bare ring at the edge.
 // Anchor roots on the indexed ground, including the extra grid lines
 // inserted by the building cuts. Bare breaks separate the colonies.
-fn bank_margin(ground: &[u8], faces: &[u8], origin: Vec3, plants: &mut Vec<(Mat4, Vec3, Vec3)>) {
+fn bank_margin(
+    ground: &[u8],
+    faces: &[u8],
+    origin: Vec3,
+    plants: &mut Vec<(Mat4, Vec3, Vec3)>,
+    grass: &mut Vec<(Mat4, Vec3, Vec3)>,
+) {
     let centre = origin + Vec3::new(6., 5., 0.);
     for (i, face) in faces.chunks_exact(12).enumerate() {
         let ids: [u32; 3] = bytemuck::pod_read_unaligned(face);
@@ -589,6 +654,9 @@ fn bank_margin(ground: &[u8], faces: &[u8], origin: Vec3, plants: &mut Vec<(Mat4
         });
         let mid = (a + b + c) / 3.;
         let local = mid.truncate() - centre;
+        if mid.w < 0.99 && (mid.w > 0. || (a.z - b.z).abs().max((c.z - b.z).abs()) > 0.1) {
+            bank_grass([a.truncate(), b.truncate(), c.truncate()], origin, grass);
+        }
         if local.x.abs() > 15.
             || local.y.abs() > 18.
             || local.z < 4.
@@ -963,6 +1031,7 @@ impl Scene {
         let mut bed = vec![0.; BED * origins.len()];
         let mut lips = vec![None; origins.len()];
         let mut plants = Vec::new();
+        let mut grass = Vec::new();
         let mut scrub = Vec::new();
         let water_level = data["water"].as_f64().unwrap_or_default() as f32;
         let mut verts = Vec::new();
@@ -1038,6 +1107,11 @@ impl Scene {
                         let seed =
                             p.x.to_bits().wrapping_mul(0x9e3779b9) ^ p.y.to_bits().rotate_left(13);
                         let high = h > 6.3;
+                        if h > 6.9 && n.z > 0.31 {
+                            for j in 2..face.len() {
+                                bank_grass([face[0], face[j - 1], face[j]], origin, &mut grass);
+                            }
+                        }
                         if n.z > 0.38
                             && h > 0.63
                             // A narrow chipped edge cannot support a shrub.
@@ -1103,13 +1177,14 @@ impl Scene {
                     if a >= local.x - 15.
                         && x <= local.x + 15.
                         && b >= local.y - 18.
-                        && y <= local.y + 18.
+                        && y <= local.y + 28.
                     {
                         bank_margin(
                             &verts[base as usize * 48..],
                             &indices[start as usize * 4..],
                             origin,
                             &mut plants,
+                            &mut grass,
                         );
                     }
                 }
@@ -1231,6 +1306,7 @@ impl Scene {
                     && lip.is_some_and(|level| p.z < level + 0.15)
             })
         };
+        grass.retain(above_channel);
         plants.retain(above_channel);
         for batch in &mut batches {
             if batch.landscape && matches!(batch.kind, 10 | 11) {
@@ -1254,10 +1330,11 @@ impl Scene {
             .flatten()
             .map(|m| instance(m, Vec3::Z * 1.9, Vec3::new(2.6, 2.6, 2.6)))
             .collect();
-        for (plants, mesh) in [
-            (plants, plant_mesh as fn(&mut Vec<u8>, &mut Vec<u8>)),
-            (scrub, scrub_mesh::<false>),
-            (saplings, scrub_mesh::<true>),
+        for (kind, plants, mesh) in [
+            (3, plants, plant_mesh as fn(&mut Vec<u8>, &mut Vec<u8>)),
+            (10, grass, rim::tussock),
+            (3, scrub, scrub_mesh::<false>),
+            (3, saplings, scrub_mesh::<true>),
         ] {
             if plants.is_empty() {
                 continue;
@@ -1271,7 +1348,7 @@ impl Scene {
             batches.push(Batch {
                 indices: start..end,
                 base,
-                kind: 3,
+                kind,
                 landscape: true,
                 platform: false,
                 equipment: false,
@@ -1553,6 +1630,24 @@ pub fn opposite_mirror(panels: &[[Vec3; 3]], eye: Vec3, plane: Vec4) -> Vec4 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn tuft_roots_follow_supported_bank_faces() {
+        let a = Vec3::new(2., 3., 8.);
+        let b = a + Vec3::X;
+        let c = a + Vec3::Y + 0.5 * Vec3::Z;
+        let mut roots = vec![];
+        bank_grass([a, b, a + Vec3::Z], Vec3::ZERO, &mut roots);
+        assert!(roots.is_empty());
+        bank_grass([a, b, c], Vec3::ZERO, &mut roots);
+        assert!(!roots.is_empty());
+        let normal = (b - a).cross(c - a).normalize();
+        for (m, _, _) in roots {
+            let anchor = m.w_axis.truncate() - a + 0.012 * normal;
+            assert!(normal.dot(anchor).abs() < 1e-5);
+            assert!(anchor.x >= -1e-5 && anchor.y >= -1e-5 && anchor.x + anchor.y <= 1.00001);
+        }
+    }
+
     #[test]
     fn river_grid_shares_the_transition_row_and_keeps_grade() {
         let mut verts = vec![];

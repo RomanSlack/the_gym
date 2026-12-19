@@ -425,3 +425,9 @@
 {"run":"gorge-v251","hypothesis":"Filter unresolved harmonics toward advected folds and select the reflection plane with view direction.","verdict":"Peak 0.77%. Keep."}
 {"run":"gorge-v252","hypothesis":"Fade reflection by angular error.","verdict":"Keep. More consistent return beyond the drop."}
 {"run":"gorge-v253","hypothesis":"Release and QA upper reach, bank reflections and far water.","verdict":"18 tests passed. Peak 0.77%. 1200-frame 1080p GPU p99 sill 11.930, inlet 5.120, wide 10.623, falls 7.005 ms. Sill and wide miss."}
+{"run":"gorge-v254","hypothesis":"Isolate the bare upper banks with four fixed views.","verdict":"Control. East and west GPU p99 3.474 and 2.797 ms. Falls 6.670 ms."}
+{"run":"gorge-v255","hypothesis":"Place arched blades directly on upward ground and shelf triangles.","verdict":"5079 tufts, 57870392 triangles. Too spiky over exposed pale ground."}
+{"run":"gorge-v256","hypothesis":"Blend organic soil through upper bank slopes.","verdict":"Rejected. WGSL reserved word patch."}
+{"run":"gorge-v257","hypothesis":"Fix shader identifier and spread the blade tips.","verdict":"Soil transition improved. Fans still look alike."}
+{"run":"gorge-v258","hypothesis":"Vary tuft proportions and density and droop the fringe.","verdict":"10861 tufts, 58361072 triangles. Falls 163.57 FPS and 7.055 ms GPU p99. Reduce geometry."}
+{"run":"gorge-v259","hypothesis":"Use fewer segments on inner blades and thin overlapping clumps.","verdict":"8144 tufts, 57790712 triangles. Falls 168.78 FPS, GPU p99 6.802 ms. Wide 10.136 ms misses target. Keep for visual review."}

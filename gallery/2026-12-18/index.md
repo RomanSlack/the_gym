@@ -1232,3 +1232,66 @@
 - qa253-1024x768-falls_crest.png Live Gym viewer, GPU particle flow at 1024x768.
 - qa253-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
 - qa253-1024x768-river_skimming.png Live Gym viewer, GPU particle flow at 1024x768.
+- v254-bank_edge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v254-bank_top.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v254-bank_east.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v254-bank_look.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v254-river_inlet.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v254-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v255-bank_edge.png Live Gym viewer, GPU particle flow at 1600x900.
+- v255-bank_top.png Live Gym viewer, GPU particle flow at 1600x900.
+- v255-bank_east.png Live Gym viewer, GPU particle flow at 1600x900.
+- v255-bank_look.png Live Gym viewer, GPU particle flow at 1600x900.
+- v255-river_inlet.png Live Gym viewer, GPU particle flow at 1600x900.
+- v255-gorge_falls.png Live Gym viewer, GPU particle flow at 1600x900.
+- v257-bank_east.png Live Gym viewer, GPU particle flow at 1600x900.
+- v257-bank_edge.png Live Gym viewer, GPU particle flow at 1600x900.
+- v257-bank_look.png Live Gym viewer, GPU particle flow at 1600x900.
+- v257-river_inlet.png Live Gym viewer, GPU particle flow at 1600x900.
+- v258-bank_east.png Live Gym viewer, GPU particle flow at 1600x900.
+- v258-bank_edge.png Live Gym viewer, GPU particle flow at 1600x900.
+- v258-bank_look.png Live Gym viewer, GPU particle flow at 1600x900.
+- v258-bank_top.png Live Gym viewer, GPU particle flow at 1600x900.
+- v258-gorge_falls.png Live Gym viewer, GPU particle flow at 1600x900.
+- v259-bank_edge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v259-bank_top.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v259-bank_east.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v259-bank_look.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v259-river_inlet.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v259-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v259-bank-comparison.png Evaluation only. Upper banks at 08:30 UTC, v254 left and v259 right. East bank at native scale followed by the west bank and crest.
+- qa259-360x780-bank_edge.png Live Gym viewer, GPU particle flow at 360x780.
+- qa259-360x780-bank_top.png Live Gym viewer, GPU particle flow at 360x780.
+- qa259-360x780-bank_east.png Live Gym viewer, GPU particle flow at 360x780.
+- qa259-360x780-bank_look.png Live Gym viewer, GPU particle flow at 360x780.
+- qa259-360x780-river_inlet.png Live Gym viewer, GPU particle flow at 360x780.
+- qa259-360x780-gorge_falls.png Live Gym viewer, GPU particle flow at 360x780.
+- qa259-390x844-bank_edge.png Live Gym viewer, GPU particle flow at 390x844.
+- qa259-390x844-bank_top.png Live Gym viewer, GPU particle flow at 390x844.
+- qa259-390x844-bank_east.png Live Gym viewer, GPU particle flow at 390x844.
+- qa259-390x844-bank_look.png Live Gym viewer, GPU particle flow at 390x844.
+- qa259-390x844-river_inlet.png Live Gym viewer, GPU particle flow at 390x844.
+- qa259-390x844-gorge_falls.png Live Gym viewer, GPU particle flow at 390x844.
+- qa259-430x932-bank_edge.png Live Gym viewer, GPU particle flow at 430x932.
+- qa259-430x932-bank_top.png Live Gym viewer, GPU particle flow at 430x932.
+- qa259-430x932-bank_east.png Live Gym viewer, GPU particle flow at 430x932.
+- qa259-430x932-bank_look.png Live Gym viewer, GPU particle flow at 430x932.
+- qa259-430x932-river_inlet.png Live Gym viewer, GPU particle flow at 430x932.
+- qa259-430x932-gorge_falls.png Live Gym viewer, GPU particle flow at 430x932.
+- qa259-768x1024-bank_edge.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa259-768x1024-bank_top.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa259-768x1024-bank_east.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa259-768x1024-bank_look.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa259-768x1024-river_inlet.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa259-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa259-1024x768-bank_edge.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa259-1024x768-bank_top.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa259-1024x768-bank_east.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa259-1024x768-bank_look.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa259-1024x768-river_inlet.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa259-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
+- v259-bank_east.mp4 Live Gym viewer upper bank study, bank_east at 08:30 UTC, 300 frames at 1920x1080.
+- v259-bank_edge.mp4 Live Gym viewer upper bank study, bank_edge at 08:30 UTC, 300 frames at 1920x1080.
+- v254-bank_east.mp4 Live Gym viewer upper bank study, bank_east at 08:30 UTC, 300 frames at 1920x1080.
+- v254-bank_edge.mp4 Live Gym viewer upper bank study, bank_edge at 08:30 UTC, 300 frames at 1920x1080.
+- v259-bank-motion.mp4 Evaluation only. Matched morning views in the live viewer, old on left and v259 on right. East and west banks.

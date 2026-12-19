@@ -235,6 +235,58 @@ struct Blade {
     phase: f32,
 }
 
+// Each tussock has a common root. Short outer blades fall over the
+// bank while the taller central leaves reach up through the litter.
+pub(super) fn tussock(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
+    let base = verts.len();
+    for j in 0..24u32 {
+        // Decorrelate length and lean from the golden-angle sequence.
+        let key = j.wrapping_mul(0x9e3779b9).wrapping_add(17);
+        let seed = (key ^ (key >> 16)).wrapping_mul(0x846ca68b);
+        let a = 2.4 * j as f32;
+        let out = Vec3::new(a.cos(), a.sin(), 0.);
+        let side = Vec3::Z.cross(out);
+        let spread = 1.24 * (seed >> 24) as f32 / 255.;
+        let green = Vec3::new(0.104, 0.15, 0.035);
+        let straw = Vec3::new(0.188, 0.145, 0.066);
+        let color = if j % 6 == 0 { straw } else { green }
+            * (0.65 + 0.65 * ((seed >> 8) & 255) as f32 / 255.);
+        let length = 0.13 + 0.19 * ((seed >> 16) & 255) as f32 / 255.;
+        let width = 0.002 + 0.0027 * (seed & 255) as f32 / 255.;
+        // Straight inner blades need fewer segments than the arched fringe.
+        let steps = if seed >> 24 < 155 { 2 } else { 3 };
+        let offset = ((verts.len() - base) / 48) as u32;
+        for k in 0..=steps {
+            let t = k as f32 / steps as f32;
+            let axis = out * (0.24 + 1.56 * t * spread) + Vec3::Z * (1. - 2.55 * t * t * spread);
+            let point = length
+                * (out * (0.24 * t + 0.78 * t * t * spread)
+                    + Vec3::Z * (t - 0.85 * t * t * t * spread));
+            let normal = axis.cross(side).normalize();
+            for sign in [-1., 1.] {
+                let u = sign * (1. - t * t);
+                let p = point + side * (u * width);
+                let n = (normal + side * (0.37 * u)).normalize();
+                let rgb = color * (0.32 + 0.86 * t);
+                let v = [p.x, p.y, p.z, n.x, n.y, n.z, rgb.x, rgb.y, rgb.z, u, t, 10.];
+                verts.extend_from_slice(bytemuck::bytes_of(&v));
+                if k == steps {
+                    break;
+                }
+            }
+        }
+        for k in 0..2 * steps - 1 {
+            let i = offset + k;
+            let tri = if k % 2 == 0 {
+                [i, i + 1, i + 2]
+            } else {
+                [i + 1, i, i + 2]
+            };
+            indices.extend_from_slice(bytemuck::cast_slice(&tri));
+        }
+    }
+}
+
 pub(super) fn plant_mesh(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
     // Anchor every leaf at the sampled root, even on sloping shelves.
     // Low, arching outer leaves drape over the edge of the shelf.
