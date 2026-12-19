@@ -545,3 +545,78 @@ This 2.13 m separation is between distributions, not an individual
 bubble track. The gallery map normalizes each contour to its own peak.
 Rates of injection, rise and dissolution are estimates. Vertical
 trajectories and overturning within one layer remain unresolved.
+
+## Sharp joints and shallow water, 18 December
+
+The close references separate two processes. A large joint fixes the shape of a
+slab. Transport wears exposed corners on loose material. Domokos et al. observed
+that [the edges on their abraded pebbles changed before the principal dimensions](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0088657).
+That experiment concerns transported clasts. The bedrock rule is a visual
+hypothesis based on the [Øksna photographs](https://www.tripadvisor.com/Attraction_Review-g1006203-d23138545-Reviews-Oksna_Falls-Elverum_Elverum_Municipality_Hedmark_Eastern_Norway.html).
+[Edge highlights](https://docs.blender.org/manual/en/4.5/modeling/meshes/editing/edge/bevel.html)
+help judge the radius. Uniform bevels can still make the rock look machined.
+
+- At the falls, an oblique cut retreats along a convex intersection of two planes.
+  Existing shadow and collision generation use those faces too. Reject shrub
+  sites smaller than 325 cm² so a chip does not generate another bush.
+- For loose blocks, find oppositely wound shared edges. Move both sides of a
+  selected ridge to the same two break points. Use the parent plane for most of
+  the normal and the geometric normal for shadow bias. A narrow band around
+  selected convex edges catches the light. The vertex roughness slot carries
+  negative edge data on this material only. The metal slot marks the corner.
+  Preserve both if rebuilding this cache.
+- The cached stream has 1 m cells. Split the axes independently. At the rapids
+  and upper pool, y spacing is 12.5 cm and typical x spacing is 25 cm. The
+  underlying current still uses 12.5 cm cells. Pressure and returning air move
+  the mesh. Slopes use the same height scale as displacement. Short gravity
+  and capillary waves affect shading only. Fast bubbles lose detail according
+  to their travel in a nominal 1/120 s exposure.
+- Decode the solver's centimetre depth as two filtered bytes. Refract toward
+  a procedural gravel bed and attenuate over the estimated optical path.
+  Depth is approximate at overhangs. There is no individual pebble collision.
+  The reflection plane tracks the downstream grade below the eye. It remains
+  horizontal, so it cannot align with both ends of a sloping rapid at once.
+  The HDR river alpha below -2 controls history retention. The translucent
+  crest is a separate draw.
+
+At 1080p the reflected river view uses 640 by 360. Small targets still use
+half dimensions. Indoor studio mirrors retain the full target. At 1600 by
+900, the v237 trial at one third dimensions changed mean absolute 8-bit
+channel values by 0.321 over the falls image relative to the half-size v235.
+In 1.28% of channels, the change exceeded five levels. This measures
+sensitivity to resolution, not agreement with a photograph.
+
+### Release v242, 1920x1080
+
+Local RTX 4070 SUPER with the desktop active. Each view ran for 1200
+frames after 90 warmup frames. The bench uses 14:30 UTC. The matched
+gallery captures use 08:30 UTC. Busy P0 samples ranged from 2685 to
+2865 MHz. The wide view alone sampled 2805 to 2865 MHz at >=90% load.
+
+| View | FPS | GPU p99 ms | Submit interval p99 ms |
+| --- | ---: | ---: | ---: |
+| style_gorge | 111.44 | 9.869 | 10.240 |
+| gorge_falls | 173.28 | 6.553 | 6.767 |
+| river_skimming | 165.70 | 6.708 | 7.149 |
+| river_break | 271.88 | 4.463 | 4.584 |
+| rock_joint | 245.21 | 4.806 | 5.142 |
+| plunge_pool | 180.39 | 6.342 | 6.815 |
+| falls_crest | 215.56 | 5.240 | 5.675 |
+
+The v213 wide measurements were 9.993 and 9.989 ms GPU p99, with
+10.038 and 10.109 ms between submissions at p99. The wide frame interval
+still misses the 10 ms target. The v213 falls run measured 178.57 FPS
+and 6.680 ms GPU p99. The new falls run lost mean throughput even as GPU
+p99 improved. These runs cover the Gym viewer only.
+
+For comparisons, start with `v242-rock-water-pairs.png` and
+`v242-current-comparison.mp4` in the December 18 gallery. v214 uses the
+previous renderer with the new fixed cameras. v214ref adds rock_joint to
+that same baseline. v243 tried two more oblique cuts and was reverted.
+
+A second 1200-frame run measured 110.29 FPS wide (10.405 ms GPU p99,
+10.873 ms submit interval p99). CPU record p99 rose from 3.779 to 7.461
+ms. Busy P0 clocks were 2805 to 2835 MHz. No cause was isolated. The
+repeat at gorge_falls gave 167.37 FPS, 7.215 ms GPU p99 and 7.304 ms
+submit interval p99. River_rocks measured 261.99 FPS and 5.026 ms GPU
+p99. River_shallows measured 289.30 FPS and 4.452 ms GPU p99.

@@ -385,3 +385,33 @@
 {"run":"gorge-v211","hypothesis":"Use upward pressure transfer to perturb crests and shear to gate foam.","verdict":"Submerged shelf test and 15 other tests passed. Wide 1080p GPU p99 10.198 and 10.398 ms, over budget. Wall 4.494 ms, spur 3.239 ms, falls 6.941 ms."}
 {"run":"gorge-v212","hypothesis":"Couple bed current below 75 cm and advect air through two layers.","verdict":"Deep air saturated and the window gap read as 20.47 m. Median deep speed 0.105 m/s after 30 s."}
 {"run":"gorge-v213","hypothesis":"Extend adjacent bed across gap, limit entrainment, rebalance drag and include returning air at pool.","verdict":"Max depth 7.93 m. Deep speed median 0.145 m/s and peak deep air 0.791 after 30 s. Wide GPU p99 9.993 and 9.989 ms. Submit p99 10.038 and 10.109 ms."}
+{"run":"gorge-v214","hypothesis":"Fix three low river probes at the same sun and simulation time.","verdict":"Baseline river_break lower 220 rows at 1280x720, 17.02% >215 luma and mean absolute Gaussian residual 2.82."}
+{"run":"gorge-v215","hypothesis":"Trace into solver depth and attenuate by travel distance.","verdict":"Keep ray, reject even sand. Median luma 106 to 118."}
+{"run":"gorge-v216","hypothesis":"Use gravel cells embedded in a darker bed.","verdict":"Median back to 106. Keep."}
+{"run":"gorge-v217","hypothesis":"Break thick white foam with advected film.","verdict":"11.24% >215 but exaggerated stretching. Reject phase."}
+{"run":"gorge-v218","hypothesis":"Localize foam traces to current and limit stretching.","verdict":"9.61% >215, residual 3.67 vs 6.55 at v217."}
+{"run":"gorge-v219","hypothesis":"Filter dispersive ripple slopes by footprint and exposure.","verdict":"Keep. 9.42% >215, residual 3.59."}
+{"run":"gorge-v220","hypothesis":"Identify convex talus edges and bend normals only there.","verdict":"Limited silhouette change. Residual 3.52."}
+{"run":"gorge-v221","hypothesis":"Reflect skylight from wet stone and soften submerged grain.","verdict":"Keep film, tune glare. Residual 3.93."}
+{"run":"gorge-v222","hypothesis":"Chip paired edges in geometry.","verdict":"58,877,932 triangles before culling. Wide GPU p99 11.037 ms. Reject density."}
+{"run":"gorge-v223","hypothesis":"Restrict chipping to longer steep edges and test terrain depth prepass.","verdict":"57,584,916 triangles. 1200 frames GPU p99 wide 11.489 ms, river_break 3.942. Drop extra prepass."}
+{"run":"gorge-v224","hypothesis":"Reduce surface grain and resolve mineral layers.","verdict":"Residual 2.96. Highlighted triangle seams. Reduce stripes."}
+{"run":"gorge-v225","hypothesis":"Shade new facets with the parent planes, retain geometric shadows.","verdict":"Residual 3.14. Less fan shading."}
+{"run":"gorge-v226","hypothesis":"Sort rocks earlier and remove terrain prepass.","verdict":"Keep. Wide 109.31 fps GPU p99 9.958 ms, interval 10.057. River_break 254.92 fps GPU p99 4.532 ms."}
+{"run":"gorge-v227","hypothesis":"Taper a second flake on front faces.","verdict":"57,607,536 triangles. Most visible cross joints unchanged. Replace."}
+{"run":"gorge-v228","hypothesis":"Clip secondary sides of existing joints.","verdict":"59,542,352 triangles and 150,795 instances. Small chips spawned shrubs. Reduce cuts."}
+{"run":"gorge-v229","hypothesis":"Shorter flakes on strongly exposed sides. Require a rooting patch of 325 cm².","verdict":"57,472,192 triangles, 150,000 instances. Keep."}
+{"run":"gorge-v230","hypothesis":"Subdivide river grade and couple pressure displacement to centred slope.","verdict":"57,564,196 triangles. River p50 0.451 ms wide, GPU p99 10.083 ms."}
+{"run":"gorge-v231","hypothesis":"Mark moving water in HDR alpha and reduce history where it sweeps several pixels.","verdict":"18 tests passed. 9.75% high luma in lower rapids probe."}
+{"run":"gorge-v232","hypothesis":"Localize breaking foam to collision, stretch and air concentration.","verdict":"3.00% high luma, compared with 17.02% at v214. Keep."}
+{"run":"gorge-v233","hypothesis":"Lower reflection plane with river grade under camera.","verdict":"Restored bank return below 2.23 m drop. Approximate horizontal plane."}
+{"run":"gorge-v234","hypothesis":"Add fine incisions along rock bedding.","verdict":"Reject high contrast, parallel marks continue across blocks."}
+{"run":"gorge-v235","hypothesis":"Taper exposure on the fine partings.","verdict":"Retain. Checked 08:30 and 14:30 UTC."}
+{"run":"gorge-v236","hypothesis":"Filter reflected rock at broader footprint and simplify penumbra.","verdict":"Reject. 10.086 ms GPU p99 wide. River_break mean absolute channel change 0.099."}
+{"run":"gorge-v237","hypothesis":"Test river reflection at one third dimensions.","verdict":"9.929 ms GPU p99, 10.123 ms submit wide. Falls mean absolute channel change 0.321. Rapids frame differences high, check shutter."}
+{"run":"gorge-v238","hypothesis":"Limit foam detail by advective exposure and reduce temporal response.","verdict":"Mean absolute luma step on the near rapids crop improves from 27.475 at v237 to 20.042, vs 18.597 baseline. Keep."}
+{"run":"gorge-v239","hypothesis":"Try a second depth pass on the large stone batches only.","verdict":"Wide GPU p99 10.172 ms, falls 6.063 ms. Reject."}
+{"run":"gorge-v240","hypothesis":"Put opaque river before terrain for early depth rejection.","verdict":"Wide GPU p99 10.113 ms, falls 6.624 ms. River p50 increased to 1.080 ms at falls. Reject."}
+{"run":"gorge-v241","hypothesis":"Restrict loose chips to long steep edges. Keep half resolution for small reflection targets.","verdict":"57,042,520 triangles pre-cull. Wide 111.63 FPS GPU p99 9.799, submit 9.962 ms. Falls 173.42 FPS GPU p99 6.483 ms."}
+{"run":"gorge-v242","hypothesis":"Keep ordered grid keys, mark only opposite corner. Rebuild release.","verdict":"18 tests passed. Wide 111.44 FPS, 9.869 ms GPU p99, 10.240 ms submit. Falls 173.28 FPS, 6.553 ms GPU p99. Keep for review. Wide frame delivery still misses."}
+{"run":"gorge-v243","hypothesis":"Extra oblique cuts per loose block prototype.","verdict":"56,988,400 triangles. Notch across foreground rock made its edge straighter. Reverted to v242."}

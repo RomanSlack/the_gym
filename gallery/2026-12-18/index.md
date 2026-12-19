@@ -953,3 +953,221 @@
 - qa213-1024x768-plunge_pool.png Live Gym viewer, GPU particle flow at 1024x768.
 - qa213-1024x768-river_rocks.png Live Gym viewer, GPU particle flow at 1024x768.
 - qa213-1024x768-river_wall.png Live Gym viewer, GPU particle flow at 1024x768.
+- v214-river_break.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v214-river_shallows.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v214-river_skimming.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v214-river_break.mp4 Live Gym viewer water study, river_break at 08:30 UTC, 300 frames at 1920x1080.
+- v214-river_shallows.mp4 Live Gym viewer water study, river_shallows at 08:30 UTC, 300 frames at 1920x1080.
+- v214-river_skimming.mp4 Live Gym viewer water study, river_skimming at 08:30 UTC, 300 frames at 1920x1080.
+- v215-river_break.png Live Gym viewer, water material study at 1600x900.
+- v215-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v215-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v215-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v215-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v216-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v216-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v216-river_break.png Live Gym viewer, water material study at 1600x900.
+- v216-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v217-river_break.png Live Gym viewer, water material study at 1600x900.
+- v217-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v217-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v217-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v217-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v218-river_break.png Live Gym viewer, water material study at 1600x900.
+- v218-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v218-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v218-plunge_pool.png Live Gym viewer, water material study at 1600x900.
+- v219-river_break.png Live Gym viewer, water material study at 1600x900.
+- v219-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v219-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v219-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v219-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v219-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v220-river_break.png Live Gym viewer, water material study at 1600x900.
+- v220-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v220-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v220-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v220-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v221-river_break.png Live Gym viewer, water material study at 1600x900.
+- v221-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v221-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v221-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v221-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v221-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v222-river_break.png Live Gym viewer, water material study at 1600x900.
+- v222-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v222-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v222-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v222-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v222-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v222b-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v222b-falls_bank.png Live Gym viewer, water material study at 1600x900.
+- v222b-falls_crest.png Live Gym viewer, water material study at 1600x900.
+- v222b-river_spur.png Live Gym viewer, water material study at 1600x900.
+- v223-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v223-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v223-river_break.png Live Gym viewer, water material study at 1600x900.
+- v223-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v223-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v223-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v224-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v224-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v224-river_break.png Live Gym viewer, water material study at 1600x900.
+- v224-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v224-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v224-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v225-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v225-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v225-river_break.png Live Gym viewer, water material study at 1600x900.
+- v225-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v225-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v225-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v227-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v227-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v227-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v227-river_break.png Live Gym viewer, water material study at 1600x900.
+- v228-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v228-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v228-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v228-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v228-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v229-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v229-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v229-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v229-river_break.png Live Gym viewer, water material study at 1600x900.
+- v229-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v229-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v230-river_break.png Live Gym viewer, water material study at 1600x900.
+- v230-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v230-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v230-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v230-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v230-plunge_pool.png Live Gym viewer, water material study at 1600x900.
+- v230-falls_crest.png Live Gym viewer, water material study at 1600x900.
+- v230-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v231-river_break.png Live Gym viewer, water material study at 1600x900.
+- v231-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v231-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v232-river_break.png Live Gym viewer, water material study at 1600x900.
+- v232-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v232-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v232-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v232-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v233-river_break.png Live Gym viewer, water material study at 1600x900.
+- v233-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v233-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v233-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v233-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v234-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v234-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v234-river_break.png Live Gym viewer, water material study at 1600x900.
+- v234-river_bend.png Live Gym viewer, water material study at 1600x900.
+- v234-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v234-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v235-river_break.png Live Gym viewer, water material study at 1600x900.
+- v235-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v235-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v235-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v235-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v235pm-river_break.png Live Gym viewer, water material study at 1600x900.
+- v235pm-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v235pm-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v235pm-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v236-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v236-river_break.png Live Gym viewer, water material study at 1600x900.
+- v236-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v236-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v236-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v237-river_break.png Live Gym viewer, water material study at 1600x900.
+- v237-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v237-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v237-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v237-river_wall.png Live Gym viewer, water material study at 1600x900.
+- v214ref-rock_joint.png Live Gym viewer, v214 baseline from the same pose at 08:30 UTC at 1920x1080.
+- v214ref-gorge_falls.png Live Gym viewer, v214 baseline from the same pose at 08:30 UTC at 1920x1080.
+- v214ref-falls_side.png Live Gym viewer, v214 baseline from the same pose at 08:30 UTC at 1920x1080.
+- v214ref-river_rocks.png Live Gym viewer, v214 baseline from the same pose at 08:30 UTC at 1920x1080.
+- v214ref-river_wall.png Live Gym viewer, v214 baseline from the same pose at 08:30 UTC at 1920x1080.
+- v214ref-plunge_pool.png Live Gym viewer, v214 baseline from the same pose at 08:30 UTC at 1920x1080.
+- v214ref-falls_crest.png Live Gym viewer, v214 baseline from the same pose at 08:30 UTC at 1920x1080.
+- v237-river_break.mp4 Live Gym viewer water study, river_break at 08:30 UTC, 300 frames at 1920x1080.
+- v237-river_skimming.mp4 Live Gym viewer water study, river_skimming at 08:30 UTC, 300 frames at 1920x1080.
+- v238-river_break.png Live Gym viewer, water material study at 1600x900.
+- v238-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v238-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v238-river_break.mp4 Live Gym viewer water study, river_break at 08:30 UTC, 300 frames at 1920x1080.
+- v238-river_skimming.mp4 Live Gym viewer water study, river_skimming at 08:30 UTC, 300 frames at 1920x1080.
+- v241-river_break.png Live Gym viewer, water material study at 1600x900.
+- v241-river_rocks.png Live Gym viewer, water material study at 1600x900.
+- v241-rock_joint.png Live Gym viewer, water material study at 1600x900.
+- v241-gorge_falls.png Live Gym viewer, water material study at 1600x900.
+- v241-falls_side.png Live Gym viewer, water material study at 1600x900.
+- v241-river_skimming.png Live Gym viewer, water material study at 1600x900.
+- v241-river_shallows.png Live Gym viewer, water material study at 1600x900.
+- v242-rock_joint.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-river_break.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-river_shallows.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-river_skimming.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-river_rocks.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-river_wall.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-falls_side.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v242-rock-water-pairs.png Evaluation only. Matching live views at 08:30 UTC. Left v214, right v242. Rapids boulder, bedrock, shallows and upper falls.
+- v243-river_break.png Live Gym viewer, water material study at 1920x1080.
+- v243-river_rocks.png Live Gym viewer, water material study at 1920x1080.
+- v243-river_wall.png Live Gym viewer, water material study at 1920x1080.
+- v243-gorge_falls.png Live Gym viewer, water material study at 1920x1080.
+- v242-river_break.mp4 Live Gym viewer water study, river_break at 08:30 UTC, 300 frames at 1920x1080.
+- v242-river_shallows.mp4 Live Gym viewer water study, river_shallows at 08:30 UTC, 300 frames at 1920x1080.
+- v242-river_skimming.mp4 Live Gym viewer water study, river_skimming at 08:30 UTC, 300 frames at 1920x1080.
+- v242-current-comparison.mp4 Evaluation only. Matched morning views in the live viewer, old on left and v242 on right. Rapids then shallows.
+- waterfall-approach-joints-v242.mp4 Live Gym viewer, camera path study at 08:30 UTC. Fractured banks and responsive water. 20 s at 1920x1080, 60 FPS, 27 mm.
+- qa242-360x780-rock_joint.png Live Gym viewer, GPU particle flow at 360x780.
+- qa242-360x780-river_break.png Live Gym viewer, GPU particle flow at 360x780.
+- qa242-360x780-river_shallows.png Live Gym viewer, GPU particle flow at 360x780.
+- qa242-360x780-river_skimming.png Live Gym viewer, GPU particle flow at 360x780.
+- qa242-360x780-river_rocks.png Live Gym viewer, GPU particle flow at 360x780.
+- qa242-360x780-gorge_falls.png Live Gym viewer, GPU particle flow at 360x780.
+- qa242-360x780-falls_crest.png Live Gym viewer, GPU particle flow at 360x780.
+- qa242-360x780-plunge_pool.png Live Gym viewer, GPU particle flow at 360x780.
+- qa242-390x844-rock_joint.png Live Gym viewer, GPU particle flow at 390x844.
+- qa242-390x844-river_break.png Live Gym viewer, GPU particle flow at 390x844.
+- qa242-390x844-river_shallows.png Live Gym viewer, GPU particle flow at 390x844.
+- qa242-390x844-river_skimming.png Live Gym viewer, GPU particle flow at 390x844.
+- qa242-390x844-river_rocks.png Live Gym viewer, GPU particle flow at 390x844.
+- qa242-390x844-gorge_falls.png Live Gym viewer, GPU particle flow at 390x844.
+- qa242-390x844-falls_crest.png Live Gym viewer, GPU particle flow at 390x844.
+- qa242-390x844-plunge_pool.png Live Gym viewer, GPU particle flow at 390x844.
+- qa242-430x932-rock_joint.png Live Gym viewer, GPU particle flow at 430x932.
+- qa242-430x932-river_break.png Live Gym viewer, GPU particle flow at 430x932.
+- qa242-430x932-river_shallows.png Live Gym viewer, GPU particle flow at 430x932.
+- qa242-430x932-river_skimming.png Live Gym viewer, GPU particle flow at 430x932.
+- qa242-430x932-river_rocks.png Live Gym viewer, GPU particle flow at 430x932.
+- qa242-430x932-gorge_falls.png Live Gym viewer, GPU particle flow at 430x932.
+- qa242-430x932-falls_crest.png Live Gym viewer, GPU particle flow at 430x932.
+- qa242-430x932-plunge_pool.png Live Gym viewer, GPU particle flow at 430x932.
+- qa242-768x1024-rock_joint.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa242-768x1024-river_break.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa242-768x1024-river_shallows.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa242-768x1024-river_skimming.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa242-768x1024-river_rocks.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa242-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa242-768x1024-falls_crest.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa242-768x1024-plunge_pool.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa242-1024x768-rock_joint.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa242-1024x768-river_break.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa242-1024x768-river_shallows.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa242-1024x768-river_skimming.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa242-1024x768-river_rocks.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa242-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa242-1024x768-falls_crest.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa242-1024x768-plunge_pool.png Live Gym viewer, GPU particle flow at 1024x768.
+- v214-dolly-river_break.mp4 Live Gym viewer camera approach and retreat study, river_break at 08:30 UTC, 300 frames at 1920x1080.
+- v242-dolly-river_break.mp4 Live Gym viewer camera approach and retreat study, river_break at 08:30 UTC, 300 frames at 1920x1080.
+- v242-edge-motion.mp4 Evaluation only. Matching approach to a loose block and retreat in the live viewer, 1 to 1 pixel crops of v214 and v242.
+- v242-river_rocks.mp4 Live Gym viewer water study, river_rocks at 08:30 UTC, 300 frames at 1920x1080.
+- v242-plunge_pool.mp4 Live Gym viewer water study, plunge_pool at 08:30 UTC, 300 frames at 1920x1080.
+- v242-falls_crest.mp4 Live Gym viewer water study, falls_crest at 08:30 UTC, 300 frames at 1920x1080.

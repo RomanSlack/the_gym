@@ -293,3 +293,10 @@ and extension vanish at the stalk. Material 10 uses similar coordinates
 for grass. Neither pair encodes metalness. The cutout pass reserves
 lighting alpha from 2 to 3 for needles, storing the ambient share plus
 two so the resolve can identify coverage samples next to clear sky.
+
+For close river inspection use `viewer/live --camera river_break --utc 08:30`.
+Check the wet edge from `river_break`, the bed at `river_shallows`, the water
+surface at `river_skimming` and the cliff at `rock_joint`. Repeat at 14:30
+UTC to check highlights. These four cameras hold still during five-second
+clips and benchmarks. [Sharp joints and shallow water](gorge-study.md#sharp-joints-and-shallow-water-18-december)
+describes the geometry, surface grid and remaining optical approximations.

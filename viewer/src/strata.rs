@@ -119,6 +119,40 @@ fn fracture(
             let depth = (0.017 + 0.10 * sample(key.wrapping_add(j as u32))) * size.min(1.);
             cuts.push((edge, edge.dot(p) - depth * edge.length()));
         }
+        // A cross joint may be exposed even when the front is buried.
+        // Shave one end of long ridges. The extra plane lies between
+        // its two neighbours and runs out along their common edge.
+        let mut flakes = Vec::new();
+        faces(cuts, |face, n| {
+            if n.dot(direction) < 0.22 {
+                return;
+            }
+            let mut a = *face.last().unwrap();
+            for &b in face {
+                let len = a.distance(b);
+                if len > 0.38 {
+                    for (j, &(axis, limit)) in cuts.iter().enumerate() {
+                        let adj = axis.normalize();
+                        let cos = adj.dot(n);
+                        if !(-0.27..0.83).contains(&cos)
+                            || (axis.dot(a) - limit).abs() > 0.0001
+                            || (axis.dot(b) - limit).abs() > 0.0001
+                        {
+                            continue;
+                        }
+                        let seed = key.wrapping_add(79 * j as u32);
+                        let depth = (0.007 + 0.029 * sample(seed)) * len.min(1.);
+                        let run = len * (0.48 + 0.62 * sample(seed.wrapping_add(1)));
+                        let weight = 0.39 + 1.37 * sample(seed.wrapping_add(2));
+                        let cut = (n + weight * adj).normalize() + (a - b) * (depth / (len * run));
+                        flakes.push((cut, cut.dot(a) - depth));
+                        break;
+                    }
+                }
+                a = b;
+            }
+        });
+        cuts.extend(flakes);
         mass(centre, cuts, gain, emit);
         cuts.truncate(count);
         return;

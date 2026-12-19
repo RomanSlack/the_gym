@@ -17,6 +17,7 @@ const BANKS_Z: ResourceId = ResourceId::Shared("gym.banks_z");
 const CLOUDS: ResourceId = ResourceId::Shared("gym.clouds");
 const SKY: ResourceId = ResourceId::Shared("gym.skylight");
 const SHADOW: ResourceId = ResourceId::Shared("gym.sun");
+const CLEARANCE: ResourceId = ResourceId::Shared("gym.river_clearance");
 const REFLECTION: ResourceId = ResourceId::Shared("gym.reflection");
 const MIRROR_Z: ResourceId = ResourceId::Shared("gym.reflection.z");
 const FLOOR: ResourceId = ResourceId::Shared("gym.floor");
@@ -237,7 +238,7 @@ impl Pass for Draw {
                 HDR_LOAD,
                 LOAD_Z,
                 &[
-                    CLOUDS, SKY, SHADOW, REFLECTION, VOLUME, WAVES, AERATION, CURRENT,
+                    CLOUDS, SKY, SHADOW, REFLECTION, VOLUME, WAVES, AERATION, CURRENT, CLEARANCE,
                 ],
             ),
             Stage::Spray => ("gym.spray", HDR_LOAD, LOAD_Z, &[VOLUME]),
@@ -472,13 +473,14 @@ impl Pass for Draw {
                     }
                 }
                 if self.stage == Stage::Mirror && !self.scene.studio {
-                    if center.z + extent.z < u.sun.w {
+                    let level = -u.plane.w;
+                    if center.z + extent.z < level {
                         continue;
                     }
                     // Clip reflected objects to rays that can hit the flat reach.
-                    let height = u.sun.w - reflected_eye.z;
-                    let near = (center.z - extent.z - u.sun.w).max(0.);
-                    let far = center.z + extent.z - u.sun.w;
+                    let height = level - reflected_eye.z;
+                    let near = (center.z - extent.z - level).max(0.);
+                    let far = center.z + extent.z - level;
                     // An affine inequality at each side of the pool. Use the
                     // extremal height for that side, not a bound on all four.
                     let min = Vec3::new(-9., -96., 0.);
@@ -527,10 +529,15 @@ impl Pass for Draw {
                 .sort_by_key(|&(idx, _)| self.scene.batches[idx].kind != 16);
         }
         // Draw room boundaries before equipment and the landscape for early depth rejection.
-        if !self.scene.studio && matches!(self.stage, Stage::Solid | Stage::Panel | Stage::Floor) {
+        if !self.scene.studio
+            && matches!(
+                self.stage,
+                Stage::Solid | Stage::Panel | Stage::Floor | Stage::Mirror
+            )
+        {
             self.calls.sort_by_key(|&(idx, _)| {
                 let b = &self.scene.batches[idx];
-                (b.landscape, b.equipment)
+                (b.landscape, b.equipment, !matches!(b.kind, 6 | 12))
             });
         }
         if self.calls.is_empty() {
@@ -689,9 +696,43 @@ impl Renderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        // Filter the same centimetre depths used by the current solver.
+        // Store low and high bytes separately so linear sampling keeps
+        // sub-metre ledges distinct in a channel that is metres deep.
+        let (cw, ch) = if scene.channel.is_empty() {
+            (1, 1)
+        } else {
+            (crate::falls::WIDTH as u32, crate::falls::HEIGHT as u32)
+        };
+        let clearance = texture(
+            gpu,
+            cw,
+            ch,
+            Format::Rg8Unorm,
+            Usage::TEXTURE_BINDING | Usage::COPY_DST,
+        );
+        if !scene.channel.is_empty() {
+            let cm: Vec<_> = scene
+                .channel
+                .iter()
+                .flat_map(|cell| ((cell >> 21) as u16).to_le_bytes())
+                .collect();
+            gpu.queue.write_texture(
+                clearance.as_image_copy(),
+                &cm,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(2 * cw),
+                    rows_per_image: None,
+                },
+                clearance.size(),
+            );
+        }
+        let clearance_view = clearance.create_view(&Default::default());
         let capture = !scene.panels.is_empty();
         let secondary = scene.polished || !scene.studio;
         let mut graph = FrameGraph::new(gpu, 8 + u32::from(capture) + u32::from(secondary));
+        graph.import_texture(CLEARANCE, clearance);
         let fluid = Water::new(gpu, &mut graph, &scene.jets, &scene.bed, &scene.channel);
         let (fw, fh) = if !scene.studio {
             (w, h)
@@ -751,10 +792,13 @@ impl Renderer {
         let history = std::array::from_fn(|_| texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING));
         let color = texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING);
         let depth = texture(gpu, w, h, DEPTH, Usage::TEXTURE_BINDING);
+        // Rough water integrates a wider reflection footprint. Preserve
+        // the half-size capture on small targets and full studio mirrors.
         let (mw, mh) = if scene.studio {
             (w, h)
         } else {
-            (w.div_ceil(2), h.div_ceil(2))
+            let side = |size: u32, floor| size.div_ceil(3).max(floor).min(size.div_ceil(2));
+            (side(w, 640), side(h, 360))
         };
         let mirror = texture(gpu, mw, mh, HDR, Usage::TEXTURE_BINDING);
         let sun_view = sun_map.create_view(&Default::default());
@@ -826,11 +870,8 @@ impl Renderer {
                 },
             ];
             let layouts = layouts.map(Some);
-            let blend = matches!(
-                stage,
-                Stage::Glass | Stage::River | Stage::Lip | Stage::Spray
-            )
-            .then_some(wgpu::BlendState::ALPHA_BLENDING);
+            let blend = matches!(stage, Stage::Glass | Stage::Lip | Stage::Spray)
+                .then_some(wgpu::BlendState::ALPHA_BLENDING);
             let mut targets = vec![Some(wgpu::ColorTargetState {
                 format: match stage {
                     Stage::Post => format,
@@ -1042,6 +1083,10 @@ impl Renderer {
                 });
             }
             if matches!(stage, Stage::River | Stage::Lip) {
+                entries.push(Entry {
+                    binding: 27,
+                    resource: Res::TextureView(&clearance_view),
+                });
                 entries.push(Entry {
                     binding: 26,
                     resource: Res::TextureView(&fluid.current),
@@ -1283,6 +1328,13 @@ impl Renderer {
                 -2. * n * plane.w,
             )
         };
+        if !self.scene.studio {
+            // Follow the two grades below the pool. Match the longitudinal
+            // profile used by the wet mark on the banks in gym.wgsl.
+            let down = -camera.eye.y;
+            let drop = 0.223 * (down - 62.).clamp(0., 10.) + (down - 72.).clamp(0., 58.) / 29.;
+            u.plane.w = drop - u.sun.w;
+        }
         u.mirror = u.view * reflect(u.plane);
         u.panel_view = u.view * reflect(u.panel);
         // In the main building the polished-floor target is free for a second bounce.

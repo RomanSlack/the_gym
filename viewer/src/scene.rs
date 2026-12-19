@@ -46,6 +46,22 @@ impl Camera {
                 probe = serde_json::json!([[-5.7, 36.3, 1.35], [-8.47, 39.28, 2.35], 32]);
                 &probe
             }
+            "river_shallows" => {
+                probe = serde_json::json!([[2., -74.6, -9.76], [2.9, -72.4, -11.1], 35]);
+                &probe
+            }
+            "rock_joint" => {
+                probe = serde_json::json!([[0.8, 30.1, -4.65], [3.85, 32.5, -4.45], 29]);
+                &probe
+            }
+            "river_break" => {
+                probe = serde_json::json!([[1.85, -68.45, -9.36], [3.6, -66.68, -9.92], 35]);
+                &probe
+            }
+            "river_skimming" => {
+                probe = serde_json::json!([[-1.65, 21.3, -8.19], [-2.65, 33.2, -7.3], 32]);
+                &probe
+            }
             "river_rocks" => {
                 probe = serde_json::json!([[2., -61., -6.1], [2., -67., -10.], 27]);
                 &probe
@@ -684,10 +700,9 @@ fn spall_blocks(
             ]));
         }
     }
-    indices.truncate(start);
     let mut lo = Vec3::splat(f32::INFINITY);
     let mut hi = Vec3::splat(f32::NEG_INFINITY);
-    for (j, v) in verts[base..].chunks_exact_mut(48).enumerate() {
+    for v in verts[base..].chunks_exact_mut(48) {
         let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
         let q = Vec3::new(x, y, z);
         // Intersect oblique joint sets instead of inflating the
@@ -704,11 +719,162 @@ fn spall_blocks(
             p -= cut * (d - d.clamp(-limit, limit)) * 0.97;
         }
         v[..12].copy_from_slice(bytemuck::bytes_of(&p.to_array()));
-        indices.extend_from_slice(&(j as u32).to_le_bytes());
         lo = lo.min(p);
         hi = hi.max(p);
     }
+    chip_edges(verts, indices, base, start);
     (lo, hi)
+}
+
+// Loose blocks have unshared triangle corners. Match both sides by
+// position so new spalls meet along the same line, even in shadow.
+fn chip_edges(verts: &mut Vec<u8>, indices: &mut Vec<u8>, base: usize, start: usize) {
+    let old = verts.split_off(base);
+    indices.truncate(start);
+    let mut edges = std::collections::BTreeMap::<_, (usize, usize, Vec3)>::new();
+    let mut joins = vec![[None; 3]; old.len() / 144];
+    for (face, raw) in old.chunks_exact(144).enumerate() {
+        let tri: [[f32; 12]; 3] = bytemuck::pod_read_unaligned(raw);
+        let p = tri.map(|v| Vec3::new(v[0], v[1], v[2]));
+        let n = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or_zero();
+        if n == Vec3::ZERO {
+            continue;
+        }
+        for j in 0..3 {
+            let a = p[j];
+            let b = p[(j + 1) % 3];
+            let key = |v: Vec3| v.to_array().map(f32::to_bits);
+            if let Some((other, k, normal)) = edges.remove(&(key(b), key(a))) {
+                let cos = n.dot(normal);
+                let length = a.distance(b);
+                if cos < 0.77 && n.cross(normal).dot(b - a) > 0. && length > 0.31 {
+                    let angle = (cos.clamp(-1., 1.).acos() * 20.).round() as u32;
+                    let seed =
+                        key(a)[0].wrapping_mul(0x7feb352d) ^ key(b)[2].wrapping_mul(0x846ca68b);
+                    let r = |shift: u32| ((seed >> shift) & 255) as f32 / 255.;
+                    let inward = (n + normal).normalize_or_zero();
+                    let loss = length.min(0.58) * (0.014 + 0.055 * r(0)) * (1. - cos).sqrt();
+                    let l = a.lerp(b, 0.12 + 0.32 * r(8)) - inward * loss;
+                    let h = a.lerp(b, 0.62 + 0.29 * r(16)) - inward * loss * (0.22 + 0.95 * r(24));
+                    joins[face][j] = Some((l, h, angle));
+                    joins[other][k] = Some((h, l, angle));
+                }
+            } else {
+                edges.insert((key(a), key(b)), (face, j, n));
+            }
+        }
+    }
+    for (raw, join) in old.chunks_exact(144).zip(joins) {
+        let tri: [[f32; 12]; 3] = bytemuck::pod_read_unaligned(raw);
+        let p = tri.map(|v| Vec3::new(v[0], v[1], v[2]));
+        // Preserve the parent fracture plane across the fan. The shader
+        // adds a small component of each new facet's geometric normal.
+        let parent = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or_zero();
+        let mut emit = |points: [Vec3; 3], angle: u32| {
+            let [a, b, c] = points;
+            let n = (b - a).cross(c - a).normalize_or_zero();
+            if n == Vec3::ZERO {
+                return;
+            }
+            for (j, pos) in points.into_iter().enumerate() {
+                let mut v = tri[0];
+                v[..3].copy_from_slice(&pos.to_array());
+                v[3..6].copy_from_slice(&parent.to_array());
+                v[9] = -((angle + 1) as f32);
+                v[10] = if j == 0 { 1. } else { 0. };
+                let index = ((verts.len() - base) / 48) as u32;
+                indices.extend_from_slice(&index.to_le_bytes());
+                verts.extend_from_slice(bytemuck::bytes_of(&v));
+            }
+        };
+        if join.iter().all(Option::is_none) {
+            emit(p, 0);
+            continue;
+        }
+        if join.iter().flatten().count() == 1 {
+            let j = join.iter().position(Option::is_some).unwrap();
+            let (l, h, angle) = join[j].unwrap();
+            let other = p[(j + 2) % 3];
+            emit([other, p[j], l], angle);
+            emit([other, l, h], angle);
+            emit([other, h, p[(j + 1) % 3]], angle);
+            continue;
+        }
+        let center = (p[0] + p[1] + p[2]) / 3.;
+        for j in 0..3 {
+            let a = p[j];
+            let b = p[(j + 1) % 3];
+            if let Some((l, h, angle)) = join[j] {
+                emit([center, a, l], angle);
+                emit([center, l, h], angle);
+                emit([center, h, b], angle);
+            } else {
+                emit([center, a, b], 0);
+            }
+        }
+    }
+}
+
+// site.py writes two triangles per one-metre river cell. Refine each
+// axis independently so adjacent patches share the same edge samples,
+// including the seam between cache batches. Preserve the window cutout.
+fn refine_river(verts: &mut Vec<u8>, indices: &mut Vec<u8>, base: usize, start: usize) {
+    let cells = indices.split_off(start);
+    let mut samples = std::collections::BTreeMap::new();
+    for raw in cells.chunks_exact(24) {
+        let [a, b, c, _, _, d]: [u32; 6] = bytemuck::pod_read_unaligned(raw);
+        let [sw, se, nw, ne]: [[f32; 12]; 4] = [a, b, c, d].map(|id| {
+            let offset = base + 48 * id as usize;
+            bytemuck::pod_read_unaligned(&verts[offset..offset + 48])
+        });
+        let nx = if (-12.0..13.).contains(&sw[0]) { 4 } else { 1 };
+        let ny = if (-79.0..-58.).contains(&sw[1]) || (19.0..36.).contains(&sw[1]) {
+            8
+        } else if (-93.0..19.).contains(&sw[1]) {
+            2
+        } else {
+            1
+        };
+        if nx == 1 && ny == 1 {
+            indices.extend_from_slice(raw);
+            continue;
+        }
+        let mut row = [0u32; 5];
+        for j in 0..=ny {
+            let mut left = 0;
+            for i in 0..=nx {
+                let corner = match (i == nx, j == ny) {
+                    (false, false) => a,
+                    (true, false) => b,
+                    (false, true) => c,
+                    (true, true) => d,
+                };
+                let key = (corner, i % nx, j % ny);
+                let id = if key.1 == 0 && key.2 == 0 {
+                    corner
+                } else {
+                    *samples.entry(key).or_insert_with(|| {
+                        let u = i as f32 / nx as f32;
+                        let v = j as f32 / ny as f32;
+                        let value: [f32; 12] = std::array::from_fn(|k| {
+                            let lo = sw[k] * (1. - u) + se[k] * u;
+                            let hi = nw[k] * (1. - u) + ne[k] * u;
+                            lo * (1. - v) + hi * v
+                        });
+                        let index = ((verts.len() - base) / 48) as u32;
+                        verts.extend_from_slice(bytemuck::bytes_of(&value));
+                        index
+                    })
+                };
+                if i > 0 && j > 0 {
+                    let (l, r, t) = (left, row[i], row[i - 1]);
+                    indices.extend_from_slice(bytemuck::cast_slice(&[l, r, t, t, r, id]));
+                }
+                left = row[i];
+                row[i] = id;
+            }
+        }
+    }
 }
 
 pub struct Batch {
@@ -831,6 +997,16 @@ impl Scene {
                     }
                 }
                 indices.extend_from_slice(take(&mut buf, ni as usize * 4));
+                if name == "landscape.bin" && kind == 4 {
+                    refine_river(
+                        &mut verts,
+                        &mut indices,
+                        base as usize * 48,
+                        start as usize * 4,
+                    );
+                    bounds.0.z -= 0.25;
+                    bounds.1.z += 0.25;
+                }
                 if name == "landscape.bin"
                     && kind == 12
                     && nm == 1
@@ -848,6 +1024,8 @@ impl Scene {
                         let high = h > 6.3;
                         if n.z > 0.38
                             && h > 0.63
+                            // A narrow chipped edge cannot support a shrub.
+                            && face.windows(2).map(|e| (e[0]-face[0]).cross(e[1]-face[0]).length()).sum::<f32>() > 0.065
                             && (p.y < origin.y || (p.x - origin.x - 6.).abs() > 3.5)
                             && (seed & 255) < if high { 81 } else { 11 }
                         {
@@ -1359,6 +1537,58 @@ pub fn opposite_mirror(panels: &[[Vec3; 3]], eye: Vec3, plane: Vec4) -> Vec4 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn river_grid_shares_the_transition_row_and_keeps_grade() {
+        let mut verts = vec![];
+        for y in [-79.5f32, -78.5, -77.5] {
+            for x in [0., 1.] {
+                let mut v = [0f32; 12];
+                v[..3].copy_from_slice(&[x, y, x + y * 0.25]);
+                verts.extend_from_slice(bytemuck::bytes_of(&v));
+            }
+        }
+        let mut ids = bytemuck::cast_slice(&[0u32, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5]).to_vec();
+        refine_river(&mut verts, &mut ids, 0, 0);
+        assert_eq!(verts.len() / 48, 5 * (2 + 8 + 1));
+        assert_eq!(ids.len() / 24, 4 * (2 + 8));
+        for face in ids.chunks_exact(12) {
+            let vertices: [u32; 3] = bytemuck::pod_read_unaligned(face);
+            let [a, b, c] = vertices.map(|i| {
+                let off = i as usize * 48;
+                let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(&verts[off..off + 12]);
+                assert_eq!(x + 0.25 * y, z);
+                Vec3::new(x, y, z)
+            });
+            assert!((b - a).cross(c - a).z > 0.);
+        }
+    }
+
+    #[test]
+    fn only_convex_edges_have_shared_chips() {
+        for (tip, count) in [(Vec3::NEG_Y, 2), (Vec3::Z, 2), (Vec3::NEG_Z, 6)] {
+            let mut verts = Vec::new();
+            for p in [Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::X, Vec3::ZERO, tip] {
+                let mut v = [0f32; 12];
+                v[..3].copy_from_slice(&p.to_array());
+                verts.extend_from_slice(bytemuck::bytes_of(&v));
+            }
+            let mut indices = vec![];
+            chip_edges(&mut verts, &mut indices, 0, 0);
+            assert_eq!(indices.len() / 12, count);
+            if count == 2 {
+                continue;
+            }
+            let edges: Vec<_> = verts
+                .chunks_exact(144)
+                .map(|tri| (&tri[48..60], &tri[96..108]))
+                .collect();
+            for j in 0..count / 2 {
+                let (a, b) = edges[j];
+                assert_eq!(edges[count - 1 - j], (b, a));
+            }
+        }
+    }
+
     #[test]
     fn bent_stems_keep_shoots_and_update_bounds() {
         let mut sizes = vec![];
