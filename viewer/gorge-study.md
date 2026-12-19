@@ -517,3 +517,31 @@ with a lower layer between y=-74 and -60 was 0.504 m/s at the surface
 and 0.101 m/s below. Between y=4 and 22 it was 0.659 and 0.616 m/s.
 The map uses v210 velocity readbacks. v211 changes only the foam source
 and displayed crest height, neither feeds back into velocity.
+
+## Flow below 75 cm, 2026-12-18
+
+The deep layer spans the remaining water down to the highest bed hit.
+For each lattice link the shared depth limits how much water can pass.
+The deep solver reconstructs its equilibrium distributions from stored
+density and two velocity components. Full relaxation saves six planes
+per buffer at the cost of stronger smoothing there. Pressure and drag
+couple the deep current to the middle layer, which couples to the
+surface. Two additional planes carry air. This adds 7.5 MiB across
+the two buffers. No camera movement or distance threshold resets them.
+
+A 90 cm submerged ridge in a 2 m channel affects only the third layer.
+The GPU test checks for outward surface velocities on both sides above
+the flat-bed control and above 0.0009765625 m/s (half float 0x1400).
+The earlier 30 cm shelf test still checks for stronger deflection.
+A missing bed hit behind the viewing window previously decoded to
+20.47 m. The solver extends the nearest bed from the east across the gap.
+This is an estimate. The maximum decoded depth in the scene is 7.93 m.
+
+At 30 s, over cells with all three layers, GPU readbacks gave median
+speeds of 0.582, 0.469 and 0.145 m/s from surface to bed. In the same
+snapshot, the impact-weighted mean y was 34.40 m. Deep air, middle air
+and returning flux had centroids at 33.12, 32.26 and 32.27 m.
+This 2.13 m separation is between distributions, not an individual
+bubble track. The gallery map normalizes each contour to its own peak.
+Rates of injection, rise and dissolution are estimates. Vertical
+trajectories and overturning within one layer remain unresolved.

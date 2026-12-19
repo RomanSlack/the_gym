@@ -1568,7 +1568,8 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32)->vec3f {
     let boil=smoothstep(.012,.27,wave.w);
     // Film ruptures along the locally stretched bubble fronts.
     let holes=smoothstep(.22,.74,folds+.24*(fizz-.5)+.28*(lace-.5));
-    let bubbles_in_wake=weight*smoothstep(.016,.38,river.z);
+    // Carry returning air through the overlap with the impact pool.
+    let bubbles_in_wake=max(weight,.52*plunge*select(1.,0.,lower))*smoothstep(.016,.38,river.z);
     let wake=(.60*bubbles_in_wake+.30*turbulence)*smoothstep(.45,.73,moving_foam);
     let foam=saturate(cap+wake+(1.-0.40874*(1.-holes))*(trail*1.06731+boil*(0.33636+.93*holes)));
     let swell=vec3f(.045,.092,.095)*(.16+.74*curl*curl)*(.19+.81*fast)*daylight();

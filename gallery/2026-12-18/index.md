@@ -928,3 +928,28 @@
 - qa211-768x1024-river_rocks.png Live Gym viewer, GPU particle flow at 768x1024.
 - qa211-1024x768-river_spur.png Live Gym viewer, GPU particle flow at 1024x768.
 - qa211-1024x768-river_rocks.png Live Gym viewer, GPU particle flow at 1024x768.
+- v213-plunge_pool.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v213-river_wall.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v213-river_rocks.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v213-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v213-style_gorge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v213-underwater.png Evaluation only. Simulated speeds and air contours after 30 seconds, deep to surface.
+- v213-plunge_pool.mp4 Live Gym viewer Three-layer flow at plunge_pool, 300 frames at 1920x1080.
+- v213-river_rocks.mp4 Live Gym viewer Three-layer flow at river_rocks, 300 frames at 1920x1080.
+- v213-river_wall.mp4 Live Gym viewer Three-layer flow at river_wall, 300 frames at 1920x1080.
+- v213-current-comparison.mp4 Evaluation only. Matched morning views in the live viewer, v211 on left and v213 on right. Wall then rapids.
+- qa213-360x780-plunge_pool.png Live Gym viewer, GPU particle flow at 360x780.
+- qa213-360x780-river_rocks.png Live Gym viewer, GPU particle flow at 360x780.
+- qa213-360x780-river_wall.png Live Gym viewer, GPU particle flow at 360x780.
+- qa213-390x844-plunge_pool.png Live Gym viewer, GPU particle flow at 390x844.
+- qa213-390x844-river_rocks.png Live Gym viewer, GPU particle flow at 390x844.
+- qa213-390x844-river_wall.png Live Gym viewer, GPU particle flow at 390x844.
+- qa213-430x932-plunge_pool.png Live Gym viewer, GPU particle flow at 430x932.
+- qa213-430x932-river_rocks.png Live Gym viewer, GPU particle flow at 430x932.
+- qa213-430x932-river_wall.png Live Gym viewer, GPU particle flow at 430x932.
+- qa213-768x1024-plunge_pool.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa213-768x1024-river_rocks.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa213-768x1024-river_wall.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa213-1024x768-plunge_pool.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa213-1024x768-river_rocks.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa213-1024x768-river_wall.png Live Gym viewer, GPU particle flow at 1024x768.

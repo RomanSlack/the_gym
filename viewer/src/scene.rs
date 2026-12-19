@@ -201,6 +201,16 @@ fn river_mask(verts: &[u8], indices: &[u8], batches: &[Batch], origin: Vec3) -> 
             }
         }
     }
+    // The window cutout leaves a strip of water without a terrain
+    // triangle. Extend the adjacent bed west instead of treating a
+    // missing hit as a 20.47 m trench.
+    for row in bed.chunks_exact_mut(WIDTH) {
+        for x in (0..WIDTH - 1).rev() {
+            if !row[x].is_finite() {
+                row[x] = row[x + 1];
+            }
+        }
+    }
     surface
         .iter()
         .zip(bed)

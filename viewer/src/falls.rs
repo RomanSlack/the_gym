@@ -237,7 +237,7 @@ impl Water {
         let reach: [_; 2] = std::array::from_fn(|_| {
             buffer(
                 "river.lattice",
-                (WIDTH * HEIGHT * 19 * 4) as u64,
+                (WIDTH * HEIGHT * 24 * 4) as u64,
                 U::STORAGE,
             )
         });
@@ -372,6 +372,10 @@ fn both_pools_respond_pause_and_replay() {
     for y in 735..759 {
         channel[y * WIDTH + 80..y * WIDTH + 112].fill(1 | (30 << 21));
     }
+    // Only the deep current sees this second ridge, 90 cm below water.
+    for y in 280..308 {
+        channel[y * WIDTH + 80..y * WIDTH + 112].fill(1 | (90 << 21));
+    }
     for y in 490..525 {
         channel[y * WIDTH + 80..y * WIDTH + 112].fill(0);
     }
@@ -385,6 +389,7 @@ fn both_pools_respond_pause_and_replay() {
     };
     let first = sample(0);
     let reach = crate::readback(&gpu, water.current.texture());
+
     let cell = |x: usize, y: usize, component: usize| {
         let i = 8 * (x + y * WIDTH) + 2 * component;
         i16::from_le_bytes([reach[i], reach[i + 1]])
@@ -484,11 +489,24 @@ fn both_pools_respond_pause_and_replay() {
     for row in 104..114 {
         bed[row * 240..(row + 1) * 240].fill(9.);
     }
+    // Flatten only the deep ridge for a matched control. This channel
+    // is independent of both pools (all wet links have index 1).
+    for y in 280..308 {
+        channel[y * WIDTH + 80..y * WIDTH + 112].fill(1 | (200 << 21));
+    }
     let mut blocked = FrameGraph::new(&gpu, 1);
     let masked = Water::new(&gpu, &mut blocked, &jets, &bed, &channel);
     blocked.run_frame(&gpu).unwrap();
     blocked.finish(&gpu);
     crate::render::check(&gpu);
+    let flat = crate::readback(&gpu, masked.current.texture());
+    for x in [82, 109] {
+        let i = 8 * (x + WIDTH * 309);
+        let control = i16::from_le_bytes([flat[i], flat[i + 1]]);
+        let lateral = cell(x, 309, 0);
+        assert_eq!(lateral < 0, x == 82);
+        assert!((lateral & 0x7fff) > (control & 0x7fff).max(0x1400));
+    }
     let waves = crate::readback(&gpu, masked.waves.texture());
     let half = waves.len() / 2;
     assert!(waves[..half].iter().all(|&b| b == 0));

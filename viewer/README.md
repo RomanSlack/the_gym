@@ -168,14 +168,18 @@ terrain or rock triangle relative to the river mesh. Blocked links reflect
 momentum. The upper plunge pool supplies agitation and bubbles. Foam
 moves between wet neighbours and surface detail follows the local velocity.
 
-The upper 12.5 cm exchanges momentum and pressure with a second
-horizontal current extending to 75 cm or the bed, whichever comes first.
-At a submerged step, only the overlapping fraction of the lower layer
-transmits flow. Upward exchange modifies surface height and reflection
-slopes. Strong upward exchange with shear also generates foam.
-Pressure relaxes towards ambient to
-approximate exchange with deeper water. It does not conserve discharge
-through the full water column. Overhangs can block open water below them.
+The surface layer is 12.5 cm thick. The middle layer extends down to
+75 cm and the deep layer extends to the bed. Layers end at the first
+solid surface. At submerged steps the open fraction of each link
+transmits flow. Neighbouring layers exchange momentum and pressure.
+The waterfall drives air down into the deep current. A buoyant tracer
+then rises through the middle current and contributes to surface foam.
+See [the gorge study](gorge-study.md) for the flow and air readbacks.
+
+These are three horizontal velocity fields with vertical exchange.
+The model averages over depth within each layer, relaxes pressure to
+limit drift and does not enforce full-column discharge conservation.
+Overhangs can block open water below them.
 Inlet speeds, spray fraction, mist and flow outside the simulation grids
 are estimates. Startup and
 time jumps over 0.2 s fill from empty with 432 inlet steps (3.6 s of simulated time).

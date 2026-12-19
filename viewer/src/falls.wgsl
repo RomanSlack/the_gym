@@ -287,7 +287,10 @@ fn ripple(@builtin(global_invocation_id) c:vec3u) {
 // D2Q9 lattice, 12.5 cm cells at 60 Hz. Store populations in planes so
 // adjacent invocations read contiguous memory. Plane 9 holds foam.
 // Planes 10..18 evolve the current below the top 12.5 cm independently.
-// The active lower layer extends another 62.5 cm or down to the bed.
+// Planes 19..21 store density and velocity from 75 cm to the bed.
+// This layer relaxes to equilibrium every step, so reconstruct each
+// incoming population from those three moments instead of storing nine.
+// Planes 22 and 23 carry submerged air in the deep and middle layers.
 fn clearance(mask:u32)->f32 {return .01*f32(mask>>21u);}
 fn lower(mask:u32)->f32 {return saturate((clearance(mask)-.125)/.625);}
 @group(0) @binding(12) var<storage,read> wet:array<u32>;
@@ -299,6 +302,15 @@ const dirs=array<vec2i,9>(vec2i(0),vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1)
     vec2i(1,1),vec2i(-1,-1),vec2i(-1,1),vec2i(1,-1));
 const opposite=array<u32,9>(0,2,1,4,3,6,5,8,7);
 const weights=array<f32,9>(4./9.,1./9.,1./9.,1./9.,1./9.,1./36.,1./36.,1./36.,1./36.);
+fn bed_depth(mask:u32)->f32 {return max(0.,clearance(mask)-.75);}
+fn bed_state(i:u32)->vec3f {
+    return vec3f(incoming[19u*cells+i],incoming[20u*cells+i],incoming[21u*cells+i]);
+}
+fn equilibrium(state:vec3f,d:vec2f)->f32 {
+    let du=dot(d,state.yz);
+    return state.x*(1.+3.*du+4.5*du*du-1.5*dot(state.yz,state.yz));
+}
+
 @compute @workgroup_size(8,8)
 fn fill_channel(@builtin(global_invocation_id) c:vec3u) {
     let i=c.x+c.y*192u;
@@ -311,6 +323,11 @@ fn fill_channel(@builtin(global_invocation_id) c:vec3u) {
         outgoing[(k+10u)*cells+i]=weights[k]*(1.+3.*slow+4.5*slow*slow-.007776);
     }
     outgoing[9u*cells+i]=0.;
+    outgoing[19u*cells+i]=1.;
+    outgoing[20u*cells+i]=0.;
+    outgoing[21u*cells+i]=-.05;
+    outgoing[22u*cells+i]=0.;
+    outgoing[23u*cells+i]=0.;
 }
 
 @compute @workgroup_size(8,8)
@@ -322,6 +339,10 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     }
     let depth=clearance(wet[i]);
     let thickness=lower(wet[i]);
+    let column=bed_depth(wet[i]);
+    let old_bed=bed_state(i);
+    var bed_mass=0.;
+    var bed_flux=vec2f(0.);
     var bottom:array<f32,9>;
     var flux=vec2f(0.);
     var mass=0.;
@@ -342,6 +363,13 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
         // below that opening reflects the remaining populations.
         let opening=min(lower(wet[j]),min(lower(across),lower(along)));
         let fraction=select(min(1.,opening/max(.001,thickness)),0.,solid);
+        if column>0. {
+            let aperture=min(bed_depth(wet[j]),min(bed_depth(across),bed_depth(along)));
+            let share=select(min(1.,aperture/column),0.,solid);
+            let h=weights[k]*mix(equilibrium(old_bed,-vec2f(d)),equilibrium(bed_state(j),vec2f(d)),share);
+            bed_mass+=h;
+            bed_flux+=h*vec2f(d);
+        }
         let back=incoming[(10u+opposite[k])*cells+i];
         let g=mix(back,incoming[(10u+k)*cells+j],fraction);
         bottom[k]=g;
@@ -366,12 +394,22 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     let ratio=5.*thickness;
     let lift=.012*(mass-rho)/(1.+ratio);
     let drag=.0025*(deep-u)/(1.+ratio);
+    // Use the same exchange with opposite signs, scaled by the
+    // thickness of each layer. A shoal redirects the bottom current
+    // even if both upper layers are clear across the whole channel.
+    let bed_u=bed_flux/max(.01,bed_mass);
+    let scale=column/.625;
+    let exchange=.012*(bed_mass-mass)/(1.+scale);
+    let friction=.0011*(bed_u-deep)/(1.+scale);
+    var near_bed=bed_u*(.9984-.003/(1.+column))+drive-friction;
+    near_bed*=min(1.,.16/max(.001,length(near_bed)));
     let shallow=1.-smoothstep(.02,.21,depth);
     var velocity=u*(.9987-.003*shallow)+drive+ratio*drag;
-    var under=deep*(.9985-.004*(1.-thickness))+drive-drag;
+    var under=deep*(.9985-.004*(1.-thickness))+drive-drag+scale*friction;
     under*=min(1.,.18/max(.001,length(under)));
     var impulse=0.;
     var entrained=0.;
+    var plunge=0.;
     let link=wet[i]&65535u;
     if link>1u {
         let pool=last[link-2u];
@@ -380,7 +418,8 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
         velocity.y-=.0024*pool.w;
         // Transfer transient pool displacement into travelling pressure waves.
         impulse=clamp(.55*pool.y,-.008,.008);
-        entrained=.024*pool.z;
+        plunge=pool.w*smoothstep(0.,1.,column);
+        entrained=.024*pool.z*(1.-.6*plunge);
     }
     velocity*=min(1.,.205/max(.001,length(velocity)));
     // Relax surface pressure towards the deeper reservoir over ~3 s.
@@ -388,7 +427,12 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     let pressure=rho+impulse+ratio*lift;
     let boundary=c.y==0u || c.y==1023u;
     let density=select(mix(pressure,1.,.0026),1.,boundary);
-    let bed_density=select(mix(mass-lift,1.,.0026),1.,boundary || thickness==0.);
+    // Transfer part of the plunge impulse down through the interface.
+    let down=.001*plunge;
+    let bed_density=select(mix(mass-lift+scale*exchange-down,1.,.0026),1.,boundary || thickness==0.);
+    outgoing[19u*cells+i]=select(mix(bed_mass-exchange+down/max(.01,scale),1.,.0026),1.,boundary || column==0.);
+    outgoing[20u*cells+i]=near_bed.x;
+    outgoing[21u*cells+i]=near_bed.y;
     let speed2=dot(velocity,velocity);
     var shear=0.;
     for(var k=0u;k<9u;k++){
@@ -404,16 +448,32 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     // Upwind bubble transport never samples foam across a solid wall.
     let here=incoming[9u*cells+i];
     var bubbles=here;
+    let air0=incoming[22u*cells+i];
+    let air1=incoming[23u*cells+i];
+    var deep_air=air0;
+    var mid_air=air1;
     for(var k=1u;k<=4u;k++){
         let q=clamp(vec2i(c.xy)-dirs[k],vec2i(0),vec2i(191,1023));
         let j=u32(q.x+q.y*192);
         let amount=max(0.,dot(velocity,vec2f(dirs[k])));
+        if column>0. && bed_depth(wet[j])>0. {
+            deep_air+=max(0.,dot(near_bed,vec2f(dirs[k])))*(incoming[22u*cells+j]-air0);
+        }
+        if thickness>0. && lower(wet[j])>0. {
+            mid_air+=max(0.,dot(under,vec2f(dirs[k])))*(incoming[23u*cells+j]-air1);
+        }
         bubbles+=select(0.,amount*(incoming[9u*cells+j]-here),wet[j]!=0u);
     }
+    // Buoyant air rises in stages. Rise time depends on depth and
+    // upwelling. The two currents can displace the plume independently.
+    let rise=deep_air*(.004/max(.4,column)+max(0.,exchange));
+    let vent=mid_air*(.004/.625+max(0.,lift));
+    outgoing[22u*cells+i]=saturate(.999*(deep_air-rise)+.008*plunge*(1.-deep_air));
+    outgoing[23u*cells+i]=saturate(.999*(mid_air-vent)+rise);
     let broken=smoothstep(.006,.054,shear)*smoothstep(.012,.078,length(velocity));
     // Only energetic upward exchange entrains new foam.
     let boil=smoothstep(.0004,.0015,ratio*lift)*smoothstep(.05,.17,length(u-deep));
-    let source=broken*(.024+.24*wall)+entrained+.009*boil;
+    let source=broken*(.024+.24*wall)+entrained+3.*vent+.009*boil;
     bubbles=saturate(.992*bubbles+source*(1.-bubbles));
     outgoing[9u*cells+i]=bubbles;
     // Short crests at upwellings perturb both geometry and reflections.
