@@ -193,6 +193,31 @@ def bake(filename, inputs, generate):
     temp.replace(path)
 
 
+def solid_screens(elements):
+    """Concrete basement walls and slab sections, with every opening kept clear."""
+    for e in elements:
+        if e["id"] in ("S-F1-west","S-F2-west","S-RF-west","S-RF-east","S-RF-link",
+                       "S-SA-roof","S-WA-roof","S-E1-east"):
+            holes = []
+            for hole in e.get("holes",[]):
+                if "circle" in hole:
+                    x,y,r = hole["circle"]
+                    holes.append([x-r,y-r,x+r,y+r])
+                else:
+                    points = np.array(hole["rect"]).reshape(-1,2)
+                    holes.append([*points.min(0),*points.max(0)])
+            yield [2,sum(e["z"])/2,e["rect"],holes]
+        elif e["id"] in ("W-west-A","W-west-C","W-west-N","W-west-S","SA-S",
+                         "CS-W1-W","CS-W2-W","FDN-garden-wall-W","W-east-W","W-east-E2"):
+            x,y = e["from"]
+            u,v = e["to"]
+            axis = 0 if x==u else 1
+            a,b = (y,v) if axis==0 else (x,u)
+            assert a<b and (x,y)[axis]==(u,v)[axis]
+            holes = [[a+o["s"][0],o["z"][0],a+o["s"][1],o["z"][1]] for o in e.get("openings",[])]
+            yield [axis,(x,y)[axis],[a,e["z"][0],b,e["z"][1]],holes]
+
+
 def scene_info():
     model = json.loads((ROOT / "model/building.json").read_text())
     geo = model["site"]["georef"]
@@ -207,8 +232,30 @@ def scene_info():
     cameras = next(n.value for n in module.body if isinstance(n, ast.Assign)
                    and any(getattr(t, "id", "") == "CAMS" for t in n.targets))
     shots = {name:cam for name,cam in ast.literal_eval(cameras).items() if isinstance(cam[2], (int,float))}
+    shots["west_annex"] = [[-44.,-28.,1.67],[-35.,-22.8,1.12],30]
+    shots["west_lawn"] = [[-48.,-17.,4.7],[-35.,-18.,.7],28]
+    shots["west_apron"] = [[-36.,-29.5,1.76],[-32.5,-25.5,.71],26]
+    shots["grade_west"] = [[-37.,9.7,2.45],[-29.6,8.3,-.35],25]
+    shots["grade_south"] = [[-39.,-40.,3.1],[-31.,-33.,-1.2],23]
+    shots["grade_north"] = [[-34.,22.,3.3],[-26.5,14.,-.32],24]
+    shots["grade_east"] = [[39.,-14.,3.6],[30.,-6.,-.23],26]
+    shots["garden_floor"] = [[25.8,35.2,-4.58],[34.,43.,-4.25],22]
+    shots["garden_corner"] = [[30.,44.,-.5],[32.,33.3,-2.25],24]
+    shots["garden_glass"] = [[27.,44.,-4.48],[25.5,33.3,-3.1],26]
+    shots["garden_sill"] = [[23.5,36.5,-4.55],[28.,33.3,-4.62],27]
+    shots["garden_wall"] = [[31.,39.,-3.],[18.,42.,-1.3],26]
+    shots["garden_high"] = [[23.,62.,18.],[29.,37.,-1.],27]
+    shots["grade_terraces"] = [[42.,48.,12.],[27.,37.,-2.],23]
     shots["forest_floor"] = [[-62.,-40.,2.39],[-55.,-35.,1.98],29]
     shots["roof_meadow"] = [[-8.,-28.,7.03],[-14.,-14.,6.55],32]
+    # Hold pitch, target and lens to compare planting at successive scales.
+    for distance in (12,24,48,72,96,144):
+        shots[f"sod_{distance}"] = [[-12.,-10.-.94*distance,6.4+.342*distance],
+                                   [-12.,-10.,6.4],36]
+    shots["roof_light"] = [[-25.8,-21.,9.75],[-30.5,-15.,6.1],34]
+    shots["roof_stair"] = [[-30.35,-10.,4.2],[-30.35,-13.,6.7],19]
+    shots["roof_plan"] = [[-17.,-10.1,52.],[-17.,-10.,6.4],42]
+    shots["roof_canopy"] = [[-17.,-10.1,23.],[-17.,-10.,6.4],42]
     shots["roof_edge"] = [[-3.,-20.,7.84],[-6.,-8.,6.45],28]
     shots["gym_tiles"] = [[-23.85,-21.9,-3.6],[-25.5,-22.8,-4.87],21]
     shots["gym_impact"] = [[-24.4,2,-3.45],[-27,2.4,-4.9],20]
@@ -227,7 +274,8 @@ def scene_info():
             continue
         normal = wall.get("face_normal", [0,0]) if wall["material"] == "mirror" else [0,0]
         panels.append([[*a,wall["z"][0]], [*b,wall["z"][1]], [*normal,0]])
-    return dict(panels=panels, lat=lat, lon=lon, angle=90-azimuth, masl=model["project"]["datum"]["masl"],
+    return dict(screens=list(solid_screens(model["elements"])),
+                panels=panels, lat=lat, lon=lon, angle=90-azimuth, masl=model["project"]["datum"]["masl"],
                 water=model["site"]["water_level"], cameras=shots,
                 falls=site.inlets(model["site"]["ravine"]["stations"]))
 

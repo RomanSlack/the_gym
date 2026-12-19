@@ -118,7 +118,7 @@ impl Rim {
 
 // Arching shoots along the joints. Join each curled blade to a tapered
 // stem with a short petiole. One mesh per colony, instanced.
-pub(super) fn scrub_mesh<const TREE: bool, const BIRCH: bool>(
+pub(super) fn scrub_mesh<const TREE: bool, const BIRCH: bool, const STEPS: u32>(
     verts: &mut Vec<u8>,
     indices: &mut Vec<u8>,
 ) {
@@ -225,15 +225,17 @@ pub(super) fn scrub_mesh<const TREE: bool, const BIRCH: bool>(
                     0.029 - 0.005 * age,
                 ) * (0.62 + t * 0.43 + 0.22 * (1.71 * b).cos());
                 let tip = node + axis * 0.124 + Vec3::Z * 0.005;
-                stem(
-                    &[(node, 0.0011), (tip, 0.00062)],
-                    Vec3::new(0.11, 0.10, 0.022),
-                    3,
-                );
+                if STEPS == 8 {
+                    stem(
+                        &[(node, 0.0011), (tip, 0.00062)],
+                        Vec3::new(0.11, 0.10, 0.022),
+                        3,
+                    );
+                }
                 shoots.push(Blade {
                     origin: tip,
                     axis: axis * 0.91,
-                    across,
+                    across: across * if STEPS == 4 { 1.06 } else { 1. },
                     colour: base,
                     phase: b,
                 });
@@ -241,7 +243,7 @@ pub(super) fn scrub_mesh<const TREE: bool, const BIRCH: bool>(
         }
     }
 
-    blades::<8>(verts, indices, start, shoots);
+    blades::<STEPS>(verts, indices, start, shoots);
 }
 
 pub(super) struct Blade {
@@ -483,9 +485,10 @@ mod tests {
     #[test]
     fn leaves_have_finite_normals_and_local_indices() {
         for mesh in [
-            scrub_mesh::<true, false>,
-            scrub_mesh::<true, true>,
-            scrub_mesh::<false, false>,
+            scrub_mesh::<true, false, 8>,
+            scrub_mesh::<true, true, 8>,
+            scrub_mesh::<true, true, 4>,
+            scrub_mesh::<false, false, 8>,
             plant_mesh,
             groundcover,
         ] {

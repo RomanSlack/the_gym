@@ -156,7 +156,11 @@ def crown(index, detail, clearance=0.):
 def clear_of_deck(pos):
     # Stage 6 porch, both landings and the pool steps (construction/sauna.py).
     x,y = pos[:,:2].T
-    return ~((x>-25.6)&(x<-13.9)&(y>91.7)&(y<100.2))
+    cabin = (x>-25.6)&(x<-20.25)&(y>91.7)&(y<100.2)
+    landing = (x>=-20.25)&(x<-13.99)&(y>91.7)&(y<95.88)
+    tub = (x>-18.26)&(x<-14.12)&(y>=95.88)&(y<98.86)
+    steps = (x>=-13.99)&(x<-11.8)&(y>93.)&(y<95.4)
+    return ~(cabin|landing|tub|steps)
 
 
 def forest(emit, points, features):
@@ -382,7 +386,7 @@ def granite(emit, rng, xyz, size):
         scatter(emit, mesh, transforms(xyz[pick], rng.uniform(-.6,.6,len(xyz[pick])), size[pick]))
 
 
-def grasses(emit, rng, roots, scale=1.):
+def grasses(emit, rng, roots, scale=1., tint=(.16,.21,.042), width=.011):
     tufts = []
     for i in range(25):
         a = i*2.39996
@@ -390,9 +394,123 @@ def grasses(emit, rng, roots, scale=1.):
         side = np.array([-d[1], d[0], 0])
         base = d * rng.uniform(0,.09)
         tip = base + d * rng.uniform(.06,.21) + [0,0,rng.uniform(.13,.41)]
-        rgb = np.array([.16,.21,.042]) * rng.uniform(.63,1.36)
-        tufts.append(facets([base - .011*side, base + .011*side, tip], [(0,1,2)], rgb, 10))
+        rgb = np.array(tint) * rng.uniform(.63,1.36)
+        tufts.append(facets([base - width*side, base + width*side, tip], [(0,1,2)], rgb, 10))
     scatter(emit, np.vstack(tufts), transforms(roots, rng.uniform(0,6.28,len(roots)), scale*rng.uniform(.55,1.3,(len(roots),1))))
+
+
+def triangle_height(z,row,col):
+    """Match grid()'s diagonal so stems meet the visible triangle."""
+    i,j = col.astype(int),row.astype(int)
+    high = (col-i)+(row-j)>1.
+    i,j = i+high,j+high
+    step = np.where(high,-1,1)
+    return (z[j,i]+np.abs(col-i)*(z[j,i+step]-z[j,i])
+            +np.abs(row-j)*(z[j+step,i]-z[j,i]))
+
+
+def roof_growth(x,y):
+    # Long banks of wind-scoured turf broken up by individual cushions.
+    field = np.random.default_rng(3837).normal(size=(96,96))
+    def band(scale):
+        return ndimage.map_coordinates(field,[x*scale,y*scale],order=3,mode="grid-wrap")
+    swale = ndimage.map_coordinates(field,[.092*x+.13*y,.21*x-.16*y],order=3,mode="grid-wrap")
+    return np.clip(.51+.16*swale+.226*band(.31)+.105*band(1.2)+.049*band(3.4),0,1)
+
+
+def roof_plants(emit,roots,seed):
+    """Low rosettes, heather-like sprays and loose groups of flower stems."""
+    rng = np.random.default_rng(seed)
+    growth = roof_growth(*roots[:,:2].T)
+    for habit in range(3):
+        patch = (.24,.59,.8)[habit]
+        chance = (.52,.31,.17)[habit]*np.exp(-((growth-patch)/.165)**2)
+        pick = rng.random(len(roots))<chance
+        stems = []
+        for i in range((11,7,4)[habit]):
+            a = i*2.4
+            d = np.array([np.cos(a),np.sin(a),0])
+            side = np.array([-d[1],d[0],0])
+            length = rng.uniform(.62,1.08)
+            tip = length*(d*(.25,.19,.135)[habit]+[0,0,(.132,.31,.53)[habit]])
+            if habit:
+                for cross in [side,d]:
+                    stems.append(facets([-.003*cross,.003*cross,tip-.0016*cross,tip+.0016*cross],
+                                        [(0,1,2),(1,3,2)],[.085,.095,.018],48))
+            for j in range(1 if habit==0 else 4):
+                base = (.19+.17*j)*tip if habit else np.zeros(3)
+                leaf = (.059*d+(-1)**j*.06*side+[0,0,rng.uniform(.01,.076)]) if habit else tip
+                edge = (.022 if habit else .052)*np.cross(leaf,[0,0,1])/np.linalg.norm(leaf[:2])
+                arch = np.array([0,0,.024 if habit else .041])
+                lower = base+.32*leaf+.83*arch
+                upper = base+.71*leaf+.71*arch
+                mid = base+.5*leaf+1.2*arch
+                color = np.array([.048,.104,.024] if habit else [.064,.119,.037])*rng.uniform(.62,1.24)
+                blade = facets([base,lower-edge,upper-.75*edge,base+leaf,
+                                upper+.75*edge,lower+edge,mid],
+                               [(6,k,(k+1)%6) for k in range(6)],color,48)
+                blade[:,9] = (blade[:,:3]-base)@edge/np.dot(edge,edge)
+                blade[:,10] = (blade[:,:3]-base)@leaf/np.dot(leaf,leaf)
+                stems.append(blade)
+            if habit:
+                # Radial florets surround a raised centre on each stalk.
+                color = [.37,.125,.148] if habit==1 else [.59,.54,.386]
+                rim = np.arange(12)*np.pi/6
+                radius = np.tile([1.,.44],6)*(.012 if habit==1 else .021)
+                petals = tip+radius[:,None]*(np.cos(rim[:,None])*d+np.sin(rim[:,None])*side+[0,0,.29])
+                flower = facets(np.vstack([petals,tip]),[(12,k,(k+1)%12) for k in range(12)],color,48)
+                flower[::3,6:9] = [.41,.202,.029]
+                stems.append(flower)
+        scale = rng.uniform(.73,1.25,pick.sum())*(.68+.69*growth[pick])
+        scatter(emit,np.vstack(stems),transforms(roots[pick],rng.uniform(0,6.28,pick.sum()),scale[:,None]))
+
+
+def roof_flowers(emit,pos,growth):
+    # Umbels gather in drifts across the transition between exposed
+    # ground and lush pockets. Each flower stem joins its own head.
+    flowers = np.random.default_rng(3863)
+    drift = roof_growth(-.76*pos[:,1],.92*pos[:,0]+32.)
+    mixed = np.clip(1.-abs(growth-.53)*3.5,0,1)
+    for pale in (False,True):
+        stems = []
+        for j in range(6):
+            a = 2.4*j
+            run = np.array([np.cos(a),np.sin(a),0])
+            side = np.cross(run,[0,0,1])
+            tip = run*flowers.uniform(.065,.193)+[0,0,flowers.uniform(.31,.48)]
+            for axis in (side,run):
+                w = .0027*axis
+                stems.append(facets([-w,w,tip-.6*w,tip+.6*w],[(0,1,2),(1,3,2)],[.081,.114,.025],48))
+            # An irregular rim of small florets rather than a flat disc.
+            theta = np.arange(14)*np.pi/7
+            r = flowers.uniform(.02,.039,14)*np.tile([1.,.66],7)
+            rim = tip+r[:,None]*(np.cos(theta[:,None])*run+np.sin(theta[:,None])*side+[0,0,.28])
+            tint = [.53,.474,.265] if pale else [.35,.077,.118]
+            head = facets(np.vstack([rim,tip]),[(i,(i+1)%14,14) for i in range(14)],
+                          np.array(tint)*flowers.uniform(.65,1.1),48)
+            head[:,9:11] = (head[:,:3]-tip)[:,:2]/.039
+            stems.append(head)
+        chance = np.clip(((drift if pale else 1.-drift)-.69)*3.,0,1)*mixed
+        roots = pos[flowers.random(len(pos))<chance]
+        scatter(emit,np.vstack(stems),transforms(roots,flowers.uniform(0,6.28,len(roots)),
+                                                flowers.uniform(.7,1.26,(len(roots),1))))
+
+
+def rooflights(emit,elements):
+    """Cap the two wide stairwell lights without changing the openings."""
+    from viewer.shell import Mesh
+    frame = Mesh()
+    for e in elements:
+        if e["id"] not in ("SKY-W1","SKY-W2"):
+            continue
+        x,y,u,v = e["rect"]
+        z,top = e["z"]
+        for a,b in [(x-.027,x+.044),(u-.044,u+.027)]:
+            frame.prism("steel_dark",[(a,y),(b,y),(b,v),(a,v)],z-.066,top+.028)
+        for m in np.linspace(y,v,7):
+            frame.prism("steel_dark",[(x,m-.022),(u,m-.022),(u,m+.022),(x,m+.022)],
+                        z-.028,top+.021)
+    frame.flush(emit)
 
 
 def turf(emit, elements):
@@ -409,15 +527,42 @@ def turf(emit, elements):
             plot = plot.difference(sh.Polygon(r) if isinstance(r[0],list) else sh.box(*r))
         # Jitter a grid so random gaps never expose a bald centre.
         x0,y0,x1,y1 = plot.bounds
-        grid = np.mgrid[x0+.21:x1:.41,y0+.21:y1:.41].reshape(2,-1)
-        x,y = grid+rng.uniform(-.068,.068,grid.shape)
+        lattice = np.mgrid[x0+.21:x1:.41,y0+.21:y1:.41].reshape(2,-1)
+        x,y = lattice+rng.uniform(-.166,.166,lattice.shape)
         keep = sh.contains_xy(plot.buffer(-.16),x,y)
-        roots.append(np.c_[x[keep],y[keep],np.full(keep.sum(),e["z"][1]-.012)])
+        # A shallow continuous layer on top of the structural sod. Taper to
+        # the original elevation at the perimeter and every opening.
+        xx,yy = np.meshgrid(np.linspace(x0,x1,int((x1-x0)/.22)+2),
+                            np.linspace(y0,y1,int((y1-y0)/.22)+2))
+        inside = sh.intersects_xy(plot,xx,yy)
+        inset = sh.distance(sh.points(xx,yy),plot.boundary)
+        growth = roof_growth(xx,yy)
+        lift = (.015+.31*growth**1.7)*np.clip(inset/.86,0,1)*inside
+        zz = e["z"][1]+lift-.004
+        cells = inside[:-1,:-1]&inside[1:,:-1]&inside[:-1,1:]&inside[1:,1:]
+        color = [.046,.061,.013]+growth[...,None]*[.082,.091,.024]
+        grid(emit,xx,yy,zz,color,25,cells)
+        row = (y[keep]-y0)/(yy[1,0]-y0)
+        col = (x[keep]-x0)/(xx[0,1]-x0)
+        top = triangle_height(zz,row,col)
+        roots.append(np.c_[x[keep],y[keep],top-.019])
     pos = np.vstack(roots)
-    x,y = pos[:,:2].T
-    patch = ndimage.map_coordinates(rng.normal(size=(63,63)),[(x+46)*.62,(y+46)*.62],order=3)
+    roof_plants(emit,pos,3812)
+    growth = roof_growth(*pos[:,:2].T)
+    roof_flowers(emit,pos,growth)
+    spray = np.random.default_rng(3839)
+    patch = (growth-.5)*3.6
+    # Woody low cover gathers on deeper pockets. Leave openings and
+    # thinner, drier sod to the lower-growing rosettes.
+    scrub = np.clip((patch-.49)*1.3,0,1)*roof_growth(pos[:,1]+18.,pos[:,0]-12.)
+    for j in range(3):
+        clump = fronds(spray,False)
+        clump[:,6:9] *= [[1.08,.87,.77],[.72,.79,.94],[1.45,.94,.85]][j]
+        where = pos[j::3][spray.random(len(pos[j::3]))<scrub[j::3]]
+        scatter(emit,clump,transforms(where,spray.uniform(0,6.28,len(where)),
+                                      spray.uniform(1.12,2.06,(len(where),1))))
     scale = np.ones_like(pos)
-    scale[:,2] = np.clip(.92+.26*patch+rng.normal(0,.15,len(pos)),.43,1.58)
+    scale[:,2] = np.clip(1.0+.55*patch+rng.normal(0,.22,len(pos)),.54,2.1)
     mats = transforms(pos,rng.uniform(0,2*np.pi,len(pos)),scale)
     for j in range(5):
         # Tall blades define the skyline. Finer blades fill the gaps up close.
@@ -435,7 +580,20 @@ def turf(emit, elements):
                 tip = base+bend+[0,0,h]
                 color = np.array([.16,.209,.043])*rng.uniform(.69,1.14)
                 if kind==23 and not seed:
-                    blade = facets([base-1.55*side,base+1.55*side,tip],[(0,1,2)],color,kind)
+                    # Use three splayed groups, rooted independently around
+                    # the tuft. Store the lateral offset for the shader.
+                    fans = []
+                    for sign in (-1,0,1):
+                        heading = a+sign*1.81+spray.uniform(-.63,.63)
+                        run = np.array([np.cos(heading),np.sin(heading),0])
+                        root = .78*base-.099*run
+                        half = np.array([-run[1],run[0],0])*spray.uniform(.0038,.0069)
+                        peak = root+run*spray.uniform(.175,.339)+[0,0,h*spray.uniform(.61,1.14)]
+                        fan = facets([root-half,root+half,peak],[(0,1,2)],
+                                     color*spray.uniform(.59,.94),kind)
+                        fan[:,9:11] = [-half[:2],half[:2],np.zeros(2)]
+                        fans.append(fan)
+                    blade = np.vstack(fans)
                 else:
                     blade = facets([base-side,base+side,mid-.62*side,mid+.62*side,tip],
                                    [(0,1,2),(1,3,2),(2,3,4)],color,kind)
@@ -657,6 +815,53 @@ def falls(emit, stations):
         emit(v,(j*stride+i)[...,None]+[0,stride,1,1,stride,stride+1],None)
 
 
+def pond_meadow(emit, p, seed, roof=False):
+    """Shared root sites for the short sward and taller, patchy margin."""
+    rng = np.random.default_rng(seed)
+    x,y,z = p.T
+    # Two scales of correlated moisture on both sides of the DEM seam.
+    field = ndimage.gaussian_filter(np.random.default_rng(16103).standard_normal((192,192)),2.4,mode="wrap")
+    def patch(step):
+        return ndimage.map_coordinates(field,[y/step,x/step],order=1,mode="grid-wrap")
+    cover = np.clip(.51+2.7*patch(.63)+1.9*patch(.14),0,1)
+    water = np.clip((-z-.37)*1.2,0,1)
+    height = (.92+.42*cover+.5*water)*rng.uniform(.69,1.22,len(p))
+    if roof:
+        height *= .47+.68*roof_growth(x,y)
+        clear = (np.abs(x+23.35)>.53)|(np.abs(y-96.6)>.53)
+        roof_plants(emit,p[clear][::5]-[0,0,.018],seed+1)
+    # The viewer bends each triangular blade and shades it from root to tip.
+    straw = rng.random(len(p)) < (.064+.42*(1-cover)**2)*(1-water)
+    for dry,tint in [(False,(.148,.218,.047)),(True,(.255,.218,.062))]:
+        use = straw==dry
+        grasses(emit,rng,p[use]-[0,0,.023],height[use,None],tint,.016)
+    # Small, uneven islands of seed heads and flowers in the open grass.
+    bloom = (z>-.67)&(cover>.59)&(rng.random(len(p))<(.18 if roof else .067))
+    for golden in (False,True):
+        roots = p[bloom & ((cover>.79)==golden)]
+        tops = []
+        for j in range(5):
+            d = np.array([np.cos(2.4*j),np.sin(2.4*j),0])
+            side = np.array([-d[1],d[0],0])
+            tip = d*rng.uniform(.046,.185)+[0,0,rng.uniform(.24,.44)]
+            tops.append(facets([-.003*side,.003*side,tip],[(0,1,2)],[.17,.22,.038],3))
+            rgb = [.83,.51,.029] if golden else [.74,.72,.54]
+            rim = [.021*d,.017*side,-.018*d,-.02*side]
+            tops.append(facets(tip+np.vstack(([0,0,-.01],rim)),
+                               [(0,1,2),(0,2,3),(0,3,4),(0,4,1)],rgb,3))
+        scatter(emit,np.vstack(tops),transforms(roots,rng.uniform(0,6.28,len(roots)),rng.uniform(.67,1.26,(len(roots),1))))
+    if roof:
+        return
+    # Keep arching leaves off the steps and the tub rim.
+    near_deck = (x>-21)&(x<-13)&(y>91)&(y<99.5)
+    # Taller fern patches and low bilberry follow different parts of the slope.
+    for fern in (False,True):
+        chance = (.037+.17*cover**2+.14*water) if fern else (.135-.09*cover)
+        roots = p[(z>-1.36)&~near_deck&(rng.random(len(p))<chance)]
+        mats = transforms(roots-[0,0,.016],rng.uniform(0,6.28,len(roots)),rng.uniform(.81,1.64,(len(roots),1)))
+        scatter(emit,fronds(rng,fern),mats)
+
+
 def kulpen(emit, archive, grade, axis, half):
     """Stage 6 surfaces in project coordinates, with live viewer materials."""
     finishes = {
@@ -713,13 +918,13 @@ def kulpen(emit, archive, grade, axis, half):
             # Bed only the approach. Preserve the original mound and deck cut.
             weight = np.clip((half+.52-d)/.31,0,1)*(y<92.)
             z[:] += weight*(grade(u)-.068-z)
-            v[:,10] = np.clip((d-half)/.47,0,1)
+            v[:,10] = np.where(y<92.,np.clip((d-half)/.47,0,1),1.)
         if k in (6,25):
             # Sample the actual roof planes and berm, including the hip.
             tri = v[ix,:3]
             cross = np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
             area = np.maximum(0.,cross[:,2])*.5
-            ids = rng.choice(len(area),size=int(area.sum()*(62 if k==25 else 13)),p=area/area.sum())
+            ids = rng.choice(len(area),size=int(area.sum()*(59 if k==25 else 18)),p=area/area.sum())
             a,b,c = tri[ids].transpose(1,0,2)
             t = rng.random((len(a),2))
             t[t.sum(1)>1] = 1-t[t.sum(1)>1]
@@ -728,19 +933,7 @@ def kulpen(emit, archive, grade, axis, half):
                 x,y,z = p.T
                 walk = (y<92.1)&(np.abs(x-axis(y.clip(83.5,91.5)))<half+.24)
                 p = p[(z>-1.46)&~walk&clear_of_deck(p)]
-                # The bank continues to the submerged root line. Keep the
-                # planted edge clear of the flume and the stone swimming steps.
-                shore = p[(p[:,2]<.4)&(p[:,0]>-23.)]
-                shore = shore[(shore[:,1]<93.)|(shore[:,1]>95.4)]
-                grasses(emit,rng,shore-[0,0,.014],1.48)
-                # Patchy ferns and bilberry interrupt the continuous grass.
-                x,y,z = shore.T
-                cover = np.sin(3*x+np.sin(6*y))+np.cos(2*y-.7*x)
-                plants = shore[(z>-1.26)&(cover>-.35)][::3]
-                for fern,roots in [(True,plants[::2]),(False,plants[1::2])]:
-                    mats = transforms(roots,rng.uniform(0,6.28,len(roots)),rng.uniform(.86,1.8,(len(roots),1)))
-                    scatter(emit,fronds(rng,fern),mats)
-            grasses(emit,rng,p-[0,0,.028],.8 if k==25 else 1.)
+            pond_meadow(emit,p,16099+j,roof=k==25)
         # Keep original board materials out of the forest bark remap.
         emit(v,ix,None,batch_kind=k if k in (7,8) else 44)
 
@@ -756,7 +949,11 @@ def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
     px, py = np.array(route["points"], float).T
     height = ndimage.map_coordinates(h, [py+999.5,px+999.5], order=1)
     height[0], height[-1] = .015, layout["levels"]["landing"]
-    axis = PchipInterpolator(py, px)
+    # The old penultimate waypoint runs through the Stage 6 wing wall.
+    # Turn east before its toe (y 86.5), leaving the gravel shoulder
+    # outside the granite face at x -25.5. Keep both thresholds fixed.
+    axis = PchipInterpolator(np.r_[py[:-2],85.9,py[-1]],
+                             np.r_[px[:-2],-25.5+half+.42,px[-1]])
     grade = PchipInterpolator(py, height)
     u = np.clip(y,py[0],py[-1])
     d = np.abs(x-axis(u))
@@ -831,22 +1028,165 @@ def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
 
     mesh = np.vstack(pieces)
     emit(mesh, np.arange(len(mesh)), None, batch_kind=41)
+    # Extend the same vegetation past the 25 cm patch. Sample the two
+    # actual mesh triangles per cell, including the steep opposite bank.
+    j,i = np.nonzero((x[:-1,:-1]>-44)&(x[:-1,:-1]<15)&(y[:-1,:-1]>20)&(y[:-1,:-1]<123)
+                     &((y[:-1,:-1]>68)|(np.abs(x[:-1,:-1]-axis(y[:-1,:-1].clip(py[0],py[-1])))<4.))
+                     &~((x[:-1,:-1]>=-37.5)&(x[:-1,:-1]<-7.5)&(y[:-1,:-1]>=83.5)&(y[:-1,:-1]<110.5)))
+    rng = np.random.default_rng(16101)
+    area = (x[j,i+1]-x[j,i])*(y[j+1,i]-y[j,i])
+    dist = np.abs(x[j,i]-axis(y[j,i].clip(py[0],py[-1])))
+    edge = np.minimum(123-y[j,i],15-x[j,i])
+    density = np.where((x[j,i]>-9)|(dist<4.),7,3)*np.clip(edge/7.,0,1)
+    count = np.floor(area*density+rng.random(len(i))).astype(int)
+    j,i = np.repeat(j,count),np.repeat(i,count)
+    u,v = rng.random((2,len(i)))
+    east = x[j,i]+u*(x[j,i+1]-x[j,i])
+    north = y[j,i]+v*(y[j+1,i]-y[j,i])
+    height = triangle_height(z,j+v,i+u)
+    path = (north<92.1)&(np.abs(east-axis(north.clip(py[0],py[-1])))<half+.31)
+    roots = np.column_stack((east,north,height))
+    pond_meadow(emit,roots[(height>-1.45)&~path],16102)
     with np.load(project/"construction/out/live/kulpen.npz") as archive:
         kulpen(emit,archive,grade,axis,half)
+
+
+def wing_backfill(h,rv,pads,flags,water):
+    """Restore the designed dry grade beside the two excavations."""
+    region = np.s_[950:1050,950:1050]
+    y,x = np.mgrid[950:1050,950:1050]-999.5
+    original = np.load(rv/"terrain_1m.npy",mmap_mode="r")[region]
+    # The excavation includes samples exactly on the outer wall. The
+    # construction void cut uses strict inequalities and can leave those
+    # samples at basement depth. Extend the outside grade up to the cut.
+    excavation = np.zeros(x.shape,bool)
+    for pad in pads:
+        if pad["id"] in ("west_wing","east_wing"):
+            a,b = np.min(pad["poly"],axis=0)
+            c,d = np.max(pad["poly"],axis=0)
+            excavation |= (x>=a)&(x<=c)&(y>=b)&(y<=d)
+    distance = ndimage.distance_transform_edt(~excavation)
+    ground = h[region]
+    dry = (flags[region]==0)&np.isnan(water[region])&((x< -6.4)|(x>=12.))
+    # Erosion ran against an open pit. Blend back to the measured relief
+    # outside its perimeter, retaining the ravine, garage ledge and garden.
+    weight = np.clip((9.-distance)/4.,0,1)*dry*~excavation
+    ground += weight*np.maximum(original-ground,0.)
+    nearest = ndimage.distance_transform_edt(excavation,return_distances=False,return_indices=True)
+    # Where the forecourt meets the east threshold the original path
+    # flag survives beneath the excavation. Carry its surface to the sill.
+    rim = excavation&((x< -6.4)|(x>=12.))&((flags[region]&16)==0)&np.isnan(water[region])
+    ground[rim] = ground[tuple(nearest)][rim]
+
+
+def garden_terraces(emit, xs, ys, ground, keep, design):
+    """Refine the three existing terrace rings and keep the play floor level."""
+    import shapely as sh
+    wall,front = design["west_wall_x"],design["building_edge_y"]
+    floor = design["z"]
+    # Match the metre grid along all four boundaries. Keep the original
+    # corner under the stone wall and the sill against the daycare glass.
+    left,right = wall-.3,48.5
+    north = 60.5
+    keep &= ~(((xs[:-1]>=left)&(xs[1:]<=right))[None,:]
+              &((ys[:-1]>=front)&(ys[1:]<=north))[:,None])
+    x,y = np.meshgrid(np.linspace(left,right,166),np.linspace(front,north,137))
+    ii = np.interp(x,xs,np.arange(len(xs)))
+    jj = np.interp(y,ys,np.arange(len(ys)))
+    old = ndimage.map_coordinates(ground,[jj,ii],order=1)
+    # Measure from the actual curved outline instead of rounding each
+    # terrace to the nearest raster cell. Retain the surveyed crest.
+    tr = design["terraces"]
+    outline = sh.distance(sh.points(x,y),sh.Polygon(design["curve"]))
+    dist = ndimage.gaussian_filter(outline,2.6)
+    outside = dist>=tr["run"]*tr["count"]
+    nearest = ndimage.distance_transform_edt(~outside,return_distances=False,return_indices=True)
+    crest = ndimage.gaussian_filter(old[tuple(nearest)],11.)
+    level = dist/tr["run"]
+    step = np.floor(level)
+    t = np.clip((level-step)*tr["run"]/1.65,0,1)
+    rise = np.minimum(1.,(step+t*t*(3-2*t))/tr["count"])
+    bed = floor+(crest-floor)*rise
+    # Do not disturb retained trees at the outer edge or the west wall.
+    # Let the side slope meet the return directly. Blending with the old
+    # excavation here produced a narrow ridge against the masonry.
+    south = y-front+np.clip(x-30.5,0,1.6)
+    blend = np.clip(np.minimum.reduce([x-left,right-x,north-y,south])/1.6,0,1)
+    blend *= np.clip((tr["run"]*tr["count"]-dist)/2.,0,1)
+    z = old+(bed-old)*blend
+    # Preserve the footprint right up to the glazing. Slight surface
+    # relief breaks up the planting between the three surveyed shelves.
+    rng = np.random.default_rng(16522)
+    cushions = ndimage.gaussian_filter(rng.normal(size=z.shape),2.3)
+    z += .52*cushions*blend*np.clip(dist,0,1)
+    z[outline==0] = floor
+    # The glazing starts west of the drawn lawn. Reserve a level strip
+    # below the full sill and round the bank into its west jamb.
+    sill = np.hypot(x-np.clip(x,18.,30.5),y-front)
+    ease = np.clip((sill-.92)/2.12,0,1)
+    z = floor+(z-floor)*ease**2*(3.-2.*ease)
+    slope = np.hypot(*np.gradient(z,.2))
+    bank = np.clip((z-floor)/.42,0,1)
+    rgb = [.064,.094,.027]+bank[...,None]*[-.028,-.045,-.016]
+    grid(emit,x,y,z,rgb,6,np.ones((len(y)-1,x.shape[1]-1),bool),woodland=.28+.65*bank)
+
+    # The 8 m cut east of the glazing is part of the built edge. Face it
+    # with the same split granite as the plinth, without loose scree.
+    face = []
+    for a,b in zip(np.arange(30.5,43.5),np.arange(31.5,44.5)):
+        def edge(u):
+            top = ground[np.searchsorted(ys,front)-1,np.searchsorted(xs,max(31.5,u))]
+            return [[u,front-.8,top+.015],[u,front+.33,top+.015],[u,front+.33,floor-.2]]
+        face.append(facets(edge(a)+edge(b),[(0,3,1),(1,3,4),(1,4,2),(2,4,5)],
+                           [.097,.088,.077],22,.92))
+    scatter(emit,np.vstack(face),np.eye(4)[None])
+
+    # On the slopes use short grass, leafy sprays and low flowers. The
+    # middle stays as short turf and there are no tall stems at the doors.
+    j,i = np.nonzero((dist<8.6)&(x>wall+.65)&(y>front+.63)&(slope<5.2))
+    row,col = j+rng.uniform(-.48,.48,len(j)),i+rng.uniform(-.48,.48,len(i))
+    pos = np.c_[left+.2*col,front+.2*row,triangle_height(z,row,col)]
+    # Shade-tolerant bed in the lee of the return. The glass stops
+    # at the corner and the planting must not spread across the sill.
+    shade = (pos[:,0]>31.05)&(pos[:,1]<front+1.3+.36*np.sin(pos[:,0]*3.3))
+    planted = (bank[j,i]>.15)|shade
+    lawn = pos[~planted]-[0,0,.013]
+    short = rng.uniform(.105,.17,(len(lawn),1))
+    grasses(emit,rng,lawn,np.c_[np.full((len(lawn),2),1.21),short],(.114,.162,.033),.014)
+    roots = pos[planted]-[0,0,.026]
+    lush = np.clip(.63+2.8*cushions[j[planted],i[planted]],.22,1.1)
+    grasses(emit,rng,roots,(.71+.77*lush[:,None]),(.147,.202,.038),.018)
+    roof_plants(emit,roots[::4],16523)
+    # Root the exposed blocks in the terrace itself. World-space height
+    # is taken from the same triangles as the roots, even on steep faces.
+    rocky = roof_growth(roots[:,0]+13.,roots[:,1]-7.)
+    rock = roots[(slope[j[planted],i[planted]]>1.25)&(rocky<.16)&(lush<.65)][::4]
+    size = rng.uniform(.31,.64,(len(rock),1))*rng.uniform([1.15,.83,.48],[1.78,1.24,.83],(len(rock),3))
+    garden_blocks = (rock-[0,0,.142],size)
+    # Arch fern tips out of the seams over the base of the stonework.
+    pockets = pos[shade]-[0,0,.026]
+    scatter(emit,fronds(rng,True),transforms(pockets,rng.uniform(0,6.28,len(pockets)),
+                                             rng.uniform(1.31,2.03,(len(pockets),1))))
+    for fern,sites in [(True,roots[::6]),(False,roots[3::8])]:
+        scatter(emit,fronds(rng,fern),transforms(sites,rng.uniform(0,6.28,len(sites)),
+                                                rng.uniform(.89,1.7,(len(sites),1))))
+    return garden_blocks
 
 
 def build(root, emit):
     """Emit terrain, river, bank geometry and forest into the viewer's mesh writer."""
     rv = root / "terrain/out/ravine"
     out = root / "construction/out"
-    h = np.load(out / "finished_1m.npy", mmap_mode="r")
+    h = np.load(out / "finished_1m.npy", mmap_mode="c")
     water = np.load(rv / "water_1m.npy", mmap_mode="r")
     rock = np.load(rv / "rock_1m.npy", mmap_mode="r")
     flags = np.load(rv / "features_1m.npy", mmap_mode="r")
     voids = json.loads((out / "voids.json").read_text())
     model = json.loads((root / "model/building.json").read_text())
     site_plan = model["site"]
+    wing_backfill(h,rv,site_plan["pads"],flags,water)
     turf(emit,model["elements"])
+    rooflights(emit,model["elements"])
     stations = site_plan["ravine"]["stations"]
     rng = np.random.default_rng(1716)
 
@@ -871,6 +1211,10 @@ def build(root, emit):
         tint *= (1.-.61*ndimage.gaussian_filter(cover,2.))[...,None]
         tint *= (1.+.13*np.sin(x*.81+y*.42)+.09*np.sin(y*2.39-x*.68))[...,None]
         woodland = ((feature==0)*(1.-stone))[...,None]
+        # West lawn and beds. The coarse landscape mask still labels
+        # part of the planted annex as the earlier training deck.
+        meadow = (x< -29)&((feature&(4096|8192|512))!=0)
+        woodland[meadow] = .81
         colour += woodland*(tint-colour)
         # Filter after sampling so the planting elsewhere keeps its original seed sequence.
         def plant(verts, indices, mats):
@@ -894,6 +1238,17 @@ def build(root, emit):
     portal = site_plan["features"]["garage_ramp"]["tunnel_from_x"]
     keep &= ~(((xs[:-1] < portal) & (xs[1:] >= portal))[None,:]
               & ((ys[:-1] < 2.3) & (ys[1:] > -4.3))[:,None])
+    # The west lawn extends beyond the narrow gorge strip. Follow the
+    # actual triangles, including the nonuniform grid at the annex cut.
+    beds = garden_terraces(emit,xs,ys,z,keep,site_plan["features"]["daycare_garden"])
+    west = np.random.default_rng(16711)
+    j,i = np.nonzero(keep&meadow[:-1,:-1]&(y[:-1,:-1]>-34)&(y[:-1,:-1]< -3))
+    j,i = np.repeat(j,24),np.repeat(i,24)
+    dx,dy = west.random((2,len(i)))
+    lawn = np.c_[xs[i]+dx*(xs[i+1]-xs[i]),ys[j]+dy*(ys[j+1]-ys[j]),
+                 triangle_height(z,j+dy,i+dx)-.012]
+    short = .18+.20*roof_growth(*lawn[:,:2].T)
+    grasses(emit,west,lawn,np.c_[np.ones((len(lawn),2)),short],(.114,.166,.028),.012)
     for i in range(0,len(ys)-1,128):
         for j in range(0,len(xs)-1,128):
             s = np.s_[i:i+129,j:j+129]
@@ -954,19 +1309,23 @@ def build(root, emit):
     size = rng.uniform(.24,1.21,(len(j),1)) * rng.uniform([.65,.64,.48],[1.2,1.35,1.78],(len(j),3))
     near = (points[:,1]>-93) & (points[:,1]<44) & (np.abs(points[:,0])<20)
     keep = ~near | (rng.random(len(points)) < .16)
+    # Exclude scree along both exposed retaining faces.
+    keep &= ~((points[:,0]>13)&(points[:,0]<44)&(points[:,1]>30.)&(points[:,1]<49.))
     size[near] *= [.54,.80,.41]
     granite(emit, rng, points[keep], size[keep])
     lawn = (slope < .46) & ((site & (16|512|4096)) != 0)
     lawn &= (site & ~(16|512|4096)) == 0
     lawn &= np.isnan(water[815:1185,955:1045])
+    lawn[(site&4096!=0)&(np.arange(site.shape[1])[None,:]<16)] = False
     for (x0,y0,x1,y1), _, _ in voids:
         lawn[int(184+y0):int(187+y1),max(0,int(44+x0)):int(47+x1)] = False
     j,i = np.nonzero(lawn)
     j,i = np.repeat(j,12), np.repeat(i,12)
     row,col = j + rng.uniform(-.5,.5,len(j)), i + rng.uniform(-.5,.5,len(i))
     roots = np.stack((col-44.5,row-184.5,ndimage.map_coordinates(strip,[row,col],order=1,mode="nearest")-.02), -1)
-    grasses(emit, rng, roots)
+    grasses(emit, rng, roots[(site[j,i]&16)==0])
     garden(emit, rng, site_plan["features"]["surfaces"], h)
+    granite(emit,np.random.default_rng(16608),*beds)
     with np.load(out / "forest_points.npz") as forest_points:
         forest(emit, forest_points, site_plan["features"])
 

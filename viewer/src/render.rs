@@ -92,6 +92,12 @@ struct Draw {
     calls: Vec<(usize, std::ops::Range<u32>)>,
 }
 
+// The homogeneous depth is the distance along the optical axis. A
+// sideways pan must not thin plants at the margins of a wide frame.
+fn planting_footprint(view: Mat4, pixel_angle: f32) -> Vec4 {
+    view.row(3) * pixel_angle
+}
+
 impl Pass for Draw {
     fn desc(&self) -> PassDesc {
         const HDR_CLEAR: &[ColorTarget] = &[ColorTarget {
@@ -362,12 +368,22 @@ impl Pass for Draw {
         };
         let frustum = planes(matrix);
         let pixel_angle = 2. * u.inv.x_axis.truncate().length() / u.size.x;
+        let footprint = planting_footprint(matrix, pixel_angle);
         // In the sun pass the right tile spans 36 m at the east hall.
         let hall = u.light.transform_point3(Vec3::new(21., 4., 2.5));
         let reflected_eye =
             u.eye.truncate() - 2. * u.plane.truncate() * u.plane.dot(u.eye.truncate().extend(1.));
         // Only east-facing mirrors with a view past the partitions can see
         // the gorge. Use the virtual eye when clipping against the sill.
+        let garden = if crate::scene::garden_glass(u.panel) {
+            Some(Vec3::new(26., 45., 0.))
+        } else if u.panel.x < 0. && (u.panel.w + 29.47).abs() < 0.01 {
+            Some(Vec3::new(-41., -6., 0.))
+        } else if u.panel.y > 0. && (u.panel.w + 12.12).abs() < 0.01 {
+            Some(Vec3::new(-23., 25., 0.))
+        } else {
+            None
+        };
         let east_glass = u.panel.x > 0. && ((u.panel.w + 30.52).abs() < 0.01 || u.panel.w == 20.55);
         let gorge = wing && window.is_some() && u.panel.x > 0. && u.back.x == 0.;
         let eye_x = if self.stage == Stage::Panel {
@@ -393,9 +409,13 @@ impl Pass for Draw {
                         || (!b.landscape && !b.equipment && !matches!(b.kind, 4 | 7 | 16 | 32 | 33))
                 }
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
+                Stage::Panel if garden.is_some() => {
+                    !b.equipment
+                        && !matches!(b.kind, 4 | 7 | 16 | 32 | 33 | 37 | 40 | 49 | 48 | 38 | 39)
+                }
                 Stage::Panel if east_glass => {
                     if b.landscape {
-                        matches!(b.kind, 2 | 6 | 11 | 15 | 36 | 37 | 40)
+                        matches!(b.kind, 2 | 6 | 11 | 15 | 36 | 37 | 40 | 49)
                     } else {
                         !b.equipment && !matches!(b.kind, 4 | 7 | 16 | 32 | 33)
                     }
@@ -413,9 +433,14 @@ impl Pass for Draw {
                 Stage::Horizon => !self.scene.studio && blocks_sky(b),
                 Stage::Sun => !matches!(b.kind, 4 | 7 | 8),
             };
-            // The roof deck hides its planting below the eaves. Fade the
-            // short understory into the turf before culling it at 18 metres.
-            if matches!(b.kind, 23 | 24) && (self.stage != Stage::Solid || u.eye.z < -1.0) {
+            let live_birch = matches!(self.stage, Stage::Solid | Stage::Mirror | Stage::Panel);
+            if b.kind == 49 && !live_birch {
+                continue;
+            }
+            // Only the coarser tufts cast into the cached sun map.
+            if (b.kind == 24 && self.stage != Stage::Solid)
+                || (b.kind == 23 && !matches!(self.stage, Stage::Solid | Stage::Sun))
+            {
                 continue;
             }
             if b.kind == 26 && self.stage != Stage::Solid {
@@ -431,7 +456,7 @@ impl Pass for Draw {
                 continue;
             }
             let first = self.visible.len() as u32;
-            for &(m, center, extent) in b.instances.borrow().iter() {
+            for &(mut m, center, extent) in b.instances.borrow().iter() {
                 // Kulpen sits outside the gym crop. Use the free third
                 // forest tile for its porch, decks and nearby shade trees.
                 if self.stage == Stage::Sun && b.landscape && b.kind != 15 {
@@ -499,17 +524,20 @@ impl Pass for Draw {
                         continue;
                     }
                 }
-                if b.kind == 23
-                    && m.w_axis.truncate().distance(u.eye.truncate()) * pixel_angle >= 0.076
-                {
-                    continue;
+                if matches!(b.kind, 23 | 24 | 48) && self.stage != Stage::Sun {
+                    // Keep these in sync with the footprint fades in local().
+                    let limit = match b.kind {
+                        24 => 0.012,
+                        23 => 0.255,
+                        _ => 0.135,
+                    };
+                    // Pass the same projected size to every vertex.
+                    m.x_axis.w = footprint.dot(m.w_axis).max(0.);
+                    if m.x_axis.w >= limit {
+                        continue;
+                    }
                 }
-                if (b.kind == 26 && center.distance_squared(u.eye.truncate()) > 39. * 39.)
-                    || (b.kind == 24 && center.distance_squared(u.eye.truncate()) > 18. * 18.)
-                    // From the east drive the tall fringe projects above the fascia.
-                    || (matches!(b.kind, 23 | 24) && center.z > u.eye.z + 1.
-                        && !(b.kind==23 && (u.eye.x>33. && center.x>29. || center.y>90.)))
-                {
+                if b.kind == 26 && center.distance_squared(u.eye.truncate()) > 39. * 39. {
                     continue;
                 }
                 // Exterior detail must project through the river windows.
@@ -546,6 +574,16 @@ impl Pass for Draw {
                         || (center.z - u.eye.z).abs() > extent.z + 3.
                         || (b.equipment && (center - u.eye.truncate()).length() > 13.)
                     {
+                        continue;
+                    }
+                }
+                if self.stage == Stage::Panel
+                    && b.landscape
+                    && let Some(target) = garden
+                {
+                    // The cut and the first row of trees enclose the garden.
+                    let delta = (center - target).abs() - extent;
+                    if delta.x.max(delta.y) > 40. {
                         continue;
                     }
                 }
@@ -625,6 +663,17 @@ impl Pass for Draw {
                         self.visible.push(raised);
                     }
                 } else if visible(&frustum, center, extent) {
+                    if !b.landscape
+                        && (b.equipment || b.indices.len() > 6000)
+                        && self.stage == Stage::Solid
+                        && self
+                            .scene
+                            .screens
+                            .iter()
+                            .any(|s| s.hides(u.eye.truncate(), center, extent))
+                    {
+                        continue;
+                    }
                     // Mark the birches in an unused affine component. They share
                     // leaf and branch materials with shrubs but keep their height.
                     let mut model = m;
@@ -642,7 +691,14 @@ impl Pass for Draw {
                             model.y_axis.w = if b.kind == 15 { fade } else { -fade };
                         }
                     }
-                    if b.kind == 37 {
+                    if matches!(b.kind, 37 | 49) {
+                        // Retain each leaf and its axis. Below one pixel per
+                        // 32 mm the smaller folds no longer resolve.
+                        let depth = footprint.dot(m.w_axis);
+                        let coarse = live_birch && depth > 0.032 * m.z_axis.truncate().length();
+                        if coarse != (b.kind == 49) {
+                            continue;
+                        }
                         model.x_axis.w = 1.;
                     }
                     self.visible.push(model);
@@ -666,7 +722,11 @@ impl Pass for Draw {
         // tiers so nearby needles reject hidden shoots before shading.
         if self.stage == Stage::Canopy {
             self.calls
-                .sort_by_key(|&(idx, _)| self.scene.batches[idx].kind != 16);
+                .sort_by_key(|&(idx, _)| match self.scene.batches[idx].kind {
+                    11 | 16 => 0,
+                    15 => 1,
+                    _ => 2,
+                });
         }
         // Draw room boundaries before equipment and the landscape for early depth rejection.
         if !self.scene.studio
@@ -677,7 +737,11 @@ impl Pass for Draw {
         {
             self.calls.sort_by_key(|&(idx, _)| {
                 let b = &self.scene.batches[idx];
-                (b.landscape, b.equipment, !matches!(b.kind, 6 | 12))
+                (
+                    b.landscape,
+                    b.equipment,
+                    !matches!(b.kind, 6 | 12 | 25 | 44),
+                )
             });
         }
         if self.calls.is_empty() {
@@ -1609,7 +1673,7 @@ fn blocks_sky(b: &crate::scene::Batch) -> bool {
     !b.equipment
         && !matches!(
             b.kind,
-            4 | 7 | 8 | 10 | 16 | 23 | 24 | 26 | 32 | 33 | 38 | 39 | 40
+            4 | 7 | 8 | 10 | 16 | 23 | 24 | 26 | 32 | 33 | 38 | 39 | 40 | 48
         )
 }
 
@@ -1677,6 +1741,29 @@ fn approach_shadow_includes_the_fork_and_keeps_the_hall_on_grid() {
                 * 1024.;
             assert_eq!(d.z, 0.);
             assert!((d - d.round()).length() < 0.0005);
+        }
+    }
+}
+
+#[test]
+fn roof_footprint_tracks_lens_resolution_and_depth() {
+    let mut cam = Camera {
+        eye: Vec3::new(-12., -58., 21.),
+        yaw: std::f32::consts::FRAC_PI_2,
+        pitch: 0.,
+        lens: 36.,
+    };
+    for (w, h, lens) in [(1280., 720., 36.), (390., 844., 36.), (1920., 1080., 72.)] {
+        cam.lens = lens;
+        let view = cam.matrix(w / h);
+        let pixel = planting_footprint(view, 2. * view.inverse().x_axis.truncate().length() / w);
+        for lateral in [0., 6., -6.] {
+            let p = cam.eye + Vec3::new(lateral, 48., -10.);
+            let width = pixel.dot(p.extend(1.));
+            assert!((width - 48. * 36. / (lens * w.max(h))).abs() < 1e-6);
+            let x = view.project_point3(p);
+            let step = view.project_point3(p + width * Vec3::X);
+            assert!(((step.x - x.x) * w * 0.5 - 1.).abs() < 1e-4);
         }
     }
 }

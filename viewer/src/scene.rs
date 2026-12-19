@@ -1,7 +1,7 @@
 mod arrival;
 mod rim;
 use crate::falls::{HEIGHT, WIDTH};
-use glam::{DMat3, Mat4, Vec3, Vec4};
+use glam::{DMat3, Mat4, Vec2, Vec3, Vec4, Vec4Swizzles};
 use rim::{Rim, plant_mesh, scrub_mesh};
 use serde_json::Value;
 use std::{fs, path::Path};
@@ -31,6 +31,12 @@ impl Camera {
             "air_valley" => ([160., -190., 85.], [133., -166., 76.], [0., 0., 2.], 36.),
             "air_river" => ([-15., -123., 36.], [8., -96., 29.], [0., -8., 1.], 33.),
             "air_court" => ([108., 40., 38.], [96., 20., 31.], [18., 4., 3.], 34.),
+            "air_meadow" => (
+                [-12., -55.12, 22.816],
+                [-12., -15.64, 8.452],
+                [-12., -10., 6.4],
+                36.,
+            ),
             "air_roof" => ([47., -51., 37.], [26., -48., 31.], [5., -6., 6.], 30.),
             "air_falls" => ([-19., 95., 45.], [5., 76., 36.], [0., 5., 1.], 30.),
             "air_west" => ([-102., -55., 44.], [-92., -33., 36.], [-8., -7., 3.], 36.),
@@ -1129,7 +1135,45 @@ pub struct Batch {
     layout: Option<(String, Vec3, Vec3)>,
 }
 
+pub struct Screen {
+    axis: usize,
+    position: f32,
+    bounds: Vec4,
+    openings: Vec<Vec4>,
+}
+
+impl Screen {
+    // Project both faces of the equipment box onto this section. A
+    // silhouette touching an edge, doorway or stair opening stays visible.
+    pub fn hides(&self, eye: Vec3, center: Vec3, extent: Vec3) -> bool {
+        let a = self.axis;
+        let depth = self.position - eye[a];
+        let delta = center - eye;
+        if depth.abs() < 0.03 || depth.signum() * delta[a] - extent[a] <= depth.abs() {
+            return false;
+        }
+        let plane = |p: Vec3| match a {
+            0 => Vec2::new(p.y, p.z),
+            1 => Vec2::new(p.x, p.z),
+            _ => p.truncate(),
+        };
+        let near = depth.abs() / (delta[a].abs() - extent[a]);
+        let far = depth.abs() / (delta[a].abs() + extent[a]);
+        let lo = plane(delta - extent);
+        let hi = plane(delta + extent);
+        let lower = plane(eye) + (lo * near).min(lo * far) - Vec2::splat(0.03);
+        let upper = plane(eye) + (hi * near).max(hi * far) + Vec2::splat(0.03);
+        lower.cmpgt(self.bounds.xy()).all()
+            && upper.cmplt(self.bounds.zw()).all()
+            && !self
+                .openings
+                .iter()
+                .any(|o| lower.cmple(o.zw()).all() && upper.cmpge(o.xy()).all())
+    }
+}
+
 pub struct Scene {
+    pub screens: Vec<Screen>,
     pub falls: [Vec4; 2],
     pub bed: Vec<f32>,
     pub channel: Vec<u32>,
@@ -1493,7 +1537,10 @@ impl Scene {
                     landscape: name == "landscape.bin",
                     platform: name.ends_with("platform.bin"),
                     equipment: name.trim_start_matches("../").starts_with("eq_"),
-                    stand: (kind == 40).then(|| {
+                    stand: (kind == 40
+                        || (name == "landscape.bin"
+                            && matches!(kind, 10 | 11 | 23 | 24 | 26 | 48)))
+                    .then(|| {
                         let mut lo = Vec3::splat(f32::INFINITY);
                         let mut hi = -lo;
                         for &(_, center, extent) in &instances {
@@ -1553,7 +1600,7 @@ impl Scene {
             .flatten()
             .map(|m| instance(m, Vec3::Z * 1.9, Vec3::new(2.6, 2.6, 2.6)))
             .collect();
-        let birches = rim
+        let birches: Vec<_> = rim
             .entrance
             .grove()
             .filter(|_| !data["studio"].as_bool().unwrap_or(false))
@@ -1568,9 +1615,10 @@ impl Scene {
             (38, meadow.hummocks, arrival::meadow::hummocks),
             (39, meadow.litter, arrival::meadow::litter),
             (3, ferns, arrival::fern),
-            (3, scrub, scrub_mesh::<false, false>),
-            (3, saplings, scrub_mesh::<true, false>),
-            (37, birches, scrub_mesh::<true, true>),
+            (3, scrub, scrub_mesh::<false, false, 8>),
+            (3, saplings, scrub_mesh::<true, false, 8>),
+            (37, birches.clone(), scrub_mesh::<true, true, 8>),
+            (49, birches, scrub_mesh::<true, true, 4>),
         ] {
             if plants.is_empty() {
                 continue;
@@ -1722,6 +1770,22 @@ impl Scene {
                 .map(|v| std::array::from_fn(|i| v[i].as_f64().unwrap() as f32))
                 .collect(),
             downlights,
+            screens: data["screens"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|s| {
+                    let rect = |p: &Value| {
+                        Vec4::from_array(std::array::from_fn(|i| p[i].as_f64().unwrap() as f32))
+                    };
+                    Screen {
+                        axis: s[0].as_u64().unwrap() as usize,
+                        position: s[1].as_f64().unwrap() as f32,
+                        bounds: rect(&s[2]),
+                        openings: s[3].as_array().unwrap().iter().map(rect).collect(),
+                    }
+                })
+                .collect(),
             panels: data["panels"]
                 .as_array()
                 .into_iter()
@@ -1789,7 +1853,18 @@ pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
         // The east curtain wall spans the whole approach. Retain its
         // reflection as the walk crosses the usual 20 m capture limit.
         let drive = face == Vec3::ZERO && a.x == 30.5 && b.x == a.x && eye.x > a.x;
-        if distance > if drive { 96. } else { 20. } || eye.z < lo.z - 0.6 || eye.z > hi.z + 0.6 {
+        // Both rows face the same terrace, including from above the sill.
+        let garden = face == Vec3::ZERO && a.y == 33.3 && b.y == a.y && eye.y > a.y;
+        if distance
+            > if drive {
+                96.
+            } else if garden {
+                32.
+            } else {
+                20.
+            }
+            || (!garden && (eye.z < lo.z - 0.6 || eye.z > hi.z + 0.6))
+        {
             continue;
         }
         let glass = face == Vec3::ZERO;
@@ -1831,6 +1906,10 @@ pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
         .map_or(Vec4::ZERO, |c| c.0)
 }
 
+pub fn garden_glass(plane: Vec4) -> bool {
+    plane.y > 0. && (plane.w + 33.32).abs() < 0.01
+}
+
 // Horizontal and vertical bounds of coplanar panes on this storey.
 pub fn aperture(panels: &[[Vec3; 3]], plane: Vec4, z: f32) -> Vec4 {
     let tangent = Vec3::new(plane.y.abs(), plane.x.abs(), 0.);
@@ -1838,8 +1917,7 @@ pub fn aperture(panels: &[[Vec3; 3]], plane: Vec4, z: f32) -> Vec4 {
     for &[a, b, _] in panels {
         if plane.dot(a.extend(1.)).abs() > 0.05
             || plane.dot(b.extend(1.)).abs() > 0.05
-            || z < a.z - 0.6
-            || z > b.z + 0.6
+            || (!garden_glass(plane) && (z < a.z - 0.6 || z > b.z + 0.6))
         {
             continue;
         }
@@ -1916,6 +1994,7 @@ mod tests {
             "air_falls",
             "air_sauna",
             "air_roof",
+            "air_meadow",
             "air_plan",
             "air_lodge",
         ] {
@@ -1929,6 +2008,32 @@ mod tests {
                 assert!(cam.eye.distance(last.eye) < 0.15);
                 assert!(cam.forward().z < 0.);
                 last = cam;
+            }
+        }
+    }
+
+    #[test]
+    fn occlusion_keeps_all_potential_sightlines() {
+        for axis in 0..3 {
+            let screen = Screen {
+                axis,
+                position: 2.,
+                bounds: Vec4::new(-4., -4., 4., 4.),
+                openings: vec![Vec4::new(-0.4, -0.4, 0.4, 0.4)],
+            };
+            let plane = 2. * Vec3::AXES[axis];
+            let side = Vec3::AXES[(axis + 1) % 3];
+            for dir in [-1., 1.] {
+                let eye = plane * (1. - dir);
+                let center = plane * (1. + dir);
+                let half = Vec3::splat(0.2);
+                assert!(screen.hides(eye, center + side * 3., half));
+                assert!(!screen.hides(eye, center, half));
+                // The far corner peeks through even if the centre misses.
+                assert!(!screen.hides(eye, center + side, half));
+                assert!(!screen.hides(eye, center + side * 8., half));
+                assert!(!screen.hides(eye, 0.5 * (eye + center), half));
+                assert!(!screen.hides(eye, eye + side * 3., half));
             }
         }
     }

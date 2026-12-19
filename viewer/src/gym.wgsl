@@ -67,18 +67,27 @@ fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
     let mat=mat3x3f(v.x.xyz,v.y.xyz,v.z.xyz);
     var p=mat*v.p+v.origin.xyz;
     let k=u32(v.surface.z+.5);
-    if k==23u || k==24u || k==26u {
+    if k==23u || k==24u || k==26u || k==48u {
         let h=max(0.,v.p.z);
-        let t=cam.eye.w;
-        let gust=sin(p.x*.83+p.y*.51-t*2.)+.54*sin(p.y*2.9+p.x*1.7-t*3.4);
-        p+=vec3f(.12+.26*gust,.10*gust,0.)*h*h;
-        if k==23u {
-            let pixel=2.*length(cam.inv[0].xyz)*distance(cam.eye.xyz,v.origin.xyz)/cam.size.x;
-            p.z-=h*v.z.z*smoothstep(.036,.076,pixel);
-        } else if k==26u {
-            p.z-=h*v.z.z*smoothstep(25.,37.,distance(cam.eye.xyz,v.origin.xyz));
-        } else if k==24u {
-            p.z-=h*v.z.z*smoothstep(10.,17.,distance(cam.eye.xyz,v.origin.xyz));
+        let pixel=select(v.x.w,.042,cached);
+        if k==23u && v.surface.x<.5 {
+            // A blade represents its neighbours once they become subpixel.
+            // Widen across the tuft, never along it. Preserve tip and root.
+            p+=mat*vec3f(v.surface.xy,0.)*(3.2*smoothstep(.004,.014,pixel)+4.7*smoothstep(.014,.053,pixel));
+        }
+        if !cached {
+            let t=cam.eye.w;
+            let gust=sin(p.x*.83+p.y*.51-t*2.)+.54*sin(p.y*2.9+p.x*1.7-t*3.4);
+            p+=vec3f(.12+.26*gust,.10*gust,0.)*h*h;
+            if k==23u {
+                p.z-=h*v.z.z*smoothstep(.125,.255,pixel);
+            } else if k==48u {
+                p.z-=h*v.z.z*smoothstep(.065,.135,pixel);
+            } else if k==26u {
+                p.z-=h*v.z.z*smoothstep(25.,37.,distance(cam.eye.xyz,v.origin.xyz));
+            } else {
+                p.z-=h*v.z.z*smoothstep(.005,.012,pixel);
+            }
         }
     }
     if !cached && (k==11u || k==27u) {
@@ -676,6 +685,26 @@ fn bath_sky(p:vec3f,n:vec3f)->f32 {
     }
     return mix(.085+.915*open/total,1.,smoothstep(6.7,8.,length(rel)));
 }
+fn pond_sun(p:vec3f,offset:vec3f,wide:f32)->f32 {
+    var visible=wide;
+    if cam.plane.z>0. && abs(p.y-96.)<22. && abs(p.x+23.)<22. {
+        let rel=p-vec3f(-23.,96.,1.);
+        let weight=1.-smoothstep(14.,22.,length(rel));
+        if weight>0. {
+            let q=(cam.light*vec4f(rel+offset*.024,0.)).xyz;
+            let uv=vec2f(.625,5./6.)+q.xy*vec2f(93./192.,-93./144.);
+            let d=vec2f(.81/8192.,.46/6144.);
+            let e=vec2f(-.46/8192.,.81/6144.);
+            let depth=.5+q.z+.000065;
+            let light=textureSampleCompareLevel(shadow,compare_sun,uv+d,depth)
+                     +textureSampleCompareLevel(shadow,compare_sun,uv-d,depth)
+                     +textureSampleCompareLevel(shadow,compare_sun,uv+e,depth)
+                     +textureSampleCompareLevel(shadow,compare_sun,uv-e,depth);
+            visible=mix(visible,.25*light,weight);
+        }
+    }
+    return visible;
+}
 fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let p=i.p;
     let v=normalize(eye-p);
@@ -716,7 +745,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let sty=dpdy(i.surface.xy);
     let uv_span=max(length(stx),length(sty));
     let detail=1.-smoothstep(.016,.11,footprint);
-    if k==23u || k==24u || k==26u {
+    if k==23u || k==24u || k==26u || k==48u {
         let dry=smoothstep(.25,.88,fbm(p.xy*.26)+.39*(noise(p.xy*2.6)-.5));
         // Keep dead culms distinct from blades. Their warm colour
         // previously spread across entire tussocks including new leaves.
@@ -727,8 +756,40 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let sun=visibility(p,vec3f(0.,0.,1.))*daylight()*transmission(p);
         let light=vec3f(.35,.43,.52)*daylight()*(.23+.77*sky)
             +light_color()*sun*(.21+.94*abs(dot(n,cam.sun.xyz)));
-        let shade=.63+.37*tuft+.19*smoothstep(.04,.21,base.g);
-        return base*select(tint,vec3f(.84,.85,.92),base.r>base.g)*(light+.012)*shade*daylight_gain();
+        if k==48u {
+            let rib=1.-smoothstep(.015,.096+uv_span,abs(i.surface.x));
+            let grain=noise(p.xy*138.+p.z*86.);
+            let pattern=(.71+.40*noise(p.xy*2.8))*(.79+.39*tuft)
+                *(1.+detail*(.34*(grain-.5)+.22*rib));
+            let leaf=base.g>base.r;
+            if !leaf && uv_span<.46 {
+                let r=length(i.surface.xy);
+                let center=1.-smoothstep(.08,.22+uv_span,r);
+                let pollen=noise(i.surface.xy*29.);
+                let tint=mix(base,vec3f(.53,.23,.021),center);
+                base=mix(tint*(.81+.22*r+.25*(pollen-.5)),base,smoothstep(.05,.46,uv_span));
+            }
+            let tone=select(1.,.61+.22*saturate(i.surface.y),leaf);
+            return haze(base*light*pattern*tone*daylight_gain(),-v,r);
+        }
+        let shade=(.63+.37*tuft+.19*smoothstep(.04,.21,base.g))
+            *select(1.,.69+.4*noise(p.xy*.93),k==23u || k==24u);
+        let radiance=base*select(tint,vec3f(.84,.85,.92),base.r>base.g)*(light+.012)*shade*daylight_gain();
+        return haze(radiance,-v,r);
+    }
+    if k==10u && p.y>19. && p.y<124. && p.x<16. && p.x> -45. {
+        let sun=cam.sun.xyz;
+        var wide=1.;
+        if distance(p,vec3f(-23.,96.,1.))>14. {wide=visibility(p,sun);}
+        let lit=pond_sun(p,sun,wide)*transmission(p)*smoothstep(-.015,.10,sun.z);
+        let sky=openness(p,vec3f(0.,0.,1.));
+        let facing=dot(n,sun);
+        let light=light_color()*lit*1.62*(.12+max(facing,-.51*facing));
+        let fill=vec3f(.31,.39,.47)*daylight()*(.24+.76*sky)*(.88+.26*n.z);
+        let tuft=noise(p.xy*1.4);
+        let rib=1.-smoothstep(.03,.17+uv_span,abs(i.surface.x));
+        let tint=mix(vec3f(.67,.81,.55),vec3f(.99,.82,.63),tuft);
+        return base*tint*(.85+.22*i.surface.y+.17*rib)*(light+fill)*daylight_gain();
     }
     if k==11u {
         // Needle clusters have a broad diffuse response and a narrow
@@ -906,6 +967,9 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
 
         // Gravity streaks remain vertical on both banks. Mist marks the
         // walls beside the falls, strongest under the spray and at the toe.
+        // The sunken garden is dry behind the east wing. A low
+        // elevation there is not a continuation of the upstream pool.
+        let garden=p.x>15.8 && p.x<49. && p.y>33.3 && p.y<61.;
         let water=cam.sun.w+6.5*smoothstep(35.5,38.,p.y)-.223*clamp(-p.y-62.,0.,10.)
                   -2.*saturate((-p.y-72.)/58.)-.6*saturate((-p.y-130.)/20.)
                   -8.*smoothstep(150.,152.5,-p.y);
@@ -913,9 +977,9 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let spray=1.-smoothstep(3.6,8.4,length((local-vec3f(6.,3.,1.4))*vec3f(1.,1.07,.89)));
         let stain=stone(p*vec3f(2.7,2.7,.35)).r+.35*(stone(p*vec3f(12.,12.,.9)).r-.5);
         let runoff=smoothstep(.42,.66,stain+.17*grain.r)*smoothstep(.37,.72,block.r);
-        let tide=1.-smoothstep(.08,.84,p.z-water-.64*(stain-.5)-.21*grain.r);
+        let tide=select(1.-smoothstep(.08,.84,p.z-water-.64*(stain-.5)-.21*grain.r),0.,garden);
         let wet=max(tide,saturate(spray*(.6+stain+.21*grain.r)+0.98649*runoff));
-        let film=1.-smoothstep(.018,.225,p.z-water-.19*(stain-.5)-.034*grain.r);
+        let film=select(1.-smoothstep(.018,.225,p.z-water-.19*(stain-.5)-.034*grain.r),0.,garden);
         let scoured=film*(1.-smoothstep(.033,.10,span));
 
         // Resolve the hard perimeter of each lichen patch while retaining
@@ -1172,13 +1236,17 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         base*=mix(variation,1.,.68*step(.3,base.r)*step(abs(p.x+18.),12.));
         n=normalize(n+relief*select(.19,.37,k==6u));
         if k==25u {
+            let growth=clamp((base.g/max(variation,.1)-.061)/.091,0.,1.);
             let dry=smoothstep(.25,.88,fbm(p.xy*.26)+.39*(noise(p.xy*2.6)-.5));
             let sward=fbm(.086*p.xy+.44*coarse);
             let straw=smoothstep(.46,.98,.58*dry+.42*sward);
-            base=mix(vec3f(.034,.057,.018),vec3f(.118,.089,.037),straw)
-                *(.52+.46*sward+.42*cloud+.23*(grit-.5)*detail);
+            let field=mix(vec3f(.052,.062,.012),vec3f(.014,.032,.008),growth);
+            base=mix(field,vec3f(.085,.071,.019),.58*straw)
+                *(.41+.48*sward+.51*cloud+.48*(grit-.5)*detail);
+            specular=.21;
+            rough=.94;
         }
-        if k==6u && n.z<.7 {
+        if k==6u && n.z<.7 && i.surface.y<.5 {
             base=mix(base,vec3f(.15,.147,.138)*(.36+cloud),1.-smoothstep(.25,.7,n.z));
         }
         var forest_weight=i.surface.y;
@@ -1267,6 +1335,17 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             rough=mix(rough,.93,cover);
             specular=mix(specular,.21,cover);
         }
+        // When needles and leaves no longer resolve, retain the diffuse
+        // soil and moss response. The generic base used to pick up a
+        // bright sky reflection as the litter faded out.
+        if k==6u && forest_weight>0. && footprint>.075 {
+            let wood=forest_weight*smoothstep(.43,.84,abs(i.n.z))*smoothstep(.075,.19,footprint);
+            let moss=smoothstep(.26,.7,coarse+.67*(cloud-.5));
+            let soil=mix(vec3f(.056,.032,.012),vec3f(.044,.064,.012),moss);
+            base=mix(base,soil*clamp(.36+1.26*cloud,.62,1.42),.91*wood);
+            specular=mix(specular,.17,wood);
+            rough=mix(rough,.95,wood);
+        }
         // Layer forest litter last so the verge tint cannot erase it.
         if k==6u && forest_weight>0. && footprint<.19 {
             let span=max(footprint*.3,length(cross(px,py))/max(.00001,footprint));
@@ -1295,6 +1374,29 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             }
             rough=mix(rough,.91+.13*tuft,wood);
             specular=mix(specular,.24,wood);
+        }
+        if k==6u && p.x>15.5 && p.x<48.5 && p.y>33.29 && p.y<60.5 {
+            let cushion=stone(p*4.3);
+            let fleck=mineral_band(p*75.,footprint,.003,.032);
+            let mat=clamp(.38+.78*cloud+.38*(cushion.r-.5)+.95*fleck.r,0.,1.4);
+            let turf=mix(vec3f(.074,.083,.021),vec3f(.035,.055,.016),coarse);
+            let soil=mix(vec3f(.048,.029,.012),vec3f(.034,.051,.009),smoothstep(.3,.65,cushion.r));
+            let bed=smoothstep(-6.11,-5.63,p.z);
+            base=mix(turf,soil,bed)*mat;
+            specular=.11;
+            rough=.94;
+            n=normalize(n+.41*fleck.gba+.27*(cushion.gba-.5));
+        }
+        if (k==6u || k==25u) && abs(p.y-96.)<28. && abs(p.x+14.)<32. {
+            // A porous mat of moss and thatch masks grazing sky glints.
+            let growth=fbm(p.xy*1.76);
+            let moss=mix(vec3f(.047,.056,.012),vec3f(.136,.168,.037),growth);
+            let margin=min(28.-abs(p.y-96.),32.-abs(p.x+14.));
+            let cover=smoothstep(0.,5.,margin)*smoothstep(-1.5,-1.23,p.z)
+                *select(forest_weight,1.,k==25u);
+            base=mix(base,moss*(.42+.97*cloud+.32*(grit-.5)),cover*.59);
+            specular*=1.-.92*cover;
+            rough=mix(rough,.96,cover);
         }
     } else if k==29u {
         // Local across-blade and stem-to-tip coordinates travel with the
@@ -1364,10 +1466,6 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         }
         if k==10u {
             let blade=i.surface.xy;
-            if abs(p.y-96.)<14. && abs(p.x+20.)<17. {
-                let dry=smoothstep(.3,.76,fbm(p.xy*.65));
-                base*=mix(vec3f(.85,.87,.58),vec3f(1.34,1.02,.71),dry);
-            }
             let ribs=1.-smoothstep(.12,.72,max(abs(stx.x),abs(sty.x)));
             let flank=noise(blade*vec2f(5.8,2.)+i.model_xy);
             let stripe=1.-smoothstep(.025,.19,abs(blade.x));
@@ -1438,22 +1536,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             sun_visibility=visibility(p,select(n,receiver,k==27u));
         }
     }
-    if cam.plane.z>0. && abs(p.y-96.)<22. && abs(p.x+23.)<22. {
-        let rel=p-vec3f(-23.,96.,1.);
-        let weight=1.-smoothstep(14.,22.,length(rel));
-        if weight>0. {
-            let q=(cam.light*vec4f(rel+receiver*.024,0.)).xyz;
-            let uv=vec2f(.625,5./6.)+q.xy*vec2f(93./192.,-93./144.);
-            let d=vec2f(.81/8192.,.46/6144.);
-            let e=vec2f(-.46/8192.,.81/6144.);
-            let depth=.5+q.z+.000065;
-            let light=textureSampleCompareLevel(shadow,compare_sun,uv+d,depth)
-                     +textureSampleCompareLevel(shadow,compare_sun,uv-d,depth)
-                     +textureSampleCompareLevel(shadow,compare_sun,uv+e,depth)
-                     +textureSampleCompareLevel(shadow,compare_sun,uv-e,depth);
-            sun_visibility=mix(sun_visibility,.25*light,weight);
-        }
-    }
+    sun_visibility=pond_sun(p,select(receiver,sun,foliage),sun_visibility);
     if k==12u && sun_visibility>.01 && cam.plane.z>0. {
         let id=u32(p.y< -110.);
         sun_visibility*=water_light(p-cam.falls[id].xyz,id);
@@ -1673,6 +1756,12 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     // The exterior is exposed for daylight, with electric fixtures several
     // stops below skylight. Ease the exposure transition through the glazing.
     result*=1.-.93*wing*smoothstep(-6.5,-3.5,cam.eye.x)*daylight();
+    if p.x>=12. && p.x<=30.5 && p.y>=16.2 && p.y<33.28 && p.z< -.18 {
+        // The lower play room is lit through only one side of the cut.
+        let exterior=smoothstep(32.5,34.5,cam.eye.y)*daylight();
+        let opening=exp(-.25*(33.3-p.y));
+        result*=mix(1.,.115+.22*opening,exterior);
+    }
     if cam.plane.z==0. && cam.ambient.w>0. {
         if k==3u || k==6u {
             let light=fbm(p.xy*.71+p.z*.29);
@@ -1887,6 +1976,13 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
     let dir=normalize(i.p-cam.eye.xyz);
     let n=normalize(i.n);
     let grazing=pow(1.-saturate(abs(dot(n,dir))),5.);
+    if i.p.z>=6.399 && i.p.x< -28.8 && i.p.x> -32.1 && abs(n.z)>.98 {
+        // Two interfaces of the west stairwell rooflights. Account for
+        // diffuse sky reflection from above and keep daylight from below.
+        let above=dir.z<0.;
+        let env=sky(reflect(dir,n))*vec3f(.27,.35,.39);
+        return vec4f(env,select(.055,.44,above)+.48*grazing);
+    }
     if i.surface.x<.03 {
         let flow=vec2f(i.p.y*47.,i.p.z*8.+cam.eye.w*6.);
         let streak=noise(flow)*.6+.4*noise(flow*2.31);
@@ -1894,6 +1990,13 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
     }
     if on_panel(i) {
         let sample=textureLoad(panel_map,vec2i(i.clip.xy),0);
+        let garden=cam.panel.y>0. && abs(cam.panel.w+33.32)<.01;
+        let lawn=(cam.panel.x<0. && abs(cam.panel.w+29.47)<.01)
+            || (cam.panel.y>0. && abs(cam.panel.w+12.12)<.01);
+        if garden || lawn {
+            let outside=mix(sky(reflect(dir,n)),sample.rgb,sample.a);
+            return vec4f(outside*vec3f(.74,.86,.82),.32+.54*grazing);
+        }
         if cam.panel.w==20.55 {
             let env=mix(sky(reflect(dir,n)),sample.rgb,sample.a);
             return vec4f(env*vec3f(.82,.89,.86),.34+.53*grazing);

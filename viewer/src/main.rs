@@ -306,7 +306,13 @@ fn headless(c: Config, data: &Value) {
                         camera.forward() * (range * (1. + (u * std::f32::consts::TAU).cos()));
                 } else if !matches!(
                     c.camera.as_str(),
-                    "gorge_falls"
+                    "sod_12"
+                        | "sod_24"
+                        | "sod_48"
+                        | "sod_72"
+                        | "sod_96"
+                        | "sod_144"
+                        | "gorge_falls"
                         | "frame_gorge"
                         | "falls_crest"
                         | "falls_side"

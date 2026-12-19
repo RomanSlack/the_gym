@@ -15,7 +15,7 @@ def landscape():
         assert f.read(4) == b"GYM1"
         while header := f.read(40):
             nv, ni, nm, kind = struct.unpack_from("<4I", header)
-            if kind == 41:
+            if kind in (6,41):
                 yield kind, np.fromfile(f, "<f4", nv*12).reshape(-1, 12)
                 f.seek(ni*4+nm*64, 1)
             else:
@@ -35,10 +35,85 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(len(np.vstack(batches[40])), expected)
 
     def test_deck_is_clear_of_vegetation(self):
-        x0,y0,x1,y1 = -25.25,92.,-14.4,98.6
-        for k, m in landscape():
-            if k in (10,11,15,16,26):
-                self.assertFalse(np.any((m[:,12]>=x0)&(m[:,12]<=x1)&(m[:,13]>=y0)&(m[:,13]<=y1)&(m[:,14]<3.)), k)
+        # Stage 6 has an open planting pocket between the two landings.
+        for k,m in landscape():
+            if k in (3,10,11,15,16,26):
+                x,y,z = m[:,12:15].T
+                for x0,y0,x1,y1 in [(-25.5,92.,-20.5,100.),(-20.5,92.,-14.4,95.6),
+                                    (-18.,95.6,-14.4,98.6),(-14.4,93.4,-12.05,95.)]:
+                    self.assertFalse(np.any((x>=x0)&(x<=x1)&(y>=y0)&(y<=y1)&(z<3.)),k)
+
+    def test_pond_grass_coverage(self):
+        roots = np.vstack([m[:,12:15] for k,m in landscape() if k==10])
+        x,y,z = roots.T
+        for x0,y0,x1,y1 in [(-20,96,-19,99),(-34,101,-24,108),(2,80,12,113),(-25,92,-20,100)]:
+            inside = (x>=x0)&(x<x1)&(y>=y0)&(y<y1)
+            if y0==92:
+                inside &= z>3.
+            occupied = np.unique(np.floor(roots[inside,:2]),axis=0)
+            self.assertGreaterEqual(len(occupied),.9*(x1-x0)*(y1-y0),(x0,y0))
+
+    def test_roof_plants_follow_sod(self):
+        model = json.loads((ROOT/"model/building.json").read_text())
+        plots = [e for e in model["elements"] if e.get("material")=="sod"]
+        plants = np.vstack([m[:,12:15] for k,m in landscape() if k==48])
+        x,y,z = plants.T
+        sauna = (x>=-25.5)&(x<=-19.9)&(y>=91.6)&(y<=100.)&(z>3.)
+        self.assertTrue(sauna.any())
+        self.assertFalse(np.any(sauna&(abs(x+23.35)<.5)&(abs(y-96.6)<.5)))
+        garden = (x>16.4)&(x<48.5)&(y>33.9)&(y<60.5)&(z<6.)
+        self.assertTrue(garden.any())
+        floor = model["site"]["features"]["daycare_garden"]["z"]
+        # Only the bed at the granite return reaches the floor. Its roots
+        # sit 26 mm below the mesh, clear of the glazing and central lawn.
+        low = garden&(z<=floor)
+        self.assertTrue(low.any())
+        self.assertTrue(np.all((x[low]>31.05)&(y[low]<35.)))
+        self.assertGreaterEqual(z[garden].min(),floor-.027)
+        valid = sauna|garden
+        for plot in plots:
+            x0,y0,x1,y1 = plot["rect"]
+            top = plot["z"][1]
+            inside = (x>x0)&(x<x1)&(y>y0)&(y<y1)&(z>=top-.024)&(z<top+.31)
+            for hole in plot.get("holes",[]):
+                box = np.array(hole["rect"]).reshape(-1,2)
+                a,b = box.min(0)
+                c,d = box.max(0)
+                inside &= ~((x>=a)&(x<=c)&(y>=b)&(y<=d))
+            self.assertTrue(inside.any(),plot["id"])
+            if top==6.39:
+                self.assertGreater(np.ptp(z[inside]),.15)
+            valid |= inside
+        self.assertTrue(valid.all())
+
+    def test_roof_layers_share_anchors(self):
+        # The near sward should hand off to the same world-space tufts.
+        layers = [np.vstack([m for kind,m in landscape() if kind==k]) for k in (23,24)]
+        np.testing.assert_array_equal(*layers)
+        x,y,z = layers[0][:,12:15].T
+        patch = (x>=-23)&(x< -11)&(y>=-15)&(y< -5)
+        _,counts = np.unique(np.floor(layers[0][patch,12:14]),axis=0,return_counts=True)
+        self.assertEqual(len(counts),120)
+        self.assertGreaterEqual(counts.min(),3)
+        self.assertGreater(np.ptp(z[patch]),.25)
+
+    def test_terrace_sill_has_a_clear_grade(self):
+        ground = np.vstack([v for k,v in landscape() if k==6])
+        x,y,z = ground[:,:3].T
+        below = (x>=18)&(x<=30.5)&(y>=33.31)&(y<=34.11)
+        self.assertGreater(below.sum(),200)
+        np.testing.assert_allclose(z[below],-6.15,atol=.01)
+
+    def test_foundation_grades(self):
+        # Measure the emitted heights and normals, including boundary
+        # samples whose centres used to be at foundation depth.
+        ground = np.vstack([v for k,v in landscape() if k==6])
+        for x,y,level in [(-29.5,7.5,0.),(30.5,-7.5,.088),(31.5,4.5,.12),
+                          (-33.5,-34.5,-.862),(-27.5,16.5,.006),(25.5,40.5,-6.15)]:
+            sample = ground[(ground[:,0]==x)&(ground[:,1]==y)]
+            self.assertGreater(len(sample),0)
+            np.testing.assert_allclose(sample[:,2],level,atol=.01)
+            self.assertGreater(sample[:,5].min(),.92,(x,y))
 
     def test_kulpen_from_stage_six(self):
         with np.load(OUT/"live/kulpen.npz") as archive:
@@ -96,6 +171,13 @@ class SiteTests(unittest.TestCase):
         self.assertTrue(np.isfinite(mesh).all())
         rows = mesh[mesh[:,11] == 42].reshape(-1, 2, 6, 12)
         self.assertTrue(np.all(rows[:,:,:,5] > .98))
+        with np.load(OUT/"live/kulpen.npz") as archive:
+            idx = list(archive["names"][:,0]).index("KU-envelope_granite_split")
+            wall = archive[f"v{idx}"]
+            wall = wall[wall[:,1]<92.]
+            # Include the preceding slab corner if the wall begins mid-slab.
+            beside = rows[rows[:,0,2,1]>=wall[:,1].min()]
+            self.assertGreater(beside[:,:,:,0].min()-wall[:,0].max(),.31)
         span = rows[:,1,1,0] - rows[:,0,0,0]
         np.testing.assert_allclose(span, path["width"]-.018, atol=.0001)
         gaps = rows[1:,0,0,1] - rows[:-1,0,2,1]

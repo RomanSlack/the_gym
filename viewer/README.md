@@ -133,9 +133,27 @@ from the centreline. The water simulation keeps running.
 Use `viewer/live --camera roof_meadow` for wind and seed heads,
 `roof_edge` for the bridge opening and `roof_eaves` for the approach.
 All eight sod slab footprints come from building.json. Subtract their holes
-before sampling. The current model has 17,834 clumps with 163 blades each.
-The finer layer fades into the turf at 10 to 17 m and is culled at 18 m.
-The main view draws blades. Shadows and reflections use the roof surface.
+before sampling. The hummocks follow the planted sections, taper at all
+openings and rise up to 32 cm. Rosettes, sprays, flower stems, low woody
+plants and grass share the same growth field. The west garden lawn meets
+the annex roof. The older outdoor rig footprint overlaps that sod section
+and is omitted in the viewer pending a coordinated layout.
+
+The two grass layers use 17,728 identical transforms. The fine layer has
+142 blades per tuft. Three splayed groups represent each ordinary stem
+in the medium layer. A lateral offset widens the groups as the fine stems
+recede. Compute the footprint from depth along the camera axis, the lens
+and the render size. Keep the metre-per-pixel culls in render.rs aligned
+with the end of the fades in gym.wgsl. Fine blades fade at 5 to 12 mm,
+flowers at 65 to 135 mm and coarse sprays at 125 to 255 mm. The sun map
+uses the resting pose of the sprays at a fixed 42 mm footprint. The
+river reflection uses the underlying hummocks in place of individual
+grass blades. Far forest ground keeps its diffuse litter response.
+
+Use the `sod_12`, `sod_24`, `sod_48`, `sod_72`, `sod_96` and `sod_144` cameras for
+matched 36 mm checks. Their clips hold position for wind inspection.
+Use `air_meadow` for the 48 to 6 m crossing, `roof_canopy` and `roof_plan` for
+direct overhead checks and `air_roof` for a cross-site flight.
 
 Use `frame_gorge` for the building stone, `gorge_falls` for the plunge pool
 and `gym_den_fall` for the view through the glass. The model specifies a
@@ -479,3 +497,51 @@ line light at each bench lip. Materials 45 to 47 store face coordinates
 in the two surface channels. Run test_site.py after any re-export to
 check the split quads and the match with the original geometry.
 The generated phone study in the gallery is only a visual reference.
+
+## Site checks, 19 December
+
+The viewer reads the finished terrain privately. Extend the dry grade
+past the excavation boundary before computing normals. Otherwise a sample
+on the boundary can retain a basement elevation or use its neighbour
+inside the pit for a normal. Inspect `grade_south`, `grade_west`,
+`grade_north`, `grade_east` and `grade_terraces`. For the garden use
+`garden_glass` and `garden_sill` from outside. The main window aperture
+spans both levels when viewing the garden from above. Its capture covers
+the terrace and the nearby forest. Only one dominant plane can receive a
+live reflection. Other panes still use a filtered sky and bank estimate.
+
+The viewer retains the source rooflight openings. Dark rails and six
+bays on each wide light are visualization details. Inspect `roof_light`
+from above and `roof_stair` from below. The window response includes a
+sky return without a second live capture.
+
+The generated scene manifest carries opaque sections from building.json.
+Before drawing large building and equipment batches, project both sides
+of their bounds onto each candidate wall and floor. Reject only a complete
+silhouette inside one section with 3 cm to spare, clear of every opening.
+Circular and polygonal holes keep their enclosing rectangles. The sun,
+mirrors and indoor light caches keep their own visibility. The original
+equipment layout is unchanged. A cache without screens draws all batches.
+
+On 19 December the medium grass geometry alone covered 81% of a level
+120 square metre control patch in plan, up from 21% with upright blades.
+The journal records the projection method. Check the paired views in
+the gallery for actual lighting, wind and relief. At ground level the
+largest petals still show straight edges.
+
+The v386 live probe on the shared RTX 4070 SUPER desktop used 400 frames
+at 1920 by 1080 and the bench sun. GPU p99 was 7.593 ms on the round
+trip over the meadow and 9.132 ms on the roof flyover. Eaves submission
+p99 reached 10.399 ms. The later v391 window run at 300 frames gave
+9.297 ms GPU p99 at the terrace. These local viewer checks do not
+establish the full Dive performance gate.
+
+Final v401 repeat under the same lock and resolution, 400 frames per
+view with the desktop in use. The eaves missed on both CPU and GPU.
+
+| Camera | Wall fps | GPU p99 ms | CPU record p99 ms | Submit p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| air_meadow | 155.95 | 7.875 | 6.047 | 8.192 |
+| air_roof | 120.57 | 9.372 | 5.969 | 9.943 |
+| sod_48 | 147.80 | 7.623 | 5.647 | 7.685 |
+| roof_eaves | 106.96 | 10.101 | 11.982 | 12.469 |
