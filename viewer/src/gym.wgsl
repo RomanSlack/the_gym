@@ -1274,12 +1274,18 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
 @group(0) @binding(21) var pool_waves:texture_2d<f32>;
 @group(0) @binding(26) var river_current:texture_2d<f32>;
 @group(0) @binding(27) var river_depth:texture_2d<f32>;
-fn reach_uv(p:vec2f)->vec2f {return (p+vec2f(11.,92.))/vec2f(24.,128.);}
+fn reach_uv(p:vec2f)->vec2f {
+    // Carry the last wet row onto the head of the particle sheet.
+    let y=select(p.y,max(p.y,38.5625),p.y>37.5);
+    return (vec2f(p.x,y)+vec2f(11.,92.))/vec2f(24.,152.);
+}
 fn bed_depth(p:vec2f)->f32 {
     return dot(textureSampleLevel(river_depth,linear_sampler,reach_uv(p),0.).rg,vec2f(2.55,652.8));
 }
 fn reach_weight(p:vec2f)->f32 {
-    return smoothstep(-92.,-86.,p.y)*(1.-smoothstep(28.,34.,p.y))*
+    let pool=smoothstep(-92.,-86.,p.y)*(1.-smoothstep(28.,34.,p.y));
+    let inlet=smoothstep(37.87,38.5,p.y)*(1.-smoothstep(54.,60.,p.y));
+    return (pool+inlet)*
         smoothstep(-11.,-10.,p.x)*(1.-smoothstep(12.,13.,p.x));
 }
 
@@ -1451,7 +1457,9 @@ fn pool_uv(p:vec2f,id:u32)->vec2f {
     let q=i.p.y+.38*cam.eye.w;
     let river=textureSampleLevel(river_current,linear_sampler,reach_uv(i.p.xy),0.);
     let swell=.012*sin(1.83*q+.83*i.p.x)+.009*sin(2.21*i.p.x-q);
-    i.p.z+=mix(swell,.64*river.w,reach_weight(i.p.xy))+pool*height;
+    // The shared row is pinned to the particle sheet's inlet.
+    let attach=smoothstep(0.,.48,abs(i.p.y-cam.falls[id].y-6.5));
+    i.p.z+=attach*mix(swell,.64*river.w,reach_weight(i.p.xy))+pool*height;
     i.clip=cam.view*vec4f(i.p,1.);
     return i;
 }
@@ -1507,7 +1515,7 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32,span:f32)->vec4f {
     // every half cycle made streaks rock back and forth in fast water.
     let birth=round(2.*(t/.86-phase));
     let offset=vec2f(13.41,7.37)*(birth%127.);
-    let q=p-mix(v,mid.xy,reach_weight(p)*(1.-smoothstep(22.,28.,p.y)))*dt+offset;
+    let q=p-mix(v,mid.xy,reach_weight(p)*(1.-smoothstep(22.,28.,p.y)+smoothstep(38.5,40.,p.y)))*dt+offset;
     let curl=noise(q*2.4+vec2f(.21*t,0.));
     let fold=vec2f(noise(q*vec2f(5.,7.)+curl),noise(q*vec2f(8.,4.)-curl));
     let cap=vec2f(noise(q*19.+fold),noise(q*27.-fold));
@@ -1524,7 +1532,13 @@ fn flow_surface(p:vec2f,v:vec2f,phase:f32,t:f32,span:f32)->vec4f {
     let pores=(noise(q*49.+cap+.4*fold)-.5)*micro;
     let fine=bubble_film(q+.008*cap,footprint);
     let slopes=wave_slopes(q+.035*(fold-.5)+.008*(cap-.5),t,span,v);
-    return vec4f(slopes+.091*(fold-.5)+.052*(cap-.5),
+    // Once a wave packet spans only a few pixels, its coherent
+    // harmonics alias into parallel rows. Keep the larger advected
+    // folds and integrate the smaller slopes over the pixel.
+    let distant=smoothstep(.027,.121,span);
+    let broad=vec2f(noise(q*vec2f(2.18,1.46)+curl),noise(q*vec2f(1.59,2.47)-curl));
+    let coarse=.121*(broad-.5)+.089*(fold-.5)*(1.-smoothstep(.096,.29,span));
+    return vec4f(mix(slopes+.091*(fold-.5)+.052*(cap-.5),coarse,distant),
         .38*curl+.28*fold.x+.12*fold.y+.22*lace+.24*(cap.y-.5)+.24*pores,
         .36*pores+.28*(lace-.5)+fine);
 }
@@ -1665,7 +1679,10 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     let plunge=base*(1.-smoothstep(5.,7.,abs(local_pool.x)))*
         smoothstep(-11.,-6.,local_pool.y)*(1.-smoothstep(3.,4.2,local_pool.y));
     let active_flow=max(plunge,weight);
-    let current=mix(river.xy,velocity,plunge);
+    // Converge towards the particle launch speed only in the last
+    // metre. Preserve lateral currents from the bank upstream.
+    let approach=lip*(1.-smoothstep(6.5,7.65,p.y-cam.falls[id].y))*weight;
+    let current=mix(river.xy,velocity,plunge)-vec2f(0.,approach*(3.12+river.y));
     let east=textureSampleLevel(river_current,linear_sampler,reach_uv(p.xy),0.,vec2i(1,0));
     let west=textureSampleLevel(river_current,linear_sampler,reach_uv(p.xy),0.,vec2i(-1,0));
     let north=textureSampleLevel(river_current,linear_sampler,reach_uv(p.xy),0.,vec2i(0,1));
@@ -1695,7 +1712,8 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
         curl=mix(curl,moving_foam,weight);
         // Centred differences across two 12.5 cm current cells.
         let standing=weight*bend*(.64/.25);
-        let bed_slope=i.n.xy/max(i.n.z,.25);
+        // The DEM normal at the last sample spans the 6.5 m drop.
+        let bed_slope=i.n.xy/max(i.n.z,.25)*(1.-lip);
         n=normalize(mix(n,vec3f(advected.xy*(.42+.54*length(current)+.97*plume+.79*river.z*weight+.76*turbulence)-grad*plunge-standing+bed_slope,1.),active_flow));
     }
     let sheet=i.surface.z>27.;
@@ -1713,12 +1731,19 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     let border=1.-smoothstep(.485,.51,max(abs(uv.x-.5),abs(uv.y-.5)));
     let s=textureSampleLevel(reflection,linear_sampler,uv,0.);
     let sky_light=sky(dir);
-    let coverage=border*(1.-smoothstep(.2,3.,abs(p.z+cam.plane.w)))*(1.-smoothstep(36.,65.,cam.eye.z));
+    // The angular error of an offset reflection plane shrinks
+    // with distance. Keep the far reach in the same reflection.
+    let miss=abs(p.z+cam.plane.w)/max(1.,distance(cam.eye.xyz,p)*.050);
+    let coverage=border*(1.-smoothstep(.2,3.,miss))*(1.-smoothstep(36.,65.,cam.eye.z));
     // A ray that hits the back of another ripple sees the pool, not
     // unoccluded sky. Blend over the unresolved distribution of slopes.
     let horizon=smoothstep(-.085,.084,dir.z);
     let sky_return=mix(vec3f(.047,.048,.035)*daylight(),sky_light,horizon);
     var reflected=mix(sky_return,s.rgb+sky_return*(1.-s.a),coverage);
+    // When the mirror follows the upper ledge the lower river still
+    // sees the gorge. Use the existing horizon capture for that reach.
+    let below=smoothstep(.3,2.8,-cam.plane.w-cam.sun.w)*(1.-smoothstep(.3,3.,p.z-cam.sun.w));
+    if below>0. {reflected=mix(reflected,bank_light(p,dir),below*horizon);}
     // Only the lower reach faces the falling volume.
     if base>.0 {reflected=cascade(reflected,p,dir,100.,id);}
     let sunlit=sun_disk(p,vec3f(0,0,1))*daylight()*transmission(p);
@@ -1757,11 +1782,13 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     let deep=(body+swell)*daylight_gain()*(.37+.81*access)*(1.-0.78061*near_pool);
     var liquid=deep;
     if weight>0. && !sheet {
-        liquid=mix(deep,through_water(p.xy,v,n,footprint,sunlit,access,deep),weight);
+        liquid=mix(deep,through_water(p.xy,v,n,footprint,sunlit,access,deep),weight*(1.-approach));
     }
     let clear=mix(liquid,reflected*mix(vec3f(1.),vec3f(0.53942,0.45942,0.40442),near_pool),.95*fresnel)
         +light_color()*sparkle*4.;
     let bubbles=vec3f(.84,.88,.89)*daylight_gain()*daylight()*(0.2535+.52*access+.35*sunlit);
+    let scatter=clamp(.44+.38*(folds-.5)+detail*.66*(fizz-.5),.055,1.3);
+    let c=mix(clear,bubbles*scatter,foam*mix(1.,.49+.51*foam,weight*(1.-plunge)));
     if sheet {
         if run>1.49 {discard;}
         let local=p-cam.falls[id].xyz;
@@ -1776,10 +1803,11 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
         let sky=mix(vec3f(.035,.062,.051)*daylight(),sky_light,smoothstep(.03,.52,dir.z));
         let surface=mix(clear,sky,.20*run*access);
         let white=mix(surface*vec3f(.44,.41,.39),bubbles,foam);
-        return vec4f(white,cover);
+        // The mesh and particle sheet share the same first row.
+        // Match the river illumination until the sheet rolls over.
+        let roll=smoothstep(0.,.52,run);
+        return vec4f(mix(haze(c,-v,distance(p,cam.eye.xyz)),white,roll),cover);
     }
-    let scatter=clamp(.44+.38*(folds-.5)+detail*.66*(fizz-.5),.055,1.3);
-    let c=mix(clear,bubbles*scatter,foam*mix(1.,.49+.51*foam,weight*(1.-plunge)));
     // Transmittance is integrated above. Store a temporal response in
     // the unused negative range of the HDR coverage channel.
     let pixels=length(current)/max(.001,footprint*60.);

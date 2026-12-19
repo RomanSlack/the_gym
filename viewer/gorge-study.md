@@ -620,3 +620,38 @@ ms. Busy P0 clocks were 2805 to 2835 MHz. No cause was isolated. The
 repeat at gorge_falls gave 167.37 FPS, 7.215 ms GPU p99 and 7.304 ms
 submit interval p99. River_rocks measured 261.99 FPS and 5.026 ms GPU
 p99. River_shallows measured 289.30 FPS and 4.452 ms GPU p99.
+
+### Above and below the spillway, v253
+
+The original current grid stopped at y = 36 m and its visible weight
+fell to zero at 34 m. The upper water starts at 38.5 m. Extend the grid
+to 60 m. Keep rows 1024 through 1043 dry between the two elevations.
+Clamp each reach's population and air lookups to its own open ends.
+Reuse the actual bed, obstacles, depth layers, transport and surface
+shading upstream. The upper weight fades from y = 54 to 60. The first
+wet row had 31 cells with maximum clearance 11 cm. The vertex row is
+pinned to the particle sheet. Surface advection approaches 3.12 m/s at
+the brink. The jets still prescribe particle discharge, so this is not
+a mass-conserving solver across the drop.
+
+At the crest the mirror now follows the viewing direction as well as
+the eye elevation. The secondary bank probe is an approximation when
+both levels are visible. A distant surface retains the advected folds
+as regular wave harmonics cease to resolve. At 1920x1080, 08:30 UTC,
+take x = 993..1145 and y = 318..430 (end exclusive) of river_sill.
+Subtract a Gaussian blur with sigma 4 px from 8-bit gray, multiply by
+a separable Hann window and compute squared magnitudes with rfft2.
+The largest bin at vertical frequency 1/12 through 1/4 cycles per pixel,
+divided by the sum over all returned bins, fell from 3.44% in v246 to
+0.77% in v253. This tracks a repeated pattern in one image. It does not
+measure temporal stability.
+
+Release, active local RTX 4070 SUPER, 1200 frames per view, 1920x1080.
+All runs reached P0. Sill and wide remain outside the 10 ms gate.
+
+| View | FPS | GPU p99 ms | Submit interval p99 ms |
+| --- | ---: | ---: | ---: |
+| river_sill | 93.35 | 11.930 | 12.201 |
+| river_inlet | 240.77 | 5.120 | 5.490 |
+| style_gorge | 107.21 | 10.623 | 10.806 |
+| gorge_falls | 164.90 | 7.005 | 7.237 |

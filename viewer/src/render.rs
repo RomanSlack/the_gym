@@ -239,6 +239,7 @@ impl Pass for Draw {
                 LOAD_Z,
                 &[
                     CLOUDS, SKY, SHADOW, REFLECTION, VOLUME, WAVES, AERATION, CURRENT, CLEARANCE,
+                    BANKS,
                 ],
             ),
             Stage::Spray => ("gym.spray", HDR_LOAD, LOAD_Z, &[VOLUME]),
@@ -484,7 +485,7 @@ impl Pass for Draw {
                     // An affine inequality at each side of the pool. Use the
                     // extremal height for that side, not a bound on all four.
                     let min = Vec3::new(-9., -96., 0.);
-                    let max = Vec3::new(14., 43., 0.);
+                    let max = Vec3::new(14., 60., 0.);
                     let left = reflected_eye - min;
                     let right = max - reflected_eye;
                     let lower = (center + extent - min) * height + (left * near).max(left * far);
@@ -1001,7 +1002,7 @@ impl Renderer {
                     resource: Res::Sampler(&compare),
                 });
             }
-            if stage == Stage::Glass {
+            if matches!(stage, Stage::Glass | Stage::River | Stage::Lip) {
                 entries.push(Entry {
                     binding: 18,
                     resource: Res::TextureView(&bank_view),
@@ -1333,7 +1334,14 @@ impl Renderer {
             // profile used by the wet mark on the banks in gym.wgsl.
             let down = -camera.eye.y;
             let drop = 0.223 * (down - 62.).clamp(0., 10.) + (down - 72.).clamp(0., 58.) / 29.;
-            u.plane.w = drop - u.sun.w;
+            let crest = u.falls[0].y + 6.5;
+            let upper = ((camera.eye.y - crest + 7.) / 2.5).clamp(0., 1.)
+                * ((camera.eye.z - u.sun.w - 6.5) * 2.).clamp(0., 1.);
+            // At the head of the falls the lower pool occupies the
+            // downstream view. Select its plane when looking downriver.
+            let upstream = ((camera.forward().y + 0.86) * 2.5).clamp(0., 1.);
+            u.plane.w =
+                drop - u.sun.w - upper * upstream * (6.5 + 0.0188 * (camera.eye.y - crest).max(0.));
         }
         u.mirror = u.view * reflect(u.plane);
         u.panel_view = u.view * reflect(u.panel);

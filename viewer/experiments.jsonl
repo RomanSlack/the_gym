@@ -415,3 +415,13 @@
 {"run":"gorge-v241","hypothesis":"Restrict loose chips to long steep edges. Keep half resolution for small reflection targets.","verdict":"57,042,520 triangles pre-cull. Wide 111.63 FPS GPU p99 9.799, submit 9.962 ms. Falls 173.42 FPS GPU p99 6.483 ms."}
 {"run":"gorge-v242","hypothesis":"Keep ordered grid keys, mark only opposite corner. Rebuild release.","verdict":"18 tests passed. Wide 111.44 FPS, 9.869 ms GPU p99, 10.240 ms submit. Falls 173.28 FPS, 6.553 ms GPU p99. Keep for review. Wide frame delivery still misses."}
 {"run":"gorge-v243","hypothesis":"Extra oblique cuts per loose block prototype.","verdict":"56,988,400 triangles. Notch across foreground rock made its edge straighter. Reverted to v242."}
+{"run":"gorge-v244","hypothesis":"Capture new inlet and sill cameras against v242.","verdict":"Control. The water solver ends before the upper reach."}
+{"run":"gorge-v245","hypothesis":"Extend the 12.5 cm current grid to y=60 with the upper outlet at y=38.5.","verdict":"31 wet cells in the first row. Recorded spillway seam and missing lower bank reflection."}
+{"run":"gorge-v246","hypothesis":"Use bank probe for the lower river when viewing from the crest.","verdict":"Upper obstacle and outlet GPU tests passed. Distant banding, peak spectral bin 3.44%."}
+{"run":"gorge-v247","hypothesis":"Fade between river and sheet illumination over 52 cm.","verdict":"Retain. Dark hard transition reduced."}
+{"run":"gorge-v248probe","hypothesis":"Measure range and identify water pixels at the discontinuity.","verdict":"At x=1260 adjacent visible reaches jump from roughly y=-58 to -105. The intervening slope is occluded."}
+{"run":"gorge-v249","hypothesis":"Remove probe parallax to isolate repeating waves.","verdict":"Reject, stripes remain at 3.73%."}
+{"run":"gorge-v250","hypothesis":"Replace long periodic waves with oscillating noise and project reflections on the banks.","verdict":"Reject. 2.07% spectral peak, bright patches and artificial return motion."}
+{"run":"gorge-v251","hypothesis":"Filter unresolved harmonics toward advected folds and select the reflection plane with view direction.","verdict":"Peak 0.77%. Keep."}
+{"run":"gorge-v252","hypothesis":"Fade reflection by angular error.","verdict":"Keep. More consistent return beyond the drop."}
+{"run":"gorge-v253","hypothesis":"Release and QA upper reach, bank reflections and far water.","verdict":"18 tests passed. Peak 0.77%. 1200-frame 1080p GPU p99 sill 11.930, inlet 5.120, wide 10.623, falls 7.005 ms. Sill and wide miss."}

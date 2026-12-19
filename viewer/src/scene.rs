@@ -91,6 +91,14 @@ impl Camera {
                 probe = serde_json::json!([[-0.1, 24.7, -1.55], [-2.7, 33.7, -7.06], 24]);
                 &probe
             }
+            "river_inlet" => {
+                probe = serde_json::json!([[-3.9, 39.1, -0.63], [-5.4, 46., -2.1], 28]);
+                &probe
+            }
+            "river_sill" => {
+                probe = serde_json::json!([[-4.7, 43.8, -0.48], [-3.1, 38.45, -2.14], 29]);
+                &probe
+            }
             "falls_crest" => {
                 probe = serde_json::json!([[0.18, 34.4, -0.86], [-3.55, 37.7, -2.72], 30]);
                 &probe
@@ -201,7 +209,7 @@ fn river_mask(verts: &[u8], indices: &[u8], batches: &[Batch], origin: Vec3) -> 
         for &(m, mid, half) in b.instances.borrow().iter() {
             let lo = mid - half;
             let hi = mid + half;
-            if lo.x > 13. || hi.x < -11. || lo.y > 36. || hi.y < -92. {
+            if lo.x > 13. || hi.x < -11. || lo.y > 60. || hi.y < -92. {
                 continue;
             }
             let faces = &indices[b.indices.start as usize * 4..b.indices.end as usize * 4];
@@ -234,7 +242,15 @@ fn river_mask(verts: &[u8], indices: &[u8], batches: &[Batch], origin: Vec3) -> 
         .map(|(i, (&water, solid))| {
             // 0 is land, 1 is open water. Higher values also index the
             // upper pool at the same world position and resolution.
-            if i % WIDTH == 0 || i % WIDTH == WIDTH - 1 || !water.is_finite() || water <= solid {
+            // Preserve the lower reach's open boundary at y = 36.
+            // The particle domain spans the drop to the inlet at y = 38.5.
+            if (1024..1044).contains(&(i / WIDTH))
+                || !solid.is_finite()
+                || i % WIDTH == 0
+                || i % WIDTH == WIDTH - 1
+                || !water.is_finite()
+                || water <= solid
+            {
                 return 0;
             }
             let x = (i % WIDTH) as i32 - ((origin.x - 2. + 11.) * 8.).round() as i32;
@@ -828,7 +844,7 @@ fn refine_river(verts: &mut Vec<u8>, indices: &mut Vec<u8>, base: usize, start: 
             bytemuck::pod_read_unaligned(&verts[offset..offset + 48])
         });
         let nx = if (-12.0..13.).contains(&sw[0]) { 4 } else { 1 };
-        let ny = if (-79.0..-58.).contains(&sw[1]) || (19.0..36.).contains(&sw[1]) {
+        let ny = if (-79.0..-58.).contains(&sw[1]) || (19.0..60.).contains(&sw[1]) {
             8
         } else if (-93.0..19.).contains(&sw[1]) {
             2

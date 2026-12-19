@@ -297,7 +297,13 @@ fn lower(mask:u32)->f32 {return saturate((clearance(mask)-.125)/.625);}
 @group(0) @binding(13) var<storage,read> incoming:array<f32>;
 @group(0) @binding(14) var<storage,read_write> outgoing:array<f32>;
 @group(0) @binding(15) var current:texture_storage_2d<rgba16float,write>;
-const cells=192u*1024u;
+const cells=192u*1216u;
+// Keep the two reaches hydraulically separate. At the brink, copy
+// outgoing momentum across the open boundary instead of reflecting it.
+fn channel_neighbor(p:vec2i,d:vec2i)->vec2i {
+    let upper=p.y>=1044;
+    return clamp(p-d,vec2i(0,select(0,1044,upper)),vec2i(191,select(1023,1215,upper)));
+}
 const dirs=array<vec2i,9>(vec2i(0),vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1),
     vec2i(1,1),vec2i(-1,-1),vec2i(-1,1),vec2i(1,-1));
 const opposite=array<u32,9>(0,2,1,4,3,6,5,8,7);
@@ -353,7 +359,7 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     for(var k=0u;k<9u;k++){
         let d=dirs[k];
         let upstream=vec2i(c.xy)-d;
-        let q=clamp(upstream,vec2i(0),vec2i(191,1023));
+        let q=channel_neighbor(vec2i(c.xy),d);
         let j=u32(q.x+q.y*192);
         // Reflect each blocked link, including diagonals at tight corners.
         let across=wet[u32(q.x)+c.y*192u];
@@ -387,7 +393,8 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     // A downhill body force balanced by bed drag. Leave transverse
     // momentum free to turn around spurs and recirculate in their wakes.
     let clear=f32((wet[i]>>16u)&31u)/24.;
-    let drive=vec2f(0.,-.00017-.00095*slope)*clear;
+    let inlet=smoothstep(38.5,39.,y)*(1.-smoothstep(39.,45.,y));
+    let drive=vec2f(0.,-.00017-.00095*slope-.0016*inlet)*clear;
     let deep=flux/max(.01,mass);
     // Exchange horizontal momentum and pressure across the interface.
     // Convergence below a ledge pushes water into the surface layer.
@@ -425,7 +432,7 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     // Relax surface pressure towards the deeper reservoir over ~3 s.
     // Without exchange, density drifts in the long constricted reach.
     let pressure=rho+impulse+ratio*lift;
-    let boundary=c.y==0u || c.y==1023u;
+    let boundary=c.y==0u || c.y==1023u || c.y==1044u || c.y==1215u;
     let density=select(mix(pressure,1.,.0026),1.,boundary);
     // Transfer part of the plunge impulse down through the interface.
     let down=.001*plunge;
@@ -453,7 +460,7 @@ fn stream_channel(@builtin(global_invocation_id) c:vec3u) {
     var deep_air=air0;
     var mid_air=air1;
     for(var k=1u;k<=4u;k++){
-        let q=clamp(vec2i(c.xy)-dirs[k],vec2i(0),vec2i(191,1023));
+        let q=channel_neighbor(vec2i(c.xy),dirs[k]);
         let j=u32(q.x+q.y*192);
         let amount=max(0.,dot(velocity,vec2f(dirs[k])));
         if column>0. && bed_depth(wet[j])>0. {

@@ -300,3 +300,7 @@ surface at `river_skimming` and the cliff at `rock_joint`. Repeat at 14:30
 UTC to check highlights. These four cameras hold still during five-second
 clips and benchmarks. [Sharp joints and shallow water](gorge-study.md#sharp-joints-and-shallow-water-18-december)
 describes the geometry, surface grid and remaining optical approximations.
+
+Use `river_inlet` to look upstream and `river_sill` to look back across
+the drop at the lower reach. Compare with `falls_crest` at 08:30 UTC.
+The first two hold still for clips and timing.

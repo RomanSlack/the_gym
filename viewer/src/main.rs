@@ -268,6 +268,8 @@ fn headless(c: Config, data: &Value) {
                         | "pine_bark"
                         | "plunge_pool"
                         | "falls_low"
+                        | "river_sill"
+                        | "river_inlet"
                         | "rock_joint"
                         | "river_shallows"
                         | "river_break"
@@ -312,9 +314,10 @@ fn headless(c: Config, data: &Value) {
                 "rim_walk" => pose.eye -= camera.forward() * (0.8 * (1. + phase.cos())),
                 "pine_walk" => pose.eye -= camera.forward() * (2. * (1. + phase.cos())),
                 // The generic forward sweep would pass through the trunk.
-                "rock_joint" | "river_shallows" | "river_break" | "river_skimming"
-                | "river_spur" | "river_eddy" | "river_wall" | "river_rocks" | "river_bend"
-                | "pine_bark" | "forest_edge" | "falls_low" | "rim_leaf" | "rim_branch" => {}
+                "river_sill" | "river_inlet" | "rock_joint" | "river_shallows" | "river_break"
+                | "river_skimming" | "river_spur" | "river_eddy" | "river_wall" | "river_rocks"
+                | "river_bend" | "pine_bark" | "forest_edge" | "falls_low" | "rim_leaf"
+                | "rim_branch" => {}
                 _ => {
                     pose.yaw += phase.sin() * 0.27;
                     pose.eye += camera.forward() * (1. - phase.cos()) * 0.55;

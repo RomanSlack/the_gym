@@ -8,7 +8,8 @@ pub const AERATION: ResourceId = ResourceId::Shared("gym.aeration");
 pub const WAVES: ResourceId = ResourceId::Shared("gym.plunge_pool");
 pub const CURRENT: ResourceId = ResourceId::Shared("gym.river_current");
 pub const WIDTH: usize = 192;
-pub const HEIGHT: usize = 1024;
+// 12.5 cm cells from y = -92 to +60 m. The spillway begins at row 1044.
+pub const HEIGHT: usize = 1216;
 pub const PARTICLES: u32 = 131072;
 // Fill the channel through impact and roughly three foam decay times.
 const WARMUP: u32 = 432;
@@ -379,6 +380,12 @@ fn both_pools_respond_pause_and_replay() {
     for y in 490..525 {
         channel[y * WIDTH + 80..y * WIDTH + 112].fill(0);
     }
+    // The upper inlet drains into the sheet across an open edge.
+    // A rock above it should split the flow without closing the outlet.
+    channel[1024 * WIDTH..1044 * WIDTH].fill(0);
+    for row in 1110..1130 {
+        channel[row * WIDTH + 80..row * WIDTH + 112].fill(0);
+    }
     let water = Water::new(&gpu, &mut graph, &jets, &vec![0.; 2 * 240 * 140], &channel);
     let mut sample = |tick| {
         water.tick.set(tick);
@@ -399,6 +406,9 @@ fn both_pools_respond_pause_and_replay() {
         let offset = 8 * (WIDTH * y + 80);
         assert!(reach[offset..offset + 32 * 8].iter().all(|&v| v == 0));
     }
+    assert!(cell(82, 1130, 0) < 0 && cell(109, 1130, 0) > 0);
+    assert!(cell(96, 1044, 1) < 0 && (cell(96, 1044, 1) & 0x7fff) > 0x3400);
+    assert_eq!(cell(96, 1043, 1), 0);
     // Signed half floats. Split on the upstream face, turn inward
     // again behind the obstruction, slow in its lee.
     // At the shelf the surface splits laterally by at least 0.0625 m/s

@@ -1171,3 +1171,64 @@
 - v242-river_rocks.mp4 Live Gym viewer water study, river_rocks at 08:30 UTC, 300 frames at 1920x1080.
 - v242-plunge_pool.mp4 Live Gym viewer water study, plunge_pool at 08:30 UTC, 300 frames at 1920x1080.
 - v242-falls_crest.mp4 Live Gym viewer water study, falls_crest at 08:30 UTC, 300 frames at 1920x1080.
+- v244-river_inlet.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v244-river_sill.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v244-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v245-river_inlet.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v245-river_sill.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v245-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v246-river_inlet.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v246-river_sill.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v246-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v246-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v246-river_break.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v247-river_sill.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v247-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v247-river_inlet.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v247-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v248probe-river_sill.png Live Gym viewer, evaluation only, world distance, height and river mask at 1920x1080.
+- v249-river_sill.png Live Gym viewer, water material study at 1920x1080.
+- v250-river_sill.png Live Gym viewer, water material study at 1920x1080.
+- v250-gorge_falls.png Live Gym viewer, water material study at 1920x1080.
+- v250-river_skimming.png Live Gym viewer, water material study at 1920x1080.
+- v251-river_sill.png Live Gym viewer, water material study at 1920x1080.
+- v251-river_inlet.png Live Gym viewer, water material study at 1920x1080.
+- v251-falls_crest.png Live Gym viewer, water material study at 1920x1080.
+- v252-river_sill.png Live Gym viewer, water material study at 1920x1080.
+- v252-gorge_falls.png Live Gym viewer, water material study at 1920x1080.
+- v252-river_inlet.png Live Gym viewer, water material study at 1920x1080.
+- v253-river_sill.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v253-river_inlet.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v253-falls_crest.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v253-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v253-river_break.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v253-river_skimming.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v253-upstream-comparison.png Evaluation only. Top shows the reported v246 downstream bands at native pixel scale. Middle and bottom show the v244 upstream fallback. New v253 on the right throughout.
+- v253-river_inlet.mp4 Live Gym viewer water study, river_inlet at 08:30 UTC, 300 frames at 1920x1080.
+- v253-river_sill.mp4 Live Gym viewer water study, river_sill at 08:30 UTC, 300 frames at 1920x1080.
+- v253-falls_crest.mp4 Live Gym viewer water study, falls_crest at 08:30 UTC, 300 frames at 1920x1080.
+- qa253-360x780-river_inlet.png Live Gym viewer, GPU particle flow at 360x780.
+- qa253-360x780-river_sill.png Live Gym viewer, GPU particle flow at 360x780.
+- qa253-360x780-falls_crest.png Live Gym viewer, GPU particle flow at 360x780.
+- qa253-360x780-gorge_falls.png Live Gym viewer, GPU particle flow at 360x780.
+- qa253-360x780-river_skimming.png Live Gym viewer, GPU particle flow at 360x780.
+- qa253-390x844-river_inlet.png Live Gym viewer, GPU particle flow at 390x844.
+- qa253-390x844-river_sill.png Live Gym viewer, GPU particle flow at 390x844.
+- qa253-390x844-falls_crest.png Live Gym viewer, GPU particle flow at 390x844.
+- qa253-390x844-gorge_falls.png Live Gym viewer, GPU particle flow at 390x844.
+- qa253-390x844-river_skimming.png Live Gym viewer, GPU particle flow at 390x844.
+- qa253-430x932-river_inlet.png Live Gym viewer, GPU particle flow at 430x932.
+- qa253-430x932-river_sill.png Live Gym viewer, GPU particle flow at 430x932.
+- qa253-430x932-falls_crest.png Live Gym viewer, GPU particle flow at 430x932.
+- qa253-430x932-gorge_falls.png Live Gym viewer, GPU particle flow at 430x932.
+- qa253-430x932-river_skimming.png Live Gym viewer, GPU particle flow at 430x932.
+- qa253-768x1024-river_inlet.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa253-768x1024-river_sill.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa253-768x1024-falls_crest.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa253-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa253-768x1024-river_skimming.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa253-1024x768-river_inlet.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa253-1024x768-river_sill.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa253-1024x768-falls_crest.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa253-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa253-1024x768-river_skimming.png Live Gym viewer, GPU particle flow at 1024x768.
