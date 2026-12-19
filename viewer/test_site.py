@@ -15,7 +15,7 @@ def landscape():
         assert f.read(4) == b"GYM1"
         while header := f.read(40):
             nv, ni, nm, kind = struct.unpack_from("<4I", header)
-            if kind in (6,41):
+            if kind in (6,41,50,51):
                 yield kind, np.fromfile(f, "<f4", nv*12).reshape(-1, 12)
                 f.seek(ni*4+nm*64, 1)
             else:
@@ -24,6 +24,42 @@ def landscape():
 
 
 class SiteTests(unittest.TestCase):
+    def test_trail_tread_and_crossings(self):
+        features = json.loads((ROOT/"model/building.json").read_text())["site"]["features"]
+        batches = [v.reshape(-1,7,12) for k,v in landscape() if k==50]
+        length = 0.
+        starts,ends = [],[]
+        for rows in batches:
+            centre = rows[:,3,:3]
+            if not ends or not np.array_equal(centre[0],ends[-1]):
+                starts.append(centre[0])
+                ends.append(centre[-1])
+            ends[-1] = centre[-1]
+            self.assertTrue(np.isfinite(rows).all())
+            np.testing.assert_allclose(rows[:,1,2],rows[:,5,2],atol=.0001)
+            np.testing.assert_allclose(centre[:,2]-rows[:,1,2],.024,atol=.0001)
+            delta = np.diff(centre,axis=0)
+            distance = np.linalg.norm(delta[:,:2],axis=1)
+            self.assertGreater(distance.min(),0.)
+            if len(starts)<=2:
+                length += distance.sum()
+                self.assertLess((abs(delta[:,2])/distance).max(),.21)
+                width = np.linalg.norm(rows[:,1,:2]-rows[:,5,:2],axis=1)
+                self.assertAlmostEqual(float(width.mean()),features["trail"]["width"],delta=.16)
+                self.assertFalse(np.any((centre[:,1]>=83.5)&(centre[:,1]<=110.5)&
+                                        (centre[:,0]>-37.5)&(centre[:,0]<-7.5)))
+        self.assertEqual(len(starts),2+len(features["paths"]))
+        decks = [v[v[:,11]==46] for k,v in landscape() if k==51 and np.any(v[:,11]==46)]
+        self.assertEqual(len(decks),2)
+        for v,a,b in zip(decks,ends[:2],starts[1::-1]):
+            boards = v.reshape(-1,36,12)[:,:6,:3]
+            first = boards[:,[0,5]].mean(1)
+            last = boards[:,[1,2]].mean(1)
+            np.testing.assert_allclose(first[0],a,atol=.006)
+            np.testing.assert_allclose(last[-1],b,atol=.006)
+            length += np.linalg.norm(np.diff(first,axis=0),axis=1).sum()
+        self.assertAlmostEqual(length,features["trail"]["length_m"],delta=70.)
+
     def test_canopy_pairs_and_outer_stands(self):
         batches = {k: [] for k in (15, 16, 40)}
         for k, matrices in landscape():
@@ -171,6 +207,14 @@ class SiteTests(unittest.TestCase):
         self.assertTrue(np.isfinite(mesh).all())
         rows = mesh[mesh[:,11] == 42].reshape(-1, 2, 6, 12)
         self.assertTrue(np.all(rows[:,:,:,5] > .98))
+        # Check both the trail junction and the landing using the actual
+        # outside corners of the laid slabs, including their curved approach.
+        for kind,mats in landscape():
+            if kind in (10,11,15):
+                x,y,z = mats[:,12:15].T
+                west = np.interp(y,rows[:,0,0,1],rows[:,0,0,0])
+                on_walk = (y>4.5)&(y<91.9)&(z<1.2)&(x>west)&(x<west+1.98)
+                self.assertFalse(on_walk.any(),kind)
         with np.load(OUT/"live/kulpen.npz") as archive:
             idx = list(archive["names"][:,0]).index("KU-envelope_granite_split")
             wall = archive[f"v{idx}"]

@@ -1152,6 +1152,40 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         base*=max(.22,light)*(.58+.42*foot);
         n=normalize(n+vec3f(n.y,-n.x,0.)*(.31*fibre.g+.23*grain.g));
         rough=.79+.12*fibre.r;
+    } else if k==50u {
+        // Compacted fines in the centre, angular wash gravel and duff on the shoulders.
+        let soil=fbm(p.xy*.85);
+        let drift=noise(p.xy*5.3);
+        let margin=smoothstep(.61,1.29,abs(i.surface.x)+.52*(drift-.5)+.79*(soil-.5));
+        let major=select(py,px,length(px)>length(py));
+        let minor=max(.25*footprint,length(cross(px,py))/max(footprint,.00001));
+        var grain=vec4f(0.);
+        if minor<.022 {
+            for(var tap=0;tap<3;tap++){
+                grain+=mineral_band((p+major*((f32(tap)-1.)*.33))*118.,minor,.002,.022)/3.;
+            }
+        }
+        let bed=mineral_band(p*28.,footprint,.007,.067);
+        let chips=mineral_band(p*314.,footprint,.001,.009);
+        let colour=mix(i.albedo,vec3f(.06,.032,.014),margin);
+        base=colour*max(.32,.53+.78*soil+.26*drift+.7*bed.r+1.54*grain.r+1.26*chips.r);
+        if footprint<.018 {
+            let stone=cobble(p.xy*62.+bed.gb);
+            let mask=smoothstep(.17,.64,drift+grain.r*.53);
+            base=mix(base,stone,(.49+.31*margin)*mask*(1.-smoothstep(.004,.018,footprint)));
+            let straw=pine_litter(p.xy*12.,12.*footprint);
+            base=mix(base,vec3f(.206,.112,.04),straw.x*(.23+.75*margin));
+        }
+        if footprint<.09 {
+            let grit=mineral_band(p*53.,footprint,.009,.053);
+            base*=max(.43,1.+.78*grit.r);
+            base=leaf_fall(base,p.xy,(margin-1.)*.86,px.xy,py.xy);
+            base=leaf_fall(base,p.xy+45.2,(margin-1.)*1.7,px.xy,py.xy);
+        }
+        let tilt=.14*bed.gba+.45*grain.gba+.31*chips.gba;
+        n=normalize(n+tilt-n*dot(tilt,n));
+        rough=.84+.1*grain.r-.07*soil;
+        specular=.41;
     } else if k==41u || k==42u || k==47u {
         let bed=stone(p*vec3f(3.,6.,9.));
         let layer=mineral_band(p*vec3f(8.,24.,14.)+bed.rgb,footprint,.012,.11);
@@ -1172,13 +1206,34 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             rough=.85;
         }
         if k==42u {
-            let uv_edge=min(i.surface.xy,1.-i.surface.xy);
-            let edge=min(uv_edge.x*.88,uv_edge.y*.55);
-            let bevel=(1.-smoothstep(.002,.019+footprint,edge))*(1.-smoothstep(.018,.12,footprint));
+            // Signed U runs outwards from the centre joint on either slab.
+            // Filter each joint across its own width, even at grazing incidence.
+            let slab=abs(i.surface.xy);
+            let dist=min(slab,1.-slab);
+            let span=max(abs(stx)+abs(sty),vec2f(.00001));
+            let bite=(.003+.007*smoothstep(.08,.26,grain.r+layer.r));
+            let lip=vec2f(bite,bite*1.75);
+            let line=clamp((lip-dist)/span+.5,vec2f(0.),vec2f(1.));
+            let bevel=max(line.x,line.y);
+            let seed=hash(i.albedo.rg*397.);
+            let q=vec2f(p.x+seed*16.,p.y+mix(-.32,.32,seed)*p.x);
+            let split=mineral_band(vec3f(q*vec2f(3.,19.),seed*53.)+1.6*bed.rgb,footprint,.008,.062);
+            let fleck=mineral_band(p*59.+split.rgb,footprint,.006,.029);
+            let mica=smoothstep(.045,.085,split.r+.4*fleck.r);
             let rain=fbm(p.xy*.62+.43*bed.gb);
-            let wet=smoothstep(.48,.81,rain+.24*bevel);
-            base*=1.-.32*bevel-.27*wet;
-            rough-=.14*wet;
+            let verge=smoothstep(.68,1.,slab.x+.24*(rain-.5));
+            let wet=smoothstep(.52,.86,rain+.11*verge+.24*bevel);
+            let tilt=.26*split.gba+.33*fleck.gba;
+            n=normalize(n+tilt-n*dot(n,tilt));
+            // Split quartzite carries broad bedding and fine mica. Keep
+            // the contrasts of the crushed aggregate out of the cut face.
+            base=i.albedo*max(.51,.97+.082*mica+.28*split.r+.33*fleck.r+.4*grain.r+1.16*crystal.r);
+            n=normalize(mix(i.n,n,.52));
+            base*=(1.-.59*bevel-.18*wet)*(1.-.14*verge*rain);
+            rough-=.14*wet+.07*mica;
+            if footprint<.075 {
+                base=leaf_fall(base,p.xy,verge-1.6,px.xy,py.xy);
+            }
             if footprint<.014 {
                 let litter=pine_litter(p.xy*16.,footprint*16.);
                 base=mix(base,vec3f(.146,.078,.026),litter.x*(.1+.7*wet)*(1.-smoothstep(.004,.014,footprint)));

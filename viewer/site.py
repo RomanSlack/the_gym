@@ -163,7 +163,7 @@ def clear_of_deck(pos):
     return ~(cabin|landing|tub|steps)
 
 
-def forest(emit, points, features):
+def forest(emit, points, features, clearance):
     pos = np.stack((points["x"], points["y"], points["z"]), -1)
     distance = np.linalg.norm(pos[:, :2], axis=1)
     # The downstream gorge has eye-level forest in the foreground as well.
@@ -175,6 +175,11 @@ def forest(emit, points, features):
     distance = np.minimum(distance, pond*1.45)
     # Same crown exclusion around the mound as construction/sauna.keep_trees.
     distance[(pos[:,0]>-31)&(pos[:,0]<-12)&(pos[:,1]>89)&(pos[:,1]<105)] = -1.
+    # Only survey trees that obstruct the new alignments need moving.
+    d,k = clearance.query(pos[:,:2],distance_upper_bound=5.)
+    inside = d<1.44
+    direction = pos[inside,:2]-clearance.data[k[inside]]
+    pos[inside,:2] += direction*((1.62-d[inside])/np.maximum(d[inside],.001))[:,None]
     variants = points["index"]
     matrices = transforms(pos, points["rot"], points["scale"][:, None])
     # Keep the survey beyond the near field. Tile it so a narrow view can
@@ -183,9 +188,13 @@ def forest(emit, points, features):
     cell = tile[:, 0] + 8 * tile[:, 1]
     for index in np.unique(variants):
         chosen = (variants == index) & (distance >= 485)
-        tree, remap = np.unique(crown(index, 0), axis=0, return_inverse=True)
-        for key in np.unique(cell[chosen]):
-            emit(tree, remap.ravel(), matrices[chosen & (cell == key)], batch_kind=40)
+        for trimmed in (True,False):
+            group = chosen & ((d<4.6)==trimmed)
+            if not group.any():
+                continue
+            tree, remap = np.unique(crown(index,0,5.4 if trimmed and index<6 else 0.),axis=0,return_inverse=True)
+            for key in np.unique(cell[group]):
+                emit(tree,remap.ravel(),matrices[group & (cell==key)],batch_kind=40)
 
     # Keep the stem and leader, but allow headroom for walkers under
     # drooping spruce sprays. Use the same crown base for both meshes.
@@ -193,6 +202,7 @@ def forest(emit, points, features):
     x,y = np.array(path["points"]).T
     beside = (pos[:,1]>y[0]-1)&(pos[:,1]<y[-1]+1)&(variants<6)
     beside &= np.abs(pos[:,0]-np.interp(pos[:,1],y,x)) < path["width"]/2+3.2
+    beside |= (d<4.6)&(variants<6)
     # Encode the trimmed variants separately without moving any tree.
     groups = [(i, False) for i in np.unique(variants)] + [(i, True) for i in np.unique(variants[beside])]
     # The cache defines the finest available mesh. The renderer blends the pair.
@@ -938,6 +948,251 @@ def kulpen(emit, archive, grade, axis, half):
         emit(v,ix,None,batch_kind=k if k in (7,8) else 44)
 
 
+def walk_axis(route):
+    from scipy.interpolate import PchipInterpolator
+    x,y = np.array(route["points"], float).T
+    # Turn before the wing wall at y 86.5, clear of its granite toe.
+    return PchipInterpolator(np.r_[y[:-2],85.9,y[-1]],
+                             np.r_[x[:-2],-25.5+route["width"]/2+.42,x[-1]])
+
+
+def path_samples(points, spacing=.24):
+    from scipy.interpolate import CubicHermiteSpline
+    p = np.asarray(points)
+    s = np.r_[0.,np.cumsum(np.linalg.norm(np.diff(p[:,:2],axis=0),axis=1))]
+    curve = CubicHermiteSpline(s,p,np.gradient(p,s,axis=0))
+    return curve(np.linspace(0,s[-1],round(s[-1]/spacing)+1))
+
+
+def paths(features,h):
+    """Keep the routed trail, except where later structures occupy the centreline."""
+    trail = features["trail"]
+    p = np.array(trail["points"])[:,:3]
+    # The short hairpin north of the stream doubles back within one
+    # tread width. Allow a 4 m turning radius on the outside of the hill.
+    bend = np.argmin(np.linalg.norm(p[:,:2]-[-263,837.7],axis=1))
+    p[bend-1:bend+2,:2] = [[-264,834],[-261,838],[-257.5,837]]
+    north = next(b for b in trail["bridges"] if b["deck_z"]>0)
+    a,b = (np.argmin(np.linalg.norm(p[:,:2]-north[k],axis=1)) for k in ("from","to"))
+    # The old line crosses the Stage 6 porch. Pass outside the terrain
+    # insert, across the walk before the first retaining wall.
+    west = np.array([[-24,68],[-31,75],[-37.2,80],[-39.4,86],[-40,99],[-38,110]])
+    def ground(xy):
+        return np.c_[xy,ndimage.map_coordinates(h,np.array(xy)[:,::-1].T+999.5,order=1)]
+    span = np.array([[*north[k],north["deck_z"]] for k in ("from","to")])
+    start = np.argmax(p[:,1]>45)
+    turn = np.argmax(p[:,1]>65)
+    join = np.argmax(p[:,1]>116)
+    end = np.where(p[:,1]>63)[0][-1]
+    # The east approach doubles back through the garden wall in the old
+    # samples. Follow the narrow berm outside the garden to the abutment.
+    # The old level is buried in the finished east bank. Rise to meet
+    # the new bank over the span, leaving the waterfall channel open.
+    landing = 1.68
+    runs = [np.vstack([p[start:turn],ground(west),p[join:a],span[0]]),
+            np.vstack([span[1],p[b+1:end+1],[13.3,57,1.25],[13.4,51,1.53],[13.2,46.6,landing]])]
+    routes = [(path_samples(r),trail["width"]/2) for r in runs]
+    # Keep the gravel below the stone walk at both junctions.
+    for link in features["paths"]:
+        routes.append((path_samples(ground(link["points"])),link["width"]/2))
+    from scipy.interpolate import PchipInterpolator
+    walk = ground(features["sauna_path"]["points"])
+    axis = walk_axis(features["sauna_path"])
+    grade = PchipInterpolator(walk[:,1],walk[:,2])
+    for r,_ in routes:
+        y = np.clip(r[:,1],walk[0,1],walk[-1,1])
+        meet = np.clip((4.-np.hypot(r[:,0]-axis(y),r[:,1]-y))/2.,0,1)
+        r[:,2] += (grade(y)-.047-r[:,2])*meet
+    crossing = [[13.2,46.6],[14.6,39],[13.1,35.6],[10,33.3],[6,33],[-8,33],[-13,35],[-18,40]]
+    south = np.vstack([np.c_[crossing,[landing,1.88,1.93,1.91,1.84,.94,.60,.12]],p[start]])
+    # Round the tight turn at the far end of the surveyed loop.
+    for r,_ in routes:
+        taper = np.minimum(np.arange(len(r)),np.arange(len(r))[::-1])
+        r += (ndimage.gaussian_filter1d(r,5,axis=0,mode="nearest")-r)*np.clip(taper/12,0,1)[:,None]
+    return routes,[path_samples(span,.15),path_samples(south,.15)]
+
+
+def path_normals(p):
+    tangent = np.gradient(p[:,:2],axis=0)
+    return np.c_[-tangent[:,1],tangent[:,0]]/np.linalg.norm(tangent,axis=1)[:,None]
+
+
+def footbridge(emit,p):
+    """Kebony boards across two longitudinal beams with a continuous handrail."""
+    normal = path_normals(p)
+    rng = np.random.default_rng(16801)
+    boards = []
+    def timber(i,j,offset,width,base,top,gap=0.,kind=1):
+        edge = p[[i,j]].copy()
+        edge += np.array([[gap],[-gap]])*(edge[1]-edge[0])
+        corners = edge[[0,1,1,0]]
+        corners[:,:2] += normal[[i,j,j,i]]*(offset+width*np.array([-.5,-.5,.5,.5]))[:,None]
+        box = np.vstack([corners+[0,0,base],corners+[0,0,top]])
+        faces = [(4,5,6),(4,6,7),(0,2,1),(0,3,2)]
+        for k in range(4):
+            l = (k+1)%4
+            faces.extend([(k,l,l+4),(k,l+4,k+4)])
+        rgb = np.array([.125,.091,.059] if kind in (1,46) else [.068,.066,.06])*rng.uniform(.81,1.14)
+        boards.append(facets(box,faces,rgb,kind))
+        if kind==46:
+            boards[-1][:,9] = np.tile([0,.143,.143,0],2)[np.ravel(faces)]
+            boards[-1][:,10] = .143
+    for i in range(len(p)-1):
+        timber(i,i+1,0,2.,-.075,0,.023,46)
+        for side in (-1,1):
+            timber(i,i+1,side*.76,.21,-.48,-.075)
+            timber(i,i+1,side*.943,.107,1.,1.08)
+            timber(i,i+1,side*.943,.054,.43,.49)
+            if i%14==0 or i==len(p)-2:
+                timber(i,i+1,side*.943,.098,-.24,1.,.15)
+    for i in (0,len(p)-9):
+        timber(i,i+8,0,2.28,-3.8,-.48,kind=41)
+    v = np.vstack(boards)
+    emit(v,np.arange(len(v)),None,batch_kind=51)
+
+
+def forest_paths(emit,routes,bridges,xs,ys,z,walk):
+    """A crowned mineral tread, irregular shoulders and planted verges."""
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(16802)
+    for bridge in bridges:
+        footbridge(emit,bridge)
+    def height(q):
+        col = np.interp(q[...,0],xs,np.arange(len(xs)))
+        row = np.interp(q[...,1],ys,np.arange(len(ys)))
+        return triangle_height(z,row,col)
+
+    # Keep the metre grid under the path. Blend lateral cuts into the
+    # hillside, leaving the already bedded sauna walk untouched.
+    for p,half in routes:
+        q = p[::2]
+        base = np.c_[np.searchsorted(ys,q[:,1]),np.searchsorted(xs,q[:,0])]
+        cells = base[:,None,:]+np.mgrid[-4:4,-4:4].reshape(2,-1).T
+        j,i = np.unique(cells.reshape(-1,2),axis=0).T
+        d,k = cKDTree(p[:,:2]).query(np.c_[xs[i],ys[j]])
+        radius = np.maximum(half+.78,1.18*np.maximum(xs[i+1]-xs[i],ys[j+1]-ys[j]))
+        fade = 1.-np.clip((d-radius)/1.85,0,1)
+        fade *= (np.abs(xs[i]-walk(ys[j]))>1.9)|(ys[j]>92)|(ys[j]<4.5)
+        z[j,i] += (p[k,2]-.066-z[j,i])*fade
+    # The nearest centreline sample alone can leave the uphill corner
+    # of a large terrain triangle protruding at a switchback. Lower only
+    # the supporting vertices by the worst measured interference.
+    cut = np.zeros_like(z)
+    for p,half in routes:
+        normal = path_normals(p)
+        for across in (-1.14,-.55,0,.55,1.14):
+            q = p[:,:2]+normal*(half*across)
+            depth = height(q)-p[:,2]+.037
+            i = np.searchsorted(xs,q[:,0])
+            j = np.searchsorted(ys,q[:,1])
+            for dx,dy in [(0,0),(-1,0),(0,-1),(-1,-1)]:
+                np.maximum.at(cut,(j+dy,i+dx),depth)
+    z -= cut
+    for bridge in bridges:
+        # Remove earth above the timber, without raising the stream bed.
+        q = bridge[::2]
+        base = np.c_[np.searchsorted(ys,q[:,1]),np.searchsorted(xs,q[:,0])]
+        cells = base[:,None,:]+np.mgrid[-3:3,-3:3].reshape(2,-1).T
+        j,i = np.unique(cells.reshape(-1,2),axis=0).T
+        d,k = cKDTree(bridge[:,:2]).query(np.c_[xs[i],ys[j]])
+        z[j,i] -= np.maximum(z[j,i]-bridge[k,2]+.13,0.)*np.clip(3.4-d,0,1)
+    for p,half in routes:
+        normal = path_normals(p)
+        t = np.arange(len(p))
+        edge = ndimage.gaussian_filter1d(rng.normal(size=len(p)),3)*.108
+        widths = np.array([-1.82,-1.02,-.74,0,.74,1.02,1.82])
+        off = widths*(half+edge[:,None])
+        # Independent washouts on each side, with gravel spilling into the bank.
+        shoulder = ndimage.gaussian_filter1d(rng.uniform(-1,1,(len(p),2)),2,axis=0)
+        off[:,[0,-1]] += shoulder*.62
+        off[:,[1,-2]] += shoulder*.36
+        xy = p[:,None,:2]+normal[:,None,:]*off[:,:,None]
+        top = p[:,2,None]+np.array([-.13,-.024,-.011,0.,-.011,-.024,-.13])
+        top[:,[0,-1]] = height(xy[:,[0,-1]])-.019
+        xyz = np.dstack([xy,top])
+        n = np.cross(np.gradient(xyz,axis=0),np.gradient(xyz,axis=1))
+        for a in range(0,len(p)-1,300):
+            s = slice(a,a+301)
+            v = vertices(xyz[s],n[s],[.136,.106,.074],50)
+            v[:,9] = np.tile(widths,len(t[s]))
+            j,i = np.indices((len(t[s])-1,6))
+            ix = (j*7+i)[...,None]+[0,7,1,1,7,8]
+            emit(v,ix,None)
+        # Small clusters of fractured stones share the ground-detail fade.
+        chips = []
+        for _ in range(13):
+            shape = np.array([[-1,0,0],[0,-.7,.12],[.8,0,.05],[0,.91,0],[.12,.18,.72]])
+            size = rng.uniform(.008,.036)
+            colour = np.array([.145,.121,.092])*rng.uniform(.39,1.77)
+            chips.append(facets(shape*size+[rng.uniform(-.09,.09),rng.uniform(-.21,.21),-.005],
+                                 [(k,(k+1)%4,4) for k in range(4)],colour,38))
+        j = np.arange(1,len(p)-1,2)
+        side = rng.choice([1,5],len(j))
+        mat = transforms(xyz[j,side],np.arctan2(normal[j,1],normal[j,0]),
+                         rng.uniform(.67,1.38,(len(j),1)))
+        mat[:,2,1] = -np.gradient(p[:,2],.24)[j]*mat[:,2,2]
+        batch = np.vstack(chips)
+        emit(batch,np.arange(len(batch)),mat,batch_kind=38)
+        # Low hooded path lights on the outer verge.
+        lamps = []
+        for j in range(25,len(p)-8,73):
+            x,y = p[j,:2]+normal[j]*(half+.32)
+            if -38<x<-24 and y<90:
+                continue
+            floor = height(np.array([[x,y]]))[0]
+            for lo,hi,r,rgb,kind in [(-.19,.39,.061,[.025,.022,.018],2),
+                                        (.39,.425,.046,[.86,.44,.17],8),(.425,.46,.07,[.022,.019,.016],2)]:
+                box = np.array([[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]])
+                points = np.vstack([np.c_[box,np.full(4,floor+h)] for h in (lo,hi)])
+                faces = [(4,5,6),(4,6,7)]
+                for k in range(4):
+                    l = (k+1)%4
+                    faces.extend([(k,l,l+4),(k,l+4,k+4)])
+                lamps.append(facets(points,faces,rgb,kind))
+        if lamps:
+            v = np.vstack(lamps)
+            emit(v,np.arange(len(v)),None,batch_kind=51)
+        j = rng.integers(0,len(p),int(len(p)*2.6))
+        side = rng.choice([-1.,1.],len(j))
+        width = .14+4.6*rng.random(len(j))**2
+        q = p[j,:2]+normal[j]*(side*(half+width))[:,None]
+        root = np.c_[q,height(q)-.025]
+        root = root[clear_of_deck(root)&~((q[:,0]>16.4)&(q[:,1]>33)&(q[:,1]<60)&(q[:,0]<48.5))]
+        grasses(emit,rng,root,np.c_[np.ones((len(root),2)),rng.uniform(.31,.95,len(root))],(.124,.146,.037))
+        for k in range(2):
+            plants = root[k::6]
+            scatter(emit,fronds(rng,k==0),transforms(plants,rng.uniform(0,6.28,len(plants)),
+                                                      rng.uniform(.49,1.12,(len(plants),1))))
+
+        # Outside the site planting crop, regenerate the shrub layer in
+        # pockets along the route. Keep a clear strip beside the shoulders.
+        if p[:,1].max()>120.:
+            brush = np.random.default_rng(16806+len(p))
+            j = np.flatnonzero(p[:,1]>120.)[::3]
+            reach = brush.uniform(2.,10.,len(j))*brush.choice([-1.,1.],len(j))
+            bank = p[j,:2]+normal[j]*reach[:,None]
+            cover = roof_growth(*bank.T)
+            for habit in range(3):
+                pick = (cover>.29)&(np.arange(len(j))%3==habit)
+                grove = bank[pick]
+                if habit==2:
+                    # Young spruce in sheltered stands.
+                    grove = grove[cover[pick]>.57]
+                    v = crown(10,1)
+                    scale = brush.uniform(.32,.83,(len(grove),1))
+                else:
+                    grove = grove.repeat(4,axis=0)+brush.normal(0,.58,(len(grove)*4,2))
+                    v = fronds(brush,habit==1)
+                    scale = brush.uniform(1.22,2.36,(len(grove),1))
+                roots = np.c_[grove,height(grove)-.043]
+                mats = transforms(roots,brush.uniform(0,6.28,len(roots)),scale)
+                # Cull distant stands as units, as for mature trees.
+                cells = np.floor(grove/128.).astype(int)
+                keys = cells[:,0]+16*cells[:,1]
+                for key in np.unique(keys):
+                    scatter(emit,v,mats[keys==key])
+
+
 def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
     """Grade the stone walk on the model alignment and meet both thresholds."""
     from scipy.interpolate import PchipInterpolator
@@ -949,11 +1204,7 @@ def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
     px, py = np.array(route["points"], float).T
     height = ndimage.map_coordinates(h, [py+999.5,px+999.5], order=1)
     height[0], height[-1] = .015, layout["levels"]["landing"]
-    # The old penultimate waypoint runs through the Stage 6 wing wall.
-    # Turn east before its toe (y 86.5), leaving the gravel shoulder
-    # outside the granite face at x -25.5. Keep both thresholds fixed.
-    axis = PchipInterpolator(np.r_[py[:-2],85.9,py[-1]],
-                             np.r_[px[:-2],-25.5+half+.42,px[-1]])
+    axis = walk_axis(route)
     grade = PchipInterpolator(py, height)
     u = np.clip(y,py[0],py[-1])
     d = np.abs(x-axis(u))
@@ -974,6 +1225,8 @@ def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
         face(top,rgb,kind)
         if kind == 42:
             pieces[-1][:,9:11] = [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]
+            if left == -half:
+                pieces[-1][:,9] -= 1
         for j in range(4):
             i = (j+1)%4
             face([bottom[j],bottom[i],top[i],top[j]],rgb,41 if kind == 42 else kind)
@@ -990,10 +1243,12 @@ def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
     # Stagger the longitudinal joints. Each quarried slab has a small arris,
     # a recessed bed and a different mineral grain.
     stops = np.linspace(py[0],front,round((front-py[0])/.57)+1)
+    stops[1:-1] += rng.uniform(-.085,.085,len(stops)-2)
     for j,(a,b) in enumerate(zip(stops, stops[1:])):
-        split = (-.31,.18,-.09,.36)[j%4]*half
+        split = (-1)**j*rng.uniform(.08,.39)*half
         for left,right in [(-half,split),(split,half)]:
-            rgb = np.array([.084,.079,.068])*rng.uniform(.72,1.24)
+            rgb = np.array([.123,.123,.119])*rng.uniform(.78,1.14)
+            rgb += rng.uniform(-.006,.006)*np.array([1.,.3,-.59])
             def corners(gap, lift):
                 return np.array([point(t,s,lift) for t,s in [
                     (a+gap,left+gap),(a+gap,right-gap),(b-gap,right-gap),(b-gap,left+gap)]])
@@ -1004,6 +1259,8 @@ def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
     # Recessed path lights and a rough margin of small split stones.
     metal = [.025,.024,.021]
     for t in np.arange(py[0]+3.,front-2.,8.6):
+        if 14<t<22 or 67<t<76:
+            continue
         a,b,c = point(t,-half-.22)
         box(a-.05,b-.075,c-.18,a+.05,b+.075,c+.39,metal,2)
         box(a+.05,b-.05,c+.245,a+.053,b+.05,c+.282,[1.1,.62,.27],8)
@@ -1015,12 +1272,16 @@ def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
             root = point(t,side*(half+rng.uniform(.17,.81)),-.085)
             if rng.random() < .58+.34*np.sin(t*1.31+side):
                 roots.append(root)
-        for t in rng.uniform(py[0],py[-1],1450):
-            root = point(t,side*(half+rng.uniform(.04,.27)),-.068)
+        for t in rng.uniform(py[0],py[-1],4800):
+            root = point(t,side*(half+rng.uniform(.015,.3)),-.061)
             scale = rng.uniform(.008,.046)
             stone = np.array([[-1,0,0],[0,-.7,.12],[.8,0,.05],[0,.91,0],[.12,.18,.7]])
             pieces.append(facets(root+stone*scale,[(j,(j+1)%4,4) for j in range(4)],
                                   np.array([.076,.07,.059])*rng.uniform(.5,1.6),41))
+    t = rng.uniform(py[0],py[-1]-.6,1750)
+    side = rng.choice([-1.,1.],len(t))
+    toes = np.c_[axis(t)+side*(half+rng.uniform(.07,.49,len(t))),t,grade(t)-.075]
+    grasses(emit,rng,toes,.53,(.105,.125,.031))
     for j in range(3):
         pos = np.array(roots[j::3])
         scatter(emit,fronds(rng, j==1),transforms(pos,rng.uniform(0,6.28,len(pos)),
@@ -1184,6 +1445,24 @@ def build(root, emit):
     voids = json.loads((out / "voids.json").read_text())
     model = json.loads((root / "model/building.json").read_text())
     site_plan = model["site"]
+    from scipy.spatial import cKDTree
+    routes,bridges = paths(site_plan["features"],h)
+    walk = walk_axis(site_plan["features"]["sauna_path"])
+    clearance = cKDTree(np.vstack([p[:,:2] for p,_ in routes]+[p[:,:2] for p in bridges]))
+
+    # The forest and the Stage 6 meadow were planted before the bypass.
+    output = emit
+    def emit(v,ix,mats,batch_kind=None):
+        if mats is not None and batch_kind is None and v[0,11] in (3,10,11,38,39):
+            pos = mats[:,:3,3]
+            near = (pos[:,1]>-10)&((pos[:,2]<4.)|(pos[:,1]>63))
+            clear = np.ones(len(pos),bool)
+            clear[near] = clearance.query(pos[near,:2],distance_upper_bound=1.2)[0]>.97
+            x,y,z = pos.T
+            beside = (y>4.3)&(y<92.)&(z<1.2)
+            clear[beside] &= abs(x[beside]-walk(y[beside]))>1.08
+            mats = mats[clear]
+        output(v,ix,mats,batch_kind=batch_kind)
     wing_backfill(h,rv,site_plan["pads"],flags,water)
     turf(emit,model["elements"])
     rooflights(emit,model["elements"])
@@ -1196,6 +1475,9 @@ def build(root, emit):
     bounds = np.array([box for box, _, _ in voids])
     xs = np.unique(np.r_[-axis, axis, bounds[:, [0,2]].ravel()])
     ys = np.unique(np.r_[-axis, axis, bounds[:, [1,3]].ravel()])
+    # The north stream needs the same three metre support as the plateau.
+    ys = np.unique(np.r_[ys,500.5:858:3])
+    xs = np.unique(np.r_[xs,500.5:599:3])
     x, y = np.meshgrid(xs, ys)
     z = ndimage.map_coordinates(h, [y+999.5,x+999.5], order=1)
     ij = ((y + 1000).astype(int), (x + 1000).astype(int))
@@ -1210,7 +1492,7 @@ def build(root, emit):
         tint = np.array([.066,.083,.027]) + pine[...,None]*[.048,.021,.014] + clear[...,None]*[.039,.033,.007]
         tint *= (1.-.61*ndimage.gaussian_filter(cover,2.))[...,None]
         tint *= (1.+.13*np.sin(x*.81+y*.42)+.09*np.sin(y*2.39-x*.68))[...,None]
-        woodland = ((feature==0)*(1.-stone))[...,None]
+        woodland = (((feature & ~(32|256))==0)*(1.-stone))[...,None]
         # West lawn and beds. The coarse landscape mask still labels
         # part of the planted annex as the earlier training deck.
         meadow = (x< -29)&((feature&(4096|8192|512))!=0)
@@ -1220,9 +1502,9 @@ def build(root, emit):
         def plant(verts, indices, mats):
             emit(verts, indices, mats[clear_of_deck(mats[:,:3,3])])
         understory(plant,h,flags,water,rock,voids,site_plan,sr)
-    colour[(feature & (32|256)) != 0] = [.085,.064,.042]
     colour[(feature & (1024|2048)) != 0] = [.138,.12,.094]
     sauna_walk(emit,root,site_plan["features"],h,x,y,z,colour,woodland)
+    forest_paths(emit,routes,bridges,xs,ys,z,walk)
     colour[(feature & (1|8)) != 0] = [.062,.060,.056]
     colour[np.isfinite(water[ij])] = [.092,.084,.061]
     colour *= rng.uniform(.74,1.19,z.shape)[...,None]
@@ -1327,7 +1609,7 @@ def build(root, emit):
     garden(emit, rng, site_plan["features"]["surfaces"], h)
     granite(emit,np.random.default_rng(16608),*beds)
     with np.load(out / "forest_points.npz") as forest_points:
-        forest(emit, forest_points, site_plan["features"])
+        forest(emit, forest_points, site_plan["features"],clearance)
 
 
 def needles():

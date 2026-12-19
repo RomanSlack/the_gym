@@ -1,5 +1,16 @@
 # 2026-12-19
 
+## Through the woods to Kulpen
+
+* [Six reference photos](v406-trail-fieldnotes.jpg) and [photos beside live views](v410-trail-reference.jpg)
+* [Paving comparison at four distances](v407-stone-comparison.jpg), [9 m overhead](v407-walk_plan.png) and [25 m overhead](v407-walk_high.png)
+* [Before and after the trail work](v407-trail-comparison.jpg) and [later forest planting](v410-understory.jpg)
+* [The sauna walk](v407-sauna_walk.png), [the garden junction](v407-run_link.png) and [the porch](v407-ku_path.png)
+* [Running route](v410-run_west.png), [forest](v410-run_forest.png), [north deck](v410-run_north.png) and [gorge crossing](v407-run_crossing.png)
+
+The photos are evaluation references. The viewer generates the paving and gravel in code.
+See the capture log for the original photographers' pages.
+
 ## Elverum in morning light
 
 [30 second walkthrough from the live viewer](v395-environment.mp4) at 1280 by 720, 60 fps.
@@ -764,3 +775,173 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - v400-sod_48.png Live Gym viewer, Kulpen and site at 15:35 UTC at 1920x1080.
 - v400-air_roof.png Live Gym viewer, Kulpen and site at 15:35 UTC at 1920x1080.
 - v400-roof-sun.jpg Evaluation sheet of nine 1080p live frames. Same roof in morning, midday and afternoon. Direct overhead, 48 m, flyover.
+- v402-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-sauna_stone.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-run_east.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-run_crossing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-run_fork.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v402-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-sauna_stone.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-run_east.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-run_crossing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-run_fork.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v403-sauna_door.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v404-walk_detail.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v404-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v404-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v404-walk_above.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v404-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v404-run_return.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-walk_detail.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-walk_above.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_return.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-sauna_stone.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_east.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_crossing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v405-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-trail-fieldnotes.jpg Real references, cropped for comparison. [Kolsås](https://www.turideer.com/post/topptur-til-de-to-kols%C3%A5stoppene-fottur-i-fjell), [Oppegård](https://www.oavis.no/friluftsliv-lys-lysloype/na-er-det-lys-i-loypa/820832), [Oslo forest](https://www.osloogomlandfriluftsrad.no/b/4564/horingsmote-for-flerbruksplan-for-oslo-kommunes-skoger), [Oppdal paving](https://skiferbutikken.no/products/flis-mork-oppdal-hugget-kant-justert-tykkelse), [Oppdal stone](https://skiferbutikken.no/products/trakkheller-lys-oppdal-natur-saget-og-rahugget-kant), [Minera Skifer](https://mineraskifer.no/lage-sti-i-hagen-slik-gjor-du-det/)
+- v406-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-walk_above.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-walk_detail.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_east.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_crossing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-sauna_door.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v406-run_return.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-walk_above.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-walk_detail.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_east.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_crossing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-sauna_door.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-run_return.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-stone-comparison.jpg Evaluation of joints at close range, 9 m, 25 m and oblique. Same lens, light and camera.
+- v407-run_fork.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v407-trail-comparison.jpg Evaluation of the walk, loop, junction, forest, stream and gorge decks at 05:30 UTC.
+- v407-trail-study.jpg Evaluation only. Photographs on the left and live renders on the right. [Kolsås](https://www.turideer.com/post/topptur-til-de-to-kols%C3%A5stoppene-fottur-i-fjell), [Oppegård](https://www.oavis.no/friluftsliv-lys-lysloype/na-er-det-lys-i-loypa/820832), [Oslo forest](https://www.osloogomlandfriluftsrad.no/b/4564/horingsmote-for-flerbruksplan-for-oslo-kommunes-skoger), [Oppdal paving](https://skiferbutikken.no/products/flis-mork-oppdal-hugget-kant-justert-tykkelse)
+- v407-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- qa408-360x780-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa408-360x780-review.jpg Evaluation thumbnails of live viewer at 360x780, in order walk_plan walk_high sauna_bend sauna_walk run_gravel run_west run_forest run_link run_north run_deck.
+- qa408-390x844-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa408-390x844-review.jpg Evaluation thumbnails of live viewer at 390x844, in order walk_plan walk_high sauna_bend sauna_walk run_gravel run_west run_forest run_link run_north run_deck.
+- qa408-430x932-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa408-430x932-review.jpg Evaluation thumbnails of live viewer at 430x932, in order walk_plan walk_high sauna_bend sauna_walk run_gravel run_west run_forest run_link run_north run_deck.
+- qa408-768x1024-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa408-768x1024-review.jpg Evaluation thumbnails of live viewer at 768x1024, in order walk_plan walk_high sauna_bend sauna_walk run_gravel run_west run_forest run_link run_north run_deck.
+- qa408-1024x768-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa408-1024x768-review.jpg Evaluation thumbnails of live viewer at 1024x768, in order walk_plan walk_high sauna_bend sauna_walk run_gravel run_west run_forest run_link run_north run_deck.
+- qa408-1440x810-walk_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-walk_high.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-run_gravel.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-run_link.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-run_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa408-1440x810-review.jpg Evaluation thumbnails of live viewer at 1440x810, in order walk_plan walk_high sauna_bend sauna_walk run_gravel run_west run_forest run_link run_north run_deck.
+- v410-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v410-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- v410-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1280x720.
+- qa411-360x780-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa411-360x780-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa411-360x780-review.jpg Live viewer evaluation at 360x780, north trail and footbridge.
+- v410-understory.jpg Evaluation of the understory from fixed cameras looking north.
+- v410-trail-reference.jpg Photographs on the left and viewer output on the right. [Kolsås](https://www.turideer.com/post/topptur-til-de-to-kols%C3%A5stoppene-fottur-i-fjell), [Oppegård](https://www.oavis.no/friluftsliv-lys-lysloype/na-er-det-lys-i-loypa/820832), [Oslo forest](https://www.osloogomlandfriluftsrad.no/b/4564/horingsmote-for-flerbruksplan-for-oslo-kommunes-skoger), [Oppdal paving](https://skiferbutikken.no/products/flis-mork-oppdal-hugget-kant-justert-tykkelse)
+- qa411-390x844-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa411-390x844-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa411-390x844-review.jpg Live viewer evaluation at 390x844, north trail and footbridge.
+- qa411-430x932-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa411-430x932-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa411-430x932-review.jpg Live viewer evaluation at 430x932, north trail and footbridge.
+- qa411-768x1024-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa411-768x1024-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa411-768x1024-review.jpg Live viewer evaluation at 768x1024, north trail and footbridge.
+- qa411-1024x768-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa411-1024x768-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa411-1024x768-review.jpg Live viewer evaluation at 1024x768, north trail and footbridge.
+- qa411-1440x810-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa411-1440x810-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa411-1440x810-review.jpg Live viewer evaluation at 1440x810, north trail and footbridge.

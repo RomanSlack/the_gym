@@ -232,6 +232,21 @@ def scene_info():
     cameras = next(n.value for n in module.body if isinstance(n, ast.Assign)
                    and any(getattr(t, "id", "") == "CAMS" for t in n.targets))
     shots = {name:cam for name,cam in ast.literal_eval(cameras).items() if isinstance(cam[2], (int,float))}
+    shots["walk_plan"] = [[-30.,53.9,9.],[-30.,54.,-.15],36]
+    shots["walk_high"] = [[-30.,53.9,25.],[-30.,54.,-.15],36]
+    shots["walk_above"] = [[-26.5,45.,7.5],[-30.,54.,-.17],42]
+    shots["walk_detail"] = [[-30.1,53.95,1.25],[-30.,54.15,-.15],36]
+    shots["run_return"] = [[-39.6,96.,1.9],[-39.,108.,.83],30]
+    shots["run_deck"] = [[-5.,33.,1.52],[8.,33.,.96],30]
+    shots["run_west"] = [[-22.1,53.,1.54],[-21.9,65.,.55],29]
+    shots["run_gravel"] = [[-22.,62.,.83],[-22.3,64.25,.21],36]
+    shots["run_east"] = [[71.5,73.6,8.87],[58.,74.,7.58],30]
+    shots["run_north"] = [[-155.2,675.4,7.91],[-149.,704.,6.3],32]
+    shots["run_forest"] = [[-45.,126.5,3.2],[-61.,143.,2.65],31]
+    shots["run_crossing"] = [[-8.,25.,12.],[0.,34.,-.15],26]
+    shots["run_fork"] = [[-25.,76.,9.],[-29.,85.,0.],26]
+    shots["run_link"] = [[-33.7,22.,1.56],[-39.,11.,.5],29]
+    shots["sauna_stone"] = [[-30.,54.,.66],[-29.7,56.6,-.22],37]
     shots["west_annex"] = [[-44.,-28.,1.67],[-35.,-22.8,1.12],30]
     shots["west_lawn"] = [[-48.,-17.,4.7],[-35.,-18.,.7],28]
     shots["west_apron"] = [[-36.,-29.5,1.76],[-32.5,-25.5,.71],26]

@@ -545,3 +545,56 @@ view with the desktop in use. The eaves missed on both CPU and GPU.
 | air_roof | 120.57 | 9.372 | 5.969 | 9.943 |
 | sod_48 | 147.80 | 7.623 | 5.647 | 7.685 |
 | roof_eaves | 106.96 | 10.101 | 11.982 | 12.469 |
+
+## Sauna walk and running trail
+
+Use `viewer/live --camera walk_plan --utc 05:30` to inspect the stone from
+9 m. Compare `walk_high` at 25 m, `walk_above` at an angle and `walk_detail`
+for mineral grain. Signed slab coordinates measure from the middle joint
+to each verge. Filter the two axes separately. A single isotropic bevel
+width made every joint fuzzy whenever the lens pointed down the walk.
+
+Follow `sauna_walk`, `sauna_bend` and `sauna_door` to the original porch.
+The 2 m stone route has staggered split faces. The first 30 m are designated
+for winter heating in the plans. Heat transfer is outside this summer scene.
+
+The running trail uses the sampled route in model/building.json. Its
+nominal 1.5 m gravel bed rises 24 mm from shoulder to crown. The garden
+connection, parking path and trailhead link use their own plan widths.
+Ground triangles are lowered under the tread in the viewer cache. Trees
+inside the clear corridor move to the verge and nearby spruces get more
+headroom. Lamp strips are emissive. They do not simulate photometric
+lighting of the trail at night.
+
+The source polyline is 3,394 m. The viewer centreline including both timber
+decks measures 3,351 m. These are visualization decisions, not changes to
+the surveyed site or construction drawings.
+
+* At `run_west` the route crosses the stone walk ahead of the retaining wall
+  to pass outside the newer sauna mound. Use `run_return` for the west bank.
+* The northern crossing uses the explicit bridge endpoints at 6.3 m
+  elevation. Use `run_north` and `run_forest`. The hairpin beyond the bridge
+  is rounded to avoid a double-back across the tread.
+* The east return follows the berm outside the sunken garden. The original
+  deck at -0.15 m entered the finished bank. The viewer raises the crossing
+  to meet that bank and the return approach. Inspect `run_deck` from eye
+  level and `run_crossing` from the gorge.
+* The loop has steep pitches. The largest sampled rise over horizontal
+  distance is 19.5%. The geometry tests check the joins, width, crown,
+  route length and clear walk. They do not certify a buildable structure.
+
+See the 19 December gallery for the photographic comparisons and credits.
+The procedural materials never load those photos.
+
+Viewer v412, 300 frames each at 1920 by 1080 on the shared RTX 4070
+SUPER desktop, default bench sun. P0 in the final ten samples per camera.
+These numbers cover the selected views only.
+
+| Camera | Wall fps | GPU p99 ms | Submit p99 ms |
+| --- | ---: | ---: | ---: |
+| sauna_walk | 172.27 | 6.623 | 7.683 |
+| walk_high | 284.39 | 2.843 | 4.765 |
+| run_west | 152.21 | 6.776 | 8.362 |
+| run_forest | 247.57 | 4.064 | 5.673 |
+| run_north | 381.31 | 2.935 | 3.972 |
+| run_deck | 135.52 | 8.297 | 9.958 |
