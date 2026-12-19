@@ -286,6 +286,9 @@ impl Camera {
             _ => &scene["cameras"][name],
         };
         assert!(pose.is_array(), "Unknown perspective camera {name}");
+        Self::from_pose(pose)
+    }
+    pub fn from_pose(pose: &Value) -> Self {
         let eye = point(&pose[0]);
         let dir = (point(&pose[1]) - eye).normalize();
         Self {

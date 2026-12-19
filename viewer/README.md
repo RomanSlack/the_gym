@@ -598,3 +598,10 @@ These numbers cover the selected views only.
 | run_forest | 247.57 | 4.064 | 5.673 |
 | run_north | 381.31 | 2.935 | 3.972 |
 | run_deck | 135.52 | 8.297 | 9.958 |
+
+For a continuous one-minute run, use
+`viewer/live --camera trail_run --utc 05:30 --size 1280x720 --clip run.mp4`
+with a fresh output filename. The camera follows the timber crossing and
+west trail for 200 m at 5 min/km. It uses distance along the actual deck
+and gravel centreline, a 1.63 m eye height and a level horizon. The gaze
+leads by about 7.3 m. The clip is silent and uses a steady running view.

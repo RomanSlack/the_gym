@@ -24,6 +24,18 @@ def landscape():
 
 
 class SiteTests(unittest.TestCase):
+    def test_trail_run_pace(self):
+        scene = json.loads((OUT/"live/scene.json").read_text())
+        track = scene["trail_run"]
+        self.assertEqual(len(track),60*60)
+        self.assertEqual(track[0],scene["cameras"]["trail_run"])
+        eye = np.array([shot[0] for shot in track])
+        speed = np.linalg.norm(np.diff(eye,axis=0),axis=1)*60
+        np.testing.assert_allclose(speed,1000/300,atol=.05)
+        aim = np.array([shot[1] for shot in track])-eye
+        yaw = np.unwrap(np.arctan2(aim[:,1],aim[:,0]))
+        self.assertLess(np.abs(np.diff(yaw)).max(),np.radians(.5))
+
     def test_trail_tread_and_crossings(self):
         features = json.loads((ROOT/"model/building.json").read_text())["site"]["features"]
         batches = [v.reshape(-1,7,12) for k,v in landscape() if k==50]

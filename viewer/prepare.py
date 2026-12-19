@@ -218,6 +218,24 @@ def solid_screens(elements):
             yield [axis,(x,y)[axis],[a,e["z"][0],b,e["z"][1]],holes]
 
 
+def trail_run(features):
+    """One minute at 5 min/km, across the gorge and north past Kulpen."""
+    from scipy.ndimage import gaussian_filter1d
+    ground = np.load(ROOT/"construction/out/finished_1m.npy",mmap_mode="r")
+    routes,bridges = site.paths(features,ground)
+    path = np.vstack([bridges[1][:-1],routes[0][0]])
+    distance = np.r_[0.,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]
+    # Carry extra samples through the filters so the camera never brakes
+    # at the ends. Look into bends while keeping the eye on the tread.
+    s = 14.+np.arange(-120,3600+360)/18.
+    line = np.stack([np.interp(s,distance,c) for c in path.T],axis=1)
+    eye = gaussian_filter1d(line,12,axis=0)[120:3720]
+    eye[:,2] += 1.63
+    aim = gaussian_filter1d(line,36,axis=0)[252:3852]
+    aim[:,2] += .47
+    return [[a,b,22] for a,b in zip(eye.round(5).tolist(),aim.round(5).tolist())]
+
+
 def scene_info():
     model = json.loads((ROOT / "model/building.json").read_text())
     geo = model["site"]["georef"]
@@ -289,7 +307,9 @@ def scene_info():
             continue
         normal = wall.get("face_normal", [0,0]) if wall["material"] == "mirror" else [0,0]
         panels.append([[*a,wall["z"][0]], [*b,wall["z"][1]], [*normal,0]])
-    return dict(screens=list(solid_screens(model["elements"])),
+    run = trail_run(model["site"]["features"])
+    shots["trail_run"] = run[0]
+    return dict(screens=list(solid_screens(model["elements"])),trail_run=run,
                 panels=panels, lat=lat, lon=lon, angle=90-azimuth, masl=model["project"]["datum"]["masl"],
                 water=model["site"]["water_level"], cameras=shots,
                 falls=site.inlets(model["site"]["ravine"]["stations"]))

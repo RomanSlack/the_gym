@@ -4,7 +4,8 @@ use super::{Mat4, Vec3, instance};
 // exclude cuttings, paths, structures and water. Heights come from the
 // terrain vertices in landscape.bin, including after a grade change.
 const SPRUCE: &[(i32, i32, f32)] = &[
-    (-10, 34, 0.534),
+    // Keep the spruce skirt beyond the west rail of the running bridge.
+    (-10, 37, 0.534),
     (-9, 37, 0.254),
     (-10, 40, 0.232),
     (-9, 43, 0.413),
@@ -29,7 +30,7 @@ const SPRUCE: &[(i32, i32, f32)] = &[
     (-16, 135, 0.83),
 ];
 const BUSH: &[(i32, i32, f32)] = &[
-    (-10, 34, 1.71),
+    (-10, 36, 1.71),
     (-9, 37, 1.8),
     (-8, 37, 0.84),
     (-10, 40, 1.58),

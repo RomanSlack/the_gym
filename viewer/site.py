@@ -1453,14 +1453,16 @@ def build(root, emit):
     # The forest and the Stage 6 meadow were planted before the bypass.
     output = emit
     def emit(v,ix,mats,batch_kind=None):
-        if mats is not None and batch_kind is None and v[0,11] in (3,10,11,38,39):
+        if mats is not None and batch_kind is None and v[0,11] in (3,10,11,26,38,39):
             pos = mats[:,:3,3]
             near = (pos[:,1]>-10)&((pos[:,2]<4.)|(pos[:,1]>63))
             clear = np.ones(len(pos),bool)
-            clear[near] = clearance.query(pos[near,:2],distance_upper_bound=1.2)[0]>.97
+            # A rotated metre-square grass patch can reach 71 cm past its root.
+            radius = 1.65 if v[0,11]==26 else .97
+            clear[near] = clearance.query(pos[near,:2],distance_upper_bound=radius)[0]>=radius
             x,y,z = pos.T
             beside = (y>4.3)&(y<92.)&(z<1.2)
-            clear[beside] &= abs(x[beside]-walk(y[beside]))>1.08
+            clear[beside] &= abs(x[beside]-walk(y[beside]))>radius+.11
             mats = mats[clear]
         output(v,ix,mats,batch_kind=batch_kind)
     wing_backfill(h,rv,site_plan["pads"],flags,water)

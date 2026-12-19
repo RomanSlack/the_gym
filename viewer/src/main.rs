@@ -249,13 +249,16 @@ fn headless(c: Config, data: &Value) {
             let fork = c.camera == "parking_fork";
             let tunnel = (fork || c.camera == "parking_ramp")
                 .then(|| Camera::from_shot(data, "parking_tunnel"));
-            let frames = if fork { 600 } else { 300 };
+            let run = (c.camera == "trail_run").then(|| data["trail_run"].as_array().unwrap());
+            let frames = run.map_or(if fork { 600 } else { 300 }, Vec::len);
             for i in 0..frames {
                 let mut pose = camera;
                 let u = i as f32 / (frames - 1) as f32;
                 let travel = if c.camera == "style_gorge" { 15. } else { 1.25 };
                 let ease = u * u * (3. - 2. * u);
-                if let Some(pass) = Camera::aerial(&c.camera, u) {
+                if let Some(track) = run {
+                    pose = Camera::from_pose(&track[i]);
+                } else if let Some(pass) = Camera::aerial(&c.camera, u) {
                     pose = pass;
                 } else if c.camera == "sauna_walk" {
                     pose.eye += Vec3::new(-0.3, 5., -0.02) * u;

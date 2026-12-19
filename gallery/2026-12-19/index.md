@@ -2,6 +2,8 @@
 
 ## Through the woods to Kulpen
 
+[One minute on the running trail](v414-forest-run.mp4) at 5 min/km, with a [frame preview](v414-review.jpg).
+
 * [Six reference photos](v406-trail-fieldnotes.jpg) and [photos beside live views](v410-trail-reference.jpg)
 * [Paving comparison at four distances](v407-stone-comparison.jpg), [9 m overhead](v407-walk_plan.png) and [25 m overhead](v407-walk_high.png)
 * [Before and after the trail work](v407-trail-comparison.jpg) and [later forest planting](v410-understory.jpg)
@@ -945,3 +947,25 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa411-1440x810-run_forest.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
 - qa411-1440x810-run_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
 - qa411-1440x810-review.jpg Live viewer evaluation at 1440x810, north trail and footbridge.
+- v413-forest-run.mp4 Live viewer. A continuous minute at 5 min/km over the gorge, across the sauna walk and into the forest, 1280 by 720 at 60 fps.
+- v413-review.jpg Evaluation frames every 2.5 s from the uninterrupted trail run.
+- v414-forest-run.mp4 Live viewer. A continuous minute at 5 min/km over the gorge, across the sauna walk and into the forest, 1280 by 720 at 60 fps.
+- v414-review.jpg Evaluation frames every 2.5 s from the uninterrupted trail run.
+- qa415-360x780-trail_run.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa415-360x780-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa415-360x780-review.jpg Live viewer evaluation at 360x780, start of trail run and sauna crossing.
+- qa415-390x844-trail_run.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa415-390x844-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa415-390x844-review.jpg Live viewer evaluation at 390x844, start of trail run and sauna crossing.
+- qa415-430x932-trail_run.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa415-430x932-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa415-430x932-review.jpg Live viewer evaluation at 430x932, start of trail run and sauna crossing.
+- qa415-768x1024-trail_run.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa415-768x1024-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa415-768x1024-review.jpg Live viewer evaluation at 768x1024, start of trail run and sauna crossing.
+- qa415-1024x768-trail_run.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa415-1024x768-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa415-1024x768-review.jpg Live viewer evaluation at 1024x768, start of trail run and sauna crossing.
+- qa415-1440x810-trail_run.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa415-1440x810-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- qa415-1440x810-review.jpg Live viewer evaluation at 1440x810, start of trail run and sauna crossing.
