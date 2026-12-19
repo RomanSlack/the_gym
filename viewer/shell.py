@@ -14,6 +14,8 @@ import tempfile
 import numpy as np
 import shapely as sh
 
+from viewer.room_layout import connector, room_item
+
 
 def material(name):
     if isinstance(name, tuple):
@@ -231,13 +233,13 @@ def build(root, emit):
     for f in model["furnishings"]:
         if f["kind"] == "den_stream" and f["id"] not in names:
             den_stream(mesh, root, f["z"], emit)
-        if f["id"] not in names and f.get("zone") in ("bridge", "deck"):
+        if f["id"] not in names and f["zone"] == "deck" and not connector(f):
             furnish(mesh, f)
     mesh.flush(emit)
 
 
 def furnish(mesh, f):
-    """Bridge lights use the exact rail and rung paths. Seating uses simpler joinery."""
+    """Simple seating and lights for the lower pool deck."""
     a = math.radians(f["rot_deg"])
     ux, uy = math.cos(a), math.sin(a)
     x, y = f["at"]
@@ -257,48 +259,7 @@ def furnish(mesh, f):
         mesh.prism(mat, [xy(radius*math.cos(t), radius*math.sin(t))
                          for t in np.arange(32)*math.tau/32], z+bottom, z+bottom+height)
 
-    if kind == "glass_floor":
-        box("glass", 0, 0, -.045, 1, 1, .045)
-        for side in (-.51,.51):
-            box(steel, side, 0, -f["depth"], .02, 1, f["depth"])
-            box(steel, 0, side, -f["depth"], 1.04, .02, f["depth"])
-    elif kind == "glass_fence":
-        box("glass", 0, 0, 0, length, .016, 1.2)
-        box(steel, 0, 0, 0, length, .065, .09)
-    elif kind == "floor_strip":
-        box(steel, 0, 0, 0, length, f["w"], .002)
-    elif kind == "slide_wall":
-        width = (length-.10)/f["n"]
-        mesh.prism(steel, [xy(i,j) for i,j in ((0,-.05),(length,-.05),(length,.05),(0,.05))],
-                   [z+2.74, z+2.74+f["rise"], z+2.74+f["rise"], z+2.74], z+f["head"])
-        for i in range(f["n"]):
-            if f["state"] == "closed":
-                u, v, w, d = .05+(i+.5)*width, 0, width-.004, .01
-            else:
-                start = .08 + min(i, f["n"]-i-1)*.045
-                u = start if i < f["n"]//2 else length-start
-                v, w, d = -width/2, .01, width-.004
-            base = f["rise"]*u/length + .012
-            box("glass", u, v, base+.04, w, d, 2.633)
-            for h in (base, base+2.673):
-                box(steel, u, v, h, max(.03,w), max(.03,d), .04)
-    elif kind == "laksetrappa":
-        for rail in f["rails"]:
-            for p,q in zip(rail, rail[1:]):
-                rod(mesh, "oak", (x,y,z), p, q, .032)
-        for p,q in f["rungs"]:
-            rod(mesh, "light", (x,y,z), p, q, .018)
-        for u,v,b,t in f["cables"]:
-            box(steel, u, v, b, .0024, .0024, t-b)
-    elif kind == "bridge_bench":
-        box("walnut", 0, 0, .39, length, .48, .06)
-        for side in (-1,1):
-            u = side*(length/2-.42)
-            box(steel, u, 0, 0, .012, .46, .012)
-            for v in (-.204,.204):
-                box(steel, u, v, 0, .012, .012, .39)
-        box("canvas", length/2-.55, 0, .45, .6, .44, .025)
-    elif kind in ("standing_table", "deck_table"):
+    if kind in ("standing_table", "deck_table"):
         h = f.get("h", 1.08 if kind == "standing_table" else .38)
         d = f.get("d", .7)
         disc("stone" if kind == "deck_table" else "oak", d/2, h-.04, .04)
@@ -447,6 +408,29 @@ ROOM_MATERIALS = {
     "line_white": (.78,.74,.64,.48,0,52), "led_free": (3.,2.45,1.75,.5,0,8),
     "star": (9.,7.6,5.9,.5,0,8),
     "painting": (1.,1.,1.,.58,0,32),
+    "glass_lowiron_ar": (.94,.98,.99,.055,0,7), "glass_satin_s": (.77,.8,.76,.59,0,7),
+    "glass_amber": (.25,.09,.026,.21,0,0), "sensor_glass": (.009,.013,.016,.1,.35,0),
+    "water_running": "water_sheet", "water_fall2": (.93,.94,.94,.018,0,7),
+    "leaf_green": (.071,.154,.042,.49,0,61),
+    "granite_honed": (.12,.116,.105,.31,0,2), "hewn_granite": "stone_split",
+    "stone_earth": (.24,.195,.164,.71,0,2), "tile_chalk": (.55,.50,.43,.55,0,2),
+    "riven_slate_v2": "slate_riven", "slate_riven_wf": "slate_riven",
+    "slate_honed_dark2": (.046,.049,.052,.31,0,2), "pebble_wet2": (.070,.061,.052,.21,0,2),
+    "painted_gypsum_box": "plaster", "plaster_warm": "plaster", "planter_soil": "black_sand",
+    "bag_canvas": (.13,.11,.082,.89,0,33), "cotton": (.65,.63,.58,.91,0,33),
+    "leather_cognac": (.19,.067,.022,.42,0,33), "locker_wool": (.17,.155,.13,.94,0,33),
+    "canvas_oat": (.52,.44,.33,.85,0,33), "towel_oat": (.56,.48,.37,.96,0,33),
+    "towel_white": (.76,.74,.69,.95,0,33), "wool_oat_seat": (.45,.39,.30,.95,0,33),
+    "robe_terry": (.63,.60,.53,.97,0,33), "robe_band": (.19,.18,.155,.83,0,33),
+    "shirt_merino": (.09,.108,.13,.93,0,33), "shoe_knit": (.2,.21,.18,.84,0,33),
+    "bottle_0": (.5,.42,.3,.3,0,0), "bottle_1": (.85,.83,.78,.3,0,0),
+    "paper_white": "canvas", "dryer_matte": "steel_dark", "birch_bark": "oak", "birch_end": "oak",
+    "robot_face": "steel_dark", "robot_eye": (.23,.55,.64,.45,0,8),
+    "uvc_glow": (.038,.032,.067,.5,0,8), "led_busy": (1.6,.09,.04,.5,0,8),
+    "led_green": (.06,1.1,.24,.5,0,8), "opal_cool": (1.63,1.59,1.52,.4,0,8),
+    "opal_oculus": (1.3,1.16,.91,.5,0,8), "opal_warm_floor": "light", "halo_warm": "light",
+    "plinth_glow": (2.5,1.8,1.05,.5,0,8), "locker_led": (3.,2.22,1.38,.5,0,8),
+    "counter_glow": (2.,1.48,.92,.5,0,8), "warm_glow": "light", "niche_glow": "light",
 }
 
 
@@ -470,10 +454,10 @@ def rooms(root, model, names, emit):
     """Reuse the original construction recipes once per architecture cache rebuild."""
     from PIL import Image
     items = {f["id"]: f for f in model["furnishings"]
-             if f["zone"] in ("reception", "cafe", "daycare", "garden") and f["kind"] != "light_only"
-             and f["id"] not in names}
+             if room_item(f) and (connector(f) or f["id"] not in names)}
     if not items:
         return
+    mirrors = []
     canvases = [f for f in items.values() if f["kind"] == "canvas_art"]
     image = Image.new("RGBA", (1024,2048))
     for row, canvas in enumerate(canvases):
@@ -489,30 +473,73 @@ def rooms(root, model, names, emit):
             for proto in json.loads(str(data["manifest"])):
                 transforms = []
                 for key in proto["ids"]:
-                    if key in names:
+                    if key not in items:
                         continue
                     f = items.pop(key)
                     a = math.radians(f["rot_deg"])
                     c, s = math.cos(a), math.sin(a)
                     x, y = f["at"]
-                    transforms.append([[c,-s,0,x],[s,c,0,y],[0,0,1,f["z"]],[0,0,0,1]])
+                    matrix = np.array([[c,-s,0,x],[s,c,0,y],[0,0,1,f["z"]],[0,0,0,1]])
+                    # The two decks and the crossing share a 120 mm rise.
+                    # Keep runners, furniture feet and flush glass on grade.
+                    if f["zone"] in ("deck","bridge") and f["kind"] in (
+                        "glass_floor","bridge_bench","deck_table","deck_sofa",
+                        "deck_chair","standing_table","blanket_basket","table_setting","floor_strip"
+                    ):
+                        pitch = math.atan2(.12,18.45)
+                        u,v = math.cos(pitch),math.sin(pitch)
+                        matrix[:3,:3] = np.array([[u,0,-v],[0,1,0],[v,0,u]]) @ matrix[:3,:3]
+                    transforms.append(matrix)
                 if not transforms:
                     continue
+                for a,b,n in proto.get("mirrors",[]):
+                    for matrix in transforms:
+                        m = np.array(matrix)[:3,:]
+                        mirrors.append([(m @ [*q,w]).tolist() for q,w in ((a,1),(b,1),(n,0))])
                 groups = {}
                 for tag, name in proto["meshes"]:
                     v, ix = data[tag+"v"], data[tag+"i"]
-                    if name.startswith(("felt_", "lino_")) and name != "felt_black":
+                    if name.startswith("stained2_"):
+                        _, colour, rank = name.split("_")
+                        rgb = json.loads(str(data["drum_glass"]))[colour]
+                        gain = (1., .72, .5)[int(rank)] * (.55-.12*int(rank))
+                        values = (*(c*gain for c in rgb),.2,0,8)
+                    elif name.startswith(("felt_", "lino_")) and name != "felt_black":
                         rgb = json.loads(str(data["palette"]))[name.split("_")[1]]
                         values = (*(c*.85 for c in rgb),.95,0,33) if name.startswith("felt_") else (*rgb,.45,0,52)
                     else:
                         values = material(ROOM_MATERIALS[name])
                     if name == "sod":
                         garden_sod(emit,v,ix,transforms)
-                    if name == "oak" and f["zone"] in ("daycare","garden"):
+                    if name == "oak" and (connector(f) or f["zone"] in ("daycare","garden")):
                         values = (.39,.238,.122,.54,0,55)
                     vertices = np.empty((len(v),12), np.float32)
                     vertices[:,:6] = v
                     vertices[:,6:] = values
+                    if proto["kind"] == "fossen" and name == "slate_honed_dark2":
+                        vertices[:,6:] = (.092,.087,.08,.32,0,59)
+                    if proto["kind"] == "shower_cell" and name == "tile_chalk":
+                        vertices[:,6:] = (.56,.503,.43,.39,0,60)
+                    if proto["kind"] == "vanity" and name == "stone":
+                        vertices[:,6:] = (.37,.34,.29,.32,0,58)
+                    if name == "leaf_green":
+                        h = np.clip((v[:,2]-.42)*3.1,0,1)
+                        vertices[:,6:9] *= (.44+1.14*h[:,None])
+                    if name == "sheepskin" and proto["kind"]=="bridge_bench":
+                        vertices[:,6:9] *= (.73+.44*np.clip((v[:,2:3]-.478)*68.,0,1))
+                        vertices[:,11] = 62
+                    if name == "glass" and proto["kind"]=="speed_gates":
+                        # Faces of the open wings run along local Y. A ray
+                        # along the edge travels farther in the laminate.
+                        face = np.where(v[:,1] < -.01, v[:,3], v[:,4])
+                        vertices[:,10] = 1. + (1.-np.abs(face))
+                    if name == "steel" and connector(f):
+                        vertices[:,6:] = (.063,.067,.071,.33,.56,0)
+                    if tag+"seed" in data:
+                        vertices[:,6:] = (.51,.327,.191,.48,0,57)
+                        vertices[:,10] = data[tag+"seed"]
+                    if proto["kind"] == "kilden" and name in ("riven_slate_v2","slate_riven_wf","hewn_granite"):
+                        vertices[:,6:] = (.37,.337,.29,.68,0,58)
                     if proto["kind"] == "foam_fortress" and name == "pad":
                         # Keep the receiver visible but out of the support depth map.
                         vertices[:,6:] = (.48,.43,.345,.95,0,33)
@@ -529,7 +556,9 @@ def rooms(root, model, names, emit):
                 # Rugs receive contact shadows. Lights must not occlude their own emitters.
                 support = proto["kind"] not in ("rug", "rug_round", "glass_lift", "downlight",
                                                 "ring_pendant", "gallery_spot", "wall_light", "floor_lamp",
-                                                "floor_track", "trike_loop", "swing_frame", "hopscotch", "star_ceiling", "cell_light")
+                                                "floor_track", "trike_loop", "swing_frame", "hopscotch", "star_ceiling", "cell_light",
+                                                "glass_floor", "floor_strip", "floor_grazer", "uvc_plate",
+                                                "floor_drain", "duckboard", "linear_light", "oculus", "slat_canopy")
                 for glass, parts in groups.items():
                     first = 0
                     for v, ix in parts:
@@ -546,3 +575,5 @@ def rooms(root, model, names, emit):
             size = (1024 >> level, 2048 >> level)
             out.write(image.resize(size, Image.Resampling.LANCZOS).tobytes())
     temp.replace(art)
+    temp.write_text(json.dumps(mirrors))
+    temp.replace(art.with_name("door_mirrors.json"))

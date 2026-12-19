@@ -368,7 +368,7 @@ def boot_bench(P, L=2.0):
     for sx in (-1, 0, 1):
         P.box(oak, (sx * (L / 2 - 0.04), 0, 0.22), (0.05, 0.4, 0.44))
     for sx in (-1, 1):
-        P.box(M["sheepskin"], (sx * L / 4, 0, 0.47), (0.6, 0.38, 0.025))
+        P.box(M["sheepskin"], (sx * L / 4, 0, .4675), (.6, .38, .025))
 
 
 def rug(P, size=(2.6, 3.0)):
@@ -942,8 +942,14 @@ def vanity(P, L=3.0, n=3, top=0.86):
     for x in xs:
         P.box(M["stone"], (x, 0.06, top - t / 2), (bw, 0.12, t))          # back strip
         P.box(M["stone"], (x, d - 0.04, top - t / 2), (bw, 0.08, t))      # front lip
-        P.box(M["stone"], (x, 0.24, top - t - 0.03), (bw, 0.3, 0.06))     # basin floor, 150 mm below the top
-        P.rod(M["steel"], (x, 0.0, top + 0.16), (x, 0.17, top + 0.16), 0.011, seg=12)        # spout
+        # The return covers the opening from 120 to 420 mm, including a
+        # small bearing under both lips so the bevels do not let light in.
+        P.box(M["stone"], (x, .27, top - t - .03), (bw + .008, .308, .06))
+        P.rod(M["steel"], (x, .27, top - t - .002), (x, .27, top - t + .002), .032, seg=24)
+        P.rod(M["steel"], (x, .27, top - t), (x, .27, top - t + .004), .026, seg=24)
+        P.rod(M["steel"], (x, 0., top + .16), (x, .012, top + .16), .032, seg=24)
+        P.rod(M["steel"], (x, 0., top + .16), (x, .232, top + .16), .012, seg=16)
+        P.rod(M["steel"], (x, .22, top + .16), (x, .22, top + .124), .011, seg=16)
         P.rod(M["steel"], (x + 0.12, 0.0, top + 0.16), (x + 0.12, 0.05, top + 0.16), 0.009, seg=10)  # lever
         _soap(P, x - 0.17, 0.0, top + 0.18)
     P.box(M["oak"], (0, 0.012, top + 0.25 + 0.52), (L + 0.03, 0.022, 1.04))   # oak frame behind the mirror
@@ -2932,9 +2938,12 @@ def speed_gates(P, cabs=(), lanes=(), open_=(), Lc=1.5, hc=0.98, wing=1.2):
             for yy in (-0.45, 0.45):
                 for zz in (0.35, 0.62):
                     P.box(sensor, (xf + sg * 0.004, yy, zz), (0.004, 0.05, 0.03))
-        wl = (x1 - x0) / 2 - 0.008
+        # Allow for the pivot offset plus 8 mm of clear space at the meeting edges.
+        wl = (x1 - x0) / 2 - 0.012 - 0.008
         for xp, sg in ((x0, 1), (x1, -1)):           # two glass wings, hubs on polished pivots in the cabinets
             P.cyl(M["brushed"], (xp + sg * 0.012, 0, 0.22), 0.016, wing - 0.2, seg=20)
+            for z in (.32, .88):
+                P.box(st, (xp + sg * .026, -.026 if is_open else 0., z), (.04, .065, .036))
             if is_open:                              # swung 90 deg towards the gym
                 P.box(M["glass"], (xp + sg * 0.03, -wl / 2 - 0.02, (0.25 + wing) / 2), (0.012, wl, wing - 0.25))
             else:
@@ -3102,7 +3111,41 @@ def bridge_bench(P, L=3.2):
         P.box(M["steel"], (x, 0, 0.006), (0.012, 0.46, 0.012))                         # runner
         for sy in (-1, 1):
             P.box(M["steel"], (x, sy * 0.204, 0.195), (0.012, 0.012, 0.37))
-    P.box(M["sheepskin"], (L / 2 - 0.55, 0.0, 0.462), (0.6, 0.44, 0.025))
+    # A soft irregular fleece edge with its underside on the plank.
+    b = P.bm(M["sheepskin"])
+    last = []
+    for radius, z in ((.92,.45), (1.,.459), (.96,.48), (.78,.484), (.43,.485)):
+        row = []
+        for i in range(72):
+            a = math.tau * i / 72
+            r = radius * (1. + .045 * math.cos(5*a) + .026 * math.sin(11*a) + .02 * math.cos(17*a))
+            x = L / 2 - .55 + .29 * r * math.cos(a)
+            y = .216 * r * math.sin(a) * (1. + .26 * math.sin(2*a))
+            row.append(b.verts.new((x, y, z + (z-.45) * .063 * math.sin(8*a))))
+        if last:
+            for j in range(len(row)):
+                b.faces.new((last[j-1],last[j],row[j],row[j-1]))
+        else:
+            b.faces.new(row[::-1])
+        last = row
+    b.faces.new(last)
+    # Short locks break the hard silhouette of the hide in close views.
+    # Sink their roots under the top, tapering down over the rounded rim.
+    rng = np.random.default_rng(503)
+    for a, r, twist, length in rng.uniform(size=(1750, 4)):
+        a *= math.tau
+        r = math.sqrt(r)
+        edge = 1. + .045 * math.cos(5*a) + .026 * math.sin(11*a) + .02 * math.cos(17*a)
+        x = L / 2 - .55 + .29 * edge * r * math.cos(a)
+        y = .216 * edge * r * math.sin(a) * (1. + .26 * math.sin(2*a))
+        z = .48 - .018 * max(0., (r-.94)/.06)
+        angle = a + 3. * (twist - .5)
+        u, v = math.cos(angle), math.sin(angle)
+        tip = b.verts.new((x+.012*u, y+.012*v, z+.008+.011*length))
+        root = [b.verts.new((x+.005*math.cos(t),y+.005*math.sin(t),z))
+                for t in (angle,angle+2.094,angle+4.189)]
+        for j in range(3):
+            b.faces.new((root[j-1],root[j],tip))
 
 
 def standing_table(P, d=0.7, h=1.08):
@@ -3312,7 +3355,7 @@ def kilden(P):
     # the trough: one hewn granite block to the floor, its basin honed
     _rough_block(P, hg, (0, -0.3, 0.475), (1.42, 0.46, 0.95), amp=0.012, seed=2.0, cuts=6, flat_top=True, front_amp=0.004)
     P.box(_honed_granite(), (0, -0.31, 0.951), (1.3, 0.36, 0.004))               # the honed basin rim + bed
-    P.box(film, (0.12, -0.31, 0.948), (1.0, 0.3, 0.004))                          # water standing in the basin
+    P.box(film, (0.12, -0.31, 0.954), (1.0, 0.3, 0.002))                          # water standing in the basin
     if src:
         P.box(film, (-0.05, src[1] + 0.004, src[0] - 0.05), (0.5, 0.004, 0.1))    # the water appearing from under the source stone
     # bottle filler (left): a blackened-steel spout out of the slate, over a grate
@@ -3445,11 +3488,32 @@ def _locker_inside(P, dx, r_in, a1, a2, depth=0.52, in_use=False, lit=False):
             P.box(M.setdefault("shoe_knit", bc.material("shoe_knit", (0.7, 0.7, 0.68), 0.8)), (tx, ty, 0.185), (0.085, 0.24, 0.07), rz=rz)
 
 
+def _locker_leaf(P, cx, cy, width, rz):
+    """A single connected oak board, hinge on local +X, recessed pull opposite."""
+    b = P.bm(M["oak"])
+    c, s = math.cos(rz), math.sin(rz)
+    def rim(y, left, right, low, high):
+        return [b.verts.new((cx+x*c-y*s, cy+x*s+y*c, z))
+                for x,z in ((left,low),(left,high),(right,high),(right,low))]
+    half = width / 2
+    pull = .035 - half
+    back = rim(-.01, -half, half, .1, 2.)
+    front = rim(.01, -half, half, .1, 2.)
+    lip = rim(.01, pull-.009, pull+.009, .94, 1.26)
+    base = rim(-.004, pull-.009, pull+.009, .94, 1.26)
+    for outer, inner in ((back,front),(front,lip),(lip,base)):
+        for j in range(4):
+            b.faces.new((outer[j-1], outer[j], inner[j], inner[j-1]))
+    b.faces.new(back[::-1])
+    b.faces.new(base)
+    P.box(M["felt"], (cx+pull*c+.003*s, cy+pull*s-.003*c, 1.10), (.014,.002,.315), rz=rz)
+
+
 def locker_hall(P, L=12.5, D=3.85, H=3.18, drums=(), r_in=1.35, r_out=1.9, mouth=1.2, n=18, slots=(), open_=((1, 4, False), (1, 12, True))):
     """The oak block of a changing room with three round locker rooms carved out of it. Outside: white-oiled oak flutes (35 @ 60) on
     black felt, a shadow plinth, floor to the ceiling. Each drum opens to the aisle through a full-height mouth with oak reveals; inside,
     18 full-height oak lockers on the curve (400 at the face), each with a finger-pull groove, a phone reader (the phone is the key,
-    as at the gates) and a small brass number; an oak band above the lockers to the ceiling, the oculus overhead. Towel-return slots in
+    as at the gates) and a small chip of the stained glass; an oak band above the lockers to the ceiling, the oculus overhead. Towel-return slots in
     the aisle face. Local: origin = the block's centre on the floor, +y = the aisle side, drums = their x along the block."""
     oak, felt = M["oak"], M["felt"]
     sensor = M.setdefault("sensor_glass", bc.material("sensor_glass", (0.01, 0.01, 0.012), 0.08))
@@ -3489,6 +3553,8 @@ def locker_hall(P, L=12.5, D=3.85, H=3.18, drums=(), r_in=1.35, r_out=1.9, mouth
         for k in range(n + 1):  # the dividers between the lockers (radial oak boards)
             ab = a0 + k * da; cb, sb = math.cos(ab), math.sin(ab); rr = r_in + 0.27
             P.box(oak, (dx + rr * cb, rr * sb, 1.075), (0.018, 0.54, 1.95), rz=ab + math.pi / 2)
+            # A felt stop on the exposed divider nose, behind the joint.
+            P.box(felt, (dx + (r_in - .001) * cb, (r_in - .001) * sb, 1.05), (.018, .002, 1.9), rz=ab + math.pi / 2)
         for k in range(n):
             a1, a2 = a0 + k * da + 0.002, a0 + (k + 1) * da - 0.002
             am = (a1 + a2) / 2; c = math.cos(am); s_ = math.sin(am)
@@ -3506,17 +3572,20 @@ def locker_hall(P, L=12.5, D=3.85, H=3.18, drums=(), r_in=1.35, r_out=1.9, mouth
                         break
                 drz = math.atan2(uy, ux); nx, ny = c * math.cos(th) - s_ * math.sin(th), c * math.sin(th) + s_ * math.cos(th)  # the inside face's normal
                 ox, oy = hx + ux * w / 2, hy + uy * w / 2
-                P.box(oak, (ox, oy, 0.1 + 1.9 / 2), (w, 0.02, 1.9), rz=drz)
+                _locker_leaf(P, ox, oy, w, drz + math.pi)
+                for z in (.26, 1.76):
+                    P.cyl(M["steel"], (hx, hy, z), .012, .076, seg=16)
                 P.box(M["mirror"], (ox + nx * 0.012, oy + ny * 0.012, 1.45), (0.22, 0.004, 0.42), rz=drz)
                 P.rod(M["steel"], (ox + nx * 0.011, oy + ny * 0.011, 1.15), (ox + nx * 0.05, oy + ny * 0.05, 1.18), 0.006, seg=6)
                 fx, fy = ox - nx * 0.011, oy - ny * 0.011
-                P.box(felt, (fx - ux * (w / 2 - 0.035), fy - uy * (w / 2 - 0.035), 1.1), (0.014, 0.004, 0.32), rz=drz)
                 P.box(sensor, (fx, fy, 1.42), (0.05, 0.004, 0.05), rz=drz)
                 P.box(glass[1], (fx, fy, 1.6), (0.03, 0.005, 0.03), rz=drz)
                 continue
-            P.box(oak, (cx - c * 0.01, cy - s_ * 0.01, 0.1 + 1.9 / 2), (w, 0.02, 1.9), rz=rz)                 # the door
+            # Chord width at the room face. Sizing at the back made the
+            # leaves intersect on the inside of the curve.
+            leaf = 2 * (r_in - 0.02) * math.tan(da / 2) - 0.004
+            _locker_leaf(P, cx - c * .01, cy - s_ * .01, leaf, rz)
             fx, fy = cx - c * 0.021, cy - s_ * 0.021                                                           # the door's room-side face
-            P.box(felt, (fx + math.cos(rz) * (w / 2 - 0.035), fy + math.sin(rz) * (w / 2 - 0.035), 1.1), (0.014, 0.004, 0.32), rz=rz)  # pull groove
             P.box(sensor, (fx, fy, 1.42), (0.05, 0.004, 0.05), rz=rz)                                          # the phone reader
             P.box(glass[1], (fx, fy, 1.6), (0.03, 0.005, 0.03), rz=rz)                                        # a chip of the room's glass
         P.ring(oak, (dx, 0), r_in - 0.02, r_in + 0.01, 2.02, H, a0=math.degrees(a0), a1=math.degrees(a0 + span), seg=120)
@@ -3540,11 +3609,40 @@ def round_seat(P, d=0.6):
     P.cyl(leather, (0, 0, 0.443), 0.022, 0.008, seg=24)
 
 
+def _trough_ferns(P, L, y):
+    """Bird's nest ferns. Each strap bends out from a shaded crown, its midrib below the blade edges."""
+    b = P.bm(_foliage())
+    rng = np.random.default_rng(int(L * 1000))
+    for x in np.linspace(-L / 2 + .16, L / 2 - .16, max(2, int(L / .21))):
+        plant = rng.uniform(.68, 1.1)
+        for i in range(13):
+            az = i * 2.39996 + rng.uniform(-.24, .24)
+            u, v = math.cos(az), math.sin(az)
+            h = plant * rng.uniform(.21, .4)
+            lean = .15 + .85 * i / 12
+            width = h * rng.uniform(.06, .11)
+            last = []
+            for j in range(11):
+                t = j / 10
+                r = (.009 + h * lean * .63 * t ** 1.4)
+                cx = x + r * u
+                cy = y + r * v * (.27 if v < 0 else .89)
+                z = .414 + h * t * (1.37 - lean * t)
+                half = width * (.06 + math.sin(math.pi * t) ** .65)
+                row = []
+                for s in (-1, 0, 1):
+                    curl = abs(s) * half * (.27 + .11 * math.sin(19 * t + az * s))
+                    row.append(b.verts.new((cx - s * half * v, cy + s * half * u, z + curl)))
+                if last:
+                    for k in (0,1):
+                        b.faces.new((last[k],row[k],row[k+1],last[k+1]))
+                last = row
+
+
 def wall_waterfall(P, L=1.6, d=0.3, h=3.18):
     """A wall waterfall (Roman: water flowing over the face of the wall from the ceiling, plants at the bottom; static for now): a
     face of cleft dark slate in a blackened-steel frame, a sheet of water running down it from a slot in a steel head at the ceiling
-    into a catch channel at the foot; in front of the channel an empty planter trough of honed granite with its soil, waiting for the
-    plants (they come at the very end). Origin = the unit's centre on the floor, -y = the wall."""
+    into a catch channel at the foot, behind a honed granite planter with a low row of ferns. Origin = the unit's centre on the floor, -y = the wall."""
     sl = M.setdefault("slate_riven_wf", bc.pbr_material("slate_riven_wf", "slate_floor_03", 0.7, box=True, tint=(0.7, 0.76, 0.82), sat=0.4, val=0.3, rough_add=0.08, piece_var=0.0))
     film = M.get("water_running")
     if film is None:
@@ -3571,10 +3669,11 @@ def wall_waterfall(P, L=1.6, d=0.3, h=3.18):
     P.box(M["felt"], (0, yb + 0.115, h - 0.105), (L - 0.12, 0.012, 0.01))
     P.box(st, (0, yb + 0.085, 0.09), (L - 0.08, 0.06, 0.18))                                # the catch channel
     P.box(film, (0, yb + 0.085, 0.181), (L - 0.12, 0.04, 0.002))
-    gr = _honed_granite(); pd = d - 0.12                                                    # the planter (empty: plants later)
+    gr = _honed_granite(); pd = d - 0.12                                                    # the planter
     P.box(gr, (0, yb + 0.12 + pd / 2, 0.21), (L - 0.04, pd, 0.42))
     soil = M.setdefault("planter_soil", bc.material("planter_soil", (0.05, 0.035, 0.025), 0.95))
-    P.box(soil, (0, yb + 0.12 + pd / 2, 0.405), (L - 0.1, pd - 0.05, 0.02))
+    P.box(soil, (0, yb + 0.12 + pd / 2, 0.411), (L - 0.1, pd - 0.05, 0.02))
+    _trough_ferns(P, L, yb + .12 + pd / 2)
     P.box(M["opal"], (0, yb + 0.12, h - 0.115), (L - 0.12, 0.012, 0.006))                 # a light under the head grazing the water
 
 
@@ -3632,14 +3731,15 @@ def shoe_cubbies(P, L=2.0, h=1.6, d=0.35):
     for i in range(nc):
         for j in range(nr):
             if rng.random() < 0.6:  # a pair: sole + upper + a heel counter
-                x0 = -L / 2 + (i + 0.5) * cw; z0 = j * h / nr + 0.01
+                x0 = -L / 2 + (i + 0.5) * cw; z0 = j * h / nr + .008
                 c = M["felt_" + COLOURS[int(rng.integers(0, 5))]]
                 for sx in (-0.055, 0.055):
                     P.box(M["rubber"], (x0 + sx, d / 2 + 0.02, z0 + 0.012), (0.09, 0.27, 0.022))
                     P.box(c, (x0 + sx, d / 2 + 0.04, z0 + 0.05), (0.085, 0.2, 0.06))
                     P.box(c, (x0 + sx, d / 2 - 0.08, z0 + 0.06), (0.08, 0.06, 0.08))
-    P.rod(M["brass"], (L / 2 + 0.01, d - 0.05, 1.3), (L / 2 + 0.04, d - 0.05, 1.32), 0.005, seg=6)   # a long oak shoe horn on a hook
-    P.box(M["walnut"], (L / 2 + 0.045, d - 0.05, 0.92), (0.012, 0.05, 0.75))
+    # Hang the shoe horn off the front stile, clear of the privacy screen.
+    P.rod(M["brass"], (L/2, d-.008, 1.29), (L/2, d+.044, 1.31), .005, seg=12)
+    P.box(M["walnut"], (L/2, d+.025, .925), (.038, .012, .75))
 
 
 def towel_shelf(P, L=1.0, h=1.8):
@@ -3700,6 +3800,18 @@ def _water_film():
     return film
 
 
+def _hose(P, start, end, drop):
+    """A hanging loop with vertical end tangents at the two fittings."""
+    a, b = Vector(start), Vector(end)
+    last = a
+    for i in range(1, 25):
+        t = i / 24
+        point = a.lerp(b, t * t * (3 - 2 * t))
+        point.z -= 4 * t * (1 - t) * drop
+        P.rod(M["brushed"], last, point, 0.0065, seg=8)
+        last = point
+
+
 def shower_cell(P, w=1.1, d=2.1, h=2.6, open_door=False, accessible=False):
     """A private shower (VISION wet rooms: oak boxes in the tall room, with a lid): the shower at the back (1.2 deep), a frosted glass
     screen, the dry part at the front with an oak bench, hooks and a towel ring; side walls tiled both faces, an oak lid at 2.6 with
@@ -3715,15 +3827,27 @@ def shower_cell(P, w=1.1, d=2.1, h=2.6, open_door=False, accessible=False):
     if not accessible:  # frosted screen between the shower and the dry part, an opening at one side
         P.box(M.setdefault("glass_satin_s", bc.arch_glass("glass_satin_s", rough=0.35)), (-0.12, ws, 1.05), (w - 0.3, 0.01, 2.0))
         P.box(st, (-0.12, ws, 2.06), (w - 0.3, 0.02, 0.02))                              # its top rail
-    P.box(st, (0, 0.04, 2.25), (0.3, 0.3, 0.012))                                       # rain head
-    P.rod(st, (0, 0.02, 2.4), (0, 0.04, 2.25), 0.012, seg=10)
+    P.box(st, (0, 0.23, 2.25), (0.3, 0.3, 0.012))                                       # rain head
+    P.rod(st, (0, 0, 2.39), (0, 0.23, 2.39), 0.012, seg=12)
+    P.rod(st, (0, 0.23, 2.39), (0, 0.23, 2.25), 0.012, seg=12)
     P.box(st, (w / 2 - 0.2, 0.012, 1.05), (0.16, 0.024, 0.1))                           # mixer
     P.rod(st, (w / 2 - 0.35, 0.02, 0.9), (w / 2 - 0.35, 0.02, 1.8), 0.01, seg=10)       # rail
-    P.rod(st, (w / 2 - 0.35, 0.05, 1.5), (w / 2 - 0.35, 0.06, 1.72), 0.018, seg=12)     # hand shower
+    rail = w / 2 - 0.35
+    for z in (0.94, 1.76):
+        P.rod(st, (rail, 0, z), (rail, 0.02, z), 0.018, seg=12)
+    P.rod(st, (rail, 0.02, 1.54), (rail, 0.075, 1.54), 0.024, seg=16)
+    P.rod(st, (rail, 0.075, 1.5), (rail, 0.09, 1.72), 0.018, seg=12)
+    P.rod(st, (rail, 0.09, 1.72), (rail, 0.12, 1.71), 0.046, seg=20)
+    for x in (rail+0.105, rail+0.195):
+        P.rod(M["brushed"], (x, 0.024, 1.05), (x, 0.055, 1.05), 0.025)
+    P.rod(st, (rail+0.15, 0.012, 1.01), (rail+0.15, 0.046, 1.01), 0.013)
+    _hose(P, (rail, 0.075, 1.5), (rail+0.15, 0.046, 1.01), 0.69)     # hand shower
     P.box(M["felt"], (-w / 2 + 0.3, 0.004, 1.2), (0.3, 0.008, 0.25))                    # soap niche
     P.box(st, (0, 0.12, 0.002), (w - 0.2, 0.05, 0.004))                                 # linear drain
     yb = (ws + d) / 2
     if accessible:
+        for y in (0.34, 0.66):
+            P.rod(st, (-w / 2 + 0.025, y, 0.2), (-w / 2 + 0.36, y, 0.46), 0.02)
         P.box(oak, (-w / 2 + 0.25, 0.5, 0.48), (0.45, 0.45, 0.04))                       # fold-down seat
         P.rod(st, (w / 2 - 0.04, 0.3, 0.85), (w / 2 - 0.04, 1.6, 0.85), 0.016, seg=12)  # grab rails
         P.rod(st, (-w / 2 + 0.04, 0.2, 0.85), (-w / 2 + 0.04, 0.2, 1.6), 0.016, seg=12)
@@ -3821,11 +3945,17 @@ def fossen(P, w=2.4, d=2.1, h=2.6, H=3.05):
         wv.inputs["Distortion"].default_value = 6.0; L_.new(tc_.outputs["Object"], wv.inputs["Vector"])
         bp_ = N_.new("ShaderNodeBump"); bp_.inputs["Strength"].default_value = 0.8
         L_.new(wv.outputs["Fac"], bp_.inputs["Height"]); L_.new(bp_.outputs[0], N_["Principled BSDF"].inputs["Normal"])
-    P.box(fall, (-0.35, 0.16, 1.15), (0.95, 0.006, 2.3))                                 # the sheet of water falling from it
+    P.box(fall, (-0.35, 0.148, 1.15), (0.95, 0.006, 2.3))                                 # the sheet of water falling from it
     P.box(film, (-0.35, 0.3, 0.008), (1.0, 0.3, 0.002))                                  # the pebbles are wet where it lands
     P.box(st, (0.55, 0.9, 2.5), (0.6, 0.6, 0.02))                                       # rain head, set into the lid
-    P.rod(st, (w / 2 - 0.08, 0.6, 2.35), (w / 2 - 0.45, 0.6, 2.35), 0.012, seg=10)        # the cold bucket's arm
-    P.cyl(M["oak"], (w / 2 - 0.45, 0.6, 2.1), 0.17, 0.22, seg=24, r2=0.19)              # the pail
+    P.rod(st, (0.55, 0.9, 2.51), (0.55, 0.9, h), 0.019, seg=16)
+    P.rod(st, (w / 2, 0.6, 2.35), (w / 2 - 0.45, 0.6, 2.35), 0.018, seg=16)        # the cold bucket's arm
+    cx = w / 2 - 0.45
+    P.rod(st, (cx, 0.395, 2.35), (cx, 0.805, 2.35), 0.012)
+    for side in (-1, 1):
+        P.rod(st, (cx, 0.6 + side * 0.205, 2.35), (cx, 0.6 + side * 0.186, 2.185), 0.009)
+    P.cyl(M["oak"], (cx, 0.6, 2.1), 0.19, 0.018, seg=40)
+    P.ring(M["oak"], (cx, 0.6), 0.17, 0.19, 2.118, 2.32, seg=40)              # the pail
     P.ring(M["steel"], (w / 2 - 0.45, 0.6), 0.185, 0.195, 2.17, 2.2, seg=40)
     P.rod(st, (w / 2 - 0.3, 0.6, 2.1), (w / 2 - 0.3, 0.6, 1.7), 0.004, seg=6)             # its pull
     P.ring(M["brass"], (w / 2 - 0.3, 0.6), 0.025, 0.035, 1.68, 1.7, seg=24)
@@ -3841,13 +3971,17 @@ def wash_place(P, w=0.9, d=1.0):
     sl = M.setdefault("slate_riven_wf", bc.pbr_material("slate_riven_wf", "slate_floor_03", 0.7, box=True, tint=(0.7, 0.76, 0.82), sat=0.4, val=0.3, rough_add=0.08, piece_var=0.0))
     oak, st = M["oak"], M["steel"]
     P.box(sl, (0, 0.11, 0.62), (w - 0.06, 0.22, 0.04))
-    P.box(M["mirror"], (0, 0.006, 1.15), (0.36, 0.004, 0.42))
-    P.box(st, (0.25, 0.015, 0.82), (0.12, 0.03, 0.08))
-    P.rod(st, (-0.25, 0.02, 0.85), (-0.25, 0.05, 1.0), 0.018, seg=12)
+    P.box(M["mirror"], (0, 0.024, 1.15), (0.36, 0.004, 0.42))
+    P.box(st, (0.25, 0.046, 0.82), (0.12, 0.048, 0.08))
+    P.rod(st, (-0.25, 0.022, 0.9), (-0.25, 0.075, 0.9), 0.022)
+    P.rod(st, (-0.25, 0.075, 0.85), (-0.25, 0.09, 1.0), 0.018, seg=12)
+    P.rod(st, (-0.25, 0.09, 1.0), (-0.25, 0.115, 0.992), 0.04)
+    _hose(P, (-0.25, 0.075, 0.85), (0.25, 0.046, 0.78), 0.12)
     for k, c in enumerate(((0.5, 0.42, 0.3), (0.85, 0.83, 0.78))):
         P.cyl(bc.material(f"bottle_{k}", c, 0.3), (-0.12 + k * 0.08, 0.12, 0.64), 0.025, 0.16, seg=12)
     P.cyl(oak, (0.05, 0.45, 0.0), 0.16, 0.34, seg=24, r2=0.15)                          # the stool
-    P.cyl(oak, (-0.25, 0.4, 0.0), 0.13, 0.2, seg=24, r2=0.15)                           # the bucket
+    P.cyl(oak, (-0.25, 0.4, 0.0), 0.15, 0.014, seg=32)
+    P.ring(oak, (-0.25, 0.4), 0.136, 0.15, 0.014, 0.2, seg=32)                           # the bucket
     P.ring(st, (-0.25, 0.4), 0.145, 0.152, 0.17, 0.19, seg=32)
     for sx in (-1, 1):  # a low slatted oak screen between places (seated privacy; light and air pass)
         for k in range(7):
@@ -4011,13 +4145,14 @@ def slat_canopy(P, L=9.7, W=4.9, z=3.05, pitch=0.12, hang=1.4):
     steel cross bearers hung from the soffit. The clerestory daylight still comes in, but filtered and dappled (light through
     trees), and the tall wet room gets an intimate height over the bathers. Origin = the room's centre on the floor."""
     oak, st = M["oak"], M["steel"]
-    y = -W / 2 + pitch / 2
-    while y < W / 2:
+    # Leave the wall channels and their diffusers outside the canopy.
+    y = -W / 2 + pitch
+    while y <= W / 2 - .09:
         P.box(oak, (0, y, z + 0.03), (L - 0.04, 0.04, 0.06)); y += pitch
     nb = max(2, int(L / 1.8)) + 1
     for k in range(nb):
         x = -L / 2 + 0.3 + k * (L - 0.6) / (nb - 1)
-        P.box(st, (x, 0, z + 0.075), (0.04, W - 0.04, 0.03))
+        P.box(st, (x, 0, z + 0.075), (0.04, W - 0.18, 0.03))
         for sy in (-1, 1):
             P.rod(st, (x, sy * (W / 2 - 0.4), z + 0.09), (x, sy * (W / 2 - 0.4), z + 0.09 + hang), 0.005, seg=6)
 

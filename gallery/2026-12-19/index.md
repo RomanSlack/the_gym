@@ -1250,3 +1250,264 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa459-1440x810-dc_wool.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 1440x810.
 - qa459-1440x810-dc_fort.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 1440x810.
 - qa459-1440x810-review.jpg Live viewer evaluation at 1440x810, daycare cushions and foam blocks.
+- v461-br_gates.png Live bridge, gallery and locker route, br_gates, 12:30 UTC, 1152x648.
+- v461-br_axis.png Live bridge, gallery and locker route, br_axis, 12:30 UTC, 1152x648.
+- v461-br_glass.png Live bridge, gallery and locker route, br_glass, 12:30 UTC, 1152x648.
+- v461-gal_from_bridge.png Live bridge, gallery and locker route, gal_from_bridge, 12:30 UTC, 1152x648.
+- v461-lk_m_entry.png Live bridge, gallery and locker route, lk_m_entry, 12:30 UTC, 1152x648.
+- v461-lk_m_aisle.png Live bridge, gallery and locker route, lk_m_aisle, 12:30 UTC, 1152x648.
+- v461-lk_w_aisle.png Live bridge, gallery and locker route, lk_w_aisle, 12:30 UTC, 1152x648.
+- v461-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 12:30 UTC, 1152x648.
+- v461-lk_m_shower.png Live bridge, gallery and locker route, lk_m_shower, 12:30 UTC, 1152x648.
+- v461-lk_m_groom.png Live bridge, gallery and locker route, lk_m_groom, 12:30 UTC, 1152x648.
+- v462-br_gates.png Live bridge, gallery and locker route, br_gates, 12:30 UTC, 1280x720.
+- v462-br_axis.png Live bridge, gallery and locker route, br_axis, 12:30 UTC, 1280x720.
+- v462-gal_from_bridge.png Live bridge, gallery and locker route, gal_from_bridge, 12:30 UTC, 1280x720.
+- v462-gal_kilden.png Live bridge, gallery and locker route, gal_kilden, 12:30 UTC, 1280x720.
+- v462-lk_m_aisle.png Live bridge, gallery and locker route, lk_m_aisle, 12:30 UTC, 1280x720.
+- v462-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 12:30 UTC, 1280x720.
+- v462-lk_m_groom.png Live bridge, gallery and locker route, lk_m_groom, 12:30 UTC, 1280x720.
+- v462-lk_m_water.png Live bridge, gallery and locker route, lk_m_water, 12:30 UTC, 1280x720.
+- v462-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 12:30 UTC, 1280x720.
+- v462-lk_m_shower.png Live bridge, gallery and locker route, lk_m_shower, 12:30 UTC, 1280x720.
+- v462-lk_w_drum.png Live bridge, gallery and locker route, lk_w_drum, 12:30 UTC, 1280x720.
+- v462-lk_w_wash.png Live bridge, gallery and locker route, lk_w_wash, 12:30 UTC, 1280x720.
+- v462-br_open.png Live bridge, gallery and locker route, br_open, 12:30 UTC, 1280x720.
+- v462-br_glass.png Live bridge, gallery and locker route, br_glass, 12:30 UTC, 1280x720.
+- v463-br_axis.png Live bridge, gallery and locker route, br_axis, 12:30 UTC, 1280x720.
+- v463-gal_from_bridge.png Live bridge, gallery and locker route, gal_from_bridge, 12:30 UTC, 1280x720.
+- v463-gal_kilden.png Live bridge, gallery and locker route, gal_kilden, 12:30 UTC, 1280x720.
+- v463-lk_m_mouth.png Live bridge, gallery and locker route, lk_m_mouth, 12:30 UTC, 1280x720.
+- v463-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 12:30 UTC, 1280x720.
+- v463-lk_m_locker_use.png Live bridge, gallery and locker route, lk_m_locker_use, 12:30 UTC, 1280x720.
+- v463-lk_m_aisle.png Live bridge, gallery and locker route, lk_m_aisle, 12:30 UTC, 1280x720.
+- v463-lk_m_groom.png Live bridge, gallery and locker route, lk_m_groom, 12:30 UTC, 1280x720.
+- v463-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 12:30 UTC, 1280x720.
+- v463-lk_m_fossen.png Live bridge, gallery and locker route, lk_m_fossen, 12:30 UTC, 1280x720.
+- locker-mouth-photo-study.png AI-generated lighting reference from v463-lk_m_mouth, evaluation only. The actual mirror is shorter.
+- bridge-photo-study.png AI-generated photographic reference from v463-br_axis. Evaluation only, studying sun penetration and floor sheen.
+- v464-lk_m_mouth.png Live bridge, gallery and locker route, lk_m_mouth, 12:30 UTC, 1280x720.
+- v464-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 12:30 UTC, 1280x720.
+- v464-lk_m_locker_use.png Live bridge, gallery and locker route, lk_m_locker_use, 12:30 UTC, 1280x720.
+- v464-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 12:30 UTC, 1280x720.
+- v464-gal_kilden.png Live bridge, gallery and locker route, gal_kilden, 12:30 UTC, 1280x720.
+- v464-br_axis.png Live bridge, gallery and locker route, br_axis, 12:30 UTC, 1280x720.
+- v465-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1152x648.
+- v465-br_arrival.png Live bridge, gallery and locker route, br_arrival, 05:30 UTC, 1152x648.
+- v465-br_bench.png Live bridge, gallery and locker route, br_bench, 05:30 UTC, 1152x648.
+- v466-br_axis.png Live bridge, gallery and locker route, br_axis, 15:50 UTC, 1152x648.
+- v466-br_arrival.png Live bridge, gallery and locker route, br_arrival, 15:50 UTC, 1152x648.
+- v466-br_bench.png Live bridge, gallery and locker route, br_bench, 15:50 UTC, 1152x648.
+- v467-br_axis.png Live bridge, gallery and locker route, br_axis, 18:20 UTC, 1152x648.
+- v467-br_arrival.png Live bridge, gallery and locker route, br_arrival, 18:20 UTC, 1152x648.
+- v467-br_bench.png Live bridge, gallery and locker route, br_bench, 18:20 UTC, 1152x648.
+- v468-br_axis.png Live bridge, gallery and locker route, br_axis, 08:15 UTC, 1152x648.
+- v468-br_arrival.png Live bridge, gallery and locker route, br_arrival, 08:15 UTC, 1152x648.
+- v468-br_bench.png Live bridge, gallery and locker route, br_bench, 08:15 UTC, 1152x648.
+- v469-br_gates.png Live bridge, gallery and locker route, br_gates, 05:30 UTC, 1152x648.
+- v469-br_from_cafe.png Live bridge, gallery and locker route, br_from_cafe, 05:30 UTC, 1152x648.
+- v469-br_glass_down.png Live bridge, gallery and locker route, br_glass_down, 05:30 UTC, 1152x648.
+- v469-br_glass.png Live bridge, gallery and locker route, br_glass, 05:30 UTC, 1152x648.
+- v469-br_to_deck.png Live bridge, gallery and locker route, br_to_deck, 05:30 UTC, 1152x648.
+- v469-br_to_cafe.png Live bridge, gallery and locker route, br_to_cafe, 05:30 UTC, 1152x648.
+- v469-gal_from_bridge.png Live bridge, gallery and locker route, gal_from_bridge, 05:30 UTC, 1152x648.
+- v469-gal_basin.png Live bridge, gallery and locker route, gal_basin, 05:30 UTC, 1152x648.
+- v469-lk_m_aisle.png Live bridge, gallery and locker route, lk_m_aisle, 05:30 UTC, 1152x648.
+- v469-lk_m_groom.png Live bridge, gallery and locker route, lk_m_groom, 05:30 UTC, 1152x648.
+- v469-lk_m_fossen.png Live bridge, gallery and locker route, lk_m_fossen, 05:30 UTC, 1152x648.
+- v469-lk_m_shower.png Live bridge, gallery and locker route, lk_m_shower, 05:30 UTC, 1152x648.
+- v469-lk_m_falls.png Live bridge, gallery and locker route, lk_m_falls, 05:30 UTC, 1152x648.
+- v469-lk_m_locker_open.png Live bridge, gallery and locker route, lk_m_locker_open, 05:30 UTC, 1152x648.
+- v469-lk_m_seat.png Live bridge, gallery and locker route, lk_m_seat, 05:30 UTC, 1152x648.
+- v469-lk_w_aisle.png Live bridge, gallery and locker route, lk_w_aisle, 05:30 UTC, 1152x648.
+- v469-lk_w_drum.png Live bridge, gallery and locker route, lk_w_drum, 05:30 UTC, 1152x648.
+- v469-lk_w_wash.png Live bridge, gallery and locker route, lk_w_wash, 05:30 UTC, 1152x648.
+- v469-lk_w_wc.png Live bridge, gallery and locker route, lk_w_wc, 05:30 UTC, 1152x648.
+- v469-lk_m_wc.png Live bridge, gallery and locker route, lk_m_wc, 05:30 UTC, 1152x648.
+- v470-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1280x720.
+- v470-br_arrival.png Live bridge, gallery and locker route, br_arrival, 05:30 UTC, 1280x720.
+- v470-br_gates.png Live bridge, gallery and locker route, br_gates, 05:30 UTC, 1280x720.
+- v470-br_glass.png Live bridge, gallery and locker route, br_glass, 05:30 UTC, 1280x720.
+- v470-br_glass_down.png Live bridge, gallery and locker route, br_glass_down, 05:30 UTC, 1280x720.
+- v470-br_bench.png Live bridge, gallery and locker route, br_bench, 05:30 UTC, 1280x720.
+- v470-br_to_cafe.png Live bridge, gallery and locker route, br_to_cafe, 05:30 UTC, 1280x720.
+- v470-lk_m_fossen.png Live bridge, gallery and locker route, lk_m_fossen, 05:30 UTC, 1280x720.
+- v470-lk_m_mouth.png Live bridge, gallery and locker route, lk_m_mouth, 05:30 UTC, 1280x720.
+- v470-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 05:30 UTC, 1280x720.
+- v470-lk_w_drum.png Live bridge, gallery and locker route, lk_w_drum, 05:30 UTC, 1280x720.
+- v470-lk_m_shower.png Live bridge, gallery and locker route, lk_m_shower, 05:30 UTC, 1280x720.
+- v471-lk_m_mouth.png Live bridge, gallery and locker route, lk_m_mouth, 05:30 UTC, 1280x720.
+- v471-lk_m_hinge.png Live bridge, gallery and locker route, lk_m_hinge, 05:30 UTC, 1280x720.
+- v471-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 05:30 UTC, 1280x720.
+- v471-lk_m_locker_use.png Live bridge, gallery and locker route, lk_m_locker_use, 05:30 UTC, 1280x720.
+- v471-lk_m_millwork.png Live bridge, gallery and locker route, lk_m_millwork, 05:30 UTC, 1280x720.
+- v471-lk_m_onsen.png Live bridge, gallery and locker route, lk_m_onsen, 05:30 UTC, 1280x720.
+- v471-lk_m_rinse.png Live bridge, gallery and locker route, lk_m_rinse, 05:30 UTC, 1280x720.
+- v471-lk_m_bucket.png Live bridge, gallery and locker route, lk_m_bucket, 05:30 UTC, 1280x720.
+- v471-lk_m_fossen.png Live bridge, gallery and locker route, lk_m_fossen, 05:30 UTC, 1280x720.
+- v471-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 05:30 UTC, 1280x720.
+- v471-lk_m_groom.png Live bridge, gallery and locker route, lk_m_groom, 05:30 UTC, 1280x720.
+- v471-br_gates.png Live bridge, gallery and locker route, br_gates, 05:30 UTC, 1280x720.
+- v471-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1280x720.
+- v471-br_bench.png Live bridge, gallery and locker route, br_bench, 05:30 UTC, 1280x720.
+- v471-gal_kilden.png Live bridge, gallery and locker route, gal_kilden, 05:30 UTC, 1280x720.
+- v471-lk_w_aisle.png Live bridge, gallery and locker route, lk_w_aisle, 05:30 UTC, 1280x720.
+- v471-lk_w_drum.png Live bridge, gallery and locker route, lk_w_drum, 05:30 UTC, 1280x720.
+- v471-lk_w_wc.png Live bridge, gallery and locker route, lk_w_wc, 05:30 UTC, 1280x720.
+- wash-photo-study.png Generated lighting and wet-stone reference from v471-lk_m_wash. Evaluation only.
+- v472-lk_m_trough.png Live bridge, gallery and locker route, lk_m_trough, 05:30 UTC, 1280x720.
+- v472-lk_m_falls.png Live bridge, gallery and locker route, lk_m_falls, 05:30 UTC, 1280x720.
+- v472-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 05:30 UTC, 1280x720.
+- v472-lk_m_onsen.png Live bridge, gallery and locker route, lk_m_onsen, 05:30 UTC, 1280x720.
+- v472-lk_m_mouth.png Live bridge, gallery and locker route, lk_m_mouth, 05:30 UTC, 1280x720.
+- v472-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 05:30 UTC, 1280x720.
+- v472-lk_m_millwork.png Live bridge, gallery and locker route, lk_m_millwork, 05:30 UTC, 1280x720.
+- v472-lk_m_bucket.png Live bridge, gallery and locker route, lk_m_bucket, 05:30 UTC, 1280x720.
+- v472-lk_m_screen.png Live bridge, gallery and locker route, lk_m_screen, 05:30 UTC, 1280x720.
+- v472-lk_m_vanity.png Live bridge, gallery and locker route, lk_m_vanity, 05:30 UTC, 1280x720.
+- v472-lk_m_rinse.png Live bridge, gallery and locker route, lk_m_rinse, 05:30 UTC, 1280x720.
+- v472-br_fleece.png Live bridge, gallery and locker route, br_fleece, 05:30 UTC, 1280x720.
+- v472-br_reader.png Live bridge, gallery and locker route, br_reader, 05:30 UTC, 1280x720.
+- v472-br_gates.png Live bridge, gallery and locker route, br_gates, 05:30 UTC, 1280x720.
+- v472-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1280x720.
+- v472-lk_w_wash.png Live bridge, gallery and locker route, lk_w_wash, 05:30 UTC, 1280x720.
+- v472-lk_w_drum.png Live bridge, gallery and locker route, lk_w_drum, 05:30 UTC, 1280x720.
+- v472-gal_from_bridge.png Live bridge, gallery and locker route, gal_from_bridge, 05:30 UTC, 1280x720.
+- v473-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1280x720.
+- v473-lk_m_vanity.png Live bridge, gallery and locker route, lk_m_vanity, 05:30 UTC, 1280x720.
+- v473-lk_m_groom.png Live bridge, gallery and locker route, lk_m_groom, 05:30 UTC, 1280x720.
+- v473-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 05:30 UTC, 1280x720.
+- v473-lk_w_wash.png Live bridge, gallery and locker route, lk_w_wash, 05:30 UTC, 1280x720.
+- v473-lk_m_falls.png Live bridge, gallery and locker route, lk_m_falls, 05:30 UTC, 1280x720.
+- v473-lk_m_trough.png Live bridge, gallery and locker route, lk_m_trough, 05:30 UTC, 1280x720.
+- v473-lk_m_millwork.png Live bridge, gallery and locker route, lk_m_millwork, 05:30 UTC, 1280x720.
+- v473-br_reader.png Live bridge, gallery and locker route, br_reader, 05:30 UTC, 1280x720.
+- v473-br_glass_down.png Live bridge, gallery and locker route, br_glass_down, 05:30 UTC, 1280x720.
+- v473-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 05:30 UTC, 1280x720.
+- v474-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1280x720.
+- v474-br_glass_down.png Live bridge, gallery and locker route, br_glass_down, 05:30 UTC, 1280x720.
+- v474-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 05:30 UTC, 1280x720.
+- v475-lk_m_millwork.png Live bridge, gallery and locker route, lk_m_millwork, 05:30 UTC, 1280x720.
+- v475-lk_m_hinge.png Live bridge, gallery and locker route, lk_m_hinge, 05:30 UTC, 1280x720.
+- v475-lk_m_mouth.png Live bridge, gallery and locker route, lk_m_mouth, 05:30 UTC, 1280x720.
+- v475-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 05:30 UTC, 1280x720.
+- v475-lk_m_locker_use.png Live bridge, gallery and locker route, lk_m_locker_use, 05:30 UTC, 1280x720.
+- v475-lk_m_groom.png Live bridge, gallery and locker route, lk_m_groom, 05:30 UTC, 1280x720.
+- v475-lk_m_fossen.png Live bridge, gallery and locker route, lk_m_fossen, 05:30 UTC, 1280x720.
+- v475-br_reader.png Live bridge, gallery and locker route, br_reader, 05:30 UTC, 1280x720.
+- v475-br_gates.png Live bridge, gallery and locker route, br_gates, 05:30 UTC, 1280x720.
+- v475-br_fleece.png Live bridge, gallery and locker route, br_fleece, 05:30 UTC, 1280x720.
+- v475-br_to_deck.png Live bridge, gallery and locker route, br_to_deck, 05:30 UTC, 1280x720.
+- v475-br_open.png Live bridge, gallery and locker route, br_open, 05:30 UTC, 1280x720.
+- v475-br_stack.png Live bridge, gallery and locker route, br_stack, 05:30 UTC, 1280x720.
+- v475-gal_floor.png Live bridge, gallery and locker route, gal_floor, 05:30 UTC, 1280x720.
+- v475-gal_south.png Live bridge, gallery and locker route, gal_south, 05:30 UTC, 1280x720.
+- v475-lk_w_aisle.png Live bridge, gallery and locker route, lk_w_aisle, 05:30 UTC, 1280x720.
+- v475-br_track_s.png Live bridge, gallery and locker route, br_track_s, 05:30 UTC, 1280x720.
+- v475-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1280x720.
+- v475-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 05:30 UTC, 1280x720.
+- v475-connector-tour.mp4 Live viewer, connector-tour, 1080p60, 46.5 seconds at 05:30 UTC.
+- v475-connector-tour-review.jpg Evaluation contact sheet from the live viewer connector-tour, one frame per second.
+- v476-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1280x720.
+- v476-lk_m_mouth.png Live bridge, gallery and locker route, lk_m_mouth, 05:30 UTC, 1280x720.
+- v476-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 05:30 UTC, 1280x720.
+- v476-lk_m_millwork.png Live bridge, gallery and locker route, lk_m_millwork, 05:30 UTC, 1280x720.
+- v476-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 05:30 UTC, 1280x720.
+- v476-lk_m_vanity.png Live bridge, gallery and locker route, lk_m_vanity, 05:30 UTC, 1280x720.
+- v476-lk_w_aisle.png Live bridge, gallery and locker route, lk_w_aisle, 05:30 UTC, 1280x720.
+- v476-lk_w_drum.png Live bridge, gallery and locker route, lk_w_drum, 05:30 UTC, 1280x720.
+- v476-lk_w_wash.png Live bridge, gallery and locker route, lk_w_wash, 05:30 UTC, 1280x720.
+- v476-br_to_deck.png Live bridge, gallery and locker route, br_to_deck, 05:30 UTC, 1280x720.
+- v476-br_arrival.png Live bridge, gallery and locker route, br_arrival, 05:30 UTC, 1280x720.
+- v477-lk_m_shoe.png Live bridge, gallery and locker route, lk_m_shoe, 05:30 UTC, 1280x720.
+- v477-lk_m_groom.png Live bridge, gallery and locker route, lk_m_groom, 05:30 UTC, 1280x720.
+- v477-lk_w_wc.png Live bridge, gallery and locker route, lk_w_wc, 05:30 UTC, 1280x720.
+- v477-lk_m_wc.png Live bridge, gallery and locker route, lk_m_wc, 05:30 UTC, 1280x720.
+- v477-lk_w_wash.png Live bridge, gallery and locker route, lk_w_wash, 05:30 UTC, 1280x720.
+- v477-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 05:30 UTC, 1280x720.
+- v477-gal_entries.png Live bridge, gallery and locker route, gal_entries, 05:30 UTC, 1280x720.
+- v477-br_to_cafe.png Live bridge, gallery and locker route, br_to_cafe, 05:30 UTC, 1280x720.
+- v477-br_to_deck.png Live bridge, gallery and locker route, br_to_deck, 05:30 UTC, 1280x720.
+- v478-br_axis.png Live bridge, gallery and locker route, br_axis, 04:25 UTC, 1280x720.
+- v478-br_to_deck.png Live bridge, gallery and locker route, br_to_deck, 04:25 UTC, 1280x720.
+- v479-br_axis.png Live bridge, gallery and locker route, br_axis, 04:56 UTC, 1280x720.
+- v479-br_to_deck.png Live bridge, gallery and locker route, br_to_deck, 04:56 UTC, 1280x720.
+- v480-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1920x1080.
+- v480-br_to_deck.png Live bridge, gallery and locker route, br_to_deck, 05:30 UTC, 1920x1080.
+- v480-br_arrival.png Live bridge, gallery and locker route, br_arrival, 05:30 UTC, 1920x1080.
+- v480-br_reader.png Live bridge, gallery and locker route, br_reader, 05:30 UTC, 1920x1080.
+- v480-lk_m_mouth.png Live bridge, gallery and locker route, lk_m_mouth, 05:30 UTC, 1920x1080.
+- v480-lk_m_drum.png Live bridge, gallery and locker route, lk_m_drum, 05:30 UTC, 1920x1080.
+- v480-lk_m_wash.png Live bridge, gallery and locker route, lk_m_wash, 05:30 UTC, 1920x1080.
+- v480-lk_m_hinge.png Live bridge, gallery and locker route, lk_m_hinge, 05:30 UTC, 1920x1080.
+- v480-connector-tour.mp4 Live viewer, connector-tour, 1080p60, 54.5 seconds at 05:30 UTC.
+- v480-connector-tour-review.jpg Evaluation contact sheet from the live viewer connector-tour, one frame per second.
+- v480-route-overview.jpg Evaluation contact sheet of six live viewer captures, bridge, deck, changing and wash rooms, 05:30 UTC.
+- qa481-360x780-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 360x780.
+- qa481-360x780-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 360x780.
+- qa481-360x780-review.jpg Live viewer evaluation at 360x780, bridge and locker room.
+- qa481-390x844-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 390x844.
+- qa481-390x844-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 390x844.
+- qa481-390x844-review.jpg Live viewer evaluation at 390x844, bridge and locker room.
+- qa481-430x932-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 430x932.
+- qa481-430x932-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 430x932.
+- qa481-430x932-review.jpg Live viewer evaluation at 430x932, bridge and locker room.
+- qa481-768x1024-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 768x1024.
+- qa481-768x1024-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 768x1024.
+- qa481-768x1024-review.jpg Live viewer evaluation at 768x1024, bridge and locker room.
+- qa481-1024x768-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 1024x768.
+- qa481-1024x768-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 1024x768.
+- qa481-1024x768-review.jpg Live viewer evaluation at 1024x768, bridge and locker room.
+- qa481-1440x810-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 1440x810.
+- qa481-1440x810-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 1440x810.
+- qa481-1440x810-review.jpg Live viewer evaluation at 1440x810, bridge and locker room.
+- qa482-360x780-lk_m_hinge.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 360x780.
+- qa482-360x780-lk_m_wash.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 360x780.
+- qa482-360x780-review.jpg Live viewer evaluation at 360x780, open locker mirror and wash room.
+- qa482-390x844-lk_m_hinge.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 390x844.
+- qa482-390x844-lk_m_wash.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 390x844.
+- qa482-390x844-review.jpg Live viewer evaluation at 390x844, open locker mirror and wash room.
+- qa482-430x932-lk_m_hinge.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 430x932.
+- qa482-430x932-lk_m_wash.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 430x932.
+- qa482-430x932-review.jpg Live viewer evaluation at 430x932, open locker mirror and wash room.
+- qa482-768x1024-lk_m_hinge.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 768x1024.
+- qa482-768x1024-lk_m_wash.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 768x1024.
+- qa482-768x1024-review.jpg Live viewer evaluation at 768x1024, open locker mirror and wash room.
+- qa482-1024x768-lk_m_hinge.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 1024x768.
+- qa482-1024x768-lk_m_wash.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 1024x768.
+- qa482-1024x768-review.jpg Live viewer evaluation at 1024x768, open locker mirror and wash room.
+- qa482-1440x810-lk_m_hinge.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 1440x810.
+- qa482-1440x810-lk_m_wash.png Live Gym viewer, open locker mirror and wash room at 05:30 UTC at 1440x810.
+- qa482-1440x810-review.jpg Live viewer evaluation at 1440x810, open locker mirror and wash room.
+- qa483-360x780-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 360x780.
+- qa483-360x780-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 360x780.
+- qa483-360x780-review.jpg Live viewer evaluation at 360x780, bridge and locker room.
+- qa483-390x844-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 390x844.
+- qa483-390x844-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 390x844.
+- qa483-390x844-review.jpg Live viewer evaluation at 390x844, bridge and locker room.
+- qa483-430x932-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 430x932.
+- qa483-430x932-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 430x932.
+- qa483-430x932-review.jpg Live viewer evaluation at 430x932, bridge and locker room.
+- qa483-768x1024-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 768x1024.
+- qa483-768x1024-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 768x1024.
+- qa483-768x1024-review.jpg Live viewer evaluation at 768x1024, bridge and locker room.
+- qa483-1024x768-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 1024x768.
+- qa483-1024x768-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 1024x768.
+- qa483-1024x768-review.jpg Live viewer evaluation at 1024x768, bridge and locker room.
+- qa483-1440x810-br_axis.png Live Gym viewer, bridge and locker room at 05:30 UTC at 1440x810.
+- qa483-1440x810-lk_m_mouth.png Live Gym viewer, bridge and locker room at 05:30 UTC at 1440x810.
+- qa483-1440x810-review.jpg Live viewer evaluation at 1440x810, bridge and locker room.
+- v483-br_axis.png Live bridge, gallery and locker route, br_axis, 05:30 UTC, 1920x1080.
+- v483-br_arrival.png Live bridge, gallery and locker route, br_arrival, 05:30 UTC, 1920x1080.
+- v483-br_to_deck.png Live bridge, gallery and locker route, br_to_deck, 05:30 UTC, 1920x1080.
+- v483-connector-tour.mp4 Live viewer, connector-tour, 1080p60, 54.5 seconds at 05:30 UTC.
+- v483-connector-tour-review.jpg Evaluation contact sheet from the live viewer connector-tour, one frame per second.
+- v484-deck0.png Live bridge, gallery and locker route, deck0, 05:30 UTC, 1280x720.
+- v484-deck1.png Live bridge, gallery and locker route, deck1, 05:30 UTC, 1280x720.
+- v484-deck2.png Live bridge, gallery and locker route, deck2, 05:30 UTC, 1280x720.
+- v483-route-overview.jpg Evaluation contact sheet of six live viewer captures, bridge, deck, changing and wash rooms, 05:30 UTC.
+- v485-deck0.png Live bridge, gallery and locker route, deck0, 05:30 UTC, 1280x720.
+- v485-deck1.png Live bridge, gallery and locker route, deck1, 05:30 UTC, 1280x720.
+- v485-deck2.png Live bridge, gallery and locker route, deck2, 05:30 UTC, 1280x720.
+- v486-north-deck-waterfall.mp4 Live viewer, north-deck-waterfall, 1080p60, 20 seconds at 05:30 UTC.
+- v486-north-deck-review.jpg Evaluation sheet of the stationary live north deck clip, sampled every two seconds.

@@ -1189,6 +1189,7 @@ pub struct Scene {
     pub ambient: Vec4,
     pub downlights: Vec<Vec3>,
     pub painting: wgpu::TextureView,
+    pub room_light: wgpu::TextureView,
     pub needles: wgpu::TextureView,
     pub lights: wgpu::Buffer,
     pub cells: wgpu::Buffer,
@@ -1749,8 +1750,37 @@ impl Scene {
                 )
                 .create_view(&Default::default())
         };
+        // Two stacked 24-slice fields, generated from the structural and
+        // furnishing meshes by room_light.py. Static across camera moves.
+        let room_light = gpu
+            .device
+            .create_texture_with_data(
+                &gpu.queue,
+                &wgpu::TextureDescriptor {
+                    label: Some("connector diffuse transport"),
+                    size: wgpu::Extent3d {
+                        width: 192,
+                        height: 104,
+                        depth_or_array_layers: 48,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D3,
+                    format: wgpu::TextureFormat::Rgba16Float,
+                    usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                    texture_binding_view_dimension: None,
+                },
+                wgpu::util::TextureDataOrder::LayerMajor,
+                &fs::read(assets.join("connector.rgba16")).expect("Run viewer/live --prepare"),
+            )
+            .create_view(&Default::default());
         let mut cells = fs::read(root.join("cells.bin")).unwrap();
+        // Keep the outdoor offset table at its published address. The
+        // two wash-room lists follow the variable-length outdoor data.
+        let room_lists = cells.split_off(4 * 40 * 40 * 16 * 4);
         path_lights.append(&mut cells);
+        cells.extend_from_slice(&room_lists);
         let lights = fs::read(root.join("lights.bin")).unwrap();
         let downlights = lights
             .chunks_exact(64)
@@ -1815,6 +1845,7 @@ impl Scene {
                 Vec4::new(0.085, 0.077, 0.081, 0.)
             },
             needles: texture("needles.bin", 512, 1024, wgpu::TextureFormat::R8Unorm),
+            room_light,
             painting: texture(
                 "reception.rgba",
                 1024,
@@ -1843,7 +1874,12 @@ pub fn visible(planes: &[Vec4; 6], center: Vec3, extent: Vec3) -> bool {
 }
 
 // Estimate screen coverage before committing the single planar capture.
-pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
+#[cfg(test)]
+fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
+    visible_panel(panels, &[], eye, inv)
+}
+
+pub fn visible_panel(panels: &[[Vec3; 3]], screens: &[Screen], eye: Vec3, inv: Mat4) -> Vec4 {
     let rays: [Vec3; 99] = std::array::from_fn(|i| {
         inv.project_point3(Vec3::new(
             (i % 11) as f32 / 5.5 - 0.90909,
@@ -1871,6 +1907,16 @@ pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
                 20.
             }
             || (!garden && (eye.z < lo.z - 0.6 || eye.z > hi.z + 0.6))
+        {
+            continue;
+        }
+        if eye.z > 0.
+            && eye.z < 5.64
+            && eye.x < 14.
+            && eye.y.abs() < 14.
+            && screens
+                .iter()
+                .any(|s| s.hides(eye, (a + b) * 0.5, (hi - lo) * 0.5))
         {
             continue;
         }
@@ -1905,7 +1951,16 @@ pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
                 *hit = (t, candidates.len());
             }
         }
-        candidates.push((plane, weight, 0.0_f32));
+        // Small oblique door mirrors can fall between the 11 x 9 rays.
+        // Include the projected centre to keep them stable during a walk.
+        let mut score = 0.;
+        if !glass && face.x.abs().min(face.y.abs()) > 0.001 && distance < 6. {
+            let q = inv.inverse() * ((a + b) * 0.5).extend(1.);
+            if q.w > 0. && q.x.abs().max(q.y.abs()) < q.w {
+                score = weight * 2.;
+            }
+        }
+        candidates.push((plane, weight, score));
     }
     for (i, (t, index)) in hits.into_iter().enumerate() {
         if t.is_finite() {
@@ -1924,9 +1979,39 @@ pub fn garden_glass(plane: Vec4) -> bool {
     plane.y > 0. && (plane.w + 33.32).abs() < 0.01
 }
 
+fn panel_tangent(plane: Vec4) -> Vec3 {
+    let tangent = Vec3::new(-plane.y, plane.x, 0.);
+    if plane.x * plane.y == 0. {
+        tangent.abs()
+    } else {
+        tangent
+    }
+}
+
+// Bound the projection of a box from the virtual eye onto a vertical
+// mirror. Crossing an aperture edge always keeps the reflected geometry.
+pub fn misses_panel(plane: Vec4, aperture: Vec4, eye: Vec3, center: Vec3, extent: Vec3) -> bool {
+    let n = plane.truncate();
+    let d = plane.dot(eye.extend(1.));
+    if d <= 0. || aperture.x >= aperture.z {
+        return false;
+    }
+    let depth = plane.dot(center.extend(1.));
+    let r = n.abs().dot(extent);
+    let near = d / (d + (depth - r).max(0.));
+    let far = d / (d + (depth + r).max(0.));
+    let t = panel_tangent(plane);
+    let origin = Vec2::new(t.dot(eye), eye.z);
+    let delta = Vec2::new(t.dot(center), center.z) - origin;
+    let span = Vec2::new(t.abs().dot(extent), extent.z);
+    let lo = origin + ((delta - span) * near).min((delta - span) * far);
+    let hi = origin + ((delta + span) * near).max((delta + span) * far);
+    hi.cmplt(aperture.xy() - 0.09).any() || lo.cmpgt(aperture.zw() + 0.09).any()
+}
+
 // Horizontal and vertical bounds of coplanar panes on this storey.
 pub fn aperture(panels: &[[Vec3; 3]], plane: Vec4, z: f32) -> Vec4 {
-    let tangent = Vec3::new(plane.y.abs(), plane.x.abs(), 0.);
+    let tangent = panel_tangent(plane);
     let mut bounds = Vec4::new(1e5, 1e5, -1e5, -1e5);
     for &[a, b, _] in panels {
         if plane.dot(a.extend(1.)).abs() > 0.05
@@ -1935,9 +2020,10 @@ pub fn aperture(panels: &[[Vec3; 3]], plane: Vec4, z: f32) -> Vec4 {
         {
             continue;
         }
-        bounds.x = bounds.x.min(tangent.dot(a.min(b)));
+        let (u, v) = (tangent.dot(a), tangent.dot(b));
+        bounds.x = bounds.x.min(u.min(v));
         bounds.y = bounds.y.min(a.z);
-        bounds.z = bounds.z.max(tangent.dot(a.max(b)));
+        bounds.z = bounds.z.max(u.max(v));
         bounds.w = bounds.w.max(b.z);
     }
     // Mirrored door leaves continue below the west wall lining.
@@ -2163,6 +2249,56 @@ mod tests {
             sizes.push(indices.len());
         }
         assert!(sizes[1] < sizes[0]);
+    }
+
+    #[test]
+    fn angled_locker_door() {
+        let n = Vec3::new(0.8, 0.6, 0.);
+        let across = Vec3::new(-0.6, 0.8, 0.);
+        let center = Vec3::new(-21., -1., 1.45);
+        let edge = across * 0.11 + Vec3::Z * 0.21;
+        let panels = [[center - edge, center + edge, n]];
+        let plane = n.extend(-n.dot(center));
+        let reflect = crate::render::reflection_matrix(plane);
+        let hit = center + across * 0.07;
+        assert!(reflect.transform_point3(hit + n).distance(hit - n) < 1e-5);
+        let bounds = aperture(&panels, plane, 1.5);
+        assert!(!misses_panel(
+            plane,
+            bounds,
+            center + n,
+            center + n,
+            Vec3::splat(0.1)
+        ));
+        assert!(misses_panel(
+            plane,
+            bounds,
+            center + n,
+            center + n + across,
+            Vec3::splat(0.1)
+        ));
+        assert!((bounds.z - bounds.x - 0.22).abs() < 1e-5);
+        assert!((bounds.w - bounds.y - 0.42).abs() < 1e-5);
+    }
+
+    #[test]
+    fn mirror_behind_changing_partition() {
+        let camera =
+            Camera::from_pose(&serde_json::json!([[-18., -3., 1.5], [-18., -1., 1.5], 24]));
+        let inv = camera.matrix(16. / 9.).inverse();
+        let panels = [[Vec3::new(-18.5, 0., 1.), Vec3::new(-17.5, 0., 2.), -Vec3::Y]];
+        let mut wall = Screen {
+            axis: 1,
+            position: -1.,
+            bounds: Vec4::new(-21., 0., -15., 3.2),
+            openings: vec![],
+        };
+        assert_eq!(
+            visible_panel(&panels, std::slice::from_ref(&wall), camera.eye, inv),
+            Vec4::ZERO
+        );
+        wall.openings.push(Vec4::new(-18.6, 0., -17.4, 2.2));
+        assert_ne!(visible_panel(&panels, &[wall], camera.eye, inv), Vec4::ZERO);
     }
 
     #[test]

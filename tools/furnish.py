@@ -614,7 +614,7 @@ for xg in (-2.4, 8.6):    # north deck, the falls view: one group on the falls' 
     group(xg, NB, "N")
 for xt in (1.2, 2.9, 4.6):  # standing tables at the balustrade between the groups: stand facing the falls
     putd("standing_table", xt, 10.75, note="standing table, oiled oak on steel")
-    putd("table_setting", xt + 0.12, 10.75, z=round(zd(xt) + 1.08, 3), carafe=False)
+    putd("table_setting", xt + 0.12, 10.75, z=round(zd(xt + 0.12) + 1.08, 4), carafe=False)
 # south deck (the sun deck, downstream view; 2.7 m deep): two sofas facing south with a side table + blankets, standing tables between
 for xs in (-0.6, 9.2):
     putd("deck_sofa", xs, SB - 0.4, rot=180, length=2.2, note="outdoor sofa facing the sun")
@@ -623,7 +623,7 @@ for xs in (-0.6, 9.2):
     putb("ir_heater", xs, SB - 0.6, zone="deck", z=F1, z_top=5.615)
 for xt in (-4.0, 2.0, 3.7):
     putd("standing_table", xt, -11.95)
-    putd("table_setting", xt - 0.12, -11.95, z=round(zd(xt) + 1.08, 3), carafe=False)
+    putd("table_setting", xt - 0.12, -11.95, z=round(zd(xt - 0.12) + 1.08, 4), carafe=False)
 for (x, y) in ((-2.4, 8.9), (2.9, 8.9), (8.6, 8.9), (-0.6, -11.0), (2.85, -11.0), (9.2, -11.0)):  # in the oak eave soffit
     putb("downlight", x, y, zone="deck", z=F1, z_ceiling=5.6, light={"type": "SPOT", "energy": 120, "spot_deg": 70, "blend": 1.0, "radius": 0.05,
          "offset": [0, 0, 5.42], "aim": [x, y, 0.0], "color": WARM})
@@ -697,7 +697,8 @@ for room in ("men-lockers", "women-lockers"):
     for it in LKs(room, "towels"):
         putl("towel_shelf", it["x"], it["y"], rot=it["rot"], length=it["w"])
     for it in LKs(room, "grooming"):
-        putl("grooming_bar", it["x"] + 0.25, it["y"], rot=it["rot"], length=it["w"])
+        # Install against the 25 mm flutes on the end of the locker block.
+        putl("grooming_bar", it["x"] + 0.224, it["y"], rot=it["rot"], length=it["w"])
     for it in LKs(room, "uvc_plate"):
         putl("uvc_plate", it["x"], it["y"], rot=it["rot"], length=it["w"], D=it["d"])
     for it in LKs(room, "wall_waterfall"):
@@ -751,7 +752,7 @@ for room in ("men-wc", "women-wc"):
     for it in LKs(room, "cleaner"):
         putl("wc_run", it["x"], front, rot=rf, zone="wc", cells=[[1.0, "store"]], depth=0.6, note="cleaner's cupboard")
     for it in LKs(room, "robot_dock"):
-        putl("robot_dock", it["x"], front, rot=rf, zone="wc", note="Vaskebjørn's dock: a floor flap into the cleaner's cupboard")
+        putl("robot_dock", it["x"], it["y"], rot=rf, zone="wc", note="Vaskebjørn's dock: a floor flap into the cleaner's cupboard")
     for it in LKs(room, "vanity"):
         if men:
             putl("vanity", -11.675, it["y"], rot=90, zone="wc", length=it["w"], n=it["n"], note="handwash, before you leave")

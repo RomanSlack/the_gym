@@ -39,7 +39,7 @@ def export(dest):
             if part.type != "MESH":
                 continue
             matrix = obj.matrix_world @ part.matrix_local if obj.instance_collection else part.matrix_world
-            v, ix = geometry(part, graph)
+            v, ix, _ = geometry(part, graph)
             used, indices = np.unique(ix.ravel(),return_inverse=True)
             v = v[used]
             ix = indices.reshape(-1,3).astype(np.uint32)

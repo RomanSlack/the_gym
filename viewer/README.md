@@ -31,7 +31,7 @@ A fresh project lacking them needs construction/viewer_export.py on stage 5.
 The site needs the finished terrain, voids, forest points, ravine data and SR16.
 Generated viewer buffers stay under construction/out/live. Rebuilding the
 architecture cache needs Blender on PATH (tested with 5.3.1). A background
-process evaluates the reception, café, daycare and garden recipes once
+process evaluates the reception, café, daycare, garden, bridge and locker recipes once
 per unique design. The viewer renders the resulting indexed instances directly.
 Moving machines or changing solar time does not require Blender.
 
@@ -40,6 +40,48 @@ Run `terrain/.venv/bin/python viewer/test_interiors.py` after preparation to
 check the physical placements, mirror faces and ceiling light shadow slots.
 The native shaders approximate the original offline materials. The three
 paintings share a mipmapped atlas.
+
+### Crossing and changing rooms
+
+Use `br_gates`, `br_axis`, `br_bench`, `br_glass` and `gal_from_bridge`
+to check the route. The site uses 21 June, in UTC. The sun runs along
+the bridge at 12:30, so include a morning or afternoon check for side light.
+Continue with `gal_kilden`, `gal_basin`, `lk_m_aisle`, `lk_m_mouth`,
+`lk_m_locker_use`, `lk_m_groom`, `lk_m_wash` and `lk_m_fossen`.
+Check `lk_w_aisle`, `lk_w_drum`, `lk_w_wash` and `lk_w_wc` on the other side.
+
+The numbered shell instances predate the current plan. The importer matches
+superseded roots by kind and position, then instances the current construction
+recipes. Deck seating and flush glazing follow the 120 mm rise over 18.45 m.
+The four swung door mirrors come from the actual plate faces before bevelling.
+They share the viewer's single dominant planar capture with other mirrors
+and glass. A small mirror may lose its reflection to a larger surface.
+Only a closed sliding wall competes for this capture below its transom.
+The north stack is parked, so the open bay looks straight out at the deck.
+The second target carries the reflection on the graded deck and floor glass.
+
+To repeat the 54.5 second inspection after preparation, run from the Gym root
+
+```sh
+terrain/.venv/bin/python viewer/connector_tour.py
+viewer/live --camera br_gates --size 1920x1080 --utc 05:30 --time 0 \
+    --track construction/out/live/connector-tour.json --nvenc --clip /tmp/connector-tour.mp4
+```
+
+The track uses 3,270 poses at 60 Hz. Check the crossing, north deck,
+walk-on panes, Kilden, the open locker mirror, shower doors, Fossen and
+the route back toward the cafe. The wet rooms use all 16 fixtures on
+their own side of the partition to avoid changes at light grid boundaries.
+
+On a geometry or lighting change, `viewer/room_light.py` builds a triangle
+tree from the prepared opaque meshes. It samples 40 directions per 250 mm
+cell for diffuse transport, with two further gathers. The two fields in
+`connector.rgba16` store electric return, sky access, direction and openness.
+This adds 7.31 MiB to the GPU and takes several minutes to prepare on one core.
+Sun and cloud shadows remain dynamic. Coarse bounce can cross thin walls.
+The viewer does not load the photographic studies in the gallery.
+
+### Daycare
 
 Inspect the daycare at 12:30 UTC with `dc_nest`, `dc_mirror`, `dc_active`
 and `dc_court`. For child-height details use `dc_wheels`, `dc_ramp`,

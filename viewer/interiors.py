@@ -10,6 +10,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "construction"))
 import furniture as furn
+sys.path.insert(0, str(ROOT))
+from viewer.room_layout import connector, room_item
 
 
 # Use material identifiers instead of loading the offline texture library.
@@ -46,7 +48,13 @@ def geometry(obj, graph):
     # Weld only identical corners. Preserve bevel and hard-edge normals.
     vertices = np.column_stack((points, normals))
     _, keep, index = np.unique(vertices.view("V24"), return_index=True, return_inverse=True)
-    return vertices[keep], index.ravel()[triangles].astype(np.uint32)
+    wood = mesh.attributes.get("prand")
+    seeds = None
+    if wood is not None:
+        seed = np.empty(len(xyz),np.float32)
+        wood.data.foreach_get("value", seed)
+        seeds = seed[corners[keep]]
+    return vertices[keep], index.ravel()[triangles].astype(np.uint32), seeds
 
 
 def bake_contacts(data, meshes):
@@ -75,6 +83,24 @@ def bake_contacts(data, meshes):
         data[tag+"ao"] = np.maximum(.32,1-.084*shade).astype(np.float32)
 
 
+def door_mirrors(part):
+    # Before bevels, identify the two large faces of each glass plate.
+    # Reject the one against the oak, independent of hinge direction.
+    glass = part.bms[furn.M["mirror"]]
+    glass.normal_update()
+    oak = BVHTree.FromBMesh(part.bms[furn.M["oak"]])
+    for face in glass.faces:
+        if face.calc_area() < .01:
+            continue
+        n = face.normal
+        if oak.ray_cast(face.calc_center_median()-.001*n,n,.009)[0] is not None:
+            continue
+        corners = [v.co for v in face.verts]
+        a = corners[0]
+        b = max(corners,key=lambda q:(q-a).length)
+        yield [list(a),list(b),list(n)]
+
+
 def export(dest):
     model = json.loads((ROOT / "model/building.json").read_text())
     furn.M = Palette()
@@ -86,17 +112,26 @@ def export(dest):
     data = {}
     prototypes = {}
     for f in model["furnishings"]:
-        if f["zone"] not in ("cafe", "reception", "daycare", "garden") or f["kind"] == "light_only":
+        if not room_item(f):
             continue
         kwargs, key = furn.proto_key(f)
+        # Identical geometry can have different finishes. Keep the per-board
+        # attributes and metal palette independent of furnishing order.
+        key = (key, connector(f))
         if key in prototypes:
             prototypes[key]["ids"].append(f["id"])
             continue
         kind = f["kind"]
         part = furn.Part(kind)
         furn.BUILDERS[kind](part, **kwargs)
+        part.vary = connector(f)
+        if part.vary:
+            for mesh in part.bms.values():
+                mesh.verts.index_update()
         meshes = []
         prototypes[key] = {"kind": kind, "ids": [f["id"]], "meshes": meshes}
+        if kind == "locker_hall":
+            prototypes[key]["mirrors"] = list(door_mirrors(part))
         # Keep edge highlights on furniture. Do not tessellate the tiny
         # strokes of the menu or the hundreds of individual hanging fins.
         bevel = 0 if kind in ("rug", "rug_round", "elva", "menu_board", "glass_lift") else .004
@@ -104,20 +139,26 @@ def export(dest):
         for ob in objects:
             for bevel in ob.modifiers:
                 bevel.segments = 2
+                if kind == "bridge_bench" and ob.data.materials[0].name == "sheepskin":
+                    bevel.show_viewport = False
                 if kind in ("nest", "foam_fortress", "window_nest") and ob.data.materials[0].name.startswith("felt_"):
                     bevel.width = .018 if kind == "foam_fortress" else .009
                     bevel.segments = 4
         graph.update()
         for ob in objects:
             mat = ob.data.materials[0]
-            v, i = geometry(ob, graph)
+            v, i, seeds = geometry(ob, graph)
             if not len(i):
                 continue
             tag = str(len(data))
             data[tag+"v"], data[tag+"i"] = v, i
-            meshes.append((tag, mat.name.split(".")[0]))
-        if kind in ("nest", "foam_fortress"):
-            bake_contacts(data, meshes)
+            name = mat.name.split(".")[0]
+            if name == "oak" and seeds is not None:
+                data[tag+"seed"] = seeds
+            meshes.append((tag, name))
+        if kind in ("nest", "foam_fortress", "grooming_bar", "wash_place", "shoe_cubbies",
+                    "bridge_bench", "speed_gates", "round_seat", "vanity"):
+            bake_contacts(data, [(tag,name) for tag,name in meshes if not name.startswith("glass")])
         if not meshes:
             raise ValueError(f["id"])
         for ob in objects:
@@ -125,6 +166,7 @@ def export(dest):
             bpy.data.objects.remove(ob, do_unlink=True)
             bpy.data.meshes.remove(mesh)
     data["palette"] = json.dumps(furn.PALETTE)
+    data["drum_glass"] = json.dumps(dict(furn.DRUM_GLASS))
     with open(dest, "wb") as stream:
         np.savez(stream, manifest=json.dumps(list(prototypes.values())), **data)
     print(len(prototypes), "furnishing prototypes")

@@ -11,6 +11,18 @@ use wgpu::{TextureFormat as Format, TextureUsages as Usage};
 const SUPPORT: ResourceId = ResourceId::Shared("gym.support");
 const CONTACT: ResourceId = ResourceId::Shared("gym.contact");
 const LAMPS: ResourceId = ResourceId::Shared("gym.lamps");
+// Householder reflection including the plane offset. Door mirrors can
+// swing freely, so the off-diagonal terms matter even for vertical glass.
+pub(crate) fn reflection_matrix(plane: Vec4) -> Mat4 {
+    let n = plane.truncate().extend(0.) * 2.;
+    Mat4::from_cols(
+        Vec4::X - n * plane.x,
+        Vec4::Y - n * plane.y,
+        Vec4::Z - n * plane.z,
+        Vec4::W - n * plane.w,
+    )
+}
+
 const HORIZON: ResourceId = ResourceId::Shared("gym.horizon");
 const BANKS: ResourceId = ResourceId::Shared("gym.banks");
 const BANKS_Z: ResourceId = ResourceId::Shared("gym.banks_z");
@@ -261,7 +273,12 @@ impl Pass for Draw {
                 }),
                 &[SHADOW],
             ),
-            Stage::Glass => ("gym.glazing", HDR_LOAD, LOAD_Z, &[REFLECTION, PANEL, BANKS]),
+            Stage::Glass => (
+                "gym.glazing",
+                HDR_LOAD,
+                LOAD_Z,
+                &[REFLECTION, PANEL, BANKS, FLOOR],
+            ),
             Stage::Post => (
                 "gym.camera",
                 DISPLAY,
@@ -403,6 +420,9 @@ impl Pass for Draw {
                 Stage::Canopy => matches!(b.kind, 11 | 15 | 16 | 40),
                 Stage::Solid => {
                     !(matches!(b.kind, 4 | 7 | 11 | 15 | 16 | 40) || enclosed && b.landscape)
+                }
+                Stage::Floor if u.back.z > 0. && u.back.w < 0. => {
+                    !b.landscape && !b.equipment && !matches!(b.kind, 4 | 7 | 16)
                 }
                 Stage::Floor if u.back.z > 0. && !self.scene.studio => {
                     b.kind == 36
@@ -564,7 +584,12 @@ impl Pass for Draw {
                         continue;
                     }
                 }
-                if self.stage == Stage::Floor && !self.scene.studio && u.back.z > 0. {
+                if self.stage == Stage::Floor && u.back.z > 0. && u.back.w < 0. {
+                    let gap = (center - Vec3::new(2.775, -1.35, 2.95)).abs() - extent;
+                    if gap.x > 15. || gap.y > 13. || gap.z > 2.94 {
+                        continue;
+                    }
+                } else if self.stage == Stage::Floor && !self.scene.studio && u.back.z > 0. {
                     if center.z + extent.z < -6.
                         || center.z - extent.z > -1.3
                         || center.x + extent.x < 12.
@@ -615,6 +640,17 @@ impl Pass for Draw {
                 if self.stage == Stage::Panel && !self.scene.studio {
                     let n = u.panel.truncate();
                     if n.dot(center) + u.panel.w + n.abs().dot(extent) < 0.
+                        || (u.eye.z > 0.
+                            && u.eye.z < 5.64
+                            && u.eye.x < 14.
+                            && u.eye.y.abs() < 14.
+                            && crate::scene::misses_panel(
+                                u.panel,
+                                u.aperture,
+                                u.eye.truncate(),
+                                center,
+                                extent,
+                            ))
                         || (!b.landscape && (center.z - u.eye.z).abs() > extent.z + 3.5)
                         || (b.equipment
                             && ((center - u.eye.truncate()).abs() - extent).max_element() > 14.)
@@ -991,10 +1027,10 @@ impl Renderer {
         let lamps_view = lamps.create_view(&Default::default());
         shadows.import_texture(LAMPS, lamps.clone());
         graph.import_texture(LAMPS, lamps);
-        let support = texture(gpu, 6144, 2048, DEPTH, Usage::TEXTURE_BINDING);
+        let support = texture(gpu, 7168, 2048, DEPTH, Usage::TEXTURE_BINDING);
         let support_view = support.create_view(&Default::default());
         shadows.import_texture(SUPPORT, support);
-        let contact = texture(gpu, 6144, 2048, Format::R8Unorm, Usage::TEXTURE_BINDING);
+        let contact = texture(gpu, 7168, 2048, Format::R8Unorm, Usage::TEXTURE_BINDING);
         let contact_view = contact.create_view(&Default::default());
         shadows.import_texture(CONTACT, contact.clone());
         graph.import_texture(CONTACT, contact);
@@ -1246,6 +1282,10 @@ impl Renderer {
                 Stage::Solid | Stage::Mirror | Stage::Canopy | Stage::Floor | Stage::Panel
             ) {
                 entries.push(Entry {
+                    binding: 31,
+                    resource: Res::TextureView(&scene.room_light),
+                });
+                entries.push(Entry {
                     binding: 28,
                     resource: Res::TextureView(&scene.painting),
                 });
@@ -1274,7 +1314,7 @@ impl Renderer {
                     resource: scene.cells.as_entire_binding(),
                 });
             }
-            if matches!(stage, Stage::Solid | Stage::Panel) {
+            if matches!(stage, Stage::Solid | Stage::Panel | Stage::Glass) {
                 entries.push(Entry {
                     binding: 14,
                     resource: Res::TextureView(&floor_view),
@@ -1580,7 +1620,12 @@ impl Renderer {
         u.view = Mat4::from_translation(Vec3::new(2. * x / u.size.x, 2. * y / u.size.y, 0.)) * view;
         u.inv = u.view.inverse();
         let old_panel = u.panel;
-        u.panel = crate::scene::dominant_panel(&self.scene.panels, camera.eye, view.inverse());
+        u.panel = crate::scene::visible_panel(
+            &self.scene.panels,
+            &self.scene.screens,
+            camera.eye,
+            view.inverse(),
+        );
         let bath_window = !self.scene.studio
             && camera.eye.x > -20.5
             && camera.eye.distance(Vec3::new(-20.55, 96.7, 1.8)) < 32.
@@ -1591,14 +1636,7 @@ impl Renderer {
         if old_panel != u.panel {
             u.size.w = 0.;
         }
-        let reflect = |plane: Vec4| {
-            let n = plane.truncate();
-            Mat4::from_scale_rotation_translation(
-                Vec3::ONE - 2. * n.abs(),
-                glam::Quat::IDENTITY,
-                -2. * n * plane.w,
-            )
-        };
+
         if !self.scene.studio {
             // Follow the two grades below the pool. Match the longitudinal
             // profile used by the wet mark on the banks in gym.wgsl.
@@ -1617,24 +1655,33 @@ impl Renderer {
         if !self.scene.studio && camera.eye.y > 65. {
             u.plane.w += (1.418 - u.plane.w) * ((camera.eye.y - 65.) / 15.).min(1.);
         }
-        u.mirror = u.view * reflect(u.plane);
-        u.panel_view = u.view * reflect(u.panel);
+        u.mirror = u.view * reflection_matrix(u.plane);
+        u.panel_view = u.view * reflection_matrix(u.panel);
         // Reuse the second-bounce target in the garage, away from the gym mirrors.
         let garage = !self.scene.studio
             && (24.0..69.).contains(&camera.eye.x)
             && (-9.5..24.).contains(&camera.eye.y)
             && (-6.01..-1.5).contains(&camera.eye.z);
-        u.back = if garage {
+        // Outside the opposing mirrors, reuse the second capture for the
+        // walk-on glazing and low sheen of the sloping bridge floor.
+        let bridge = !self.scene.studio
+            && (-9.45..16.).contains(&camera.eye.x)
+            && (-10.5..7.8).contains(&camera.eye.y)
+            && (0.19..5.65).contains(&camera.eye.z);
+        u.back = if bridge {
+            let grade = 0.12_f32 / 18.45;
+            Vec4::new(-grade, 0., 1., -6.45 * grade) / (1. + grade * grade).sqrt()
+        } else if garage {
             Vec4::new(0., 0., 1., 6.01)
         } else if self.scene.polished {
             Vec4::Z
         } else {
             crate::scene::opposite_mirror(&self.scene.panels, camera.eye, u.panel)
         };
-        u.back_view = if self.scene.polished || garage {
-            u.view * reflect(u.back)
+        u.back_view = if self.scene.polished || garage || bridge {
+            u.view * reflection_matrix(u.back)
         } else {
-            u.panel_view * reflect(u.back)
+            u.panel_view * reflection_matrix(u.back)
         };
         u.aperture = crate::scene::aperture(&self.scene.panels, u.panel, camera.eye.z);
         if bath_window {

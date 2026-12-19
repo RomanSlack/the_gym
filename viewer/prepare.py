@@ -15,7 +15,7 @@ from pyproj import Transformer, Geod
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools import viewer_manifest
-from viewer import shell, site, lights
+from viewer import shell, site, lights, room_layout
 
 OUT = ROOT / "construction/out/live"
 SOURCE = ROOT / "construction/out/viewer"
@@ -104,8 +104,16 @@ def prototype(path, emit, move_bars=False, finish=None):
 
     groups = defaultdict(list)
     mats = [finish(m["name"],material(m)) if finish else material(m) for m in g["materials"]]
+    # The frozen shell predates an insertion into the numbered furniture
+    # list. Match top-level instances in glTF Y-up coordinates by location.
+    replaced = set()
+    if path.name == "shell.glb":
+        plan = json.loads((ROOT/"model/building.json").read_text())
+        replaced = room_layout.shell_replacements(plan["furnishings"])
     def visit(i, parent):
         node = g["nodes"][i]
+        if replaced and room_layout.replaced(node, replaced):
+            return
         m = np.eye(4)
         if "rotation" in node:
             m[:3,:3] = Rotation.from_quat(node["rotation"]).as_matrix()
@@ -162,7 +170,10 @@ def prototype(path, emit, move_bars=False, finish=None):
 
 def bake(filename, inputs, generate):
     path = OUT / filename
-    if (filename != "architecture.bin" or (OUT/"reception.rgba").exists()) and path.exists() and path.stat().st_mtime_ns > max(i.stat().st_mtime_ns for i in [*inputs, Path(__file__)]):
+    outputs = [path]
+    if filename == "architecture.bin":
+        outputs.extend((OUT/"reception.rgba", OUT/"door_mirrors.json"))
+    if all(x.exists() for x in outputs) and path.stat().st_mtime_ns > max(i.stat().st_mtime_ns for i in [*inputs, Path(__file__)]):
         return
     temp = path.with_suffix(".tmp")
     with temp.open("wb") as f:
@@ -196,7 +207,10 @@ def bake(filename, inputs, generate):
 def solid_screens(elements):
     """Concrete basement walls and slab sections, with every opening kept clear."""
     for e in elements:
-        if e["id"] in ("S-F1-west","S-F2-west","S-RF-west","S-RF-east","S-RF-link",
+        # S-F1-link rises 120 mm over a 300 mm slab. Its nominal
+        # midplane stays in concrete across the full span, except at
+        # the cast openings for the walk-on glazing.
+        if e["id"] in ("S-F1-west","S-F1-link","S-F2-west","S-RF-west","S-RF-east","S-RF-link",
                        "S-SA-roof","S-WA-roof","S-E1-east"):
             holes = []
             for hole in e.get("holes",[]):
@@ -207,6 +221,18 @@ def solid_screens(elements):
                     points = np.array(hole["rect"]).reshape(-1,2)
                     holes.append([*points.min(0),*points.max(0)])
             yield [2,sum(e["z"])/2,e["rect"],holes]
+        elif e["id"].startswith("P-F1-") and e.get("material") == "timber_stud":
+            x,y = e["from"]
+            u,v = e["to"]
+            if x != u and y != v:
+                continue
+            axis = int(y==v)
+            a,b = (y,v) if axis==0 else (x,u)
+            holes = []
+            for o in e.get("openings",[]):
+                left,right = sorted(a+np.sign(b-a)*s for s in o["s"])
+                holes.append([left,o["z"][0],right,o["z"][1]])
+            yield [axis,(x,y)[axis],[min(a,b),e["z"][0],max(a,b),e["z"][1]],holes]
         elif e["id"] in ("W-west-A","W-west-C","W-west-N","W-west-S","SA-S",
                          "CS-W1-W","CS-W2-W","FDN-garden-wall-W","W-east-W","W-east-E2"):
             x,y = e["from"]
@@ -272,6 +298,19 @@ def scene_info():
     shots["grade_south"] = [[-39.,-40.,3.1],[-31.,-33.,-1.2],23]
     shots["grade_north"] = [[-34.,22.,3.3],[-26.5,14.,-.32],24]
     shots["grade_east"] = [[39.,-14.,3.6],[30.,-6.,-.23],26]
+    shots["lk_m_rinse"] = [[-25.34,-8.10,1.52],[-25.12,-9.16,1.4],15]
+    shots["lk_m_bucket"] = [[-27.97,-7.33,1.68],[-27.3,-8.62,2.14],24]
+    shots["lk_m_trough"] = [[-24.75,-2.58,1.12],[-24.05,-4.02,.88],25]
+    shots["lk_m_screen"] = [[-23.23,-5.25,1.62],[-22.89,-8.65,1.24],23]
+    shots["lk_m_vanity"] = [[-20.69,-6.05,1.49],[-20.21,-4.27,1.16],25]
+    shots["br_reader"] = [[13.55,.49,1.49],[12.58,.216,1.04],26]
+    shots["br_fleece"] = [[2.83,4.96,1.26],[3.74,5.78,.5],29]
+    shots["lk_m_onsen"] = [[-24.08,-5.75,1.28],[-24.34,-4.27,.94],22]
+    shots["lk_m_hinge"] = [[-20.30,-1.15,1.54],[-19.72,.0,1.37],29]
+    shots["lk_m_millwork"] = [[-20.5,-.65,1.3],[-20.48,.84,1.48],32]
+    shots["gal_basin"] = [[-10.78,-1.88,1.66],[-11.78,-1.35,1.08],26]
+    shots["br_bench"] = [[5.6,4.35,1.22],[2.45,5.92,.84],25]
+    shots["br_arrival"] = [[7.1,-2.,1.57],[-11.5,-1.35,2.07],25]
     shots["garden_floor"] = [[25.8,35.2,-4.58],[34.,43.,-4.25],22]
     shots["garden_corner"] = [[30.,44.,-.5],[32.,33.3,-2.25],24]
     shots["garden_glass"] = [[27.,44.,-4.48],[25.5,33.3,-3.1],26]
@@ -319,18 +358,37 @@ def scene_info():
         if a[0] != b[0] and a[1] != b[1]:
             continue
         normal = wall.get("face_normal", [0,0]) if wall["material"] == "mirror" else [0,0]
-        panels.append([[*a,wall["z"][0]], [*b,wall["z"][1]], [*normal,0]])
+        # The infill below each clerestory is a separate sliding wall.
+        # An open stack at the jambs must not win the full-span capture.
+        sill = wall["z"][0]
+        if wall["id"] in ("EN-G-link-S-0", "EN-G-link-N-0"):
+            sill = wall["transoms"][0]
+        panels.append([[*a,sill], [*b,wall["z"][1]], [*normal,0]])
     # dance_mirror() sets the face 29 mm from the local back plane.
     for f in model["furnishings"]:
-        if f["zone"] != "daycare" or f["kind"] != "dance_mirror":
+        if f["kind"]=="slide_wall" and f.get("state","closed")=="closed":
+            x,y = f["at"]
+            end = x+f["length"]*np.cos(np.radians(f["rot_deg"]))
+            bottom = f["z"]+min(f["rise"],0)
+            panels.append([[min(x,end),y,bottom], [max(x,end),y,f["z"]+f["head"]], [0,0,0]])
+            continue
+        if f["zone"] == "daycare" and f["kind"] == "dance_mirror":
+            offset, width, bottom, height = .029, f["length"], .15, f.get("h",1.3)
+        elif room_layout.connector(f) and f["kind"] == "grooming_bar":
+            offset, width, bottom, height = .045, f["length"]-.06, .98, 1.14
+        elif room_layout.connector(f) and f["kind"] == "vanity":
+            offset, width, bottom, height = .028, f["length"]-.02, f.get("top",.86)+.27, 1.
+        elif room_layout.connector(f) and f["kind"] == "wash_place":
+            offset, width, bottom, height = .026, .36, .94, .42
+        else:
             continue
         angle = np.radians(f["rot_deg"])
         axis = np.round([np.cos(angle),np.sin(angle)],8)
         normal = np.array([-axis[1],axis[0]])
-        center = f["at"]+.029*normal
-        half = .5*f["length"]*axis
-        bottom = f["z"]+.15
-        panels.append([[*(center-half),bottom],[*(center+half),bottom+f.get("h",1.3)],[*normal,0]])
+        center = f["at"]+offset*normal
+        half = .5*width*axis
+        bottom += f["z"]
+        panels.append([[*(center-half),bottom],[*(center+half),bottom+height],[*normal,0]])
     run = trail_run(model["site"]["features"])
     shots["trail_run"] = run[0]
     return dict(screens=list(solid_screens(model["elements"])),trail_run=run,
@@ -381,13 +439,23 @@ def prepare():
         src = SOURCE / entry["src"]
         move = entry["src"] == move_from
         name = src.stem + ("-bars-f.bin" if move else ".bin")
-        bake(name,[src],lambda emit: prototype(src, emit, move))
+        inputs = [src]
+        if src.name == "shell.glb":
+            inputs.extend([ROOT/"model/building.json",Path(room_layout.__file__)])
+        bake(name,inputs,lambda emit: prototype(src, emit, move))
         info["models"][name] = [i["m"] for i in entry["instances"]]
     building = ROOT/"model/building.json"
-    bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",ROOT/"viewer/interiors.py",ROOT/"docs/art/artvalleyoil_0.png",ROOT/"docs/art/artdcforest_0.png",ROOT/"docs/art/artdclake_0.png",Path(shell.__file__)],lambda emit:shell.build(ROOT,emit))
+    bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",ROOT/"viewer/interiors.py",ROOT/"docs/art/artvalleyoil_0.png",ROOT/"docs/art/artdcforest_0.png",ROOT/"docs/art/artdclake_0.png",Path(shell.__file__),Path(room_layout.__file__)],lambda emit:shell.build(ROOT,emit))
+    info["panels"].extend(json.loads((OUT/"door_mirrors.json").read_text()))
     bake("landscape.bin",[building,prepare_kulpen(),ROOT/"model/layouts/sauna.json",ROOT/"model/forest_sr16.npz",Path(site.__file__),*(ROOT/"terrain/out/ravine").glob("*.npy"),
            *(ROOT/"construction/out").glob("*1m.npy"),ROOT/"construction/out/forest_points.npz",
            ROOT/"construction/out/voids.json"],lambda emit:site.build(ROOT,emit))
+    script = ROOT/"viewer/room_light.py"
+    field = OUT/"connector.rgba16"
+    sources = [script, OUT/"architecture.bin", OUT/"shell.bin", Path(lights.__file__)]
+    if not field.exists() or any(i.stat().st_mtime_ns > field.stat().st_mtime_ns for i in sources):
+        subprocess.run(["blender","-b","--factory-startup","--disable-autoexec","-t","1",
+                        "--python-exit-code","1","-P",str(script),"--",str(OUT)],check=True)
     spray = OUT/"needles.bin"
     if not spray.exists() or spray.stat().st_mtime_ns < Path(site.__file__).stat().st_mtime_ns:
         tmp = spray.with_suffix(".tmp")

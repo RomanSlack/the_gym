@@ -158,19 +158,37 @@ fn elevation(level:u32)->f32 {return array<f32,3>(0.,-4.91,-9.77)[level];}
 fn contact_uv(p:vec2f,level:u32)->vec2f {
     // East floors have their own elevations and independent support maps.
     let offset=select(vec2f(35.+32.*f32(level),44.),select(vec2f(120.,27.),vec2f(152.,6.),level==5u),level>=4u);
-    return (p+offset)/vec2f(192.,64.);
+    return (p+select(offset,vec2f(205.,32.),level==6u))/vec2f(224.,64.);
+}
+fn bridge_height(p:vec2f)->f32 {
+    let z=.12*saturate((p.x+6.45)/18.45);
+    return z-select(.015,0.,p.y>=-9.5 && p.y<=6.8);
+}
+fn on_bridge(p:vec2f)->bool {
+    return p.x>=-6.45 && p.x<=12.25 && p.y>=-13. && p.y<=11.5;
 }
 @vertex fn vs_contact(v:Vertex)->@builtin(position) vec4f{
     let p=mat4x4f(v.x,v.y,v.z,v.origin)*vec4f(v.p,1.);
+    // The Fossen slate base is a receiver. Its large bottom face
+    // otherwise occupies the near depth across the entire shower floor.
+    if v.surface.z==59. {
+        return vec4f(0.,0.,-1.,1.);
+    }
     let level=storey(v.origin.z);
     let east=v.origin.x>8.;
     let lower=v.origin.z< -2.;
     let east_floor=select(.12,select(-6.01,-6.15,v.origin.y>33.3),lower);
-    let uv=contact_uv(p.xy,select(select(level,3u,v.origin.w>1.5),select(4u,5u,lower),east));
-    return vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),.99-(p.z-select(elevation(level),east_floor,east))*.32,1.);
+    let bridge=on_bridge(v.origin.xy) && !lower;
+    let layer=select(select(level,3u,v.origin.w>1.5),select(4u,5u,lower),east);
+    let uv=contact_uv(p.xy,select(layer,6u,bridge));
+    let floor_z=select(select(elevation(level),east_floor,east),bridge_height(p.xy),bridge);
+    return vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),.99-(p.z-floor_z)*.32,1.);
 }
 fn grounding(p:vec3f,n:vec3f,deck:bool)->f32 {
     let level=storey(p.z);
+    if on_bridge(p.xy) && abs(p.z-bridge_height(p.xy))<.025 && n.z>.88 {
+        return textureSampleLevel(contacts,linear_sampler,contact_uv(p.xy,6u),0.).r;
+    }
     if p.x>9. && p.x<39. && p.y>16. && p.y<54. && abs(p.z-select(-6.01,-6.15,p.y>33.3))<.055 && n.z>.88 {
         return textureSampleLevel(contacts,linear_sampler,contact_uv(p.xy,5u),0.).r;
     }
@@ -595,20 +613,48 @@ fn path_light(p:vec3f,n:vec3f)->vec3f {
     return vec3f(.88,.456,.19)*sum*twilight();
 }
 
+fn in_wash(p:vec2f)->bool {
+    return p.x> -29.45 && p.x< -19.4 && ((p.y> -9.3 && p.y< -4.2)||(p.y>7.65 && p.y<12.1));
+}
 fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->vec3f{
     let cell=vec2i(floor((p.xy+vec2f(40.,44.))*.5));
     if any(cell<vec2i(0))||any(cell>=vec2i(40))||p.z>7.||p.z< -15.5 {return vec3f(0);}
     let lower_play=p.x>=11. && p.y>=16. && p.z>=-6.04 && p.z< -.02;
     let level=select(u32(p.z>=-9.79)+u32(p.z>=-4.93)+u32(p.z>=-.02),2u,lower_play);
-    let first=16u*(level*1600u+u32(cell.y)*40u+u32(cell.x));
+    let wet=level==3u && in_wash(p.xy) && cam.plane.z>0.;
+    var first=16u*(level*1600u+u32(cell.y)*40u+u32(cell.x));
+    if wet {first=arrayLength(&grid)-32u+16u*u32(p.y>0.);}
     var sum=vec3f(0.);
     let ray=reflect(-v,n);
     let area=rough*rough;
-    for(var j=0u;j<budget;j++){
+    for(var j=0u;j<select(budget,16u,wet);j++){
         let index=grid[first+j];
         if index==0xffffffffu {break;}
         let l=fixtures[index];
         let delta=l.center.xyz-p;
+        if l.axis.w<0. {
+            // Circular diffuser in a deep reveal. The projected disk area
+            // softens the near field and vanishes beyond the outer radius.
+            let rho=length(delta.xy);
+            if rho<1.74 && delta.z>0. {
+                let d2=dot(delta,delta);
+                let dir=delta*inverseSqrt(d2+.0001);
+                let falloff=(1.-smoothstep(1.32,1.74,rho))*dir.z/(d2+l.center.w*l.center.w);
+                // Recessed LED rings below the locker plinth and stool.
+                if p.z>=0. && p.z<.14 {
+                    let rim=abs(rho-1.294);
+                    let below=select(-delta.y,delta.y,l.center.y>1.5);
+                    let mouth=smoothstep(.57,.65,abs(delta.x))+step(.0,below);
+                    let glow=min(mouth,1.)*exp(-rim*12.)+exp(-abs(rho-.22)*20.);
+                    sum+=albedo*vec3f(2.7,1.59,.77)*glow*exp(-p.z*18.)*max(.18,n.z);
+                }
+                let incidence=saturate(dot(dir,n)+.09);
+                let spread=.5*l.center.w*l.center.w/(d2+.001)+rough*rough*.22;
+                let gloss=1.-smoothstep(.0,spread,1.-dot(ray,dir));
+                sum+=l.tint.rgb*(l.tint.w*.031*falloff)*incidence*(albedo+gloss*f0);
+            }
+            continue;
+        }
         let axis=vec3f(l.axis.xy,0);
         let len=l.center.w;
         let along=clamp(-dot(delta,axis),-len,len);
@@ -619,6 +665,19 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->ve
         var power=max(cone,0.);
         if l.aim.w>0. {
             power=smoothstep(l.aim.w,mix(l.aim.w,1.,max(.01,l.axis.w)),cone)*2.;
+        } else if l.aim.w< -2. {
+            // Point source in a shower. Project onto the two cheeks
+            // and the door. Only the open leaves spill into the aisle.
+            let forward=dot(delta,l.aim.xyz);
+            let depth=-2.-l.aim.w;
+            let width=l.axis.w;
+            let side=abs(dot(delta,axis));
+            let edge=side*min(1.,depth/max(.01,forward));
+            let blur=.025+.13*max(0.,forward-depth);
+            let through=1.-smoothstep(width-blur,width+blur,edge);
+            let spill=select(.04,.52,l.center.w>0.);
+            let shade=1.-smoothstep(depth-.04,depth+.28,forward)*(1.-spill);
+            power=.85*through*shade*(1.-smoothstep(-.09,.03,-delta.z));
         } else if l.aim.w< -1.5 {power=.37;}
         if power<=.0001 || d2>=160. {continue;}
         if l.axis.z>=0. && power>.01 {
@@ -635,7 +694,8 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->ve
         let spread=.006+.32*area*area+min(.024,.025*len*len/d2);
         let highlight=spread/(spread+falloff);
         let gloss=highlight*highlight*(1.-.85*rough)/(.06+spread)*(.006+.32*area*area)/spread;
-        sum+=irr*(albedo*(lambert+.075)+f0*gloss*lambert);
+        let intensity=select(1.,1.65,wet && n.z>.94 && rough<.33);
+        sum+=irr*(albedo*(lambert+.075)+f0*gloss*lambert*intensity);
     }
     return sum;
 }
@@ -770,6 +830,16 @@ fn pond_sun(p:vec3f,offset:vec3f,wide:f32)->f32 {
     }
     return visible;
 }
+@group(0) @binding(31) var room_transport:texture_3d<f32>;
+
+// Blend through the bridge and locker thresholds, including views in
+// mirrors. Keep the gym proper and lower storeys on their own lighting.
+fn suite_weight(p:vec3f)->f32 {
+    let edge=min(p-vec3f(-34.,-9.55,-.16),vec3f(13.,12.35,5.94)-p);
+    let room=min(edge.x,min(edge.y,6.9-p.y+6.*(1.-smoothstep(-7.,-6.4,p.x))));
+    return smoothstep(0.,.36,room)*smoothstep(0.,.15,edge.z);
+}
+
 fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let p=i.p;
     let v=normalize(eye-p);
@@ -792,6 +862,17 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     var base=i.albedo;
     var specular=1.;
     var receiver=n;
+    // The gallery wall has 45 mm oak faces on a 65 mm pitch. Once a
+    // pixel covers the gap, filter oak and backing to the same mean.
+    if p.x> -11.526 && p.x< -11.459 && p.y> -9.31 && p.y<12.11 && p.z>0. && p.z<4.34 &&
+       (k==1u || (k==0u && base.r<.02 && rough>.9)) {
+        let pixel=2.*r*length(cam.inv[0].xyz)/cam.size.x;
+        let blend=smoothstep(.014,.038,pixel);
+        base=mix(base,vec3f(.367,.253,.157),blend);
+        rough=mix(rough,.72,blend);
+        n=normalize(mix(n,vec3f(1.,0.,0.),blend)+vec3f(.0,.00001,.0));
+        receiver=n;
+    }
     if cam.plane.z==0. && base.r>.3 && base.g<.026 && k!=8u {
         base=vec3f(.027,.028,.034);
     }
@@ -799,6 +880,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let dx=dpdx(n);
     let dy=dpdy(n);
     let variance=min(.07,.16*(dot(dx,dx)+dot(dy,dy)));
+    let suite=select(0.,suite_weight(p),cam.plane.z>0.);
     let axis=abs(n);
     let uv=select(select(p.yz,p.xz,axis.y>axis.x),p.xy,axis.z>max(axis.x,axis.y));
     let px=dpdx(p);
@@ -964,22 +1046,134 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
                     +grain*(.7*(fleck.gba-.5)+.53*(dust.gba-.5)+.78*(fibre.gba-.5))));
             rough+=close*(.07-.17*chips.w);
         }
-    } else if k==55u || k==56u || (k==1u && p.x>12. && p.x<30.55 && p.y>16. && p.y<33.31 && p.z<5.7) {
+    } else if k==61u {
+        // Short straps in the indoor planters. Their folded blades
+        // remain still under cover, even at arm's length.
+        let blade=mineral_band(p*vec3f(127.,143.,29.),footprint,.001,.013);
+        base*=1.+.38*blade.x+.16*noise(p.xy*14.);
+        rough=clamp(.42+.14*blade.y,.26,.58);
+        n=normalize(n+.14*blade.yzw);
+    } else if k==62u {
+        let fleece=mineral_band(p*vec3f(55.,46.,43.),footprint,.003,.029);
+        let pile=mineral_band(p*226.,footprint,.0008,.009);
+        base*=.94+.31*fleece.x+.41*pile.w;
+        rough=.94;
+        n=normalize(n+.56*fleece.yzw+.64*pile.xyz);
+    } else if k==60u {
+        // Chalk ceramic with a narrow cement joint, subtly irregular glaze
+        // and a rolled edge. Filter the grout at the projected footprint.
+        let grid=uv/vec2f(.30,.15);
+        let edge=(.5-abs(fract(grid)-.5))*vec2f(.30,.15);
+        let span=min(edge.x,edge.y);
+        let joint=(1.-smoothstep(.0007,.0018+footprint,span))*min(1.,.003/max(.0001,footprint));
+        let roll=(1.-smoothstep(.001,.004+footprint,span))*(1.-joint)*detail;
+        let rim=select(vec3f(1.,0.,0.),vec3f(0.,1.,0.),axis.x>axis.y);
+        let sign_uv=sign(fract(grid)-.5);
+        let side=select(rim*sign_uv.x,vec3f(0.,0.,sign_uv.y),edge.x>edge.y);
+        let glaze=mineral_band(p*69.,footprint,.002,.026);
+        base*=(.94+.10*hash(floor(grid))+.063*glaze.x)*(1.-.44*joint);
+        rough=clamp(.28+.125*glaze.y+.39*joint,.15,.8);
+        n=normalize(n+roll*.38*side+.04*glaze.yzw);
+    } else if k==58u || k==59u || (suite>.01 && k==2u && receiver.z>.95 && abs(p.z)<.006 &&
+                         in_wash(p.xy)) {
+        // Cleft wall stone or honed wet-room pavers. Bound the grout
+        // line by the projected pixel width to avoid moire in long views.
+        let tile=k==2u || k==59u;
+        let grid=p.xy/.60;
+        let edge=.60*min(.5-abs(fract(grid.x)-.5),.5-abs(fract(grid.y)-.5));
+        let gap=(1.-smoothstep(.0007,.002+footprint,edge))*min(1.,.003/max(.0001,footprint));
+        let coarse=mineral_band(p*vec3f(3.,4.,11.),footprint,.03,.17);
+        let chips=mineral_band(p*44.,footprint,.004,.042);
+        let grit=mineral_band(p*217.,footprint,.0009,.011);
+        if tile {
+            base=select(vec3f(.134,.121,.104),vec3f(.086,.081,.074),k==59u)*(.81+.35*hash(floor(grid)))*(1.-.58*gap);
+            // Water gathers near shower thresholds, breaking up the
+            // reflection of a sconce in the honed floor finish.
+            let wash=fbm(p.xy*2.45+chips.xy*.16);
+            let specks=noise(p.xy*79.);
+            let threshold=select(-7.125,10.,p.y>0.);
+            let near=1.-smoothstep(.20,1.46,abs(p.y-threshold));
+            let film=near*smoothstep(.49,.74,wash+.21*chips.x+.12*(specks-.5)*detail)*(1.-gap);
+            rough=mix(.43+.18*coarse.y,.32,film)+.21*gap;
+            base*=1.-.19*film;
+            specular+=.23*film;
+        }
+        base*=1.+.54*coarse.x+.69*chips.w+.27*grit.x;
+        rough=clamp(rough+.12*chips.y+.08*grit.x,.135,.84);
+        n=normalize(n+(.29*chips.xyz+.15*grit.yzw+.18*coarse.yzw)*select(1.,.31,tile));
+    } else if k==57u {
+        // The construction recipe assigns one seed per connected board.
+        // Use the face tangent on radial doors so the grain has constant
+        // width through the full circumference of a changing room.
+        let seed=i.surface.y;
+        let lateral=dot(p.xy,normalize(vec2f(-n.y,n.x)+vec2f(.000001)));
+        let st=select(vec2f(lateral,p.z),uv,axis.z>.65)+vec2f(8.2,3.4)*seed;
+        let bend=noise(st*vec2f(2.1,1.7))-.5;
+        let wood=vec2f(st.x+.016*bend,st.y);
+        let wave=fbm(wood*vec2f(17.,1.74));
+        // Flat-sawn boards expose nested arches where the cut grazes
+        // a growth ring. A shallow taper keeps the crowns asymmetric.
+        let x=sin(4.71*wood.x)/4.71;
+        let taper=.011+.033*seed;
+        let radius=length(vec2f(x,.089+taper*wood.y+.012*bend));
+        let ring=radius+.003*wave;
+        let phase=ring*718.+4.*noise(vec2f(ring*83.,seed));
+        let latewood=pow(.5+.5*cos(phase),4.)*(1.-smoothstep(.0015,.006,footprint));
+        let rays=noise(wood*vec2f(282.,21.))-.5;
+        let growth=noise(vec2f(ring*79.,wood.y*2.))-.5;
+        let fine=1.-smoothstep(.001,.007,footprint);
+        // Open pores follow the earlywood. Short medullary rays run
+        // across the fibres and disappear below the screen footprint.
+        let fleck=noise(wood*vec2f(36.,403.));
+        let pore=noise(wood*vec2f(743.,94.));
+        let close=1.-smoothstep(.0006,.0025,footprint);
+        let vessel=close*smoothstep(.58,.85,pore)*(.4+.6*latewood);
+        let ray=smoothstep(.74,.95,fleck)*fine;
+        let value=.25*(wave-.5)+.18*growth+.23*rays*fine-.13*latewood+.18*ray-.31*vessel;
+        base*=vec3f(1.,1.095,1.21)*(.90+.21*seed)*(1.+value*detail);
+        rough=clamp(rough+.16*growth+.16*rays*fine+.17*vessel-.08*ray,.28,.8);
+        n=normalize(n+vec3f(-n.y,n.x,0.)*(.04*latewood+.08*rays*fine+.14*vessel));
+    } else if k==55u || k==56u || (k==1u && suite>.01) || (k==1u && p.x>12. && p.x<30.55 && p.y>16. && p.y<33.31 && p.z<5.7) {
         // Quarter-sawn oak and tarred cladding. Keep growth lines along
         // the boards and fade the pores before they alias.
         let board=k==56u;
-        let st=select(uv,uv.yx,axis.z<.62);
-        if k==1u && n.z>.9 {
+        let beam=k==1u && on_bridge(p.xy) && p.z>4.58 && p.z<5.53;
+        let st=select(select(uv,uv.yx,axis.z<.62),vec2f(p.y,select(p.z,p.x,axis.z>.62)),beam);
+        if beam {
+            // Glulam laminations run along the span, including the soffit.
+            let plank=vec2f(st.x*.83,st.y/.047);
+            let layer=floor(plank.y);
+            let row=hash(vec2f(layer,floor(p.x)));
+            let lamina=abs(fract(plank.y+.5)-.5)*.047;
+            let seam=(1.-smoothstep(.0003,.001+footprint,lamina))*min(1.,.002/max(footprint,.0001));
+            let knot=length((fract(plank)-vec2f(.15+.63*row,.48))*vec2f(26.,2.4));
+            let whorl=exp(-2.3*knot)*(.9+.26*cos(knot*17.)*detail)*smoothstep(.56,.87,row);
+            let band=noise(st*vec2f(1.2,28.))-.5;
+            base=vec3f(.57,.356,.181)*(.91+.16*row+.17*band-.26*seam-.69*whorl);
+        }
+        if k==1u && n.z>.9 && (suite<.01 || abs(p.z-bridge_height(p.xy))<.03) {
             let plank=vec2f(st.x/2.27+hash(vec2f(floor(st.y/.18),1.)),st.y/.18);
             let edge=abs(fract(plank+.5)-.5)*vec2f(2.27,.18);
             let gap=(1.-smoothstep(.0005,.002+footprint,min(edge.x,edge.y)))*min(1.,.003/max(.0001,footprint));
             let wood=hash(floor(plank));
-            let knot=(fract(plank)-vec2f(.24+.52*wood,.48))*vec2f(17.,5.);
+            let knot=(fract(plank)-vec2f(.24+.52*wood,.48))*vec2f(32.,7.);
             let radius=length(knot);
             let burl=exp(-2.8*radius)*(1.+.35*sin(25.*radius)*detail);
-            base*=(.84+.27*wood)*(1.-.62*gap)*(1.-.65*burl*smoothstep(.61,.92,wood));
+            base*=(.83+.27*wood)*(1.-.76*gap)*(1.-.85*burl*smoothstep(.49,.89,wood));
+            if on_bridge(p.xy) {
+                base*=vec3f(.73,.59,.44)*(.96+.36*(fbm(st*vec2f(5.,32.))-.5));
+                rough=.39+.09*wood;
+            }
         }
         let bend=noise(st*vec2f(1.4,5.7))-.5;
+        if suite>.01 && k==1u && axis.z>.9 && on_bridge(p.xy) &&
+           abs(p.z-bridge_height(p.xy)-.45)<.012 {
+            // A single slab of walnut with dark earlywood along its edge.
+            let figure=st.y*31.+.83*noise(st*vec2f(.91,4.))+.29*bend;
+            let vein=pow(.5+.5*cos(6.28*figure),4.);
+            base*=1.14+.53*bend-.32*vein*detail;
+            rough=.42+.14*vein*detail;
+        }
         let grain=vec2f(st.x*3.,st.y*64.+bend*1.8);
         let ring=fbm(grain)-.5;
         let pores=mineral_band(p*131.,footprint,.001,.012);
@@ -1697,6 +1891,8 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             if footprint<.14 {
                 sun_visibility=mix(sun_disk(p,n),wide,smoothstep(.085,.14,footprint));
             }
+        } else if k==1u && on_bridge(p.xy) && receiver.z>.95 && abs(p.z-bridge_height(p.xy))<.02 {
+            sun_visibility=sun_disk(p,receiver);
         } else if k==12u || k==6u || k==22u {
             sun_visibility=sun_disk(p,select(n,receiver,k==12u || k==27u));
         } else {
@@ -1746,6 +1942,30 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     var ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
+    if suite>0. {
+        // Sample on the receiver side of the wall. Keep both lookups
+        // inside their own half of the packed volume at floor and roof.
+        let pos=p+.135*receiver;
+        let probe=clamp((pos+vec3f(34.,13.,0.))/vec3f(48.,26.,12.),
+                        vec3f(.003,.005,.01042),vec3f(.997,.995,.48958));
+        let field=textureSampleLevel(room_transport,linear_sampler,probe,0.);
+        let moment=textureSampleLevel(room_transport,linear_sampler,probe+vec3f(0.,0.,.5),0.);
+        let room_sky=field.a*daylight()*vec3f(1.36,1.63,1.94);
+        let directional=clamp(1.+1.46*dot(moment.xyz,n),.32,1.88);
+        let electric=field.rgb*vec3f(2.77,2.56,2.29)*select(1.,1.24,in_wash(p.xy));
+        let indirect_room=(electric+room_sky)*directional;
+        let cavity=smoothstep(.1,.83,moment.a);
+        var diffuse_room=vec3f(.158,.137,.119)*(.25+.75*cavity)+indirect_room;
+        if on_bridge(p.xy) {
+            // Diffuse light returning from the oak deck and the open
+            // window bays. Recesses should retain their contact contrast.
+            let oak=vec3f(.33,.221,.133)*(.42+.58*max(.0,-receiver.z));
+            let high=smoothstep(2.8,5.24,p.z);
+            diffuse_room+=oak*high*cavity*daylight()*(.32+solar);
+        }
+        ambient=mix(ambient,diffuse_room,suite);
+        access=mix(access,cavity,suite);
+    }
     // Light returning from the oak floor and the garden aperture.
     if cam.plane.z>0. && p.x>11. && p.x<30.6 && p.y>16. && p.y<33.3 && p.z>=-6.05 && p.z<5.15 {
         let low=p.z<0.;
@@ -1824,6 +2044,20 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         ambient_share=ambient.g/max(.0001,ambient.g+direct.g*(diffuse+leaf));
     }
     var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + specular*f*(env*mix(daylight_gain(),1.,wing)*(.12+.88*access)*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
+    if suite>.01 && (metal>.1 || k==18u) {
+        // The two long glazed walls form bright, wide softboxes on
+        // blackened steel. Keep their projection fixed as the eye moves.
+        let side=select(-9.5,6.8,reflected.y>0.);
+        let t=(side-p.y)/select(-1.,1.,reflected.y>0.)/max(.001,abs(reflected.y));
+        let q=p+reflected*t;
+        let edge=min(min(q.x+6.45,12.-q.x),min(q.z-.07,3.01-q.z));
+        let blur=.035+max(t,.0)*rough*rough*.6;
+        let glass=smoothstep(-blur,blur,edge)*step(.0,t)*daylight()*smoothstep(-7.,-6.,p.x);
+        let floor=vec3f(.36,.24,.154)*smoothstep(.18,.88,-reflected.z);
+        let ceiling=vec3f(.55,.413,.26)*smoothstep(.17,.91,reflected.z);
+        let polish=(.44+.56*metal)*(1.-rough*.61);
+        result+=suite*f*polish*(floor+ceiling+vec3f(.88,1.,1.24)*glass);
+    }
     if foliage && cam.plane.z>0. {
         // Thin, backlit laminae also receive diffuse skylight on the far side.
         let diffuse_sky=access+.10*(1.-access);
@@ -1956,7 +2190,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     result*=mix(pow(support,select(1.,.69,cam.plane.z==0.)),1.,.85*sunlit*diffuse);
     // The exterior is exposed for daylight, with electric fixtures several
     // stops below skylight. Ease the exposure transition through the glazing.
-    result*=1.-.93*wing*smoothstep(-6.5,-3.5,cam.eye.x)*daylight();
+    // The bridge opens directly into the gallery. Let the eye adapt
+    // over the crossing instead of dimming the west wing by four stops.
+    let wing_cut=mix(.93,.42,suite);
+    result*=1.-wing_cut*wing*smoothstep(-6.5,-3.5,cam.eye.x)*daylight();
     if p.x>=12. && p.x<=30.5 && p.y>=16.2 && p.y<33.28 && p.z< -.18 {
         // The lower play room is lit through only one side of the cut.
         let exterior=smoothstep(32.5,34.5,cam.eye.y)*daylight();
@@ -2027,7 +2264,8 @@ fn virtual_eye(eye:vec3f,plane:vec4f)->vec3f {
 fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
     let ray=p-eye;
     let hit=eye-ray*dot(plane,vec4f(eye,1.))/dot(ray,plane.xyz);
-    let uv=vec2f(dot(hit.xy,abs(plane.yx)),hit.z);
+    let tangent=select(vec2f(-plane.y,plane.x),abs(plane.yx),plane.x*plane.y==0.);
+    let uv=vec2f(dot(hit.xy,tangent),hit.z);
     return all(uv>=bounds.xy-.08) && all(uv<=bounds.zw+.08);
 }
 @vertex fn vs_floor(v:Vertex)->Varying{
@@ -2035,6 +2273,16 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
 }
 @fragment fn fs_floor(i:Varying)->@location(0) vec4f{
     if dot(cam.back,vec4f(i.p,1.))<select(.003,.22,cam.back.w>28. && cam.back.x>0.) {discard;}
+    if cam.back.z>0. && cam.back.w<0. {
+        // Only the bridge uses a tilted floor plane. Reflected detail
+        // stays in register with both the glass and the oak around it.
+        let k=u32(i.surface.z+.5);
+        if k==8u {return vec4f(i.albedo*1.28,1.);}
+        let n=normalize(i.n);
+        let key=vec3f(.43,.345,.25)*(.69+.31*abs(n.z));
+        let fill=vec3f(.38,.46,.57)*daylight()*(.21+.79*abs(n.y));
+        return vec4f(i.albedo*(key+fill),1.);
+    }
     if cam.back.z>0. && cam.back.w>6. {
         if i.p.x<12. || i.p.x>64. || i.p.z> -1.35 || i.p.z< -5.996 {discard;}
         // Low-frequency reflection filtered by the honed floor in fs_opaque.
@@ -2091,12 +2339,29 @@ fn on_panel(i:Varying)->bool{
         let sample=textureLoad(panel_map,vec2i(i.clip.xy),0);
         let along=dot(i.p.xy,abs(cam.panel.yx));
         let joint=abs(fract(along/1.5+.5)-.5)*1.5;
-        let seam=1.-smoothstep(.001,.001+fwidth(along),joint);
+        let seam=(1.-smoothstep(.001,.001+fwidth(along),joint))*select(1.,0.,suite_weight(i.p)>.01);
         if sample.a>.5 {
             return vec4f(sample.rgb*vec3f(.90,.94,.93)*(1.-.38*seam),-1.);
         }
     }
     var c=shade(i,cam.eye.xyz);
+    if cam.back.z>0. && cam.back.w<0. && abs(dot(cam.back,vec4f(i.p,1.)))<.008 &&
+        u32(i.surface.z+.5)==1u && on_bridge(i.p.xy) && i.n.z>.9 {
+        // The low-sheen oil spreads bright mullion and lamp reflections.
+        let uv=i.clip.xy/cam.size.xy;
+        let view=normalize(cam.eye.xyz-i.p);
+        let pore=noise(i.p.xy*vec2f(3.,31.));
+        let span=vec2f(.007,.023)*(.72+.56*pore);
+        var reflected=vec3f(0.);
+        for(var j=0;j<12;j++){
+            let a=f32(j)*2.4;
+            let o=span*vec2f(cos(a),sin(a))*sqrt((f32(j)+.5)/12.);
+            let hit=textureSampleLevel(floor_map,linear_sampler,uv+o,0.);
+            reflected+=mix(vec3f(.82,.94,1.1)*daylight(),hit.rgb,hit.a);
+        }
+        let gain=.035+.21*pow(1.-saturate(dot(view,cam.back.xyz)),4.);
+        c+=min(reflected/12.,vec3f(1.4))*gain;
+    }
     if cam.back.z>0. && cam.back.w>6. && abs(i.p.z+6.01)<.004 && i.p.x>30.4 && i.p.x<60. && abs(i.n.z)>.9 {
         let view=normalize(cam.eye.xyz-i.p);
         let polish=stone(i.p*1.7);
@@ -2177,6 +2442,23 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
     let dir=normalize(i.p-cam.eye.xyz);
     let n=normalize(i.n);
     let grazing=pow(1.-saturate(abs(dot(n,dir))),5.);
+    if cam.back.z>0. && cam.back.w<0. && abs(dot(cam.back,vec4f(i.p,1.)))<.06 &&
+        abs(n.z)>.92 && on_bridge(i.p.xy) {
+        // Both faces of the laminated, anti-reflective walk-on panel.
+        let hit=textureLoad(floor_map,vec2i(i.clip.xy),0);
+        let env=mix(vec3f(.74,.84,.98)*daylight(),hit.rgb,hit.a);
+        let path=1.-saturate(abs(dot(cam.back.xyz,dir)));
+        return vec4f(env*vec3f(.88,.98,.96),.021+.56*pow(path,4.));
+    }
+    if i.surface.y>=.99 && i.surface.x>.05 && i.surface.x<.12 {
+        // Gate laminate. Include the bright attic light along the
+        // polished bevel and cool absorption on the exposed 12 mm edge.
+        let edge=saturate(i.surface.y-1.);
+        let ray=reflect(dir,n);
+        let glass=mix(vec3f(.045,.082,.087),vec3f(.44,.53,.61)*daylight(),saturate(.64+ray.z));
+        let rim=vec3f(.055,.134,.12)+vec3f(.71,.79,.76)*max(0.,ray.z);
+        return vec4f(mix(glass,rim,edge),.095+.35*grazing+.51*edge);
+    }
     if i.p.z>=6.399 && i.p.x< -28.8 && i.p.x> -32.1 && abs(n.z)>.98 {
         // Two interfaces of the west stairwell rooflights. Account for
         // diffuse sky reflection from above and keep daylight from below.
@@ -2185,6 +2467,34 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
         return vec4f(env,select(.055,.44,above)+.48*grazing);
     }
     if i.surface.x<.03 {
+        if i.p.x< -8. && suite_weight(i.p)>.01 {
+            // Thin films on stacked stone. Water follows the vertical
+            // joints. Use travel time under gravity for falling highlights.
+            let t=cam.eye.w;
+            let z=i.p.z;
+            let across=select(i.p.x,i.p.y,abs(n.x)>abs(n.y));
+            let ripple=noise(i.p.xy*vec2f(37.,19.)+vec2f(3.2,-.8)*t);
+            if abs(n.z)>.8 {
+                let glint=pow(ripple,6.);
+                return vec4f(vec3f(.17,.163,.143)+glint,.26+.45*grazing);
+            }
+            let free=i.surface.x<.019;
+            let head=select(select(3.07,2.23,i.p.x> -13.),2.30,free);
+            let height=max(0.,head-z);
+            let bend=noise(vec2f(across*19.,z*4.))-.5;
+            let path=across+select(.012,.003,free)*bend;
+            // A film on cleft stone is friction limited. Only the spout
+            // over the pebbles accelerates freely through the full drop.
+            let strand=noise(vec2f(path*82.,z*2.));
+            let travel=select(height*(1.27-.31*strand),sqrt(.018+height*.204),free);
+            let wave=noise(vec2f(path*104.,(travel-t)*13.));
+            let drops=noise(vec2f(path*43.,(travel-t)*8.));
+            let lobe=smoothstep(.57,.91,.47*wave+.32*drops+.21*strand);
+            let lamp=vec3f(1.,.86,.69)*(.33+1.15*exp(-1.7*height));
+            let impact=select(0.,(1.-smoothstep(.01,.092,z))*(.3+.7*wave),free);
+            let glint=select(.41,.94,free)*lobe+.13*strand+.75*impact;
+            return vec4f(vec3f(.042,.044,.046)+lamp*glint,.11+.27*lobe+.31*grazing+.24*impact);
+        }
         let flow=vec2f(i.p.y*47.,i.p.z*8.+cam.eye.w*6.);
         let streak=noise(flow)*.6+.4*noise(flow*2.31);
         return vec4f(mix(vec3f(.027,.065,.058),vec3f(.69,.82,.82),pow(streak,9.)),.19+.23*grazing);
@@ -2219,6 +2529,13 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
         if cam.eye.x>12. && cam.eye.x<30.5 && cam.eye.y>16. && cam.eye.y<33.3 && i.p.y>16. && i.p.x>12. {
             let room=mix(vec3f(.044,.035,.028),vec3f(.15,.11,.075),saturate(.5-dir.z));
             return vec4f(room*(.2+daylight()),.073+.45*grazing);
+        }
+        let lobby=cam.eye.x>12. && cam.eye.x<30.5 && abs(cam.eye.y)<9. && cam.eye.z>0. && cam.eye.z<5.9;
+        if suite_weight(i.p)>.01 && (suite_weight(cam.eye.xyz)>.01 || lobby) {
+            let ray=reflect(dir,n);
+            let warm=mix(vec3f(.085,.061,.046),vec3f(.38,.31,.24),saturate(.45+ray.z));
+            let satin=smoothstep(.32,.57,i.surface.x);
+            return vec4f(mix(warm,vec3f(.54,.50,.43),satin),.063+.43*grazing+.31*satin);
         }
         let env=bank_light(i.p,reflect(dir,n));
         return vec4f(env*vec3f(.93,1.,.99),.077+.38*grazing);
