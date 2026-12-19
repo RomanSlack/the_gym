@@ -1,6 +1,6 @@
 use crate::falls::{AERATION, CURRENT, VOLUME, WAVES, Water};
 use crate::scene::{Camera, Scene, planes, visible};
-use glam::{Mat4, Vec3, Vec4};
+use glam::{Mat4, Vec2, Vec3, Vec4};
 use std::{cell::Cell, rc::Rc};
 use stw_render_core::{
     ColorTarget, DepthTarget, FrameGraph, GpuContext, Pass, PassContext, PassDesc, PassKind,
@@ -394,7 +394,7 @@ impl Pass for Draw {
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
                 Stage::Panel if east_glass => {
                     if b.landscape {
-                        matches!(b.kind, 2 | 6 | 11 | 15 | 36)
+                        matches!(b.kind, 2 | 6 | 11 | 15 | 36 | 37)
                     } else {
                         !b.equipment && !matches!(b.kind, 4 | 7 | 16 | 32 | 33)
                     }
@@ -426,6 +426,11 @@ impl Pass for Draw {
             let first = self.visible.len() as u32;
             for &(m, center, extent) in b.instances.borrow().iter() {
                 if matches!(self.stage, Stage::Horizon | Stage::Banks) {
+                    // Keep low groundcover out of the coarse sky volume.
+                    // Its individual shoots still cast direct shadows.
+                    if b.kind == 3 && extent.max_element() < 0.6 {
+                        continue;
+                    }
                     // The low-detail canopy and opaque envelope block diffuse light.
                     let banks = self.stage == Stage::Banks;
                     let gap = (center - Vec3::new(0., -23., 0.)).abs() - extent;
@@ -570,7 +575,13 @@ impl Pass for Draw {
                         self.visible.push(raised);
                     }
                 } else if visible(&frustum, center, extent) {
-                    self.visible.push(m);
+                    // Mark the birches in an unused affine component. They share
+                    // leaf and branch materials with shrubs but keep their height.
+                    let mut model = m;
+                    if b.kind == 37 {
+                        model.x_axis.w = 1.;
+                    }
+                    self.visible.push(model);
                     if self.stage == Stage::Sun && !self.scene.studio && !b.landscape {
                         let delta = (u.light.transform_point3(center) - hall).abs();
                         let radius = extent.length();
@@ -657,6 +668,8 @@ pub struct Renderer {
     pub graph: FrameGraph,
     water: Water,
     shadows: FrameGraph,
+    sunlight: FrameGraph,
+    east: bool,
     uniforms: wgpu::Buffer,
     state: Rc<Cell<Uniform>>,
     size: [u32; 2],
@@ -814,7 +827,8 @@ impl Renderer {
         let panels: [_; 2] =
             std::array::from_fn(|_| texture(gpu, fw, fh, HDR, Usage::TEXTURE_BINDING));
         graph.import_texture(PANEL_Z, texture(gpu, fw, fh, DEPTH, Usage::empty()));
-        let mut shadows = FrameGraph::new(gpu, 7);
+        let mut shadows = FrameGraph::new(gpu, 6);
+        let mut sunlight = FrameGraph::new(gpu, 1);
         let bank_side = if scene.studio { 1 } else { 512 };
         let banks = texture(gpu, bank_side * 4, bank_side, HDR, Usage::TEXTURE_BINDING);
         let bank_view = banks.create_view(&Default::default());
@@ -870,7 +884,7 @@ impl Renderer {
         let color_view = color.create_view(&Default::default());
         let depth_view = depth.create_view(&Default::default());
         let mirror_view = mirror.create_view(&Default::default());
-        shadows.import_texture(SHADOW, sun_map.clone());
+        sunlight.import_texture(SHADOW, sun_map.clone());
         graph.import_texture(SHADOW, sun_map);
         graph.import_texture(COLOR, color);
         graph.import_texture(Z, depth);
@@ -1306,12 +1320,13 @@ impl Renderer {
                 visible: vec![],
                 calls: vec![],
             });
-            if matches!(
+            if stage == Stage::Sun {
+                sunlight.add_pass(pass);
+            } else if matches!(
                 stage,
                 Stage::Horizon
                     | Stage::Skylight
                     | Stage::Banks
-                    | Stage::Sun
                     | Stage::Contact
                     | Stage::Occlusion
                     | Stage::Fixtures
@@ -1326,6 +1341,8 @@ impl Renderer {
             graph,
             water: fluid,
             shadows,
+            sunlight,
+            east: false,
             uniforms,
             state,
             size,
@@ -1340,7 +1357,6 @@ impl Renderer {
     pub fn set_sun(&mut self, sun: Vec3) {
         let mut u = self.state.get();
         u.sun = sun.extend(u.sun.w);
-        u.light = light_matrix(sun);
         self.state.set(u);
         self.dirty = true;
     }
@@ -1355,6 +1371,14 @@ impl Renderer {
     ) {
         let mut u = self.state.get();
         self.water.tick.set((time * 120.).round() as i32);
+        // Both crops cover the entrance and gym. Hysteresis prevents a
+        // walking camera at the boundary from rebuilding the map repeatedly.
+        let east = !self.scene.studio && camera.eye.x > if self.east { 35. } else { 48. };
+        let refresh_sun = self.dirty || east != self.east;
+        if refresh_sun {
+            u.light = site_shadow(u.sun.truncate(), east);
+            self.east = east;
+        }
         u.eye = camera.eye.extend(time);
         // Eight Halton samples spread across one display pixel.
         const JITTER: [[f32; 2]; 8] = [
@@ -1369,7 +1393,7 @@ impl Renderer {
         ];
         let [x, y] = JITTER[self.frame % 8];
         u.previous = u.view;
-        u.size.w = if self.dirty || u.size.z != exposure {
+        u.size.w = if refresh_sun || u.size.z != exposure {
             0.
         } else {
             (self.frame % 8 + 1) as f32
@@ -1436,6 +1460,9 @@ impl Renderer {
         self.state.set(u);
         gpu.queue
             .write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&u));
+        if refresh_sun {
+            self.sunlight.run_frame(gpu).unwrap();
+        }
         if self.dirty {
             self.shadows.run_frame(gpu).unwrap();
             self.dirty = false;
@@ -1459,6 +1486,26 @@ fn light_matrix(sun: Vec3) -> Mat4 {
     let center = Vec3::new(0., -12., -3.);
     Mat4::orthographic_rh(-93., 93., -93., 93., 350., 0.)
         * Mat4::look_to_rh(center + sun * 175., -sun, Vec3::Z)
+}
+
+fn site_shadow(sun: Vec3, east: bool) -> Mat4 {
+    let light = light_matrix(sun);
+    if !east {
+        return light;
+    }
+    // Translate only in the two axes of the shadow map, in whole texels.
+    // Shared casters keep their sample positions and reversed depth.
+    // Move only far enough to include the road and tree crowns.
+    // Extra travel can expose the west wing through the east glass.
+    let center = light.transform_point3(Vec3::new(75.5, 4., 8.5)).truncate();
+    let radius = light.x_axis.truncate().abs() * 69.5
+        + light.y_axis.truncate().abs() * 15.
+        + light.z_axis.truncate().abs() * 14.5;
+    let shift =
+        center.signum() * (center.abs() + radius.truncate() - Vec2::splat(0.988)).max(Vec2::ZERO);
+    // Preserve the 2x2 derivative quads used for filtered needle coverage.
+    let delta = (shift * 1024.).round() / 1024.;
+    Mat4::from_translation((-delta).extend(0.)) * light
 }
 
 pub fn check(gpu: &GpuContext) {
@@ -1510,6 +1557,30 @@ fn east_sky_tiles_cover_the_drive_and_treetops() {
                     assert!(q.x.abs() < 1. && q.y.abs() < 1. && (0.0..1.).contains(&q.z));
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn approach_shadow_includes_the_fork_and_keeps_the_hall_on_grid() {
+    for j in 0..32 {
+        let angle = j as f32 * std::f32::consts::TAU / 32.;
+        for h in [0.12, 0.45, 1.4] {
+            let sun = Vec3::new(angle.cos(), angle.sin(), h).normalize();
+            let east = site_shadow(sun, true);
+            for x in [6., 145.] {
+                for y in [-11., 19.] {
+                    for z in [-6., 23.] {
+                        let q = east.transform_point3(Vec3::new(x, y, z));
+                        assert!(q.x.abs() < 0.995 && q.y.abs() < 0.995 && (0.0..1.).contains(&q.z));
+                    }
+                }
+            }
+            let hall = Vec3::new(21., 4., 2.5);
+            let d = (east.transform_point3(hall) - site_shadow(sun, false).transform_point3(hall))
+                * 1024.;
+            assert_eq!(d.z, 0.);
+            assert!((d - d.round()).length() < 0.0005);
         }
     }
 }

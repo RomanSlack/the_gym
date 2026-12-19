@@ -118,7 +118,10 @@ impl Rim {
 
 // Arching shoots along the joints. Join each curled blade to a tapered
 // stem with a short petiole. One mesh per colony, instanced.
-pub(super) fn scrub_mesh<const TREE: bool>(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
+pub(super) fn scrub_mesh<const TREE: bool, const BIRCH: bool>(
+    verts: &mut Vec<u8>,
+    indices: &mut Vec<u8>,
+) {
     let start = verts.len();
     let mut shoots = Vec::new();
     // Use the same ring at both ends of a joint, including bends where
@@ -170,9 +173,17 @@ pub(super) fn scrub_mesh<const TREE: bool>(verts: &mut Vec<u8>, indices: &mut Ve
         let a = 2.4 * j as f32;
         let dir = Vec3::new(a.cos(), a.sin(), 0.);
         let side = Vec3::Z.cross(dir);
-        let root_h = if TREE { 0.6 + j as f32 * 0.108 } else { 0. };
+        let root_h = if BIRCH {
+            1.51 + j as f32 * 0.079 + 0.13 * (a * 0.74).sin()
+        } else if TREE {
+            0.6 + j as f32 * 0.108
+        } else {
+            0.
+        };
         let anchor = trunk(root_h);
-        let reach = if TREE {
+        let reach = if BIRCH {
+            (1.19 - 0.45 * (root_h - 2.25).max(0.)) * (1. + 0.31 * (1.7 * a).cos())
+        } else if TREE {
             (1.37 - 0.15 * root_h) * (1. + 0.37 * (1.7 * a).cos())
         } else {
             0.32 + 0.23 * (1.7 * a).cos()
@@ -182,7 +193,7 @@ pub(super) fn scrub_mesh<const TREE: bool>(verts: &mut Vec<u8>, indices: &mut Ve
             let t = k as f32 / 12.;
             let tip = anchor
                 + dir * (t * reach)
-                + Vec3::Z * (height * t - 0.74 * reach * t * t * t)
+                + Vec3::Z * (height * t - if BIRCH { 0.51 } else { 0.74 } * reach * t * t * t)
                 + side * (0.027 * (7. * t + a).sin() * (t * 12.).min(1.));
             let width = (0.0046 - 0.0034 * t) * if TREE { 2.1 } else { 1. };
             (tip, width)
@@ -203,7 +214,7 @@ pub(super) fn scrub_mesh<const TREE: bool>(verts: &mut Vec<u8>, indices: &mut Ve
             for (l, &(node, _)) in nodes.iter().take(if TREE { 8 } else { 1 }).enumerate() {
                 let b = k as f32 * 2.42 + a + 2.61 * l as f32;
                 let leaf = dir * b.cos() + side * b.sin();
-                let length = 0.084 + 0.023 * (3.1 * b).sin();
+                let length = (0.084 + 0.023 * (3.1 * b).sin()) * if BIRCH { 0.89 } else { 1. };
                 let axis = leaf * length + Vec3::Z * (0.041 * b.sin() + 0.009);
                 let across =
                     Vec3::Z.cross(leaf) * length * 0.348 + Vec3::Z * (0.013 * (a + b).sin());
@@ -291,6 +302,56 @@ pub(super) fn tussock(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
             indices.extend_from_slice(bytemuck::cast_slice(&tri));
         }
     }
+}
+
+// Short branching evergreen shoots for shaded pockets in the arrival beds.
+// A folded blade keeps a stable central rib even at three segments.
+pub(super) fn groundcover(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
+    let start = verts.len();
+    let mut leaves = Vec::new();
+    for j in 0..11 {
+        let a = j as f32 * 2.4;
+        let out = Vec3::new(a.cos(), a.sin(), 0.);
+        let across = Vec3::Z.cross(out);
+        let reach = 0.123 + 0.072 * (a * 2.3).cos();
+        let high = 0.227 - reach * 0.51 + 0.025 * (a * 3.1).sin();
+        let mut last = Vec3::ZERO;
+        for k in 1..=6 {
+            let t = k as f32 / 6.;
+            let point = out * reach * t + Vec3::Z * high * t * (1.49 - 0.49 * t);
+            let base = ((verts.len() - start) / 48) as u32;
+            let n = across.cross(point - last).normalize();
+            for q in [last, point] {
+                for sign in [-1., 1.] {
+                    let p = q + across * sign * 0.0017;
+                    let v = [
+                        p.x, p.y, p.z, n.x, n.y, n.z, 0.064, 0.041, 0.018, 0.79, 0., 3.,
+                    ];
+                    verts.extend_from_slice(bytemuck::bytes_of(&v));
+                }
+            }
+            indices.extend_from_slice(bytemuck::bytes_of(&[
+                base,
+                base + 1,
+                base + 2,
+                base + 1,
+                base + 3,
+                base + 2,
+            ]));
+            last = point;
+            let phase = a + 2.24 * k as f32;
+            let dir = out * phase.cos() + across * phase.sin();
+            let length = 0.054 + 0.013 * (phase * 2.61).sin();
+            leaves.push(Blade {
+                origin: point,
+                axis: dir * length + Vec3::Z * (0.018 + 0.015 * phase.cos()),
+                across: Vec3::Z.cross(dir) * length * 0.41 + Vec3::Z * 0.007 * phase.sin(),
+                colour: Vec3::new(0.066, 0.126, 0.023) * (0.38 + 0.74 * t + 0.16 * (a * 3.).cos()),
+                phase,
+            });
+        }
+    }
+    blades::<3>(verts, indices, start, leaves);
 }
 
 pub(super) fn plant_mesh(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
@@ -421,7 +482,13 @@ mod tests {
 
     #[test]
     fn leaves_have_finite_normals_and_local_indices() {
-        for mesh in [scrub_mesh::<true>, scrub_mesh::<false>, plant_mesh] {
+        for mesh in [
+            scrub_mesh::<true, false>,
+            scrub_mesh::<true, true>,
+            scrub_mesh::<false, false>,
+            plant_mesh,
+            groundcover,
+        ] {
             let mut v = vec![0; 48];
             let mut i = vec![];
             mesh(&mut v, &mut i);

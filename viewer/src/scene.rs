@@ -43,6 +43,30 @@ impl Camera {
                 probe = serde_json::json!([from, [-7.53, 37.49, 0.87], 48]);
                 &probe
             }
+            "island_edge" => {
+                probe = serde_json::json!([[66.92, 10.68, 1.28], [64.66, 11.97, 0.53], 31]);
+                &probe
+            }
+            "walk_bed" => {
+                probe = serde_json::json!([[48.9, 12.81, 1.22], [47.3, 14.42, 0.31], 31]);
+                &probe
+            }
+            "approach" => {
+                probe = serde_json::json!([[143., 8.55, 3.27], [109., 9.65, 1.26], 25]);
+                &probe
+            }
+            "drive_bend" => {
+                probe = serde_json::json!([[121., 16.25, 2.67], [100., 10.5, 1.23], 26]);
+                &probe
+            }
+            "drive_return" => {
+                probe = serde_json::json!([[88., 13.4, 2.01], [125., 15.15, 2.09], 26]);
+                &probe
+            }
+            "verge" => {
+                probe = serde_json::json!([[131., 8.8, 2.94], [118., 11.2, 1.86], 25]);
+                &probe
+            }
             "parking_fork" => {
                 probe = serde_json::json!([[143, 8.3, 2.88], [113, 8, 1.4], 28]);
                 &probe
@@ -1091,6 +1115,7 @@ impl Scene {
         let mut grass = Vec::new();
         let mut ferns = Vec::new();
         let mut scrub = Vec::new();
+        let mut meadow = arrival::meadow::Meadow::default();
         let water_level = data["water"].as_f64().unwrap_or_default() as f32;
         let mut verts = Vec::new();
         let mut indices = Vec::new();
@@ -1237,6 +1262,7 @@ impl Scene {
                             &mut grass,
                             &mut ferns,
                             &mut scrub,
+                            &mut meadow,
                         );
                     }
                     if y < 137. && b > 27. && x < 7. && a > -21. {
@@ -1432,21 +1458,30 @@ impl Scene {
                 .map(|m| instance(m, Vec3::ZERO, Vec3::splat(0.86))),
         );
         if !data["studio"].as_bool().unwrap_or(false) {
-            arrival::verge(&mut ferns);
+            arrival::verge(&mut ferns, &mut meadow, &mut grass);
         }
         let saplings = rim
             .saplings
             .into_iter()
             .flatten()
-            .chain(arrival::grove().filter(|_| !data["studio"].as_bool().unwrap_or(false)))
             .map(|m| instance(m, Vec3::Z * 1.9, Vec3::new(2.6, 2.6, 2.6)))
+            .collect();
+        let birches = rim
+            .entrance
+            .grove()
+            .filter(|_| !data["studio"].as_bool().unwrap_or(false))
+            .map(|m| instance(m, Vec3::Z * 2., Vec3::new(2.2, 2.2, 2.6)))
             .collect();
         for (kind, plants, mesh) in [
             (3, plants, plant_mesh as fn(&mut Vec<u8>, &mut Vec<u8>)),
             (10, grass, rim::tussock),
+            (10, meadow.hairgrass, arrival::meadow::hairgrass),
+            (3, meadow.heath, arrival::meadow::heath),
+            (3, meadow.cover, rim::groundcover),
             (3, ferns, arrival::fern),
-            (3, scrub, scrub_mesh::<false>),
-            (3, saplings, scrub_mesh::<true>),
+            (3, scrub, scrub_mesh::<false, false>),
+            (3, saplings, scrub_mesh::<true, false>),
+            (37, birches, scrub_mesh::<true, true>),
         ] {
             if plants.is_empty() {
                 continue;

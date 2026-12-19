@@ -60,7 +60,9 @@ fn fbm(q:vec2f)->f32{
     let r=mat2x2f(1.64,1.26,-1.26,1.64);
     return .53*noise(q)+.27*noise(r*q)+.13*noise(r*r*q)+.07*noise(r*r*r*q);
 }
-fn local(v:Vertex, view:mat4x4f)->Varying{
+// Cached depth must be independent of the camera that populated it.
+// Project the resting pose for sun, sky and reflected bank geometry.
+fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
     let mat=mat3x3f(v.x.xyz,v.y.xyz,v.z.xyz);
     var p=mat*v.p+v.origin.xyz;
     let k=u32(v.surface.z+.5);
@@ -75,7 +77,7 @@ fn local(v:Vertex, view:mat4x4f)->Varying{
             p.z-=h*v.z.z*smoothstep(10.,17.,distance(cam.eye.xyz,v.origin.xyz));
         }
     }
-    if k==11u || k==27u {
+    if !cached && (k==11u || k==27u) {
         // A clamped stem bends in the wind plane. Keep the same root,
         // curvature and phase in all views, including reflected geometry.
         let axis=normalize(v.z.xyz);
@@ -101,10 +103,13 @@ fn local(v:Vertex, view:mat4x4f)->Varying{
             p+=near*(dir*flutter-axis*(slope*(dot(radial,dir)+bend/3.)-.58*flutter));
         }
     }
-    if k==3u || k==10u || k==29u {
+    if !cached && (k==3u || k==10u || k==29u) {
         let t=cam.eye.w;
         let wind=sin(p.x*.33+p.y*.2-t*1.6)+.46*sin(p.y*.86+p.z*2.-t*3.5);
-        p.x+=wind*min(.128,max(0.,v.p.z)*select(.007,.16,k==10u));
+        let birch=v.x.w>.5;
+        let height=max(0.,v.p.z);
+        let sway=select(height*select(.007,.16,k==10u),.0015*height*height,birch);
+        p.x+=wind*min(.128,sway);
         if k==29u {
             let twist=sin(6.1*t+dot(p,vec3f(2.3,3.1,1.6)));
             // Roll the free margins in opposite directions. Both terms
@@ -113,9 +118,9 @@ fn local(v:Vertex, view:mat4x4f)->Varying{
             let displacement=v.surface.y*(.0026*twist+.004*wind)+v.surface.x*.0019*roll;
             p.z+=displacement*length(v.z.xyz);
         }
-    }
-    if (k==3u || k==10u || k==29u) && cam.plane.z>0. {
-        p=mix(p,v.origin.xyz,smoothstep(44.,55.,distance(cam.eye.xyz,v.origin.xyz)));
+        if !birch && cam.plane.z>0. {
+            p=mix(p,v.origin.xyz,smoothstep(44.,55.,distance(cam.eye.xyz,v.origin.xyz)));
+        }
     }
     let n=normalize(mat*(v.n/vec3f(dot(v.x.xyz,v.x.xyz),dot(v.y.xyz,v.y.xyz),dot(v.z.xyz,v.z.xyz))));
     // Bark derives roughness from each plate. Reuse its roughness slot
@@ -186,7 +191,7 @@ fn hall_clip(q:vec2f)->vec2f {
     return (q-center)*(93./18.);
 }
 @vertex fn vs_sun(v:Vertex)->Varying{
-    var i=local(v,cam.light);
+    var i=local(v,cam.light,true);
     let hall=v.origin.w>1.5;
     let q=select(i.clip.xy,hall_clip(i.clip.xy),hall);
     i.clip=vec4f(q.x*.5+select(-.5,.5,hall),q.y,i.clip.z,1.);
@@ -194,7 +199,12 @@ fn hall_clip(q:vec2f)->vec2f {
     return i;
 }
 @fragment fn fs_sun(i:Varying){
-    cutout(i);
+    // Anchor the stochastic needle mask to the same world texel in
+    // both site crops. A shift in atlas pixels would reseed every tree.
+    let origin=(cam.light*vec4f(0.,-12.,-3.,1.)).xy;
+    var caster=i;
+    caster.clip=i.clip-vec4f(round(origin*vec2f(2048.,-2048.)),0.,0.);
+    cutout(caster);
     if (i.clip.x>=4096.)!=(i.model_xy.x>.5) {discard;}
 }
 
@@ -202,7 +212,7 @@ fn hall_clip(q:vec2f)->vec2f {
 fn tiles()->u32 {return select(16u,8u,cam.plane.z==0.);}
 fn tile(id:u32)->vec2f {return vec2f(f32(id%tiles()),f32(id/tiles()))+.5;}
 @vertex fn vs_fixture(v:Vertex)->Varying{
-    var i=local(v,cam.light);
+    var i=local(v,cam.light,true);
     let id=u32(v.origin.w);
     let delta=i.p-fixtures[id].center.xyz;
     let w=-delta.z;
@@ -230,8 +240,8 @@ fn lamp_shadow(id:u32,p:vec3f,n:vec3f,soft:bool)->f32 {
            +textureSampleCompareLevel(fixture_map,compare_sun,uv-perp,z));
     return mix(shadowed,1.,smoothstep(1.24,1.45,edge));
 }
-@vertex fn vs_mirror(v:Vertex)->Varying{return local(v,cam.mirror);}
-@vertex fn vs_scene(v:Vertex)->Varying{return local(v,cam.view);}
+@vertex fn vs_mirror(v:Vertex)->Varying{return local(v,cam.mirror,false);}
+@vertex fn vs_scene(v:Vertex)->Varying{return local(v,cam.view,false);}
 fn daylight()->f32{return smoothstep(-.10,.25,cam.sun.z);}
 // Match diffuse daylight and electric light in the same linear space.
 fn daylight_gain()->f32 {
@@ -294,7 +304,7 @@ fn sky_tile(id:u32)->vec2f {
     let id=u32(v.origin.w);
     let east=f32(id/16u);
     let m=cam.hemisphere[id%16u];
-    var i=local(v,m);
+    var i=local(v,m,true);
     i.clip-=m*vec4f(77.,35.,0.,0.)*east;
     let tile=sky_tile(id%16u)+vec2f(4.*east,0.);
     i.clip=vec4f(i.clip.xy*vec2f(.125,.25)+(tile-vec2f(3.5,1.5))*vec2f(.25,-.5),i.clip.z,1.);
@@ -516,6 +526,32 @@ fn pine_litter(at:vec2f,span:f32)->vec2f {
     let mask=(1.-smoothstep(-span,span,edge))*min(1.,.026/span);
     return vec2f(mask,mask*key);
 }
+// A small windrow just against the kerb, with occasional leaves on the
+// traffic surface. Project the footprint onto each leaf rather than
+// letting the long axis of the road pixel erase all the fine detail.
+fn leaf_fall(road:vec3f,p:vec2f,edge:f32,dx:vec2f,dy:vec2f)->vec3f {
+    let cell=floor(p*8.);
+    let key=hash(cell);
+    let cluster=noise(cell*.26);
+    let density=.008+(.18+.49*cluster)*exp(min(0.,edge)*2.15);
+    if key>density {return road;}
+    let delta=(fract(p*8.)-.5-.46*(vec2f(hash(cell+9.),hash(cell+13.))-.5))*.125;
+    let angle=hash(cell+2.7)*6.283;
+    let axis=vec2f(cos(angle),sin(angle));
+    let crosswise=vec2f(-axis.y,axis.x);
+    let reach=.013+.015*hash(cell+6.);
+    let q=vec2f(dot(axis,delta),dot(crosswise,delta));
+    let span=.5*(abs(vec2f(dot(axis,dx),dot(crosswise,dx)))+abs(vec2f(dot(axis,dy),dot(crosswise,dy))));
+    let size=reach*vec2f(1.,.58);
+    let uv=q/max(size,span);
+    let d=length(uv*vec2f(1.,1.+.31*uv.x));
+    let filter_width=clamp(length(span/size),.025,1.);
+    let coverage=min(vec2f(1.),size/max(span,vec2f(.00001)));
+    let mask=(1.-smoothstep(1.-filter_width,1.+filter_width,d))*coverage.x*coverage.y;
+    let colour=mix(vec3f(.115,.054,.021),vec3f(.46,.284,.097),hash(cell+5.1));
+    return mix(road,colour*select(.69,1.,q.y>0.),mask);
+}
+
 // Integrate the sunward column of moving water at a rock or droplet.
 // The box test prevents the two stacked volumes sampling one another.
 fn water_light(local:vec3f,id:u32)->f32 {
@@ -617,13 +653,18 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         // Needle clusters have a broad diffuse response and a narrow
         // forward lobe. Use the shoot normal for both sides of each fan.
         let sun=cam.sun.xyz;
-        let sky=openness(p,n);
-        let light=transmission(p)*visibility(p,n)*smoothstep(-.015,.10,sun.z);
+        // Needle clusters see sky through gaps on both sides. An upward
+        // probe keeps their indirect light continuous across fan normals.
+        let sky=openness(p,normalize(vec3f(n.xy*.55,1.)));
+        let light=transmission(p)*visibility(p,sun)*smoothstep(-.015,.10,sun.z);
         let diffuse=saturate((dot(n,sun)+.35)/1.35);
         let forward=pow(saturate(dot(-v,sun)),6.);
         let transmit=vec3f(.82,1.,.52)*(.045+.24*forward);
         let direct=light_color()*light*1.66*(diffuse+transmit);
-        let indirect=vec3f(.47,.55,.69)*sky*(.48+.28*n.z)*daylight();
+        // The coarse sky field treats a crown as opaque. Return part of
+        // the blocked diffuse light through gaps in the surrounding shoots.
+        let canopy=sky+.12*(1.-sky);
+        let indirect=vec3f(.47,.55,.69)*canopy*(.56+.19*n.z)*daylight();
         ambient_share=indirect.g/max(.0001,indirect.g+direct.g);
         let tint=vec3f(1.08367,0.88767,0.97)*(.67+.33*i.surface.y);
         base*=tint*mix(.59,1.17,noise(p.xy*.5+p.z*.38));
@@ -813,7 +854,9 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let cleave=stone(vec3f(dot(p,dip)*32.,p.y*4.2,p.x*5.3));
         let seam=smoothstep(.61,.79,cleave.r+.31*grain.r+.22*(patina.r-.5))
             *(1.-smoothstep(.013,.054,span));
-        let matrix=mix(vec3f(.046,.042,.039),vec3f(.144,.093,.052),rust)*(1.-0.5004*seam);
+        let ledge=mix(vec3f(.046,.042,.039),vec3f(.144,.093,.052),rust);
+        let granite=mix(vec3f(.085,.087,.084),vec3f(.221,.208,.184),rust);
+        let matrix=select(ledge,granite,p.x>31. && p.y> -5. && p.y<27.)*(1.-0.5004*seam);
         let quartz=smoothstep(.17,.43,grain.r)*smoothstep(.29,.72,field);
         base=mix(matrix,base,.24)*(.98+.27*(flake.r-.5)+.44*grain.r)+vec3f(.047,.045,.043)*quartz;
         let crust=mix(vec3f(.41,.386,.33),vec3f(.28,.293,.196),close*.79);
@@ -999,8 +1042,9 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             let before=base;
             let radius=distance(p.xy,vec2f(62.,13.));
             let fork=sin(3.14159265*saturate((p.x-96.)/48.));
-            let across=abs(p.y-13.+.101*max(0.,p.x-88.5)-5.*fork*fork);
-            let throat=max(max(126.-p.x,p.x-144.),max(4.85-p.y,p.y-(13.-.101*(p.x-88.5)+5.*fork*fork+3.16)));
+            let across=abs(p.y-13.+.101*max(0.,p.x-88.5)-6.55*fork*fork);
+            let branch=3.+min(28.,p.x-100.)*5./28.;
+            let throat=max(max(126.-p.x,p.x-144.),max(branch-3.15-p.y,p.y-(13.-.101*(p.x-88.5)+6.55*fork*fork+3.16)));
             let shoulder=min(max(across-3.16,69.-p.x),throat);
             let rim=min(max(radius-10.5,4.45-radius),shoulder);
             let grit_band=mineral_band(p*126.,footprint,.002,.019);
@@ -1013,7 +1057,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             specular=.29;
             base=mix(base,moss*(.29+.63*cloud+.62*cushion.r+.85*grit_band.r),max(1.-smoothstep(3.,6.,rim),smoothstep(31.,34.,p.x)*(1.-smoothstep(17.,21.,abs(p.y-11.)))));
             if rim<.18 {
-                let grime=smoothstep(-.59,-.2,rim+.57*(cloud-.5)+.18*stone_band.r);
+                let grime=smoothstep(-.4,-.11,rim+.36*(cloud-.5)+.18*stone_band.r);
                 // The foreshortened axis can span many stones while the cross
                 // axis still resolves grit. Integrate four taps along the long axis.
                 let major=select(py,px,dot(px,px)>dot(py,py));
@@ -1024,19 +1068,26 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
                         gravel+=.25*mineral_band((p+major*(.25*f32(j)-.375))*112.,minor,.003,.022);
                     }
                 }
-                let aggregate=.48*stone_band+1.97*gravel;
+                let aggregate=.35*stone_band+1.02*gravel;
                 let filler=mineral_band(p*16.,footprint,.02,.11);
                 let rut=exp(-3.*pow(abs(across-1.01),2.))*smoothstep(72.,78.,p.x);
-                let binder=vec3f(.032,.029,.026)*(.85+.22*dapple+.18*(coarse-.5)-.062*rut);
+                let wear=fbm(p.xy*vec2f(.27,1.6)+.48*cloud);
+                let binder=vec3f(.044,.041,.037)*(.72+.26*dapple+.28*wear+.19*(coarse-.5)-.105*rut);
                 var road=binder*max(.34,1.+.18*filler.r+.86*aggregate.r+1.85*max(0.,aggregate.r-.15));
                 road=mix(road,vec3f(.062,.041,.023)*(.23+1.65*grit),grime*.85);
                 if grime>.03 && footprint<.022 {
                     let litter=pine_litter(p.xy*13.,footprint*13.);
                     road=mix(road,vec3f(.18,.092,.033),grime*litter.x);
                 }
+                let margin=rim+select(0.,.125,radius<6.);
+                if footprint<.22 {
+                    let flecks=leaf_fall(road,p.xy,margin,px.xy,py.xy);
+                    road=mix(flecks,road,smoothstep(.092,.22,footprint));
+                }
+                road*=1.-.46*exp(-abs(margin)*14.);
                 base=mix(road,base,smoothstep(-.04,.12,rim+.12*(dapple-.5)));
                 n=normalize(vec3f(0.,0.,1.)+.49*aggregate.gba);
-                rough=.86+.12*aggregate.r;
+                rough=.81+.12*aggregate.r-.1*rut;
                 specular=.45;
             }
             let inside=smoothstep(30.,32.,p.x)*(1.-smoothstep(145.,154.,p.x))
@@ -1125,6 +1176,15 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             let grain=noise(bark*239.);
             let near=1.-smoothstep(.001,.004,footprint);
             base*=.62+.69*noise(bark*38.)+.61*(grain-.5)*near;
+            if p.x>31. && p.x<148. && p.y> -5. && p.y<27. && i.albedo.r>.14 && i.albedo.g>i.albedo.b {
+                // Silver birch lenticels and old scars on the main stem.
+                let marks=noise(vec2f((bark.x+bark.y)*13.,p.z*85.));
+                let plate=stone(p*vec3f(14.,14.,6.));
+                let scar=smoothstep(.69,.83,plate.r+.23*(marks-.5));
+                let stripe=smoothstep(.69,.85,marks)*(1.-smoothstep(.009,.038,footprint));
+                base=vec3f(.49,.46,.397)*(.76+.46*plate.r)*(1.-.91*scar)*(1.-.8*stripe);
+                n=normalize(n+.27*(plate.gba-.5));
+            }
             rough=.78;
             specular=.29;
         }
@@ -1179,10 +1239,15 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     if k==0u || k==9u {
         rough=sqrt(sqrt(min(1.,rough*rough*rough*rough+variance)));
     }
+    // A thin leaf is lit on both sides. A camera-facing normal can
+    // push a backlit leaf behind its own shadow and into the soil.
+    let foliage=k==10u || k==29u || (k==3u && i.albedo.g>i.albedo.r);
     var sun_visibility=0.;
     if cam.plane.z>0. {
         if all(abs(p-vec3f(21.,4.,2.5))<vec3f(10.,14.,3.)) && k!=3u && k!=10u && k!=11u && k!=29u {
             sun_visibility=hall_sun(p,receiver);
+        } else if foliage {
+            sun_visibility=visibility(p,sun);
         } else if k==12u || k==6u || k==22u {
             sun_visibility=sun_disk(p,select(n,receiver,k==12u || k==27u));
         } else {
@@ -1203,7 +1268,8 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     var access=1.;
     var indirect=vec3f(0.);
     if cam.plane.z>0. && (wing<.1) {
-        access=openness(p,select(n,receiver,k==12u || k==27u));
+        let probe=select(n,receiver,k==12u || k==27u);
+        access=openness(p,select(probe,vec3f(0.,0.,1.),foliage));
         let pool=(1.-smoothstep(0.,6.,abs(p.z-cam.sun.w)))*(1.-up);
         let opposite=max(0.,-dot(n.xy,sun.xy));
         indirect=(vec3f(.117,.104,.086)*(.25+opposite*solar)+vec3f(.031,.082,.096)*pool)
@@ -1237,9 +1303,9 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         ambient+=vec3f(0.17079,0.16054,0.0815)*daylight()*daylight_gain()*
             (1.-abs(receiver.z))*smoothstep(.0,.24,access)*(.38+max(0.,-dot(receiver.xy,sun.xy)));
     }
-    if p.x>31. && p.x<124. && p.y>0. && p.y<27. && (k==10u || k==3u || k==29u) {
+    if p.x>31. && p.x<148. && p.y> -4. && p.y<27. && (k==10u || k==3u || k==29u) && i.albedo.r<.14 {
         let shade=fbm(p.xy*.73);
-        base*=mix(vec3f(.42,.34,.31),vec3f(1.04,.85,.56),smoothstep(.19,.81,shade));
+        base*=mix(vec3f(.58,.55,.51),vec3f(1.,.89,.76),smoothstep(.19,.81,shade));
         specular*=.54;
     }
     let h=normalize(sun+v);
@@ -1259,9 +1325,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         ambient_share=ambient.g/max(.0001,ambient.g+direct.g*(diffuse+leaf));
     }
     var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + specular*f*(env*mix(daylight_gain(),1.,wing)*(.12+.88*access)*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
-    if thin && cam.plane.z>0. {
+    if foliage && cam.plane.z>0. {
         // Thin, backlit laminae also receive diffuse skylight on the far side.
-        result+=base*vec3f(.96,1.,.49)*(.13+.22*(1.-up))*access*daylight()*daylight_gain();
+        let diffuse_sky=access+.10*(1.-access);
+        result+=base*vec3f(.96,1.,.49)*(.105+.185*(1.-up))*diffuse_sky*daylight()*daylight_gain();
     }
     if k==12u && rough<.34 && cam.plane.z>0. {
         let wet_reflection=smoothstep(.12,.79,reflected.z)*smoothstep(.015,.5,access);
@@ -1301,7 +1368,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let surface=vec3f(1.,.87,.72)*beam*select(9.,10.,tunnel)/(dot(delta,delta)+2.);
         let reflection=pow(saturate(dot(reflect(-v,n),light)),28.)*.22;
         let edge=min(min((p.x-24.1)*.06,(88.-p.x)*.035),-1.35-p.z);
-        let spill=vec3f(.22,.235,.25)*daylight()*smoothstep(66.,79.,p.x);
+        // Skylight through the rectangular portal loses solid angle with
+        // depth. Keep electric lighting at the same level inside the hall.
+        let depth=max(0.,79.-p.x);
+        let spill=vec3f(.22,.235,.25)*daylight()/(1.+.136*depth*depth);
         let wash=select(0.,exp(-2.7*abs(p.z-(-6.01+.111*(p.x-62.)+.5)))*.62,tunnel);
         let reveal=exp(-.8*abs(p.x-31.))*exp(-.25*abs(p.y-2.));
         let cool=vec3f(.32,.44,.55)*exp(-.105*max(0.,p.x-26.))*exp(-.22*abs(p.y+3.))*daylight();
@@ -1346,7 +1416,24 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
                 finish+=vec3f(.042,.034,.027)*pow(saturate(dot(reflect(-v,n),light)),28.);
             }
         }
-        result=mix(result,finish,smoothstep(.0,.35,edge));
+        // The driver adapts under the canopy. In daylight the covered
+        // interior is several stops dimmer than the approach pavement.
+        let outside=smoothstep(67.,94.,eye.x)*daylight();
+        let covered=1.-smoothstep(77.,82.,p.x);
+        let exposure=mix(1.,.19,covered*outside);
+        // The diffuse entrance wash penetrates the first few metres.
+        // Let the recessed soffit strip pick up the stone nearest the lip.
+        let portal=exp(-.44*abs(p.x-78.95));
+        let grazing=exp(-1.12*abs(p.z+1.62));
+        let lamp=vec3f(1.,.64,.35)*portal*(.16+.84*grazing);
+        let return_light=vec3f(.21,.22,.235)*portal*outside;
+        finish+=base*(lamp+return_light);
+        result=mix(result,finish*exposure,smoothstep(.0,.35,edge));
+        // Count the outdoor segment of the ray for aerial perspective.
+        if p.x<79. && eye.x>79. {
+            let distance_outside=r*(eye.x-79.)/(eye.x-p.x);
+            return haze(result,-v,distance_outside);
+        }
     }
     let support=grounding(p,receiver,k>=19u && k<=21u);
     result*=mix(pow(support,select(1.,.69,cam.plane.z==0.)),1.,.85*sunlit*diffuse);
@@ -1416,7 +1503,7 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
     return all(uv>=bounds.xy-.08) && all(uv<=bounds.zw+.08);
 }
 @vertex fn vs_floor(v:Vertex)->Varying{
-    return local(v,cam.back_view);
+    return local(v,cam.back_view,false);
 }
 @fragment fn fs_floor(i:Varying)->@location(0) vec4f{
     if dot(cam.back,vec4f(i.p,1.))<select(.003,.22,cam.back.w>28. && cam.back.x>0.) {discard;}
@@ -1446,7 +1533,7 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
 }
 @group(0) @binding(13) var panel_map:texture_2d<f32>;
 @vertex fn vs_panel(v:Vertex)->Varying{
-    return local(v,cam.panel_view);
+    return local(v,cam.panel_view,false);
 }
 @fragment fn fs_panel(i:Varying)->@location(0) vec4f{
     cutout(i);
@@ -1527,7 +1614,7 @@ fn bank_axis(face:u32)->vec2f {
     return array<vec2f,4>(vec2f(1,0),vec2f(0,1),vec2f(-1,0),vec2f(0,-1))[face];
 }
 @vertex fn vs_banks(v:Vertex)->Varying {
-    var i=local(v,cam.view);
+    var i=local(v,cam.view,true);
     let d=i.p-bank_eye;
     let f=bank_axis(u32(v.origin.w));
     let z=dot(d.xy,f);
@@ -1734,7 +1821,7 @@ fn pool_uv(p:vec2f,id:u32)->vec2f {
     return vec2f(uv.x,(uv.y+f32(id))*.5);
 }
 @vertex fn vs_river(v:Vertex)->Varying {
-    var i=local(v,cam.view);
+    var i=local(v,cam.view,false);
     let id=u32(i.p.y< -110.);
     if v.surface.z==28. {
         // Find the upper density contour in each column. Integrating

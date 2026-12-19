@@ -1666,3 +1666,546 @@
 - qa289-1024x768-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
 - qa289-1024x768-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
 - qa289-1024x768-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- ref290-fork.png ImageGen evaluation reference for the planted fork, from v289. Never read by viewer.
+- ref290-walk.png ImageGen evaluation reference for the door garden from v283. Never read by viewer.
+- v291-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v291-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v291-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v292-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v292-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v292-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v292-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v292-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v293-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v293-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v293-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v293-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v294-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v294-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v294-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v294-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v294-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v295-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v295-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v295-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v295-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v295-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v295-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v295-0630-parking_fork.png Live Gym viewer, arrival and parking at 06:30 UTC at 1280x720.
+- v295-0630-entry_walk.png Live Gym viewer, arrival and parking at 06:30 UTC at 1280x720.
+- v295-0730-parking_fork.png Live Gym viewer, arrival and parking at 07:30 UTC at 1280x720.
+- v295-0730-entry_walk.png Live Gym viewer, arrival and parking at 07:30 UTC at 1280x720.
+- v295-0845-parking_fork.png Live Gym viewer, arrival and parking at 08:45 UTC at 1280x720.
+- v295-0845-entry_walk.png Live Gym viewer, arrival and parking at 08:45 UTC at 1280x720.
+- v295-1015-parking_fork.png Live Gym viewer, arrival and parking at 10:15 UTC at 1280x720.
+- v295-1015-entry_walk.png Live Gym viewer, arrival and parking at 10:15 UTC at 1280x720.
+- v295-1230-parking_fork.png Live Gym viewer, arrival and parking at 12:30 UTC at 1280x720.
+- v295-1230-entry_walk.png Live Gym viewer, arrival and parking at 12:30 UTC at 1280x720.
+- v295-1430-parking_fork.png Live Gym viewer, arrival and parking at 14:30 UTC at 1280x720.
+- v295-1430-entry_walk.png Live Gym viewer, arrival and parking at 14:30 UTC at 1280x720.
+- v295-1630-parking_fork.png Live Gym viewer, arrival and parking at 16:30 UTC at 1280x720.
+- v295-1630-entry_walk.png Live Gym viewer, arrival and parking at 16:30 UTC at 1280x720.
+- v295-1800-parking_fork.png Live Gym viewer, arrival and parking at 18:00 UTC at 1280x720.
+- v295-1800-entry_walk.png Live Gym viewer, arrival and parking at 18:00 UTC at 1280x720.
+- v295-sun.png Evaluation sheet of live viewer sun angles, UTC. Each pair shows the fork and walk.
+- v296-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v296-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v296-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v296-0755-parking_fork.png Live Gym viewer, arrival and parking at 07:55 UTC at 1280x720.
+- v296-0915-parking_fork.png Live Gym viewer, arrival and parking at 09:15 UTC at 1280x720.
+- v296-1145-parking_fork.png Live Gym viewer, arrival and parking at 11:45 UTC at 1280x720.
+- v296-1345-parking_fork.png Live Gym viewer, arrival and parking at 13:45 UTC at 1280x720.
+- v296-1430-parking_fork.png Live Gym viewer, arrival and parking at 14:30 UTC at 1280x720.
+- v296-1505-parking_fork.png Live Gym viewer, arrival and parking at 15:05 UTC at 1280x720.
+- v296-1530-parking_fork.png Live Gym viewer, arrival and parking at 15:30 UTC at 1280x720.
+- v297-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v297-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v297-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v297-1515-parking_fork.png Live Gym viewer, arrival and parking at 15:15 UTC at 1280x720.
+- v297-1515-approach.png Live Gym viewer, arrival and parking at 15:15 UTC at 1280x720.
+- v297-1525-parking_fork.png Live Gym viewer, arrival and parking at 15:25 UTC at 1280x720.
+- v297-1525-approach.png Live Gym viewer, arrival and parking at 15:25 UTC at 1280x720.
+- v297-1535-parking_fork.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v297-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v297-1542-parking_fork.png Live Gym viewer, arrival and parking at 15:42 UTC at 1280x720.
+- v297-1542-approach.png Live Gym viewer, arrival and parking at 15:42 UTC at 1280x720.
+- v297-1550-parking_fork.png Live Gym viewer, arrival and parking at 15:50 UTC at 1280x720.
+- v297-1550-approach.png Live Gym viewer, arrival and parking at 15:50 UTC at 1280x720.
+- v297-1605-parking_fork.png Live Gym viewer, arrival and parking at 16:05 UTC at 1280x720.
+- v297-1605-approach.png Live Gym viewer, arrival and parking at 16:05 UTC at 1280x720.
+- ref297-loop.png ImageGen evaluation reference based on v294 and the entrance study. Never read by viewer.
+- v297-0345-arrival_loop.png Live Gym viewer, arrival and parking at 03:45 UTC at 1280x720.
+- v297-0345-entry_walk.png Live Gym viewer, arrival and parking at 03:45 UTC at 1280x720.
+- v297-0420-arrival_loop.png Live Gym viewer, arrival and parking at 04:20 UTC at 1280x720.
+- v297-0420-entry_walk.png Live Gym viewer, arrival and parking at 04:20 UTC at 1280x720.
+- v297-0440-arrival_loop.png Live Gym viewer, arrival and parking at 04:40 UTC at 1280x720.
+- v297-0440-entry_walk.png Live Gym viewer, arrival and parking at 04:40 UTC at 1280x720.
+- v297-0500-arrival_loop.png Live Gym viewer, arrival and parking at 05:00 UTC at 1280x720.
+- v297-0500-entry_walk.png Live Gym viewer, arrival and parking at 05:00 UTC at 1280x720.
+- v297-0515-arrival_loop.png Live Gym viewer, arrival and parking at 05:15 UTC at 1280x720.
+- v297-0515-entry_walk.png Live Gym viewer, arrival and parking at 05:15 UTC at 1280x720.
+- v297-0545-arrival_loop.png Live Gym viewer, arrival and parking at 05:45 UTC at 1280x720.
+- v297-0545-entry_walk.png Live Gym viewer, arrival and parking at 05:45 UTC at 1280x720.
+- v297-0830-arrival_loop.png Live Gym viewer, arrival and parking at 08:30 UTC at 1280x720.
+- v297-0830-entry_walk.png Live Gym viewer, arrival and parking at 08:30 UTC at 1280x720.
+- v297-1040-arrival_loop.png Live Gym viewer, arrival and parking at 10:40 UTC at 1280x720.
+- v297-1040-entry_walk.png Live Gym viewer, arrival and parking at 10:40 UTC at 1280x720.
+- v297-1230-arrival_loop.png Live Gym viewer, arrival and parking at 12:30 UTC at 1280x720.
+- v297-1230-entry_walk.png Live Gym viewer, arrival and parking at 12:30 UTC at 1280x720.
+- v297-1535-arrival_loop.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v297-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v297-loop-sun.png Evaluation sheet of live viewer sun angles, UTC. Each pair shows the loop and walk.
+- v298-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v298-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v298-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v298-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v298-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v298-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v298-1535-arrival_loop.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v298-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v299-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v299-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v299-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v299-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v299-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v299-1535-arrival_loop.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v299-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v299-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v300-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v300-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v300-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v300-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v300-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v300-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v300-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v300-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v300-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v300-1535-verge.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v300-1535-island_edge.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v300-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v301-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v301-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v301-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v301-1535-island_edge.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v301-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v302-approach.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v302-entry_walk.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v302-island_edge.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v302-walk_bed.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v302-1535-approach.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v302-1535-driveway.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v302-1535-entry_walk.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v303-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v303-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v303-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v303-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v303-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v303-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v303-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v304-approach.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v304-entry_walk.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v304-island_edge.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v304-walk_bed.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v304-1535-approach.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v304-1535-driveway.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v304-1535-entry_walk.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v305-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v305-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v305-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v305-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v305-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v305-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v305-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v305-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v305-1535-drive_bend.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v305-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v305-1535-drive_return.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v305-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v306-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v306-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v306-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v306-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v306-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v306-1535-drive_return.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v306-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v306-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v306-approach.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v306-driveway.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v306-entry_walk.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v306-walk_bed.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v306-approach-review.png Evaluation frames at 59-frame intervals from v306-approach.mp4.
+- v306-driveway-review.png Evaluation frames at 59-frame intervals from v306-driveway.mp4.
+- v306-entry_walk-review.png Evaluation frames at 59-frame intervals from v306-entry_walk.mp4.
+- v306-walk_bed-review.png Evaluation frames at 59-frame intervals from v306-walk_bed.mp4.
+- v307-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v307-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v307-1535-drive_bend.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v307-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v307-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v307-1535-parking_ramp.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v307-1535-parking_portal.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v307-1535-parking_tunnel.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v307-1535-parking_hall.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-1535-parking_ramp.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-1535-drive_bend.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-rim_leaf.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-rim_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-gorge_falls.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v308-1535-walk_bed.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-1535-island_edge.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-1535-rim_leaf.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-1535-rim_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v308-1535-gorge_falls.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v309-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v309-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v309-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v309-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v309-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v309-rim_leaf.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v309-rim_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v309-gorge_falls.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v309-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v309-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v309-1535-walk_bed.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v309-1535-island_edge.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v309-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v309-1535-rim_leaf.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v309-1535-rim_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v309-1535-gorge_falls.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v310-parking_ramp.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v310-approach.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v310-parking_ramp-review.png Evaluation frames at 59-frame intervals from v310-parking_ramp.mp4.
+- v310-driveway.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v310-entry_walk.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v310-walk_bed.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1280x720.
+- v310-approach-review.png Evaluation frames at 59-frame intervals from v310-approach.mp4.
+- v310-driveway-review.png Evaluation frames at 59-frame intervals from v310-driveway.mp4.
+- v310-entry_walk-review.png Evaluation frames at 59-frame intervals from v310-entry_walk.mp4.
+- v311-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v311-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v310-walk_bed-review.png Evaluation frames at 59-frame intervals from v310-walk_bed.mp4.
+- v311-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v311-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v311-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v311-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v311-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v311-1535-verge.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v311-1535-drive_bend.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v311-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v311-1535-drive_return.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v311-1535-parking_ramp.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v312-entry_door.png Evaluation only. Live viewer forced west shadow crop at 05:30 UTC at 1440x810.
+- v312-entry_walk.png Evaluation only. Live viewer forced west shadow crop at 05:30 UTC at 1440x810.
+- v312-walk_bed.png Evaluation only. Live viewer forced west shadow crop at 05:30 UTC at 1440x810.
+- v312-forecourt.png Evaluation only. Live viewer forced west shadow crop at 05:30 UTC at 1440x810.
+- v312-1535-entry_door.png Evaluation only. Live viewer forced west shadow crop at 15:35 UTC at 1440x810.
+- v312-1535-entry_walk.png Evaluation only. Live viewer forced west shadow crop at 15:35 UTC at 1440x810.
+- v312-1535-walk_bed.png Evaluation only. Live viewer forced west shadow crop at 15:35 UTC at 1440x810.
+- v312-1535-forecourt.png Evaluation only. Live viewer forced west shadow crop at 15:35 UTC at 1440x810.
+- v313-entry_door.png Evaluation only. Live viewer forced east shadow crop at 05:30 UTC at 1440x810.
+- v313-entry_walk.png Evaluation only. Live viewer forced east shadow crop at 05:30 UTC at 1440x810.
+- v313-walk_bed.png Evaluation only. Live viewer forced east shadow crop at 05:30 UTC at 1440x810.
+- v313-forecourt.png Evaluation only. Live viewer forced east shadow crop at 05:30 UTC at 1440x810.
+- v313-1535-entry_door.png Evaluation only. Live viewer forced east shadow crop at 15:35 UTC at 1440x810.
+- v313-1535-entry_walk.png Evaluation only. Live viewer forced east shadow crop at 15:35 UTC at 1440x810.
+- v313-1535-walk_bed.png Evaluation only. Live viewer forced east shadow crop at 15:35 UTC at 1440x810.
+- v313-1535-forecourt.png Evaluation only. Live viewer forced east shadow crop at 15:35 UTC at 1440x810.
+- v314-entry_door.png Evaluation only. Live viewer forced west shadow crop at 05:30 UTC at 1440x810.
+- v314-entry_walk.png Evaluation only. Live viewer forced west shadow crop at 05:30 UTC at 1440x810.
+- v314-walk_bed.png Evaluation only. Live viewer forced west shadow crop at 05:30 UTC at 1440x810.
+- v314-forecourt.png Evaluation only. Live viewer forced west shadow crop at 05:30 UTC at 1440x810.
+- v314-1535-entry_door.png Evaluation only. Live viewer forced west shadow crop at 15:35 UTC at 1440x810.
+- v314-1535-entry_walk.png Evaluation only. Live viewer forced west shadow crop at 15:35 UTC at 1440x810.
+- v314-1535-walk_bed.png Evaluation only. Live viewer forced west shadow crop at 15:35 UTC at 1440x810.
+- v314-1535-forecourt.png Evaluation only. Live viewer forced west shadow crop at 15:35 UTC at 1440x810.
+- v315-entry_door.png Evaluation only. Live viewer forced east shadow crop at 05:30 UTC at 1440x810.
+- v315-entry_walk.png Evaluation only. Live viewer forced east shadow crop at 05:30 UTC at 1440x810.
+- v315-walk_bed.png Evaluation only. Live viewer forced east shadow crop at 05:30 UTC at 1440x810.
+- v315-forecourt.png Evaluation only. Live viewer forced east shadow crop at 05:30 UTC at 1440x810.
+- v315-1535-entry_door.png Evaluation only. Live viewer forced east shadow crop at 15:35 UTC at 1440x810.
+- v315-1535-entry_walk.png Evaluation only. Live viewer forced east shadow crop at 15:35 UTC at 1440x810.
+- v315-1535-walk_bed.png Evaluation only. Live viewer forced east shadow crop at 15:35 UTC at 1440x810.
+- v315-1535-forecourt.png Evaluation only. Live viewer forced east shadow crop at 15:35 UTC at 1440x810.
+- v316-entry_door.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v316-entry_walk.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v316-walk_bed.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v316-forecourt.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v316-approach.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v316-1535-entry_door.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v316-1535-entry_walk.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v316-1535-walk_bed.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v316-1535-forecourt.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v316-1535-approach.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v317-entry_door.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v317-entry_walk.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v317-walk_bed.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v317-forecourt.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v317-approach.png Evaluation only. Live viewer forced east crop at 05:30 UTC at 1440x810.
+- v317-1535-entry_door.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v317-1535-entry_walk.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v317-1535-walk_bed.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v317-1535-forecourt.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v317-1535-approach.png Evaluation only. Live viewer forced east crop at 15:35 UTC at 1440x810.
+- v318-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v318-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v318-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v318-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v318-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v318-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v318-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v319-approach.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v319-entry_walk.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v319-island_edge.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v319-walk_bed.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 05:30 UTC at 1440x810.
+- v319-1535-approach.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v319-1535-driveway.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v319-1535-entry_walk.png Evaluation only. Live viewer shadow cache primed from opposite end of approach at 15:35 UTC at 1440x810.
+- v321-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-gorge_falls.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-rim_leaf.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-rim_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v321-1535-approach.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-parking_ramp.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-parking_portal.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-parking_tunnel.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-parking_hall.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-verge.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-drive_bend.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-driveway.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-drive_return.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-arrival_loop.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-entry_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-entry_door.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-forecourt.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-walk_bed.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-island_edge.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-parking_fork.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-gorge_falls.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-rim_leaf.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-1535-rim_walk.png Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-approach-lighting.png Evaluation crops of live Approach, 05:30 UTC, v299 left, v321 right. Same viewpoint and display transform.
+- v321-entrance-comparison.png Evaluation only. Left to right, earlier Gym viewer, ImageGen studies and v321 live viewer. The fork uses a new driver position and the first two rows switch to 15:35 UTC. No study images are engine inputs.
+- qa321-360x780-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa321-360x780-review.jpg Evaluation thumbnails of live viewer at 360x780, in order approach parking_ramp parking_portal parking_tunnel parking_hall verge drive_bend driveway drive_return arrival_loop entry_walk entry_door forecourt walk_bed island_edge.
+- qa321-390x844-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa321-390x844-review.jpg Evaluation thumbnails of live viewer at 390x844, in order approach parking_ramp parking_portal parking_tunnel parking_hall verge drive_bend driveway drive_return arrival_loop entry_walk entry_door forecourt walk_bed island_edge.
+- qa321-430x932-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa321-430x932-review.jpg Evaluation thumbnails of live viewer at 430x932, in order approach parking_ramp parking_portal parking_tunnel parking_hall verge drive_bend driveway drive_return arrival_loop entry_walk entry_door forecourt walk_bed island_edge.
+- qa321-768x1024-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa321-768x1024-review.jpg Evaluation thumbnails of live viewer at 768x1024, in order approach parking_ramp parking_portal parking_tunnel parking_hall verge drive_bend driveway drive_return arrival_loop entry_walk entry_door forecourt walk_bed island_edge.
+- qa321-1024x768-approach.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-verge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-drive_bend.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-drive_return.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-walk_bed.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-island_edge.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa321-1024x768-review.jpg Evaluation thumbnails of live viewer at 1024x768, in order approach parking_ramp parking_portal parking_tunnel parking_hall verge drive_bend driveway drive_return arrival_loop entry_walk entry_door forecourt walk_bed island_edge.
+- v321-0345-approach.png Live Gym viewer, arrival and parking at 03:45 UTC at 1280x720.
+- v321-0345-parking_portal.png Live Gym viewer, arrival and parking at 03:45 UTC at 1280x720.
+- v321-0345-driveway.png Live Gym viewer, arrival and parking at 03:45 UTC at 1280x720.
+- v321-0345-walk_bed.png Live Gym viewer, arrival and parking at 03:45 UTC at 1280x720.
+- v321-0345-entry_walk.png Live Gym viewer, arrival and parking at 03:45 UTC at 1280x720.
+- v321-0930-approach.png Live Gym viewer, arrival and parking at 09:30 UTC at 1280x720.
+- v321-0930-parking_portal.png Live Gym viewer, arrival and parking at 09:30 UTC at 1280x720.
+- v321-0930-driveway.png Live Gym viewer, arrival and parking at 09:30 UTC at 1280x720.
+- v321-0930-walk_bed.png Live Gym viewer, arrival and parking at 09:30 UTC at 1280x720.
+- v321-0930-entry_walk.png Live Gym viewer, arrival and parking at 09:30 UTC at 1280x720.
+- v321-1215-approach.png Live Gym viewer, arrival and parking at 12:15 UTC at 1280x720.
+- v321-1215-parking_portal.png Live Gym viewer, arrival and parking at 12:15 UTC at 1280x720.
+- v321-1215-driveway.png Live Gym viewer, arrival and parking at 12:15 UTC at 1280x720.
+- v321-1215-walk_bed.png Live Gym viewer, arrival and parking at 12:15 UTC at 1280x720.
+- v321-1215-entry_walk.png Live Gym viewer, arrival and parking at 12:15 UTC at 1280x720.
+- v321-1830-approach.png Live Gym viewer, arrival and parking at 18:30 UTC at 1280x720.
+- v321-1830-parking_portal.png Live Gym viewer, arrival and parking at 18:30 UTC at 1280x720.
+- v321-1830-driveway.png Live Gym viewer, arrival and parking at 18:30 UTC at 1280x720.
+- v321-1830-walk_bed.png Live Gym viewer, arrival and parking at 18:30 UTC at 1280x720.
+- v321-1830-entry_walk.png Live Gym viewer, arrival and parking at 18:30 UTC at 1280x720.
+- v321-2030-approach.png Live Gym viewer, arrival and parking at 20:30 UTC at 1280x720.
+- v321-2030-parking_portal.png Live Gym viewer, arrival and parking at 20:30 UTC at 1280x720.
+- v321-2030-driveway.png Live Gym viewer, arrival and parking at 20:30 UTC at 1280x720.
+- v321-2030-walk_bed.png Live Gym viewer, arrival and parking at 20:30 UTC at 1280x720.
+- v321-2030-entry_walk.png Live Gym viewer, arrival and parking at 20:30 UTC at 1280x720.
+- v321-approach.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-parking_ramp.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-approach-review.png Evaluation frames at 59-frame intervals from v321-approach.mp4.
+- v321-parking_ramp-review.png Evaluation frames at 59-frame intervals from v321-parking_ramp.mp4.
+- v321-driveway.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-entry_walk.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-walk_bed.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v321-drive-tour.mp4 Gym viewer at 15:35 UTC, unmodified 1440x810 60 fps captures joined with straight cuts. Cameras in order approach parking_ramp.
+- v321-entrance-tour.mp4 Gym viewer at 15:35 UTC, unmodified 1440x810 60 fps captures joined with straight cuts. Cameras in order approach driveway entry_walk walk_bed.
+- v322-parking_fork.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1440x810.
+- v322-parking_fork-review.png Evaluation frames at 119-frame intervals from v322-parking_fork.mp4.
+- v322-360x780-parking_fork.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 360x780.
+- v322-390x844-parking_fork.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 390x844.
+- v321-driveway-review.png Evaluation frames at 59-frame intervals from v321-driveway.mp4.
+- v321-entry_walk-review.png Evaluation frames at 59-frame intervals from v321-entry_walk.mp4.
+- v321-walk_bed-review.png Evaluation frames at 59-frame intervals from v321-walk_bed.mp4.
+- v322-430x932-parking_fork.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 430x932.
+- v322-360x780-parking_fork-review.png Evaluation frames at 119-frame intervals from v322-360x780-parking_fork.mp4.
+- v322-390x844-parking_fork-review.png Evaluation frames at 119-frame intervals from v322-390x844-parking_fork.mp4.
+- v322-768x1024-parking_fork.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 768x1024.
+- v322-1024x768-parking_fork.mp4 Live Gym viewer, arrival and parking at 15:35 UTC at 1024x768.
+- v322-430x932-parking_fork-review.png Evaluation frames at 119-frame intervals from v322-430x932-parking_fork.mp4.
+- v322-768x1024-parking_fork-review.png Evaluation frames at 119-frame intervals from v322-768x1024-parking_fork.mp4.
+- v321w0-0530-approach.png Evaluation only. Viewer wind at 0 s at 05:30 UTC at 1280x720.
+- v321w0-0530-driveway.png Evaluation only. Viewer wind at 0 s at 05:30 UTC at 1280x720.
+- v322-1024x768-parking_fork-review.png Evaluation frames at 119-frame intervals from v322-1024x768-parking_fork.mp4.
+- v321w0-0530-entry_walk.png Evaluation only. Viewer wind at 0 s at 05:30 UTC at 1280x720.
+- v321w0-0530-walk_bed.png Evaluation only. Viewer wind at 0 s at 05:30 UTC at 1280x720.
+- v321w0-0530-island_edge.png Evaluation only. Viewer wind at 0 s at 05:30 UTC at 1280x720.
+- v321w1-0530-approach.png Evaluation only. Viewer wind at 0.33 s at 05:30 UTC at 1280x720.
+- v321w1-0530-driveway.png Evaluation only. Viewer wind at 0.33 s at 05:30 UTC at 1280x720.
+- v321w1-0530-entry_walk.png Evaluation only. Viewer wind at 0.33 s at 05:30 UTC at 1280x720.
+- v321w1-0530-walk_bed.png Evaluation only. Viewer wind at 0.33 s at 05:30 UTC at 1280x720.
+- v321w1-0530-island_edge.png Evaluation only. Viewer wind at 0.33 s at 05:30 UTC at 1280x720.
+- v321w2-0530-approach.png Evaluation only. Viewer wind at 1.5 s at 05:30 UTC at 1280x720.
+- v321w2-0530-driveway.png Evaluation only. Viewer wind at 1.5 s at 05:30 UTC at 1280x720.
+- v321w2-0530-entry_walk.png Evaluation only. Viewer wind at 1.5 s at 05:30 UTC at 1280x720.
+- v321w2-0530-walk_bed.png Evaluation only. Viewer wind at 1.5 s at 05:30 UTC at 1280x720.
+- v321w2-0530-island_edge.png Evaluation only. Viewer wind at 1.5 s at 05:30 UTC at 1280x720.
+- v321w3-0530-approach.png Evaluation only. Viewer wind at 5.7 s at 05:30 UTC at 1280x720.
+- v321w3-0530-driveway.png Evaluation only. Viewer wind at 5.7 s at 05:30 UTC at 1280x720.
+- v321w3-0530-entry_walk.png Evaluation only. Viewer wind at 5.7 s at 05:30 UTC at 1280x720.
+- v321w3-0530-walk_bed.png Evaluation only. Viewer wind at 5.7 s at 05:30 UTC at 1280x720.
+- v321w3-0530-island_edge.png Evaluation only. Viewer wind at 5.7 s at 05:30 UTC at 1280x720.
+- v321w4-0530-approach.png Evaluation only. Viewer wind at 11.25 s at 05:30 UTC at 1280x720.
+- v321w4-0530-driveway.png Evaluation only. Viewer wind at 11.25 s at 05:30 UTC at 1280x720.
+- v321w4-0530-entry_walk.png Evaluation only. Viewer wind at 11.25 s at 05:30 UTC at 1280x720.
+- v321w4-0530-walk_bed.png Evaluation only. Viewer wind at 11.25 s at 05:30 UTC at 1280x720.
+- v321w4-0530-island_edge.png Evaluation only. Viewer wind at 11.25 s at 05:30 UTC at 1280x720.
+- v321w0-1830-approach.png Evaluation only. Viewer wind at 0 s at 18:30 UTC at 1280x720.
+- v321w0-1830-driveway.png Evaluation only. Viewer wind at 0 s at 18:30 UTC at 1280x720.
+- v321w0-1830-entry_walk.png Evaluation only. Viewer wind at 0 s at 18:30 UTC at 1280x720.
+- v321w0-1830-walk_bed.png Evaluation only. Viewer wind at 0 s at 18:30 UTC at 1280x720.
+- v321w0-1830-island_edge.png Evaluation only. Viewer wind at 0 s at 18:30 UTC at 1280x720.
+- v321w1-1830-approach.png Evaluation only. Viewer wind at 0.33 s at 18:30 UTC at 1280x720.
+- v321w1-1830-driveway.png Evaluation only. Viewer wind at 0.33 s at 18:30 UTC at 1280x720.
+- v321w1-1830-entry_walk.png Evaluation only. Viewer wind at 0.33 s at 18:30 UTC at 1280x720.
+- v321w1-1830-walk_bed.png Evaluation only. Viewer wind at 0.33 s at 18:30 UTC at 1280x720.
+- v321w1-1830-island_edge.png Evaluation only. Viewer wind at 0.33 s at 18:30 UTC at 1280x720.
+- v321w2-1830-approach.png Evaluation only. Viewer wind at 1.5 s at 18:30 UTC at 1280x720.
+- v321w2-1830-driveway.png Evaluation only. Viewer wind at 1.5 s at 18:30 UTC at 1280x720.
+- v321w2-1830-entry_walk.png Evaluation only. Viewer wind at 1.5 s at 18:30 UTC at 1280x720.
+- v321w2-1830-walk_bed.png Evaluation only. Viewer wind at 1.5 s at 18:30 UTC at 1280x720.
+- v321w2-1830-island_edge.png Evaluation only. Viewer wind at 1.5 s at 18:30 UTC at 1280x720.
+- v321w3-1830-approach.png Evaluation only. Viewer wind at 5.7 s at 18:30 UTC at 1280x720.
+- v321w3-1830-driveway.png Evaluation only. Viewer wind at 5.7 s at 18:30 UTC at 1280x720.
+- v321w3-1830-entry_walk.png Evaluation only. Viewer wind at 5.7 s at 18:30 UTC at 1280x720.
+- v321w3-1830-walk_bed.png Evaluation only. Viewer wind at 5.7 s at 18:30 UTC at 1280x720.
+- v321w3-1830-island_edge.png Evaluation only. Viewer wind at 5.7 s at 18:30 UTC at 1280x720.
+- v321w4-1830-approach.png Evaluation only. Viewer wind at 11.25 s at 18:30 UTC at 1280x720.
+- v321w4-1830-driveway.png Evaluation only. Viewer wind at 11.25 s at 18:30 UTC at 1280x720.
+- v321w4-1830-entry_walk.png Evaluation only. Viewer wind at 11.25 s at 18:30 UTC at 1280x720.
+- v321w4-1830-walk_bed.png Evaluation only. Viewer wind at 11.25 s at 18:30 UTC at 1280x720.
+- v321w4-1830-island_edge.png Evaluation only. Viewer wind at 11.25 s at 18:30 UTC at 1280x720.
+- v321-wind-0530.jpg Viewer evaluation at 0530 UTC. From left to right 0, 0.33, 1.5, 5.7 and 11.25 seconds of wind. Approach, drive, walk, bed and island from top down.
+- v321-wind-1830.jpg Viewer evaluation at 1830 UTC. From left to right 0, 0.33, 1.5, 5.7 and 11.25 seconds of wind. Approach, drive, walk, bed and island from top down.

@@ -333,10 +333,20 @@ Compare with `forest_edge` below the canopy and `gorge_falls` from the pool.
 
 ### East entrance
 
-Use `viewer/live --camera driveway --utc 05:30` for the morning approach.
-Follow with `arrival_loop`, `entry_walk` and `entry_door`. Benchmarks hold
-each view fixed. The five-second clips move 20 m down the drive and
-7.1 m along the walk. The loop and threshold clips hold position.
+Use `viewer/live --camera approach --utc 15:35` for the fork in afternoon
+sun. Follow with `verge`, `drive_bend`, `driveway`, `arrival_loop`, `entry_walk`
+and `entry_door`. Use 05:30 UTC to see early light on the east glass.
+The five-second clips travel 12.5 m toward the bend, 20 m down the drive,
+7.1 m along the walk or 29 m into E2 with `parking_ramp`. For a continuous
+ten-second descent use `--camera parking_fork --utc 15:35 --clip e2.mp4`.
+The loop and threshold clips hold position.
+
+The upper drive arcs up to 1.55 m farther north to make room for the
+planted bank between the roads. The retaining wall and road each define
+one edge of that bank from x=78 to 126 m. Use the surface in
+`arrival::median` for roots here. The terrain mesh beneath it is backfill.
+Check `drive_return` for open edges and `parking_ramp` for buried branches
+showing through the wall. The E2 centreline stays in place.
 
 The viewer grades the cached landscape at load time. The loop follows
 the 4.5 m and 10.5 m radii in `model/building.json`. The spruce replaces
@@ -350,6 +360,24 @@ capture of the surroundings with coarse terrain and canopy detail out
 to a viewing distance of 96 m. It omits small plants and gym equipment.
 The live and benchmark launchers default the NVIDIA shader cache to the
 viewer build directory unless the caller already selected a directory.
+
+### Checking entrance shadows
+
+Every planting or lighting pass should include `walk_bed`, `island_edge`,
+`driveway`, `approach` and `entry_walk` in morning and afternoon light.
+Inspect both sides of the drive, the leaves against the windows and
+moving grass close to the camera. Large black patches that move with
+the camera or change on a reload are a regression. Check glass from
+`entry_door` and `forecourt` when changing the sun projection.
+
+The 4096-pixel site tile shifts toward the fork past x=48 m and returns
+past x=35 m. Only the sun pass refreshes on a crossing. Each move is
+an even number of texels so the needle coverage derivatives and the
+stochastic mask stay registered. Both crops use the same depth scale.
+The first frame of a crossing pays for the update. Wind animates the
+visible vegetation while cached shadow casters use their resting pose.
+There is no per-frame wind simulation in the cached maps. Keep eye
+distance and wind phase out of those projections.
 
 ### Forecourt and E2 parking
 
@@ -374,7 +402,12 @@ Keep the sightline from the vehicle clear of freestanding signs, oversized
 letters, chevrons and high-contrast bands.
 
 The hall estimates light from the nearest strip and contact around column
-bases and granite stops. The garage uses the existing second-bounce target
+bases and granite stops. Skylight decays with squared distance past the
+portal. Daytime exposure of covered finishes ramps from 19% outdoors
+to full strength inside as the eye moves from x=94 to 67 m. This is a
+spatial approximation of adaptation. Use the gallery's
+`v321-approach-lighting.png` to check the view into the tunnel.
+The garage uses the existing second-bounce target
 for a filtered reflection at the E2 floor elevation. The reflection uses
 simplified shading and omits the outdoor landscape. The route has not been
 checked for vehicle swept paths, accessibility or construction compliance.

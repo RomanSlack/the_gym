@@ -1,7 +1,9 @@
 // East entrance coordinates follow model/building.json and the entrance study.
 use super::instance;
+pub(super) mod meadow;
 mod parking;
 use glam::{Mat4, Quat, Vec2, Vec3};
+use meadow::Meadow;
 
 // Existing spruce prototypes in the two tree passes. Sample after grading
 // so a terrain change moves the roots and their reflections together.
@@ -18,15 +20,38 @@ const SPRUCE: [(usize, f32, f32, f32); 10] = [
     (15, 62., 13., 0.90),
 ];
 #[derive(Default)]
-pub(super) struct Trees([Option<Mat4>; SPRUCE.len()]);
+pub(super) struct Trees {
+    spruce: [Option<Mat4>; SPRUCE.len()],
+    birch: [Option<Mat4>; BIRCH.len()],
+}
 impl Trees {
     pub(super) fn sample(&mut self, terrain: &[u8]) {
         for v in terrain.chunks_exact(48) {
             let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
+            // The raster is backfill beneath the raised median. Roots on
+            // this strip must follow the planted surface above it.
+            let z = if (78.0..126.).contains(&x) {
+                let left = parking::ramp(x).0 + 3.28;
+                let right = road(x).0 - 3.15;
+                if (left..right).contains(&y) {
+                    median(x, (y - left) / (right - left)).z
+                } else {
+                    z
+                }
+            } else {
+                z
+            };
+            if (40.0..145.).contains(&x) && (-3.0..27.).contains(&y) {
+                for (j, &(a, b, size)) in BIRCH.iter().enumerate() {
+                    if x == a && y == b {
+                        self.birch[j] = Some(birch(Vec3::new(a, b, z), size, j as f32 * 2.4));
+                    }
+                }
+            }
             if !(44.0..94.).contains(&x) || !(5.0..21.).contains(&y) {
                 continue;
             }
-            for (slot, &(_, a, b, size)) in self.0.iter_mut().zip(&SPRUCE) {
+            for (slot, &(_, a, b, size)) in self.spruce.iter_mut().zip(&SPRUCE) {
                 if a.ceil() - 0.5 == x && b.ceil() - 0.5 == y {
                     let (scale, yaw) = if a == 62. {
                         (Vec3::new(0.94, 0.94, size), 1.26)
@@ -43,7 +68,7 @@ impl Trees {
         }
     }
     pub(super) fn for_height(&self, h: usize) -> impl Iterator<Item = Mat4> + '_ {
-        self.0
+        self.spruce
             .iter()
             .zip(SPRUCE)
             .filter_map(move |(&tree, (id, ..))| if id == h { tree } else { None })
@@ -54,7 +79,7 @@ fn road(x: f32) -> (f32, f32) {
     let turn = (x - 88.5).max(0.);
     (
         13. - 0.101 * turn
-            + 5.0
+            + 6.55
                 * (std::f32::consts::PI * ((x - 96.) / 48.).clamp(0., 1.))
                     .sin()
                     .powi(2),
@@ -77,9 +102,25 @@ pub(super) fn grade(terrain: &mut [u8]) {
         let d = (cy - y).abs();
         let (center, level) = parking::ramp(x);
         let side = (y - center).abs();
-        let (top, blend) = if (126.0..145.).contains(&x) && y > center - 4.1 && y < cy + 3.4 {
+        let (top, blend) = if (126.0..145.).contains(&x) && y < center - 3.1 {
+            // Feather the south cut up into the forest beyond the fork.
+            let bank = center - 3.1 - y;
+            (level + 0.36 * bank, (5.2 - bank) / 2.1)
+        } else if (126.0..145.).contains(&x) && y < cy + 3.4 {
             let blend = ((side - 2.8) / 0.9).clamp(0., 1.);
             (level + (h - level) * blend, 1.)
+        } else if (78.0..126.).contains(&x) && y > center + 3. && y < cy - 2.9 {
+            // At the top of the divide, continue the road grade under
+            // the kerb. Keep the downhill vertices inside the ramp cut.
+            let u = ((side - 4.18) / 0.66).clamp(0., 1.);
+            let top = level.min(h) - 0.11;
+            (top + (h - top) * u, 1.)
+        } else if (100.0..126.).contains(&x) && y < center - 4.18 {
+            let bank = side - 4.18;
+            (
+                parking::crest(x, level, -1.) - 0.095 + 0.32 * bank,
+                (5.1 - bank) / 2.7,
+            )
         } else if (78.0..126.).contains(&x) && side < 4.0 && (d > 3.25 || side < 3.2) {
             // Keep raster backfill under the road deck all the way to the retaining wall.
             (level - 0.09, 1.)
@@ -93,8 +134,11 @@ pub(super) fn grade(terrain: &mut [u8]) {
             let dome = (1. - (r / 4.45).powi(3)).max(0.).powf(1.2);
             (0.05 + 0.82 * dome, (12. - r) / 1.3)
         } else if x > 70. && d < 6. {
-            let shoulder = (d - 3.03).max(0.);
-            (h + shoulder * 0.68, ((6. - d) / 1.6).min((154. - x) / 9.))
+            let shoulder = (d - 3.42).max(0.);
+            (
+                h + shoulder * (0.37 + 0.09 * (x * 0.68).sin()),
+                ((6. - d) / 1.6).min((154. - x) / 9.),
+            )
         } else if x < 52. && (y - path(x)).abs() < 2.7 || x < 42. && (2.5..20.).contains(&y) {
             let apron = (x - 40.5).max(4. - y).max(y - 18.5);
             let walk = (y - path(x)).abs() - 1.25;
@@ -114,7 +158,8 @@ pub(super) fn paved(p: Vec3) -> bool {
     let r = (p.x - 62.).hypot(p.y - 13.);
     (r < 10.75 && r > 4.24)
         || (p.x > 69. && p.x < 153. && (road(p.x).0 - p.y).abs() < 3.48)
-        || ((77.5..144.).contains(&p.x) && (p.y - parking::ramp(p.x).0).abs() < 4.15)
+        || ((77.5..126.).contains(&p.x) && (p.y - parking::ramp(p.x).0).abs() < 4.15)
+        || ((126.0..145.).contains(&p.x) && p.y > 4.56 && p.y < road(p.x).0)
         || (p.x >= 30.5 && p.x < 40.8 && (3.8..18.7).contains(&p.y))
         || (p.x >= 40. && p.x < 52. && (p.y - path(p.x)).abs() < 1.43)
 }
@@ -126,6 +171,7 @@ pub(super) fn borders(
     grass: &mut Vec<(Mat4, Vec3, Vec3)>,
     ferns: &mut Vec<(Mat4, Vec3, Vec3)>,
     scrub: &mut Vec<(Mat4, Vec3, Vec3)>,
+    meadow: &mut Meadow,
 ) {
     for face in faces.chunks_exact(12) {
         let ids: [u32; 3] = bytemuck::pod_read_unaligned(face);
@@ -149,13 +195,18 @@ pub(super) fn borders(
             if paved(p)
                 || p.z < 0.
                 || p.x < 31.
-                || p.x > 76. && p.y < parking::ramp(p.x).0 + 4.9 && p.y > parking::ramp(p.x).0 - 4.9
+                || (76.0..126.).contains(&p.x) && (p.y - parking::ramp(p.x).0).abs() < 4.9
+                || (78.0..126.).contains(&p.x) && p.y > parking::ramp(p.x).0 && p.y < road(p.x).0
             {
                 continue;
             }
             let r = (p.x - 62.).hypot(p.y - 13.);
             let verge = if p.x > 71. {
-                (p.y - road(p.x).0).abs() - 3.2
+                if p.x >= 100. && p.y < parking::ramp(p.x).0 {
+                    parking::ramp(p.x).0 - 3.15 - p.y
+                } else {
+                    (p.y - road(p.x).0).abs() - 3.2
+                }
             } else if p.x > 51. {
                 r - 10.5
             } else {
@@ -164,9 +215,27 @@ pub(super) fn borders(
             let patch =
                 0.5 + 0.24 * (p.x * 1.8 + p.y * 2.1).sin() + 0.26 * (p.x * 3.3 - p.y * 1.7).cos();
             let island = r < 4.3;
+            let edge = if island { 4.3 - r } else { verge };
+            let garden = island || p.x < 52.;
+            // Short grass follows the granite edge in broken patches.
+            if p.x > 72. && (0.09..0.74).contains(&edge) && patch > 0.28 {
+                let mat = Mat4::from_scale_rotation_translation(
+                    Vec3::splat(0.54 + 0.78 * patch),
+                    Quat::from_rotation_z(21. * patch),
+                    p - Vec3::Z * 0.012,
+                );
+                grass.push(instance(mat, Vec3::ZERO, Vec3::splat(0.34)));
+            }
+            if (0.17..3.6).contains(&edge)
+                && p.x > 40.8
+                && sample() < if garden { 0.78 } else { 0.29 }
+            {
+                let size = (0.69 + 0.79 * sample()) * (0.67 + 0.33 * edge.min(1.));
+                meadow.plant(p, edge, size, sample() * std::f32::consts::TAU);
+            }
             if sample()
                 > if island {
-                    0.59 * patch
+                    0.39 + 0.83 * patch
                 } else {
                     (1.15 - 0.148 * verge).clamp(0., 1.) * (0.16 + 1.38 * patch)
                 }
@@ -174,7 +243,7 @@ pub(super) fn borders(
                 continue;
             }
             let size =
-                (0.64 + 1.56 * sample()) * (0.49 + 0.91 * patch) * if island { 0.48 } else { 1. };
+                (0.64 + 1.56 * sample()) * (0.49 + 0.91 * patch) * if island { 0.67 } else { 1. };
             let mut scale = Vec3::splat(size);
             let species = sample();
             if p.x < 51. && p.x > 40. && verge < 1.4 {
@@ -200,34 +269,147 @@ pub(super) fn borders(
     }
 }
 
+// The fork narrows from a raised bank to a small rounded nose. Use the
+// same cross section for the soil, edging and roots on the sloping bed.
+fn median(x: f32, t: f32) -> Vec3 {
+    let (ramp, floor) = parking::ramp(x);
+    let (lane, h) = road(x);
+    let left = ramp + 3.28;
+    let right = lane - 3.15;
+    let width = right - left;
+    let roll = 4. * t * (1. - t);
+    let end = ((x - 124.) / 2.).clamp(0., 1.);
+    let z = parking::crest(x, floor, 1.) - 0.027;
+    let rise = (0.19 * width).min(0.68) * (0.91 + 0.12 * (x * 1.4).sin());
+    Vec3::new(
+        x + 0.32 * roll * end,
+        left + width * t,
+        z + (h + 0.065 - z) * t + roll * rise * (1. - end),
+    )
+}
+
+fn median_bed(m: &mut Mesh<'_>) {
+    let moss = Vec3::new(0.052, 0.061, 0.018);
+    let edge = Vec3::new(0.126, 0.12, 0.108);
+    for j in 0..96 {
+        let x = 78. + 0.5 * j as f32;
+        for k in 0..12 {
+            let t = k as f32 / 12.;
+            let u = (k + 1) as f32 / 12.;
+            m.face(
+                [
+                    median(x, t),
+                    median(x + 0.5, t),
+                    median(x + 0.5, u),
+                    median(x, u),
+                ],
+                moss,
+                31.,
+            );
+            if j == 95 {
+                let a = median(126., t);
+                let b = median(126., u);
+                let lip = |t: f32| {
+                    let angle = std::f32::consts::PI * t;
+                    median(126., t)
+                        + Vec3::new(angle.sin(), -angle.cos(), 0.) * 0.145
+                        + Vec3::Z * 0.026
+                };
+                let u0 = lip(t);
+                let u1 = lip(u);
+                m.face(
+                    [a + Vec3::Z * 0.026, b + Vec3::Z * 0.026, u1, u0],
+                    edge,
+                    30.,
+                );
+                m.face([u0, u1, u1 - Vec3::Z, u0 - Vec3::Z], edge, 30.);
+            }
+        }
+        for side in [-1., 1.] {
+            if side < 0. && x < 123. {
+                continue;
+            }
+            let t = if side < 0. { 0. } else { 1. };
+            let a = median(x, t);
+            let b = median(x + 0.5, t);
+            let offset = Vec3::Y * side * 0.145;
+            let cap = Vec3::Z * 0.026;
+            m.face([a, b, b - Vec3::Z, a - Vec3::Z], moss, 31.);
+            m.face(
+                [a + cap, b + cap, b + offset + cap, a + offset + cap],
+                edge,
+                30.,
+            );
+            m.face(
+                [
+                    a + offset + cap,
+                    b + offset + cap,
+                    b + offset - Vec3::Z,
+                    a + offset - Vec3::Z,
+                ],
+                edge,
+                30.,
+            );
+        }
+    }
+}
+
 // Root low ferns in the strips of soil retained behind the trench coping.
-pub(super) fn verge(ferns: &mut Vec<(Mat4, Vec3, Vec3)>) {
-    for j in 0..126 {
-        let x = 126.25 + 0.14 * j as f32;
-        let (_, h) = road(x);
-        let t = (j as f32 * 1.71).sin();
-        let pos = Vec3::new(x, 4.36 + t * 0.31, h - 0.066);
+pub(super) fn verge(
+    ferns: &mut Vec<(Mat4, Vec3, Vec3)>,
+    meadow: &mut Meadow,
+    grass: &mut Vec<(Mat4, Vec3, Vec3)>,
+) {
+    for j in 0..2048 {
+        let a = j as f32 * 2.399963;
+        let x = 104.1 + if j < 1024 { 21.8 } else { -25.9 } * ((j % 1024) as f32 / 1024.);
+        let t = 0.066 + 0.868 * (a / std::f32::consts::TAU).fract();
+        let pos = median(x, t);
+        let s = 1. - 0.58 * ((x - 123.) / 3.).clamp(0., 1.);
+        let scale = s * (1.32 + 0.62 * (a * 1.7).cos());
         let m = Mat4::from_scale_rotation_translation(
-            Vec3::splat(0.96 + 0.43 * t),
+            Vec3::splat(scale),
+            Quat::from_rotation_z(a),
+            pos - Vec3::Z * 0.022,
+        );
+        grass.push(instance(m, Vec3::ZERO, Vec3::splat(0.34)));
+        if j % 2 == 0 || x > 123. {
+            meadow.plant(pos, t * 2., s * (1.13 + 0.42 * (a * 2.1).cos()), a);
+        }
+    }
+    for j in 0..184 {
+        let x = 104.1 + if j < 92 { 21.5 } else { -25.9 } * ((j % 92) as f32 / 92.);
+        let t = 0.5 + 0.41 * (j as f32 * 2.4).sin();
+        let scale = 0.54 + 0.42 * (j as f32 * 1.82).cos().abs();
+        let m = Mat4::from_scale_rotation_translation(
+            Vec3::splat(scale),
             Quat::from_rotation_z(j as f32 * 2.4),
-            pos,
+            median(x, t) - Vec3::Z * 0.022,
         );
         ferns.push(instance(m, Vec3::ZERO, Vec3::splat(0.56)));
     }
-    for j in 0..206 {
+    for j in 0..242 {
         let x = 77.8 + 0.198 * j as f32;
         let (y, z) = parking::ramp(x);
-        for side in [-1., 1.] {
-            let top = parking::crest(x, z, side);
-            let t = 0.5 + 0.5 * (j as f32 * 2.4 + side).sin();
-            let pos = Vec3::new(x, y + side * (3.41 + 0.59 * t), top - 0.047);
+        let top = parking::crest(x, z, -1.);
+        let t = 0.5 + 0.5 * (j as f32 * 2.4 - 1.).sin();
+        let lip = ((126. - x) / 6.).clamp(0., 1.);
+        let pos = Vec3::new(x, y - (3.36 + 0.69 * t * lip), top - 0.047);
+        if x > 100. {
+            meadow.plant(pos, t, 0.68 + 0.58 * t, j as f32 * 2.4);
             let m = Mat4::from_scale_rotation_translation(
-                Vec3::splat(0.74 + 0.67 * t),
-                Quat::from_rotation_z(j as f32 * 1.6 + side),
+                Vec3::splat(1.18 + 0.69 * t),
+                Quat::from_rotation_z(j as f32 * 1.6),
                 pos,
             );
-            ferns.push(instance(m, Vec3::ZERO, Vec3::splat(0.56)));
+            grass.push(instance(m, Vec3::ZERO, Vec3::splat(0.34)));
         }
+        let m = Mat4::from_scale_rotation_translation(
+            Vec3::splat(0.74 + 0.67 * t),
+            Quat::from_rotation_z(j as f32 * 1.6 - 1.),
+            pos,
+        );
+        ferns.push(instance(m, Vec3::ZERO, Vec3::splat(0.56)));
     }
 }
 
@@ -246,6 +428,35 @@ pub(super) fn outcrops(index: usize) -> impl Iterator<Item = Mat4> {
         (64.62, 13.4, 0.62, 0.66, 0.57, 0.46),
         (63.87, 11.46, 0.65, 0.89, 0.42, 0.58),
         (59.12, 14.24, 0.44, 0.63, 0.53, 0.47),
+        (124.39, 11.52, 1.62, 1.06, 0.76, 0.72),
+        (125.16, 11.39, 1.45, 0.51, 0.43, 0.39),
+        (123.36, 12.14, 1.76, 0.72, 0.49, 0.49),
+        (121.42, 11.79, 1.52, 0.61, 0.48, 0.34),
+        (129.7, 2.89, 1.87, 1.19, 0.88, 0.87),
+        (130.35, 3.64, 1.56, 0.52, 0.43, 0.37),
+        (128.52, 2.94, 1.68, 0.82, 0.46, 0.61),
+        (122.6, 1.63, 1.96, 1.03, 0.75, 0.78),
+        (124.8, 20.27, 1.72, 1.41, 0.82, 1.01),
+        (126.26, 19.11, 1.46, 0.83, 0.64, 0.48),
+        (123.35, 20.15, 1.63, 0.91, 0.76, 0.42),
+        (132.6, 17.1, 1.92, 0.82, 0.68, 0.56),
+        (133.1, 16.64, 1.65, 0.52, 0.37, 0.32),
+        (113.8, 21.34, 1.83, 1.12, 0.84, 0.78),
+        (110.54, 9.12, 1.92, 0.78, 0.57, 0.61),
+        (98.13, 17.02, 1.25, 1.22, 0.83, 0.74),
+        (97.2, 16.44, 0.96, 0.81, 0.57, 0.37),
+        (91.4, 8.26, 0.72, 0.8, 0.52, 0.49),
+        (77.34, 8.36, 0.59, 1.12, 0.72, 0.57),
+        (76.2, 8.11, 0.66, 0.66, 0.54, 0.32),
+        (71.1, 19.92, 0.54, 1.27, 0.87, 0.79),
+        (56.25, 3.26, 0.57, 0.97, 0.87, 0.65),
+        (51.13, 9.53, 0.08, 0.78, 0.48, 0.49),
+        (44.28, 15.24, 0.19, 0.86, 0.68, 0.57),
+        (126.2, 2.94, 1.84, 0.87, 0.72, 0.62),
+        (125.35, 3.13, 1.6, 0.58, 0.41, 0.38),
+        (117.2, 1.12, 1.91, 0.7, 0.67, 0.44),
+        (136.2, 3.48, 1.78, 0.88, 0.63, 0.51),
+        (134.3, 15.82, 1.92, 1.08, 0.72, 0.65),
     ]
     .into_iter()
     .skip(index)
@@ -253,29 +464,61 @@ pub(super) fn outcrops(index: usize) -> impl Iterator<Item = Mat4> {
     .map(|(x, y, z, w, d, h)| {
         Mat4::from_scale_rotation_translation(
             Vec3::new(w, d, h),
-            Quat::from_rotation_z(x * 2.73),
+            Quat::from_rotation_z(x * 2.73)
+                * Quat::from_rotation_x(0.46 * (y * 2.7_f32).sin())
+                * Quat::from_rotation_y(0.32 * x.cos()),
             Vec3::new(x, y, z),
         )
     })
 }
 
-pub(super) fn grove() -> impl Iterator<Item = Mat4> {
-    [
-        (42.5, 7.5, 0.39, 0.86),
-        (43.5, 6.5, 0.52, 0.64),
-        (41.5, 15.5, 0.09, 0.96),
-        (42.5, 16.5, 0.49, 0.68),
-        (49.5, 16.5, 0.08, 0.7),
-        (48.5, 8.5, 0.08, 0.81),
-    ]
-    .into_iter()
-    .map(|(x, y, z, h)| {
-        Mat4::from_scale_rotation_translation(
-            Vec3::new(h * 1.24, h * 1.24, h),
-            Quat::from_rotation_z(y * 2.),
-            Vec3::new(x, y, z),
-        )
-    })
+// Rooted on the same one metre terrain grid as the spruce layer.
+const BIRCH: &[(f32, f32, f32)] = &[
+    (42.5, 7.5, 0.77),
+    (43.5, 6.5, 0.6),
+    (41.5, 15.5, 0.91),
+    (42.5, 16.5, 0.67),
+    (48.5, 15.5, 0.99),
+    (47.5, 8.5, 0.89),
+    (48.5, 7.5, 0.65),
+    (130.5, 2.5, 1.49),
+    (129.5, 1.5, 1.19),
+    (120.5, 0.5, 0.89),
+    (124.5, 21.5, 1.74),
+    (125.5, 21.5, 1.18),
+    (132.5, 18.5, 1.36),
+    (111.5, 20.5, 1.46),
+    (97.5, 18.5, 1.43),
+    (89.5, 7.5, 1.2),
+    (79.5, 18.5, 1.29),
+    (69.5, 21.5, 0.92),
+    (57.5, 2.5, 1.28),
+    (136.5, 2.5, 1.92),
+    (138.5, 1.5, 1.54),
+    (143.5, 2.5, 1.12),
+    (136.5, 15.5, 2.22),
+    (134.5, 16.5, 1.92),
+    (133.5, 17.5, 1.51),
+    (58.5, 2.5, 1.18),
+    (51.5, 8.5, 0.72),
+];
+
+fn birch(root: Vec3, size: f32, angle: f32) -> Mat4 {
+    Mat4::from_scale_rotation_translation(
+        Vec3::new(size * 0.85, size * 0.85, size),
+        Quat::from_rotation_z(angle) * Quat::from_rotation_y(0.072),
+        root - Vec3::Z * 0.125,
+    )
+}
+
+impl Trees {
+    pub(super) fn grove(&self) -> impl Iterator<Item = Mat4> + '_ {
+        self.birch.iter().copied().flatten().chain([
+            birch(median(122.1, 0.52), 1.32, 1.03),
+            birch(median(122.28, 0.57), 1.12, 4.35),
+            birch(median(108.2, 0.50), 0.93, 3.3),
+        ])
+    }
 }
 
 struct Mesh<'a> {
@@ -297,42 +540,26 @@ impl Mesh<'_> {
         self.i
             .extend_from_slice(bytemuck::bytes_of(&[j, j + 1, j + 2, j, j + 2, j + 3]));
     }
-    // Split stones have a broken arris and a recessed, darker bed joint.
-    fn block(&mut self, c: Vec3, len: f32, tint: Vec3, rand: &mut impl FnMut() -> f32) {
-        let mut last = [Vec3::ZERO; 8];
-        for (h, inset, shade) in [
-            (-0.19, 0.026, 0.23),
-            (-0.134, 0., 0.73),
-            (-0.036, 0., 1.),
-            (0., 0.025, 0.88),
-        ] {
-            let mut ring = [Vec3::ZERO; 8];
-            for (i, p) in ring.iter_mut().enumerate() {
-                let cut = 0.02 + 0.05 * rand();
-                let x = len * 0.5 - inset - rand() * 0.013;
-                let y = 0.20 - inset - rand() * 0.035;
-                let (u, w) = match i {
-                    0 => (-x + cut, -y),
-                    1 => (x - cut, -y),
-                    2 => (x, -y + cut),
-                    3 => (x, y - cut),
-                    4 => (x - cut, y),
-                    5 => (-x + cut, y),
-                    6 => (-x, y - cut),
-                    _ => (-x, -y + cut),
-                };
-                *p = c + Vec3::new(u, w + road(c.x + u).0 - road(c.x).0, h + 0.018 * rand());
-            }
-            if h > -0.19 {
-                for j in 0..8 {
-                    let k = (j + 1) % 8;
-                    self.face([last[j], last[k], ring[k], ring[j]], tint * shade, 31.);
-                }
-            }
-            last = ring;
+    // Cut each kerb on the actual curve. Both end sections are
+    // vertical, including on the sloping stretches beside the fork.
+    fn kerb(&mut self, a: Vec3, b: Vec3, side: f32, tint: Vec3) {
+        let section = |p: Vec3| {
+            let e = Vec3::Y * side;
+            [
+                p + e * 0.113 - Vec3::Z * 0.33,
+                p + e * 0.113,
+                p - e * 0.101,
+                p - e * 0.113 - Vec3::Z * 0.012,
+                p - e * 0.113 - Vec3::Z * 0.33,
+            ]
+        };
+        let u = section(a);
+        let v = section(b);
+        for j in 0..4 {
+            self.face([u[j], v[j], v[j + 1], u[j + 1]], tint, 30.);
         }
-        for j in [1, 3, 5] {
-            self.face([last[0], last[j], last[j + 1], last[j + 2]], tint, 31.);
+        for q in [u, v] {
+            self.face([q[0], q[1], q[2], q[4]], tint * 0.47, 30.);
         }
     }
     fn slab(&mut self, c: Vec3, size: Vec3, angle: f32, color: Vec3, kind: f32) {
@@ -417,6 +644,7 @@ pub(super) fn build(v: &mut Vec<u8>, i: &mut Vec<u8>) {
     let oak = Vec3::new(0.181, 0.082, 0.034);
     let dark = Vec3::new(0.028, 0.024, 0.021);
     parking::build(&mut m);
+    median_bed(&mut m);
     // Shadow gap and a warm linear fitting above the recessed entry.
     for side in [-1., 1.] {
         m.slab(
@@ -483,32 +711,60 @@ pub(super) fn build(v: &mut Vec<u8>, i: &mut Vec<u8>) {
             );
         }
     }
-    for j in 0..64 {
-        let a = std::f32::consts::TAU * j as f32 / 64.;
-        let xy = Vec2::new(62., 13.) + Vec2::from_angle(a) * 4.45;
-        m.slab(
-            xy.extend(0.176),
-            Vec3::new(0.25, 0.435, 0.25),
-            a,
-            granite * 0.71,
-            30.,
-        );
+    // Radially cut granite kerbs meet on the arc, with a 6 mm joint
+    // and a small arris to catch the light above the tyre face.
+    for j in 0..60 {
+        let step = std::f32::consts::TAU / 60.;
+        let a = Vec2::from_angle(j as f32 * step + 0.00067);
+        let b = Vec2::from_angle((j + 1) as f32 * step - 0.00067);
+        let height = 0.156 + rand() * 0.009;
+        let tint = granite * (0.88 + 0.31 * rand());
+        let p = |dir: Vec2, r: f32, z: f32| (Vec2::new(62., 13.) + dir * r).extend(z);
+        let rows = [
+            (4.33, -0.08),
+            (4.33, height),
+            (4.563, height),
+            (4.575, height - 0.012),
+            (4.575, -0.08),
+        ];
+        for pair in rows.windows(2) {
+            let (r, z) = pair[0];
+            let (u, h) = pair[1];
+            m.face([p(a, r, z), p(b, r, z), p(b, u, h), p(a, u, h)], tint, 30.);
+        }
+        for d in [a, b] {
+            m.face(
+                [
+                    p(d, 4.33, -0.08),
+                    p(d, 4.33, height),
+                    p(d, 4.563, height),
+                    p(d, 4.575, -0.08),
+                ],
+                tint * 0.41,
+                30.,
+            );
+        }
     }
-    for side in [-1., 1.] {
-        for row in 0..3 {
-            let mut x = 72.0;
-            while x < if side < 0. { 117. } else { 141. } {
-                let len = 0.29 + rand() * 0.64;
-                let (y, h) = road(x + len * 0.5);
-                let top = h + 0.135 * (row + 1) as f32 + 0.036 * rand();
-                m.block(
-                    Vec3::new(x + len * 0.5, y + side * (3.16 + 0.055 * rand()), top),
-                    len,
-                    granite * (0.23 + rand() * 0.48),
-                    &mut rand,
-                );
-                x += len;
-            }
+    for (mut x, end, side) in [(72., 78., -1.), (72., 144., 1.), (126., 145., -1.)] {
+        while x < end {
+            let len = 0.49 + 0.36 * rand();
+            let next = if end - x < len + 0.29 { end } else { x + len };
+            let rise = 0.086 + rand() * 0.009;
+            let point = |x: f32| {
+                let (y, z) = if side < 0. && x >= 126. {
+                    parking::ramp(x)
+                } else {
+                    road(x)
+                };
+                Vec3::new(x, y + side * 3.145, z + rise)
+            };
+            m.kerb(
+                point(x + 0.003),
+                point(next - 0.003),
+                side,
+                granite * (0.78 + rand() * 0.34),
+            );
+            x = next;
         }
     }
     // Threshold grille recessed between the reveals.
@@ -649,10 +905,73 @@ mod tests {
     }
 
     #[test]
+    fn spruce_roots_stay_on_top_of_the_raised_median() {
+        let mut trees = Trees::default();
+        for (kind, x, y, _) in SPRUCE {
+            if !(78.0..104.).contains(&x) || y > road(x).0 {
+                continue;
+            }
+            let mut vertex = [0f32; 12];
+            vertex[..3].copy_from_slice(&[x, y, -3.]);
+            trees.sample(bytemuck::bytes_of(&vertex));
+            let base = trees
+                .for_height(kind)
+                .find(|m| m.w_axis.x == x)
+                .unwrap()
+                .w_axis;
+            let t = (y - median(x, 0.).y) / (median(x, 1.).y - median(x, 0.).y);
+            assert!((0.0..1.).contains(&t));
+            assert!((base.z + 0.04 - median(x, t).z).abs() < 0.001);
+        }
+    }
+
+    #[test]
+    fn graded_grid_stays_below_the_ramp_at_the_wall() {
+        // A grid triangle spans up to one metre across and another
+        // 0.18 m along the bend. Its low corner alone cannot hide it.
+        for j in 78..126 {
+            let x = j as f32 + 0.5;
+            let (center, level) = parking::ramp(x);
+            for k in -10..14 {
+                let y = k as f32 + 0.5;
+                if (y - center).abs() > 3.99 {
+                    continue;
+                }
+                let mut v = [0f32; 12];
+                v[..3].copy_from_slice(&[x, y, 4.]);
+                grade(bytemuck::bytes_of_mut(&mut v));
+                assert!(v[2] < level, "terrain at {x}, {y} breaches the ramp");
+            }
+        }
+    }
+
+    #[test]
+    fn fork_kerbs_stay_out_of_both_lanes() {
+        for j in 0..=480 {
+            let x = 78. + 0.1 * j as f32;
+            let left = median(x, 0.);
+            let right = median(x, 1.);
+            assert!(left.y + 0.6 < right.y);
+            for i in 0..=12 {
+                let p = median(x, i as f32 / 12.);
+                assert!(p.y - parking::ramp(p.x).0 >= 3.1);
+                assert!(road(p.x).0 - p.y >= 3.);
+                assert!(p.is_finite());
+            }
+        }
+    }
+
+    #[test]
     fn entrance_batch_indices_are_local_and_normals_finite() {
+        for mesh in [build, meadow::hairgrass, meadow::heath, fern] {
+            check_mesh(mesh);
+        }
+    }
+
+    fn check_mesh(mesh: fn(&mut Vec<u8>, &mut Vec<u8>)) {
         let mut verts = vec![0; 48];
         let mut indices = Vec::new();
-        build(&mut verts, &mut indices);
+        mesh(&mut verts, &mut indices);
         let count = (verts.len() - 48) / 48;
         assert!(count > 0);
         for i in indices.chunks_exact(4) {

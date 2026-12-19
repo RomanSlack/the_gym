@@ -246,12 +246,44 @@ fn headless(c: Config, data: &Value) {
                 .spawn()
                 .expect("ffmpeg");
             let mut pipe = encoder.stdin.take().unwrap();
-            for i in 0..300 {
+            let fork = c.camera == "parking_fork";
+            let tunnel = (fork || c.camera == "parking_ramp")
+                .then(|| Camera::from_shot(data, "parking_tunnel"));
+            let frames = if fork { 600 } else { 300 };
+            for i in 0..frames {
                 let mut pose = camera;
-                let u = i as f32 / 299.;
+                let u = i as f32 / (frames - 1) as f32;
                 let travel = if c.camera == "style_gorge" { 15. } else { 1.25 };
                 let ease = u * u * (3. - 2. * u);
-                if c.camera == "driveway" {
+                if c.camera == "approach" {
+                    pose.eye.x -= 12.5 * u;
+                    pose.eye.y += 3.6 * u * u;
+                    pose.eye.z -= 0.30625 * u;
+                    pose.yaw -= 0.295 * ease;
+                } else if let Some(end) = tunnel {
+                    pose.eye = camera.eye.lerp(end.eye, u);
+                    pose.yaw += (end.yaw - camera.yaw) * ease;
+                    pose.pitch += (end.pitch - camera.pitch) * ease;
+                    if fork {
+                        // Ease over the crest at x=128, then follow the ramp.
+                        // Look into the turn before the front axle reaches it.
+                        let d = 128. - pose.eye.x;
+                        let run = if d < 4. {
+                            (d + 4.).max(0.).powi(2) / 16.
+                        } else {
+                            d
+                        };
+                        pose.eye.y = 8. + 0.3 * (1. - u) - 9. * run / 53.;
+                        pose.eye.z = 2.88 - 1.49 * u - 4.51 * run / 53.;
+                        let aim = |t: f32| {
+                            let t = t.clamp(0., 1.);
+                            t * t * (3. - 2. * t)
+                        };
+                        let turn = aim(u / 0.36) * (1. - aim((u - 0.65) / 0.35));
+                        pose.yaw += 0.147 * turn;
+                        pose.pitch -= 0.058 * turn;
+                    }
+                } else if c.camera == "driveway" {
                     pose.eye.x -= 20. * u;
                     pose.eye.y += 0.93 * u;
                     pose.eye.z -= 0.45 * u;
