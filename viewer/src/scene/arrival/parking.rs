@@ -5,8 +5,10 @@ use glam::Vec3;
 const FLOOR: f32 = -6.01;
 const STONE: Vec3 = Vec3::new(0.155, 0.148, 0.131);
 const DARK: Vec3 = Vec3::new(0.032, 0.031, 0.029);
-const LAMP: Vec3 = Vec3::new(5., 3.65, 2.1);
-const PAINT: Vec3 = Vec3::new(0.73, 0.65, 0.49);
+const LAMP: Vec3 = Vec3::new(2.9, 2.14, 1.32);
+const ASH: Vec3 = Vec3::new(0.365, 0.214, 0.109);
+const BRONZE: Vec3 = Vec3::new(0.086, 0.063, 0.041);
+const PAINT: Vec3 = Vec3::new(0.42, 0.402, 0.365);
 
 pub(super) fn ramp(x: f32) -> (f32, f32) {
     // Ease off the level garage slab over the first four metres.
@@ -25,29 +27,6 @@ pub(super) fn ramp(x: f32) -> (f32, f32) {
             FLOOR + rise * (road(128.).1 - FLOOR) / 66.
         },
     )
-}
-
-// A square P on the approach and a smaller one at the portal.
-// Sign coordinates run across the face as seen driving west.
-fn sign(m: &mut Mesh<'_>, x: f32, y: f32, z: f32, s: f32) {
-    let mut bar = |u: f32, h: f32, w: f32, t: f32, depth: f32, c: Vec3, k: f32| {
-        m.slab(
-            Vec3::new(x + depth, y + s * u, z + s * (h + t * 0.5)),
-            Vec3::new(0.034, s * w, s * t),
-            0.,
-            c,
-            k,
-        )
-    };
-    bar(0., 0., 1., 1., 0., DARK, 2.);
-    for (u, h, w, t) in [
-        (-0.16, 0., 0.085, 0.64),
-        (0.027, 0.28, 0.31, 0.08),
-        (0.027, -0.025, 0.31, 0.08),
-        (0.19, 0.125, 0.08, 0.28),
-    ] {
-        bar(u, h, w, t, 0.037, LAMP, 8.);
-    }
 }
 
 pub(super) fn crest(x: f32, z: f32, side: f32) -> f32 {
@@ -116,7 +95,9 @@ pub(super) fn build(m: &mut Mesh<'_>) {
                 30.,
             );
             if x < 115. {
-                for (offset, height, c, kind) in [(0.51, 0.16, DARK, 2.), (0.49, 0.032, LAMP, 8.)] {
+                for (offset, height, c, kind) in
+                    [(0.51, 0.16, DARK, 2.), (0.49, 0.014, LAMP * 0.62, 8.)]
+                {
                     let start = u - e * (if kind == 8. { 0.037 } else { 0.03 }) + Vec3::Z * offset;
                     let stop = start + v - u;
                     let dz = Vec3::Z * height;
@@ -140,35 +121,25 @@ pub(super) fn build(m: &mut Mesh<'_>) {
         DARK,
         2.,
     );
-    for j in 0..43 {
-        let y = -3.94 + j as f32 * 0.14;
-        m.slab(
-            Vec3::new(78.92, y, -0.29),
-            Vec3::new(0.35, 0.079, 0.92),
-            0.,
-            Vec3::new(0.23, 0.107, 0.041),
-            1.,
-        );
-    }
-    sign(m, 79.14, -1., -0.74, 0.86);
+    // Keep the headwall continuous. The light is tucked under the lintel.
     m.slab(
-        Vec3::new(117., 10.28, 3.32),
-        Vec3::new(0.28, 1.45, 2.8),
+        Vec3::new(79.16, -1., -1.601),
+        Vec3::new(0.035, 5.74, 0.014),
         0.,
-        DARK,
-        2.,
+        LAMP,
+        8.,
     );
-    sign(m, 117.17, 10.28, 2.58, 1.15);
-    for j in 0..10 {
+    // A continuous timber soffit returns under the stone lintel.
+    for j in 0..43 {
         m.slab(
-            Vec3::new(117.16, 9.66 + 0.137 * j as f32, 1.95),
-            Vec3::new(0.09, 0.078, 1.03),
+            Vec3::new(77.9, -3.94 + 0.14 * j as f32, -1.603),
+            Vec3::new(2.39, 0.093, 0.039),
             0.,
-            Vec3::new(0.19, 0.073, 0.021),
+            ASH,
             1.,
         );
     }
-    for j in 0..12 {
+    for j in 0..11 {
         let x = 60.7 + 1.5 * j as f32;
         m.slab(
             Vec3::new(x, -1., -1.6),
@@ -181,7 +152,7 @@ pub(super) fn build(m: &mut Mesh<'_>) {
     for y in [-3., 1.] {
         m.slab(
             Vec3::new(69.5, y, -1.65),
-            Vec3::new(18.9, 0.13, 0.04),
+            Vec3::new(18.9, 0.042, 0.019),
             0.,
             LAMP,
             8.,
@@ -200,23 +171,23 @@ pub(super) fn build(m: &mut Mesh<'_>) {
             2.,
         );
     }
-    // Reflective chevrons on the first column turn drivers toward the clear aisle.
-    sign(m, 55.52, -1., -3.87, 1.02);
-    for j in 0..3 {
-        let y = -1.42 + j as f32 * 0.36;
-        for side in [-1., 1.] {
-            let a = Vec3::new(55.53, y, -4.91);
-            let b = a + Vec3::new(0., 0.27, side * 0.25);
-            m.face([a, b, b + Vec3::Y * 0.14, a + Vec3::Y * 0.14], LAMP, 8.);
-        }
+    // Carry the inset kerb light into the south aisle with a shallow bend.
+    for j in 0..24 {
+        let point = |t: f32| {
+            Vec3::new(
+                60. - 8. * t,
+                -3.79 - 2.78 * t * t * (3. - 2. * t),
+                FLOOR + 0.004,
+            )
+        };
+        let a = point(j as f32 / 24.);
+        let b = point((j + 1) as f32 / 24.);
+        m.face(
+            [a, b, b - Vec3::Y * 0.026, a - Vec3::Y * 0.026],
+            LAMP * 0.46,
+            8.,
+        );
     }
-    m.slab(
-        Vec3::new(55.46, -1., -3.23),
-        Vec3::new(0.095, 1.46, 2.15),
-        0.,
-        DARK,
-        2.,
-    );
     hall(m);
 }
 
@@ -227,20 +198,41 @@ fn hall(m: &mut Mesh<'_>) {
             let x = 32.56 + 2.56 * j as f32;
             m.slab(
                 Vec3::new(x, y + dir * 2.49, FLOOR + 0.006),
-                Vec3::new(0.083, 4.98, 0.012),
+                Vec3::new(0.054, 4.98, 0.012),
                 0.,
                 PAINT,
                 2.,
             );
             if j < 8 {
-                for off in [0.62, 1.94] {
-                    m.slab(
-                        Vec3::new(x + off, y + dir * 0.87, FLOOR + 0.11),
-                        Vec3::new(0.63, 0.18, 0.11),
-                        0.,
-                        DARK,
-                        2.,
-                    );
+                // One low chamfered granite stop between each pair of lines.
+                let center = Vec3::new(x + 1.28, y + dir * 0.87, FLOOR);
+                let a = Vec3::X * 0.83;
+                let profile = [
+                    (-0.093, 0.),
+                    (-0.093, 0.047),
+                    (-0.047, 0.088),
+                    (0.047, 0.088),
+                    (0.093, 0.047),
+                    (0.093, 0.),
+                ]
+                .map(|(dy, z)| center + Vec3::new(0., dy, z));
+                for span in profile.windows(2) {
+                    let (p, q) = (span[0], span[1]);
+                    m.face([p - a, p + a, q + a, q - a], STONE, 30.);
+                }
+                for end in [-a, a] {
+                    for j in [1, 3] {
+                        m.face(
+                            [
+                                profile[0] + end,
+                                profile[j] + end,
+                                profile[j + 1] + end,
+                                profile[j + 2] + end,
+                            ],
+                            STONE,
+                            30.,
+                        );
+                    }
                 }
             }
         }
@@ -263,7 +255,7 @@ fn hall(m: &mut Mesh<'_>) {
     }
     // Pedestrian spine along the west edge, returning through the existing
     // garage opening south of C-F12 to the reception lift and stairs.
-    let ochre = Vec3::new(0.57, 0.33, 0.103);
+    let stone = Vec3::new(0.31, 0.285, 0.25);
     for (x, y, w, d) in [
         (31.73, 10., 1.26, 22.9),
         (29.26, -1.96, 6.18, 0.97),
@@ -274,104 +266,156 @@ fn hall(m: &mut Mesh<'_>) {
             Vec3::new(x, y, FLOOR + 0.009),
             Vec3::new(w, d, 0.016),
             0.,
-            ochre,
-            2.,
+            stone,
+            30.,
         );
     }
-    let timber = Vec3::new(0.29, 0.128, 0.046);
-    for j in 0..36 {
+    // The warm reveal turns the corner onto the pedestrian route.
+    for j in 0..181 {
+        let y = 0.03 + 0.128 * j as f32;
+        if y > 5. && y < 17.6 {
+            continue;
+        }
         m.slab(
-            Vec3::new(31.05, 0.02 + 0.124 * j as f32, -1.57),
-            Vec3::new(0.16, 0.08, 4.43),
+            Vec3::new(30.995, y, -1.72),
+            Vec3::new(0.102, 0.079, 4.15),
             0.,
-            timber,
+            ASH,
             1.,
         );
     }
-    for y in [-6.12, -0.25] {
+    for y in [-6.17, -0.27] {
         m.slab(
-            Vec3::new(30.96, y, -1.54),
-            Vec3::new(0.26, 0.38, 4.46),
+            Vec3::new(30.91, y, -1.67),
+            Vec3::new(0.21, 0.19, 4.34),
             0.,
             DARK,
             2.,
         );
         m.slab(
-            Vec3::new(31.10, y, -1.72),
-            Vec3::new(0.025, 0.041, 4.1),
+            Vec3::new(31.019, y, -1.84),
+            Vec3::new(0.012, 0.018, 4.02),
             0.,
             LAMP,
             8.,
         );
     }
-    // Recessed arrow and stair pictogram facing the parking rows.
-    m.slab(
-        Vec3::new(31.17, 2.05, -3.31),
-        Vec3::new(0.09, 2.3, 1.25),
-        0.,
-        DARK,
-        2.,
-    );
-    for j in 0..4 {
+    // Short brass stair inlay at eye height, matching the lift pictograms upstairs.
+    for step in 0..4 {
+        let y = 0.72 + step as f32 * 0.095;
+        let z = FLOOR + 1.42 + step as f32 * 0.081;
         m.slab(
-            Vec3::new(31.23, 2.14 + j as f32 * 0.21, -4.2 + j as f32 * 0.19),
-            Vec3::new(0.026, 0.22, 0.083),
+            Vec3::new(31.06, y, z),
+            Vec3::new(0.018, 0.118, 0.023),
             0.,
-            LAMP,
-            8.,
+            PAINT,
+            0.,
         );
+        if step > 0 {
+            m.slab(
+                Vec3::new(31.06, y - 0.048, z),
+                Vec3::new(0.018, 0.022, 0.082),
+                0.,
+                PAINT,
+                0.,
+            );
+        }
     }
-    m.slab(
-        Vec3::new(31.23, 1.57, -3.86),
-        Vec3::new(0.026, 0.72, 0.083),
-        0.,
-        LAMP,
-        8.,
-    );
-    for side in [-1., 1.] {
-        let a = Vec3::new(31.24, 1.12, -3.9);
-        let b = a + Vec3::new(0., 0.33, side * 0.33);
-        m.face([a, b, b + Vec3::Y * 0.12, a + Vec3::Y * 0.12], LAMP, 8.);
-    }
+    // Narrow oak fins above a recessed stone plinth. Keep all four corners clear.
     for x in [38.7, 46.9, 55.1] {
         for y in [-1., 11.] {
+            let c = Vec3::new(x, y, 0.);
             m.slab(
-                Vec3::new(x, y, -4.63),
-                Vec3::new(0.66, 0.66, 1.38),
+                c - Vec3::Z * 5.24,
+                Vec3::new(0.56, 0.61, 0.77),
+                0.,
+                STONE * 0.91,
+                30.,
+            );
+            m.slab(
+                c - Vec3::Z * 5.22,
+                Vec3::new(0.53, 0.58, 0.022),
+                0.,
+                BRONZE,
+                0.,
+            );
+            m.slab(
+                c - Vec3::Z * 1.57,
+                Vec3::new(0.49, 0.54, 3.65),
                 0.,
                 DARK,
                 2.,
             );
-            for z in [-4.62, -4.47] {
-                m.slab(
-                    Vec3::new(x, y, z),
-                    Vec3::new(0.68, 0.68, 0.072),
-                    0.,
-                    Vec3::new(0.73, 0.31, 0.068),
-                    2.,
-                );
+            for side in [-1., 1.] {
+                for j in -3..=3 {
+                    let offset = j as f32 * 0.073;
+                    for (dx, dy, w, d) in [
+                        (side * 0.261, offset, 0.042, 0.052),
+                        (offset, side * 0.287, 0.052, 0.043),
+                    ] {
+                        m.slab(
+                            c + Vec3::new(dx, dy, -1.70),
+                            Vec3::new(w, d, 3.49),
+                            0.,
+                            ASH,
+                            1.,
+                        );
+                    }
+                }
             }
         }
+    }
+    // Dark acoustic lining and timber battens run along the bays.
+    m.slab(
+        Vec3::new(45.25, 7.25, -1.51),
+        Vec3::new(29.45, 33.45, 0.10),
+        0.,
+        DARK,
+        2.,
+    );
+    for j in 0..230 {
+        let y = -9.37 + 0.145 * j as f32;
+        m.slab(
+            Vec3::new(45.25, y, -1.61),
+            Vec3::new(29.4, 0.084, 0.108),
+            0.,
+            ASH * 0.78,
+            1.,
+        );
     }
     for j in 0..6 {
         let y = -6. + j as f32 * 5.4;
         m.slab(
-            Vec3::new(45.25, y, -1.51),
-            Vec3::new(29., 0.21, 0.39),
+            Vec3::new(45.25, y, -1.69),
+            Vec3::new(29.36, 0.162, 0.056),
             0.,
             DARK,
             2.,
         );
-        for k in 0..5 {
-            let x = 33.65 + 5.8 * k as f32;
-            m.slab(
-                Vec3::new(x, y, -1.91),
-                Vec3::new(4.9, 0.124, 0.047),
-                0.,
-                LAMP,
-                8.,
-            );
-        }
+        m.slab(
+            Vec3::new(45.25, y, -1.747),
+            Vec3::new(28.8, 0.038, 0.01),
+            0.,
+            LAMP * 1.75,
+            8.,
+        );
+    }
+    for side in [-1., 1.] {
+        let y = 7.25 + side * 16.39;
+        m.slab(
+            Vec3::new(45.25, y, -5.83),
+            Vec3::new(29., 0.14, 0.18),
+            0.,
+            DARK,
+            2.,
+        );
+        m.slab(
+            Vec3::new(45.25, y - side * 0.071, -5.855),
+            Vec3::new(29., 0.015, 0.016),
+            0.,
+            LAMP * 0.6,
+            8.,
+        );
     }
 }
 

@@ -367,7 +367,14 @@ cut in `site.py` removes the terrain triangles across the tunnel mouth.
 Rebuild with `viewer/live --prepare` after a change to those inputs.
 
 The 28 proposed spaces use three rows of eight and four parallel bays along
-the south wall. The ochre path returns through the existing opening next
-to C-F12 toward core E. The rendering estimates light from the nearest
-ceiling strip and contact around the column bases. The route has not been
+the south wall. The stone path returns through the existing opening next
+to C-F12 toward core E. Follow VISION.md for the arrival palette. Use warm
+battens, recessed lighting, dark stone and a small inlaid stair pictogram.
+Keep the sightline from the vehicle clear of freestanding signs, oversized
+letters, chevrons and high-contrast bands.
+
+The hall estimates light from the nearest strip and contact around column
+bases and granite stops. The garage uses the existing second-bounce target
+for a filtered reflection at the E2 floor elevation. The reflection uses
+simplified shading and omits the outdoor landscape. The route has not been
 checked for vehicle swept paths, accessibility or construction compliance.

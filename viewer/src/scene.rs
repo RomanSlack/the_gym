@@ -1478,7 +1478,7 @@ impl Scene {
             batches.push(Batch {
                 indices: start..end,
                 base,
-                kind: 2,
+                kind: 36, // East approach and E2 finishes also appear in the floor pass.
                 landscape: true,
                 platform: false,
                 equipment: false,

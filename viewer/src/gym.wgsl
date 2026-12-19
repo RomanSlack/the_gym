@@ -1293,39 +1293,57 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         // Integrate the nearest light strip and its diffuse return off the slab.
         let tunnel=p.x>60.;
         let y=select(clamp(round((p.y+6.)/5.4),0.,5.)*5.4-6.,select(-3.,1.,p.y> -1.),tunnel);
-        let x=33.65+5.8*clamp(round((p.x-33.65)/5.8),0.,4.);
-        let source=select(vec3f(clamp(p.x,x-2.45,x+2.45),y,-1.96),vec3f(clamp(p.x,60.,78.95),y,-1.69),tunnel);
+        let x=clamp(p.x,30.85,59.65);
+        let source=select(vec3f(x,y,-1.76),vec3f(clamp(p.x,60.,78.95),y,-1.69),tunnel);
         let delta=source-p;
         let light=normalize(delta);
         let beam=max(dot(n,light),0.)*saturate(light.z*2.);
-        let surface=vec3f(1.,.84,.67)*beam*12./(dot(delta,delta)+2.);
+        let surface=vec3f(1.,.87,.72)*beam*select(9.,10.,tunnel)/(dot(delta,delta)+2.);
         let reflection=pow(saturate(dot(reflect(-v,n),light)),28.)*.22;
         let edge=min(min((p.x-24.1)*.06,(88.-p.x)*.035),-1.35-p.z);
         let spill=vec3f(.22,.235,.25)*daylight()*smoothstep(66.,79.,p.x);
         let wash=select(0.,exp(-2.7*abs(p.z-(-6.01+.111*(p.x-62.)+.5)))*.62,tunnel);
-        let lit=base*(vec3f(.22,.206,.183)+surface+spill+vec3f(1.,.64,.38)*wash)+reflection*vec3f(1.,.84,.7);
+        let reveal=exp(-.8*abs(p.x-31.))*exp(-.25*abs(p.y-2.));
+        let cool=vec3f(.32,.44,.55)*exp(-.105*max(0.,p.x-26.))*exp(-.22*abs(p.y+3.))*daylight();
+        let fill=vec3f(.135,.151,.17)+cool+vec3f(1.,.69,.37)*reveal;
+        let lit=base*(fill+surface+spill+vec3f(1.,.64,.38)*wash)+reflection*vec3f(.42,.34,.25);
         var finish=lit;
         if !tunnel {
+            // Soft return from the perimeter reveals and timber fins.
+            let side=abs(abs(p.y-7.25)-16.39);
+            let edge_light=exp(-1.64*side-1.1*abs(p.z+5.86));
+            let uplight=exp(-2.5*abs(p.z+1.72));
+            finish+=base*vec3f(1.,.65,.34)*(edge_light*2.6+.22*uplight);
             let pillar=vec2f(38.7+8.2*clamp(round((p.x-38.7)/8.2),0.,2.),select(-1.,11.,p.y>5.));
             let gap=length(max(abs(p.xy-pillar)-.30,vec2f(0.)));
+            // Grazing light from the exposed ends of the recessed lines.
+            let reach=exp(-1.5*abs(p.x-30.96));
+            let taper=max(0.,-1.74-p.z);
+            let wash_width=.24+.34*taper;
+            let pool=exp(-pow(abs(p.y-y)/wash_width,2.))/(1.+.58*taper);
+            finish+=base*vec3f(1.,.78,.54)*(pool*reach*2.6+.27*exp(-3.*gap));
             let perim=min(min(60.-p.x,p.x-30.5),min(p.y+9.5,24.-p.y));
             let stall=clamp(round((p.x-32.56-1.28)/2.56),0.,7.);
-            let dx=abs(abs(p.x-33.84-stall*2.56)-.66);
+            let dx=abs(p.x-33.84-stall*2.56);
             let dy=min(abs(p.y-.30),min(abs(p.y-9.74),abs(p.y-12.32)));
-            let curb=length(max(vec2f(dx-.315,dy-.09),vec2f(0.)));
+            let curb=length(max(vec2f(dx-.83,dy-.093),vec2f(0.)));
             let wall=min(min(gap,abs(perim)),curb+abs(p.z+6.01));
             let floor_d=abs(p.z+6.01);
             let occ=select(floor_d,wall,abs(n.z)>.65);
             finish*=1.-.7*exp(-5.2*occ);
             if floor_d<.004 {
-                finish*=1.-.49*exp(-10.*curb)-.26*exp(-1.8*gap);
+                let fleck=mineral_band(p*142.,footprint,.004,.023);
+                let mottling=stone(p*2.5);
+                let concrete=vec3f(.235,.232,.221)*(.89+.22*mottling.x+.32*fleck.x);
+                finish=concrete*(fill+surface+vec3f(1.6,1.18,.74)*edge_light);
+                finish*=(1.-.74*exp(-4.*wall))*(1.-.52*exp(-10.*curb)-.44*exp(-1.8*gap));
             }
             if floor_d<.004 && n.z>.7 {
                 let slab=abs(fract((p.xy-vec2f(38.7,-1.))/vec2f(4.1,6.)+.5)-.5)*vec2f(4.1,6.);
                 let seam=smoothstep(.001,.006+footprint,min(slab.x,slab.y));
                 let tyre=abs(abs(p.y-select(-3.72,7.5,p.y>1.))-1.01);
                 finish*=1.-.45*(1.-seam)*(1.-smoothstep(.01,.07,footprint))-.16*exp(-7.*tyre*tyre);
-                finish+=vec3f(.085,.068,.047)*pow(saturate(dot(reflect(-v,n),light)),8.);
+                finish+=vec3f(.042,.034,.027)*pow(saturate(dot(reflect(-v,n),light)),28.);
             }
         }
         result=mix(result,finish,smoothstep(.0,.35,edge));
@@ -1402,6 +1420,13 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
 }
 @fragment fn fs_floor(i:Varying)->@location(0) vec4f{
     if dot(cam.back,vec4f(i.p,1.))<select(.003,.22,cam.back.w>28. && cam.back.x>0.) {discard;}
+    if cam.back.z>0. && cam.back.w>6. {
+        if i.p.x<12. || i.p.x>64. || i.p.z> -1.35 || i.p.z< -5.996 {discard;}
+        // Low-frequency reflection filtered by the honed floor in fs_opaque.
+        let warm=vec3f(.54,.405,.28);
+        let reflected=select(i.albedo*warm*(.74+.26*abs(i.n.z)),i.albedo*1.4,i.surface.z==8.);
+        return vec4f(reflected,1.);
+    }
     let eye=virtual_eye(virtual_eye(cam.eye.xyz,cam.panel),cam.back);
     if cam.back.z==0. && !through(eye,i.p,cam.back,cam.rear_aperture) {discard;}
     // Beyond two bounces approximate parallax at mid-room depth using
@@ -1457,6 +1482,21 @@ fn on_panel(i:Varying)->bool{
         }
     }
     var c=shade(i,cam.eye.xyz);
+    if cam.back.z>0. && cam.back.w>6. && abs(i.p.z+6.01)<.004 && i.p.x>30.4 && i.p.x<60. && abs(i.n.z)>.9 {
+        let view=normalize(cam.eye.xyz-i.p);
+        let polish=stone(i.p*1.7);
+        let uv=i.clip.xy/cam.size.xy+.0025*(polish.yz-.5);
+        var reflection=vec3f(0.);
+        let angle=hash(floor(i.clip.xy)*.05+cam.size.w)*6.283;
+        for(var j=0;j<16;j++){
+            let a=angle+f32(j)*2.4;
+            let d=vec2f(.014*cos(a),.042*sin(a))*sqrt((f32(j)+.5)/16.);
+            reflection+=textureSampleLevel(floor_map,linear_sampler,uv+d*(.6+.59*polish.x),0.).rgb;
+        }
+        let edge=min(min(cam.eye.x-24.,69.-cam.eye.x),min(cam.eye.z+6.01,-1.5-cam.eye.z));
+        let fresnel=(.045+.235*pow(1.-abs(view.z),4.))*smoothstep(0.,1.,edge);
+        c=mix(c,reflection/16.,fresnel);
+    }
     if u32(i.surface.z+.5)==17u {
         let uv=i.clip.xy/cam.size.xy;
         let view=normalize(cam.eye.xyz-i.p);

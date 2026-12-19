@@ -387,10 +387,14 @@ impl Pass for Draw {
                 Stage::Solid => {
                     !(matches!(b.kind, 4 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
                 }
+                Stage::Floor if u.back.z > 0. && !self.scene.studio => {
+                    b.kind == 36
+                        || (!b.landscape && !b.equipment && !matches!(b.kind, 4 | 7 | 16 | 32 | 33))
+                }
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
                 Stage::Panel if east_glass => {
                     if b.landscape {
-                        matches!(b.kind, 2 | 6 | 11 | 15)
+                        matches!(b.kind, 2 | 6 | 11 | 15 | 36)
                     } else {
                         !b.equipment && !matches!(b.kind, 4 | 7 | 16 | 32 | 33)
                     }
@@ -475,7 +479,14 @@ impl Pass for Draw {
                         continue;
                     }
                 }
-                if self.stage == Stage::Floor && !self.scene.studio {
+                if self.stage == Stage::Floor && !self.scene.studio && u.back.z > 0. {
+                    if center.z + extent.z < -6.
+                        || center.z - extent.z > -1.3
+                        || center.x + extent.x < 12.
+                    {
+                        continue;
+                    }
+                } else if self.stage == Stage::Floor && !self.scene.studio {
                     let n = u.back.truncate();
                     let r = n.abs().dot(extent);
                     if n.dot(center) + u.back.w + r < 0.
@@ -1402,13 +1413,19 @@ impl Renderer {
         }
         u.mirror = u.view * reflect(u.plane);
         u.panel_view = u.view * reflect(u.panel);
-        // In the main building the polished-floor target is free for a second bounce.
-        u.back = if self.scene.polished {
+        // Reuse the second-bounce target in the garage, away from the gym mirrors.
+        let garage = !self.scene.studio
+            && (24.0..69.).contains(&camera.eye.x)
+            && (-9.5..24.).contains(&camera.eye.y)
+            && (-6.01..-1.5).contains(&camera.eye.z);
+        u.back = if garage {
+            Vec4::new(0., 0., 1., 6.01)
+        } else if self.scene.polished {
             Vec4::Z
         } else {
             crate::scene::opposite_mirror(&self.scene.panels, camera.eye, u.panel)
         };
-        u.back_view = if self.scene.polished {
+        u.back_view = if self.scene.polished || garage {
             u.view * reflect(u.back)
         } else {
             u.panel_view * reflect(u.back)
