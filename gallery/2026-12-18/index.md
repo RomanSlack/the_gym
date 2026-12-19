@@ -1329,3 +1329,76 @@
 - qa262-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
 - qa262-1024x768-bank_look.png Live Gym viewer, GPU particle flow at 1024x768.
 - v262-rim_pines.mp4 Live Gym viewer crown study, rim_pines at 08:30 UTC, 300 frames at 1920x1080.
+- v263-style_arrival.png Live Gym viewer, east entrance study at 1920x1080.
+- v264-driveway.png Live Gym viewer, east entrance study at 1600x900.
+- v264-arrival_loop.png Live Gym viewer, east entrance study at 1600x900.
+- v264-entry_walk.png Live Gym viewer, east entrance study at 1600x900.
+- v264-entry_door.png Live Gym viewer, east entrance study at 1600x900.
+- v265-driveway.png Live Gym viewer, east entrance study at 1600x900.
+- v265-arrival_loop.png Live Gym viewer, east entrance study at 1600x900.
+- v265-entry_walk.png Live Gym viewer, east entrance study at 1600x900.
+- v265-entry_door.png Live Gym viewer, east entrance study at 1600x900.
+- v265-0630-driveway.png Live Gym viewer, east entrance study at 1280x720.
+- v265-0630-entry_walk.png Live Gym viewer, east entrance study at 1280x720.
+- v265-1230-driveway.png Live Gym viewer, east entrance study at 1280x720.
+- v265-1230-entry_walk.png Live Gym viewer, east entrance study at 1280x720.
+- v265-1630-driveway.png Live Gym viewer, east entrance study at 1280x720.
+- v265-1630-entry_walk.png Live Gym viewer, east entrance study at 1280x720.
+- v266-driveway.png Live Gym viewer, east entrance study at 1600x900.
+- v266-arrival_loop.png Live Gym viewer, east entrance study at 1600x900.
+- v266-entry_walk.png Live Gym viewer, east entrance study at 1600x900.
+- v266-entry_door.png Live Gym viewer, east entrance study at 1600x900.
+- v266-0530-driveway.png Live Gym viewer, east entrance study at 1280x720.
+- v266-0530-entry_walk.png Live Gym viewer, east entrance study at 1280x720.
+- v266-0800-driveway.png Live Gym viewer, east entrance study at 1280x720.
+- v266-0800-entry_walk.png Live Gym viewer, east entrance study at 1280x720.
+- v266-1400-driveway.png Live Gym viewer, east entrance study at 1280x720.
+- v266-1400-entry_walk.png Live Gym viewer, east entrance study at 1280x720.
+- v266-1515-driveway.png Live Gym viewer, east entrance study at 1280x720.
+- v266-1515-entry_walk.png Live Gym viewer, east entrance study at 1280x720.
+- v267-driveway.png Live Gym viewer, east entrance study at 1600x900.
+- v267-arrival_loop.png Live Gym viewer, east entrance study at 1600x900.
+- v267-entry_walk.png Live Gym viewer, east entrance study at 1600x900.
+- v267-entry_door.png Live Gym viewer, east entrance study at 1600x900.
+- v268-driveway.png Live Gym viewer, east entrance study at 1920x1080.
+- v268-arrival_loop.png Live Gym viewer, east entrance study at 1920x1080.
+- v268-entry_walk.png Live Gym viewer, east entrance study at 1920x1080.
+- v268-entry_door.png Live Gym viewer, east entrance study at 1920x1080.
+- v264am-driveway.png Live Gym viewer, east entrance study at 1920x1080.
+- v264am-arrival_loop.png Live Gym viewer, east entrance study at 1920x1080.
+- v264am-entry_walk.png Live Gym viewer, east entrance study at 1920x1080.
+- v264am-entry_door.png Live Gym viewer, east entrance study at 1920x1080.
+- v269-driveway.png Live Gym viewer, east entrance study at 1920x1080.
+- v269-arrival_loop.png Live Gym viewer, east entrance study at 1920x1080.
+- v269-entry_walk.png Live Gym viewer, east entrance study at 1920x1080.
+- v269-entry_door.png Live Gym viewer, east entrance study at 1920x1080.
+- v269-arrival-comparison.png Evaluation only. Entrance at 05:30 UTC, v264am left and v269 right. Drive, walk and entry.
+- v270-driveway.png Live Gym viewer, east entrance study at 1920x1080.
+- v270-arrival_loop.png Live Gym viewer, east entrance study at 1920x1080.
+- v270-entry_walk.png Live Gym viewer, east entrance study at 1920x1080.
+- v270-entry_door.png Live Gym viewer, east entrance study at 1920x1080.
+- qa270-360x780-driveway.png Live Gym viewer, east entrance study at 360x780.
+- qa270-360x780-arrival_loop.png Live Gym viewer, east entrance study at 360x780.
+- qa270-360x780-entry_walk.png Live Gym viewer, east entrance study at 360x780.
+- qa270-360x780-entry_door.png Live Gym viewer, east entrance study at 360x780.
+- qa270-390x844-driveway.png Live Gym viewer, east entrance study at 390x844.
+- qa270-390x844-arrival_loop.png Live Gym viewer, east entrance study at 390x844.
+- qa270-390x844-entry_walk.png Live Gym viewer, east entrance study at 390x844.
+- qa270-390x844-entry_door.png Live Gym viewer, east entrance study at 390x844.
+- qa270-430x932-driveway.png Live Gym viewer, east entrance study at 430x932.
+- qa270-430x932-arrival_loop.png Live Gym viewer, east entrance study at 430x932.
+- qa270-430x932-entry_walk.png Live Gym viewer, east entrance study at 430x932.
+- qa270-430x932-entry_door.png Live Gym viewer, east entrance study at 430x932.
+- qa270-768x1024-driveway.png Live Gym viewer, east entrance study at 768x1024.
+- qa270-768x1024-arrival_loop.png Live Gym viewer, east entrance study at 768x1024.
+- qa270-768x1024-entry_walk.png Live Gym viewer, east entrance study at 768x1024.
+- qa270-768x1024-entry_door.png Live Gym viewer, east entrance study at 768x1024.
+- qa270-1024x768-driveway.png Live Gym viewer, east entrance study at 1024x768.
+- qa270-1024x768-arrival_loop.png Live Gym viewer, east entrance study at 1024x768.
+- qa270-1024x768-entry_walk.png Live Gym viewer, east entrance study at 1024x768.
+- qa270-1024x768-entry_door.png Live Gym viewer, east entrance study at 1024x768.
+- v270-arrival-comparison.png Evaluation only. Entrance at 05:30 UTC, v264am left and v270 right. Drive, walk and entry.
+- v270-driveway.mp4 Live Gym viewer entrance study, driveway at 05:30 UTC, 300 frames at 1920x1080.
+- v270-entry_walk.mp4 Live Gym viewer entrance study, entry_walk at 05:30 UTC, 300 frames at 1920x1080.
+- v270-entry_door.mp4 Live Gym viewer entrance study, entry_door at 05:30 UTC, 300 frames at 1920x1080.
+- v270-arrival.mp4 Live Gym viewer. Morning drive, walk and threshold at 05:30 UTC. Three 5 s shots, 1080p60.

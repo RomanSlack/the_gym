@@ -51,6 +51,7 @@ const SAPLING: &[(i32, i32, f32)] = &[
 #[derive(Default)]
 pub(super) struct Rim {
     trees: [Option<Mat4>; SPRUCE.len()],
+    pub(super) entrance: super::arrival::Trees,
     pub(super) shrubs: [Option<Mat4>; BUSH.len()],
     pub(super) saplings: [Option<Mat4>; SAPLING.len()],
     used: [[bool; 3]; 2],
@@ -99,6 +100,11 @@ impl Rim {
             return;
         }
         *used = true;
+        instances.extend(
+            self.entrance
+                .for_height(height)
+                .map(|m| instance(m, mid, half)),
+        );
         instances.extend(
             self.trees
                 .iter()
@@ -386,6 +392,10 @@ mod tests {
             v[2] = 0.86;
             rim.sample(bytemuck::bytes_of(&v));
         }
+        // Include a sample at the raised centre of the entrance island.
+        let mut sample = [0f32; 12];
+        sample[..3].copy_from_slice(&[61.5, 12.5, 0.86]);
+        rim.entrance.sample(bytemuck::bytes_of(&sample));
         let mut roots = [vec![], vec![]];
         for (kind, batch) in [15, 16].into_iter().zip(&mut roots) {
             for height in [14, 15, 16, 14] {
@@ -394,7 +404,14 @@ mod tests {
                 stem[6] = 0.091;
                 rim.extend(kind, stem, Vec3::ZERO, Vec3::ONE, batch);
             }
-            assert_eq!(batch.len(), SPRUCE.len());
+            assert_eq!(batch.len(), SPRUCE.len() + 1);
+            assert_eq!(
+                batch
+                    .iter()
+                    .filter(|(m, _, _)| m.w_axis.x == 62. && m.w_axis.y == 13.)
+                    .count(),
+                1
+            );
             for (m, _, _) in batch {
                 assert!((m.w_axis.z - 0.82).abs() < 1e-5);
             }

@@ -1,3 +1,4 @@
+mod arrival;
 mod rim;
 use crate::falls::{HEIGHT, WIDTH};
 use glam::{DMat3, Mat4, Vec3, Vec4};
@@ -40,6 +41,22 @@ impl Camera {
                     [-6.35, 35.62, 1.4]
                 };
                 probe = serde_json::json!([from, [-7.53, 37.49, 0.87], 48]);
+                &probe
+            }
+            "driveway" => {
+                probe = serde_json::json!([[104., 12.4, 2.27], [60., 12., 2.4], 30]);
+                &probe
+            }
+            "arrival_loop" => {
+                probe = serde_json::json!([[71., 9.2, 1.68], [30., 9., 2.7], 24]);
+                &probe
+            }
+            "entry_walk" => {
+                probe = serde_json::json!([[52.8, 13.8, 1.69], [30., 11.3, 2.45], 25]);
+                &probe
+            }
+            "entry_door" => {
+                probe = serde_json::json!([[39.5, 8., 1.74], [30., 11.25, 2.05], 22]);
                 &probe
             }
             "rim_pines" => {
@@ -1176,6 +1193,17 @@ impl Scene {
                     && kind == 6
                     && let Some(&origin) = origins.first()
                 {
+                    if a > 30. && x < 125. && y < 30. && b > -1. {
+                        arrival::grade(&mut verts[base as usize * 48..]);
+                        rim.entrance.sample(&verts[base as usize * 48..]);
+                        arrival::borders(
+                            &verts[base as usize * 48..],
+                            &indices[start as usize * 4..],
+                            &mut grass,
+                            &mut plants,
+                            &mut scrub,
+                        );
+                    }
                     if y < 137. && b > 27. && x < 7. && a > -21. {
                         rim.sample(&verts[base as usize * 48..]);
                     }
@@ -1234,6 +1262,16 @@ impl Scene {
                 for _ in 0..nm {
                     let mut local =
                         Mat4::from_cols_array(&bytemuck::pod_read_unaligned(take(&mut buf, 64)));
+                    if name == "landscape.bin"
+                        && matches!(kind, 15 | 16)
+                        && local.w_axis.x == 62.
+                        && local.w_axis.y == 13.
+                    {
+                        continue;
+                    }
+                    if name == "landscape.bin" && kind == 23 && local.w_axis.x > 29. {
+                        local.z_axis *= 1.54;
+                    }
                     // The uphill pine shares the exposed rim pine's mesh.
                     // Give it a taller, narrower habit in both tree passes.
                     if name == "landscape.bin"
@@ -1242,6 +1280,12 @@ impl Scene {
                         && local.w_axis.y.floor() == 47.
                     {
                         local *= Mat4::from_scale(Vec3::new(0.91, 0.91, 1.19));
+                    }
+                    if talus
+                        && (arrival::paved(local.w_axis.truncate())
+                            || (local.w_axis.x - 62.).hypot(local.w_axis.y - 13.) < 4.5)
+                    {
+                        continue;
                     }
                     if talus {
                         // Loose blocks tend to rest on their broad faces.
@@ -1327,7 +1371,7 @@ impl Scene {
             if batch.landscape && matches!(batch.kind, 10 | 11) {
                 let patch = batch.instances.get_mut();
                 let before = patch.len();
-                patch.retain(above_channel);
+                patch.retain(|it| above_channel(it) && !arrival::paved(it.0.w_axis.truncate()));
                 let removed = before - patch.len();
                 count -= removed;
                 triangles -= removed * batch.indices.len() / 3;
@@ -1368,6 +1412,29 @@ impl Scene {
                 platform: false,
                 equipment: false,
                 instances: plants.into(),
+                layout: None,
+            });
+        }
+        if data["models"].get("landscape.bin").is_some() {
+            let base = (verts.len() / 48) as i32;
+            let start = (indices.len() / 4) as u32;
+            arrival::build(&mut verts, &mut indices);
+            let end = (indices.len() / 4) as u32;
+            triangles += (end - start) as usize / 3;
+            count += 1;
+            batches.push(Batch {
+                indices: start..end,
+                base,
+                kind: 2,
+                landscape: true,
+                platform: false,
+                equipment: false,
+                instances: vec![instance(
+                    Mat4::IDENTITY,
+                    Vec3::new(77., 12., 1.5),
+                    Vec3::new(48., 10., 4.),
+                )]
+                .into(),
                 layout: None,
             });
         }

@@ -498,6 +498,9 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         if all(abs(bank.xy-vec2f(6.,5.))<vec2f(12.,9.)) && bank.z<13.
                 && (i.surface.y<.1 || n.z<.64) {k=12u;}
     }
+    // Exposed north face of the garage ramp beside the drop-off.
+    let retaining=k==2u && p.x>=59.99 && p.x<75.1 && abs(p.y-2.2)<.18 && p.z<=1.91;
+    if retaining { k=22u; }
     let metal=select(i.surface.y,0.,k==6u || k==29u || k==10u);
     var rough=select(max(.065,i.surface.x),.88,k==9u);
     var base=i.albedo;
@@ -777,9 +780,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         }
         n=normalize(n-(g-n*dot(n,g)));
     } else if k==22u {
+        if retaining {base=vec3f(.072,.065,.056);}
         // Split stone on the plinth and den. Keep the grain within each
         // masonry course, with finer fractures across the cleavage planes.
-        if i.surface.x>.85 && axis.z<.7 {
+        if (retaining || i.surface.x>.85) && axis.z<.7 {
             // Dry-laid plinth. Split each metre-scale span into two
             // unequal stones, with independent offsets in each course.
             let grain=stone(p*52.);
@@ -829,6 +833,22 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             rough=clamp(rough+.19*(cut-.5)+.12*detail*(chip-.5),.32,.94);
             n=normalize(n+vec3f(cut-.5,cloud-.5,chip-.5)*(.14+.22*detail));
         }
+    } else if k==31u {
+        let fault=stone(p*vec3f(9.,9.,21.));
+        let chip=mineral_band(p*70.,footprint,.004,.028);
+        let flake=mineral_band(p*210.,footprint,.001,.009);
+        let moss=smoothstep(.53,.79,fault.r+.23*chip.r+.11*n.z);
+        base=mix(base,vec3f(.024,.032,.008),moss*.79)*max(.19,.47+.92*fault.r+1.11*chip.r+1.23*flake.r);
+        n=normalize(n+.47*(fault.gba-.5)+.81*chip.gba+.6*flake.gba);
+        rough=.92;
+        specular=.31;
+    } else if k==30u {
+        let flake=mineral_band(p*97.,footprint,.004,.023);
+        let grain=mineral_band(p*262.,footprint,.001,.008);
+        let split=stone(p*6.5);
+        base*=max(.35,.73+.54*split.r+.83*flake.r+1.1*grain.r);
+        n=normalize(n+.35*flake.gba+.54*grain.gba);
+        rough=.74+.14*flake.r;
     } else if k==2u || k==6u || k==25u {
         let q=uv+p.z*.17;
         let cloud=fbm(q*1.7);
@@ -867,6 +887,42 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         }
         if k==6u && n.z<.7 {
             base=mix(base,vec3f(.15,.147,.138)*(.36+cloud),1.-smoothstep(.25,.7,n.z));
+        }
+        if k==6u && p.x>30. && p.x<125. && p.y> -1. && p.y<30. {
+            let before=base;
+            let radius=distance(p.xy,vec2f(62.,13.));
+            let across=abs(p.y-13.+.101*max(0.,p.x-88.5));
+            let shoulder=max(across-3.16,69.-p.x);
+            let rim=min(max(radius-10.5,4.45-radius),shoulder);
+            let grit_band=mineral_band(p*126.,footprint,.002,.019);
+            let stone_band=mineral_band(p*38.,footprint,.009,.048);
+            let dapple=fbm(p.xy*1.3);
+            let cover=smoothstep(.29,.83,dapple+.51*stone_band.r+.21*(cloud-.5));
+            let moss=mix(vec3f(.017,.014,.008),vec3f(.061,.072,.014),cover);
+            let cushion=stone(p*9.);
+            n=normalize(n+.41*(cushion.gba-.5)+.48*stone_band.gba);
+            specular=.29;
+            base=mix(base,moss*(.29+.63*cloud+.62*cushion.r+.85*grit_band.r),max(1.-smoothstep(3.,6.,rim),smoothstep(31.,34.,p.x)*(1.-smoothstep(17.,21.,abs(p.y-11.)))));
+            if rim<.18 {
+                let grime=smoothstep(-.41,-.15,rim+.35*(cloud-.5));
+                let aggregate=.54*stone_band+.73*grit_band;
+                let filler=mineral_band(p*16.,footprint,.02,.11);
+                let rut=exp(-3.*pow(abs(across-1.01),2.))*smoothstep(72.,78.,p.x);
+                let binder=vec3f(.028,.028,.029)*(.85+.22*dapple+.18*(coarse-.5)-.062*rut);
+                var road=binder*max(.34,1.+.28*filler.r+.62*aggregate.r+1.42*max(0.,aggregate.r-.1));
+                road=mix(road,vec3f(.044,.029,.015)*(.47+1.2*grit),grime*.72);
+                if grime>.03 && footprint<.022 {
+                    let litter=pine_litter(p.xy*13.,footprint*13.);
+                    road=mix(road,vec3f(.18,.092,.033),grime*litter.x);
+                }
+                base=mix(road,base,smoothstep(-.04,.12,rim+.12*(dapple-.5)));
+                n=normalize(vec3f(0.,0.,1.)+.49*aggregate.gba);
+                rough=.86+.12*aggregate.r;
+                specular=.45;
+            }
+            let inside=smoothstep(30.,32.,p.x)*(1.-smoothstep(118.,125.,p.x))
+                *smoothstep(-1.,2.,p.y)*(1.-smoothstep(26.,30.,p.y));
+            base=mix(before,base,inside);
         }
         // At the upper bank the site mask intentionally stops short
         // of the drop. Thin humus and moss remain in protected pockets.
@@ -1031,6 +1087,23 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let opposite=max(0.,-dot(n.xy,sun.xy));
         indirect=(vec3f(.117,.104,.086)*(.25+opposite*solar)+vec3f(.031,.082,.096)*pool)
             *daylight()*smoothstep(.0,.54,access);
+    }
+    // The baked sky volume ends at x=24. Approximate the east eave
+    // as a half-plane and the smaller entry hood as a finite overhang.
+    if cam.plane.z>0. && p.x>23. && p.x<48. && p.z<5.64 && p.z> -0.3 {
+        let edge=1.-smoothstep(18.,22.,abs(p.y-9.9));
+        let h=max(.15,5.64-p.z);
+        let d=p.x-33.;
+        let blocked=.5-.5*d*inverseSqrt(d*d+h*h);
+        access*=1.-.87*blocked*edge*smoothstep(23.,27.,p.x)*(1.-smoothstep(44.,48.,p.x));
+        let dy=abs(p.y-11.29);
+        let hood=1.-smoothstep(1.8,3.36,dy);
+        access*=1.-.58*hood*(1.-smoothstep(32.,34.8,p.x))*(1.-smoothstep(2.93,3.2,p.z))*smoothstep(29.,30.5,p.x);
+        if k==30u {
+            let pier=length(max(abs(vec2f(p.x-31.98,dy-2.16))-vec2f(1.44,.16),vec2f(0.)));
+            let seat=length(max(abs(vec2f(p.x-37.,dy-4.76))-vec2f(1.34,.295),vec2f(0.)));
+            access*=1.-.87*exp(-7.*min(pier,seat));
+        }
     }
     // Diffuse light from the cloud deck replaces a portion of the
     // solar beam, with a more neutral spectrum than open blue sky.

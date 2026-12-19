@@ -312,3 +312,18 @@ grasses grow on supported ground and upper rock shelves near the falls.
 
 Use `rim_pines` to see the paired west-bank pines against the skyline.
 Compare with `forest_edge` below the canopy and `gorge_falls` from the pool.
+
+### East entrance
+
+Use `viewer/live --camera driveway --utc 05:30` for the morning approach.
+Follow with `arrival_loop`, `entry_walk` and `entry_door`. Benchmarks hold
+each view fixed. The five-second clips move 20 m down the drive and
+7.1 m along the walk. The loop and threshold clips hold position.
+
+The viewer grades the cached landscape at load time. The loop follows
+the 4.5 m and 10.5 m radii in `model/building.json`. The spruce replaces
+the older pine in both tree passes to match the selected entrance study
+in `landscape/REALISM_RULES.md`. The timber surround, seats and path lights
+are procedural design studies specific to the viewer. Light strips are
+emissive surfaces. Sky occlusion at the east eave and portal uses a local
+approximation outside the gorge sky volume.

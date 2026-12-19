@@ -251,7 +251,15 @@ fn headless(c: Config, data: &Value) {
                 let u = i as f32 / 299.;
                 let travel = if c.camera == "style_gorge" { 15. } else { 1.25 };
                 let ease = u * u * (3. - 2. * u);
-                if matches!(c.camera.as_str(), "pine_walk" | "rim_walk") {
+                if c.camera == "driveway" {
+                    pose.eye.x -= 20. * u;
+                    pose.eye.y += 0.93 * u;
+                    pose.eye.z -= 0.45 * u;
+                } else if c.camera == "entry_walk" {
+                    pose.eye.x -= 7.1 * u;
+                    pose.eye.y -= 1.5 * ease;
+                    pose.eye.z += 0.035 * ease;
+                } else if matches!(c.camera.as_str(), "pine_walk" | "rim_walk") {
                     // Reverse the same path to expose discontinuities in detail.
                     let range = if c.camera == "rim_walk" { 0.8 } else { 2. };
                     pose.eye -=
@@ -272,6 +280,8 @@ fn headless(c: Config, data: &Value) {
                         | "bank_top"
                         | "bank_east"
                         | "bank_look"
+                        | "arrival_loop"
+                        | "entry_door"
                         | "rim_pines"
                         | "river_sill"
                         | "river_inlet"
@@ -319,11 +329,12 @@ fn headless(c: Config, data: &Value) {
                 "rim_walk" => pose.eye -= camera.forward() * (0.8 * (1. + phase.cos())),
                 "pine_walk" => pose.eye -= camera.forward() * (2. * (1. + phase.cos())),
                 // The generic forward sweep would pass through the trunk.
-                "rim_pines" | "bank_edge" | "bank_top" | "bank_east" | "bank_look"
-                | "river_sill" | "river_inlet" | "rock_joint" | "river_shallows"
-                | "river_break" | "river_skimming" | "river_spur" | "river_eddy" | "river_wall"
-                | "river_rocks" | "river_bend" | "pine_bark" | "forest_edge" | "falls_low"
-                | "rim_leaf" | "rim_branch" => {}
+                "driveway" | "arrival_loop" | "entry_walk" | "entry_door" | "rim_pines"
+                | "bank_edge" | "bank_top" | "bank_east" | "bank_look" | "river_sill"
+                | "river_inlet" | "rock_joint" | "river_shallows" | "river_break"
+                | "river_skimming" | "river_spur" | "river_eddy" | "river_wall" | "river_rocks"
+                | "river_bend" | "pine_bark" | "forest_edge" | "falls_low" | "rim_leaf"
+                | "rim_branch" => {}
                 _ => {
                     pose.yaw += phase.sin() * 0.27;
                     pose.eye += camera.forward() * (1. - phase.cos()) * 0.55;

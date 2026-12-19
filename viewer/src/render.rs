@@ -429,7 +429,9 @@ impl Pass for Draw {
                 }
                 if (b.kind == 26 && center.distance_squared(u.eye.truncate()) > 39. * 39.)
                     || (b.kind == 24 && center.distance_squared(u.eye.truncate()) > 18. * 18.)
-                    || (matches!(b.kind, 23 | 24) && center.z > u.eye.z + 1.)
+                    // From the east drive the tall fringe projects above the fascia.
+                    || (matches!(b.kind, 23 | 24) && center.z > u.eye.z + 1.
+                        && !(b.kind==23 && u.eye.x>33. && center.x>29.))
                 {
                     continue;
                 }

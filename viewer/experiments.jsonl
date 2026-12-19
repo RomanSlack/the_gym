@@ -434,3 +434,11 @@
 {"run":"gorge-v260","hypothesis":"Frame the matching west rim pines together at 08:30 UTC.","verdict":"Both use variant 9 with initial crown base at 61.96 percent. Control has 57790712 triangles."}
 {"run":"gorge-v261","hypothesis":"Lower and extend live lateral limbs and grow two understory spruce.","verdict":"Fewer bare gaps but crowns overlap at matching heights. Iterate."}
 {"run":"gorge-v262","hypothesis":"Separate uphill pine proportions and reduce the tallest understory spruce.","verdict":"Keep for review. 57790712 triangles. 480-frame GPU p99 in ms, rim_pines 4.139, gorge_falls 7.073, style_gorge 10.206 over target."}
+{"run":"gorge-v263","hypothesis":"Check the historical style_arrival pose.","verdict":"Blocked by the forest at (60,-24). Use the site drive axis."}
+{"run":"gorge-v264","hypothesis":"Sample the drive, loop, walk and door before editing.","verdict":"Control. No resolved paths, hardscape or wall. Drive GPU p99 7.965 ms."}
+{"run":"gorge-v265","hypothesis":"Build a granite path, timber entrance, walls and graded island with a spruce.","verdict":"Reject. Gutter mask inverted, stones boxy. 57,800,974 triangles."}
+{"run":"gorge-v266","hypothesis":"Break the granite edges and populate the new grade.","verdict":"60,922,138 triangles. Dense plants compete with the doorway."}
+{"run":"gorge-v267","hypothesis":"Thin the verge, deepen eave shade and add shielded path lights.","verdict":"59,200,762 triangles. Keep 05:30 UTC for review. Roof grass missing."}
+{"run":"gorge-v268","hypothesis":"Expose tall roof grass on the east fascia and deepen moss tones.","verdict":"59,359,672 triangles. Keep. Bright concrete retaining wall competes with the loop."}
+{"run":"gorge-v269","hypothesis":"Match ramp stone to the plinth and add drive and footpath tracking.","verdict":"20 of 21 tests. Rework entrance spruce placement to use graded surface samples."}
+{"run":"gorge-v270","hypothesis":"Sample spruce roots after grading and reuse them in main and reflected passes.","verdict":"21 tests passed. 1080p GPU p99 8.369 ms drive, 7.629 loop, 7.948 walk and 7.235 door. Keep for review."}
