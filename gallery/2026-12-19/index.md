@@ -1217,3 +1217,36 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa456-1440x810-dc_nest.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 1440x810.
 - qa456-1440x810-dc_active.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 1440x810.
 - qa456-1440x810-review.jpg Live viewer evaluation at 1440x810, daycare nest and lower playroom.
+- v457-dc_wool.png Live daycare and play garden, dc_wool, 12:30 UTC, 1280x720.
+- v457-dc_fort.png Live daycare and play garden, dc_fort, 12:30 UTC, 1280x720.
+- v457-dc_steps.png Live daycare and play garden, dc_steps, 12:30 UTC, 1280x720.
+- v457-dc_nest.png Live daycare and play garden, dc_nest, 12:30 UTC, 1280x720.
+- v457-dc_active.png Live daycare and play garden, dc_active, 12:30 UTC, 1280x720.
+- v458-dc_fort.png Live daycare and play garden, dc_fort, 12:30 UTC, 1920x1080.
+- v458-dc_wool.png Live daycare and play garden, dc_wool, 12:30 UTC, 1920x1080.
+- v458-dc_steps.png Live daycare and play garden, dc_steps, 12:30 UTC, 1920x1080.
+- v458-dc_nest.png Live daycare and play garden, dc_nest, 12:30 UTC, 1920x1080.
+- v458-dc_active.png Live daycare and play garden, dc_active, 12:30 UTC, 1920x1080.
+- v458-dc_mirror.png Live daycare and play garden, dc_mirror, 12:30 UTC, 1920x1080.
+- v460-dc_fort.png Live daycare and play garden, dc_fort, 12:30 UTC, 1920x1080.
+- v460-dc_active.png Live daycare and play garden, dc_active, 12:30 UTC, 1920x1080.
+- v460-dc_wheels.png Live daycare and play garden, dc_wheels, 12:30 UTC, 1920x1080.
+- v460-dc_low_track.png Live daycare and play garden, dc_low_track, 12:30 UTC, 1920x1080.
+- qa459-360x780-dc_wool.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 360x780.
+- qa459-360x780-dc_fort.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 360x780.
+- qa459-360x780-review.jpg Live viewer evaluation at 360x780, daycare cushions and foam blocks.
+- qa459-390x844-dc_wool.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 390x844.
+- qa459-390x844-dc_fort.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 390x844.
+- qa459-390x844-review.jpg Live viewer evaluation at 390x844, daycare cushions and foam blocks.
+- qa459-430x932-dc_wool.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 430x932.
+- qa459-430x932-dc_fort.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 430x932.
+- qa459-430x932-review.jpg Live viewer evaluation at 430x932, daycare cushions and foam blocks.
+- qa459-768x1024-dc_wool.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 768x1024.
+- qa459-768x1024-dc_fort.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 768x1024.
+- qa459-768x1024-review.jpg Live viewer evaluation at 768x1024, daycare cushions and foam blocks.
+- qa459-1024x768-dc_wool.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 1024x768.
+- qa459-1024x768-dc_fort.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 1024x768.
+- qa459-1024x768-review.jpg Live viewer evaluation at 1024x768, daycare cushions and foam blocks.
+- qa459-1440x810-dc_wool.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 1440x810.
+- qa459-1440x810-dc_fort.png Live Gym viewer, daycare and lower playroom at 12:30 UTC at 1440x810.
+- qa459-1440x810-review.jpg Live viewer evaluation at 1440x810, daycare cushions and foam blocks.

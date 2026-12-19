@@ -59,6 +59,13 @@ at least 2 mm of bounding box overlap, except the joins listed in the script.
 It checks selected feet and wheels against their support elevations.
 Inspect internal joins, wall openings and sloped ground visually.
 
+Use `dc_wool` and `dc_steps` for the nest upholstery and `dc_fort` for
+the foam arch. The exporter samples 40 fixed directions per vertex for
+contacts within the two assemblies. This static shading moves with the
+assembly. Changing individual parts requires another preparation pass.
+The fort mat receives the floor contact map in a separate draw so it
+cannot cast a shadow on itself.
+
 The site uses EPSG 25833, origin 303729 E / 6763432 N, rotation 59 degrees,
 F1 at 496.30 m. The sun uses 21 June 2026 at 14:30 UTC by default, with
 meridian convergence accounted for. Camera positions use local metres. The

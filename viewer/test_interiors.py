@@ -23,6 +23,9 @@ class InteriorTests(unittest.TestCase):
             if f["kind"] != "light_only":
                 a = math.radians(f["rot_deg"])
                 expected.append([*f["at"], f["z"], math.cos(a), math.sin(a)])
+        blocks = next(f for f in self.items if f["kind"] == "foam_fortress")
+        fort = [*blocks["at"],blocks["z"]]
+        mats = 0
         actual = []
         with (OUT / "architecture.bin").open("rb") as stream:
             self.assertEqual(stream.read(4), b"GYM1")
@@ -32,9 +35,34 @@ class InteriorTests(unittest.TestCase):
                 matrices = np.fromfile(stream, "<f4", 16 * nm).reshape(nm, 4, 4)
                 # Glass shares transforms with the opaque part of each design.
                 if kind in (32, 33):
+                    # The thin fall mat is drawn separately from the foam blocks.
+                    if kind == 33 and nm == 1 and np.allclose(matrices[0,3,:3],fort):
+                        mats += 1
+                        continue
                     for m in matrices:
                         actual.append([*m[3,:3], *m[0,:2]])
+        self.assertEqual(mats, 1)
         np.testing.assert_allclose(sorted(actual), sorted(np.array(expected, np.float32).tolist()), atol=1e-5)
+
+    def test_playroom_has_one_floor_surface(self):
+        # The under-slab must not compete with the oak at the finished level.
+        area = 0.
+        with (OUT / "architecture.bin").open("rb") as stream:
+            self.assertEqual(stream.read(4), b"GYM1")
+            while header := stream.read(40):
+                nv, ni, nm, kind = struct.unpack("<4I24x", header)
+                if kind != 2:
+                    stream.seek(nv*48 + ni*4 + nm*64, 1)
+                    continue
+                vertices = np.fromfile(stream, "<f4", nv*12).reshape(-1,12)
+                indices = np.fromfile(stream, "<u4", ni).reshape(-1,3)
+                stream.seek(nm*64, 1)
+                faces = vertices[indices,:3]
+                x,y,_ = faces.mean(axis=1).T
+                inside = (x>12) & (x<30.5) & (y>21.2) & (y<33.3)
+                a,b,c = faces[inside & np.all(abs(faces[:,:,2]+6.01)<1e-5,axis=1)].transpose(1,0,2)
+                area += np.maximum(np.cross(b-a,c-a)[:,2],0).sum()/2
+        self.assertAlmostEqual(float(area), 18.5*12.1, places=2)
 
     def test_daycare_safety_points_clear_doors(self):
         walls = {"E1": "P-E1-11", "E2": "P-E2-29"}

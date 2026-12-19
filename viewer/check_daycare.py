@@ -28,8 +28,13 @@ def check(data):
             angle = np.deg2rad(f["rot_deg"])
             s, c = np.sin(angle), np.cos(angle)
             points, faces = [], []
-            for tag, _ in proto["meshes"]:
+            for tag, material in proto["meshes"]:
                 v = data[tag+"v"][:,:3] @ np.array([[c,s,0],[-s,c,0],[0,0,1]])
+                if f["kind"] in ("nest", "foam_fortress") and material != "pad":
+                    visibility = data[tag+"ao"]
+                    assert visibility.shape == (len(v),), key
+                    assert np.all((visibility > 0) & (visibility <= 1)), key
+                    assert visibility.min() < .9 and visibility.max() > .95, key
                 ix = data[tag+"i"].reshape(-1,3)
                 # Test the side slats and posts separately from wheel support.
                 if f["kind"] == "pram_shelter":

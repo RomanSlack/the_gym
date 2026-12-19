@@ -1706,7 +1706,8 @@ def foam_fortress(P):
     for j, a in enumerate(np.linspace(0, 2 * math.pi, 9, endpoint=False)):
         d = rng.uniform(2.15, 2.19) if math.cos(a) < -.85 else rng.uniform(2.56, 2.85)
         P.box(c_(j + 3), (d * math.cos(a), d * math.sin(a), bz / 2), (bx, by, bz), rz=rng.uniform(0, math.pi))
-    P.box(M["felt_oat"], (0, 0, 0.01), (3.4, 2.8, 0.02))
+    # A separate fall mat receives the blocks' contact shadows.
+    P.box(M["pad"], (0, 0, pad/2), (3.4, 2.8, pad))
 
 
 def ripstick(P, colour="lingon"):
@@ -2066,32 +2067,76 @@ def nest(P, rx=2.6, ry=2.1):
     """The nest: an oval oak amphitheatre for crawlers and new walkers. From the floor two 150 mm steps (oak treads, wool-felt
     tops) climb to an upholstered rim, then two steps go down again into a soft pit of thick wool felt (top 0.08) full of
     cushions; a gentle oak ramp runs in from the south (-y) for crawlers. Low edges everywhere: nothing to fall from."""
-    def ring(f0, f1, ztop, mat, gap=None, n=96):
-        b = P.bm(mat)
-        for k in range(n):
-            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-            am = (a0 + a1) / 2
-            if gap and abs(((am - gap[0]) + math.pi) % (2 * math.pi) - math.pi) < gap[1]:
-                continue
-            q = [(rx * f0 * math.cos(a0), ry * f0 * math.sin(a0)), (rx * f0 * math.cos(a1), ry * f0 * math.sin(a1)),
-                 (rx * f1 * math.cos(a1), ry * f1 * math.sin(a1)), (rx * f1 * math.cos(a0), ry * f1 * math.sin(a0))]
-            lo = [b.verts.new((x, y, 0.0)) for x, y in q]; hi = [b.verts.new((x, y, ztop)) for x, y in q]
-            b.faces.new(lo[::-1]); b.faces.new(hi)
-            for i in range(4):
-                b.faces.new((lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]))
-    gap = (-math.pi / 2, 0.22)  # the ramp into the pit, from the south
-    tiers = [(1.0, 0.86, 0.15, "felt_oat"), (0.86, 0.72, 0.30, "felt_moss"), (0.72, 0.6, 0.22, "felt_cloud"), (0.6, 0.48, 0.15, "felt_heather")]
-    for f0, f1, zt, c in tiers:
-        ring(f1, f0, zt - 0.02, M["oak"], gap)
-        ring(f1 + 0.005, f0 - 0.005, zt, M[c], gap)
-    b = P.bm(M["felt_fjord"]); n = 64  # the pit: thick wool felt
-    vs = [b.verts.new((0, 0, 0.08))] + [b.verts.new((rx * 0.48 * math.cos(2 * math.pi * k / n), ry * 0.48 * math.sin(2 * math.pi * k / n), 0.08)) for k in range(n)]
-    for k in range(n):
-        b.faces.new((vs[0], vs[k + 1], vs[(k + 1) % n + 1]))
-    P.box(M["oak"], (0, -ry * 0.78, 0.04), (0.9, ry * 0.6, 0.08))  # the ramp in (a gentle 80 mm)
-    for k, (x, y, c) in enumerate(((-0.5, 0.2, "heather"), (0.45, 0.35, "cloud"), (0.0, -0.25, "moss"), (0.6, -0.3, "lingon"))):
-        P.blob(M["felt_" + c], (x, y, 0.16), (0.3, 0.26, 0.09), z_cut=0.08)
-    P.blob(M["felt_oat"], (-0.35, -0.35, 0.2), (0.12, 0.12, 0.12))  # a soft ball
+    # Sweep one continuous section between the two edges of the entry.
+    angles = np.linspace(-math.pi / 2 + .22, 1.5 * math.pi - .22, 145)
+    def tier(mat, inner, outer, bottom, top, crown):
+        mesh = P.bm(mat)
+        rows = []
+        for a in angles:
+            section = [(inner, bottom), (outer, bottom), (outer, top)]
+            if crown:
+                section.extend(((outer + (inner - outer) * t, top + crown * math.sin(math.pi*t))
+                                for t in (.08, .25, .5, .75, .92)))
+            section.append((inner, top))
+            rows.append([mesh.verts.new((rx*r*math.cos(a), ry*r*math.sin(a), z)) for r,z in section])
+        for prev, row in zip(rows, rows[1:]):
+            for j in range(len(row)):
+                mesh.faces.new((prev[j-1], row[j-1], row[j], prev[j]))
+        mesh.faces.new(rows[0])
+        mesh.faces.new(rows[-1][::-1])
+        bmesh.ops.recalc_face_normals(mesh, faces=list(mesh.faces))
+
+    tiers = [(1., .86, .15, "oat"), (.86, .72, .30, "moss"), (.72, .6, .22, "cloud"), (.6, .48, .15, "heather")]
+    for outer, inner, top, colour in tiers:
+        tier(M["oak"], inner, outer, 0., top-.035, 0.)
+        tier(M["felt_"+colour], inner+.004, outer-.004, top-.035, top-.009, .009)
+
+    # Even spacing across the mat lets the contact bake resolve cushion edges.
+    mat = P.bm(M["felt_fjord"])
+    centre = mat.verts.new((0, 0, .08))
+    prev = None
+    for r in np.linspace(.48/32, .48, 32):
+        row = [mat.verts.new((rx*r*math.cos(a), ry*r*math.sin(a), .08))
+               for a in np.linspace(0, 2*math.pi, 144, endpoint=False)]
+        for j in range(len(row)):
+            if prev is None:
+                mat.faces.new((centre, row[j-1], row[j]))
+            else:
+                mat.faces.new((prev[j-1], row[j-1], row[j], prev[j]))
+        prev = row
+    # Match the tapered entry to the cut ends of all four tiers.
+    ramp = P.bm(M["oak"])
+    ends = []
+    for f, z in ((.47, .08), (1.08, .012)):
+        half = rx * f * math.sin(.22)
+        ends.append([ramp.verts.new((x, -ry*f*math.cos(.22), h))
+                     for x,h in ((-half,0), (half,0), (half,z), (-half,z))])
+    ramp.faces.new(ends[0])
+    ramp.faces.new(ends[1][::-1])
+    for j in range(4):
+        ramp.faces.new((ends[0][j-1], ends[0][j], ends[1][j], ends[1][j-1]))
+    bmesh.ops.recalc_face_normals(ramp, faces=list(ramp.faces))
+    # Compressed base, piped equator and a shallow central tuft.
+    profile = [(.55, .08), (.78, .084), (.91, .101), (.98, .133), (.99, .152),
+               (1., .155), (1., .16), (.99, .163), (.98, .183), (.91, .212),
+               (.73, .235), (.48, .244), (.28, .241), (.135, .231), (.06, .213)]
+    for k, (x, y, colour) in enumerate(((-.52,.23,"heather"), (.45,.35,"cloud"), (.055,-.22,"moss"), (.68,-.30,"lingon"))):
+        mesh = P.bm(M["felt_"+colour])
+        rows = []
+        for r,z in profile:
+            row = []
+            for a in np.linspace(0, 2*math.pi, 64, endpoint=False):
+                fold = math.sin(13*a+k)*math.sin(6*a+2*k)
+                radius = r*(1 + .011*fold + .018*math.sin(3*a+k))
+                lift = .003*fold*r if z > .08 else 0.
+                row.append(mesh.verts.new((x+.30*radius*math.cos(a), y+.26*radius*math.sin(a), z+lift)))
+            rows.append(row)
+        for prev, row in zip(rows, rows[1:]):
+            for j in range(len(row)):
+                mesh.faces.new((prev[j-1], prev[j], row[j], row[j-1]))
+        mesh.faces.new(rows[0][::-1])
+        mesh.faces.new(rows[-1])
+    P.blob(M["felt_oat"], (-0.44, -0.38, 0.195), (0.12, 0.12, 0.12), seg=40, z_cut=.08)  # a soft ball
 
 
 def pikler_arch(P):
@@ -2123,7 +2168,7 @@ def window_nest(P, L=7.0):
         P.box(M["oak"], (x, 0.88, 0.1), (0.045, 0.02, 0.18))
     P.box(M["felt_oat"], (0, 0.47, 0.25), (L - 0.1, 0.78, 0.1))
     for x in np.arange(-L / 2 + 0.5, L / 2, 1.4):
-        P.rod(M["felt_" + COLOURS[int((x + L) * 3) % 5]], (x - 0.3, 0.12, 0.38), (x + 0.3, 0.12, 0.38), 0.1, seg=16)
+        P.rod(M["felt_" + COLOURS[int((x + L) * 3) % 5]], (x - 0.3, 0.235, 0.398), (x + 0.3, 0.235, 0.398), 0.1, seg=32)
     for x in np.arange(-L / 2 + 0.2, L / 2, 1.1):
         P.rod(M["oak"], (x, 0.1, 0.2), (x, 0.1, 0.68), 0.016, seg=8)
     P.rod(M["oak"], (-L / 2 + 0.2, 0.1, 0.68), (L / 2 - 0.2, 0.1, 0.68), 0.02, seg=12)

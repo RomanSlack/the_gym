@@ -621,3 +621,6 @@
 {"run":"site-v453","hypothesis":"Check low sun","verdict":"04:45 beams largely screened by evergreen cover."}
 {"run":"site-v454","hypothesis":"Reduce floor streaks and use scene depth to soften exterior contrast through glazing","verdict":"05:40. Mean absolute channel difference over six regional means 8.49. Morning beam crosses the art."}
 {"run":"site-v455","hypothesis":"Compare at same camera and 12:30 UTC as v443","verdict":"Retain. Mean absolute channel difference across the same six regional means 7.52 vs 44.79 before. No direct light on mural."}
+{"run":"site-v457","hypothesis":"Sweep continuous tiers, model piped cushions and bake short-range contacts","verdict":"Nest shading improves. Self-shadowing on the fall mat still makes it black."}
+{"run":"site-v458","hypothesis":"Separate mat as a receiver and taper the ramp to the entry","verdict":"Cream mat and block shadows visible. Lower floor stripes from overlapping concrete and oak."}
+{"run":"site-v460","hypothesis":"Recess structural concrete beneath four specified floor finishes","verdict":"Retain. Clear oak across the loop, measured 223.85 square metres of upward playroom floor."}

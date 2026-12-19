@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 import bpy
+from mathutils.bvhtree import BVHTree
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,32 @@ def geometry(obj, graph):
     return vertices[keep], index.ravel()[triangles].astype(np.uint32)
 
 
+def bake_contacts(data, meshes):
+    """Cosine-weighted visibility within the upholstered assembly, in metres."""
+    points, triangles = [], []
+    for tag, _ in meshes:
+        triangles.extend((data[tag+"i"].reshape(-1,3) + len(points)).tolist())
+        points.extend(data[tag+"v"][:,:3].tolist())
+    tree = BVHTree.FromPolygons(points, triangles, all_triangles=True)
+    # Deterministic directions on the sphere. Ignore the back hemisphere.
+    z = (np.arange(40)+.5)/20-1
+    a = np.arange(40)*2.39996323
+    r = np.sqrt(1-z*z)
+    rays = np.column_stack((r*np.cos(a),r*np.sin(a),z))
+    for tag, name in meshes:
+        v = data[tag+"v"]
+        origin = v[:,:3]+.0015*v[:,3:]
+        shade = np.zeros(len(v))
+        reach = .33 if name == "felt_fjord" else .18
+        for ray in rays:
+            cosine = v[:,3:] @ ray
+            for j in np.flatnonzero(cosine>0):
+                distance = tree.ray_cast(origin[j],ray,reach)[3]
+                if distance is not None:
+                    shade[j] += cosine[j]*(1-distance/reach)**2
+        data[tag+"ao"] = np.maximum(.32,1-.084*shade).astype(np.float32)
+
+
 def export(dest):
     model = json.loads((ROOT / "model/building.json").read_text())
     furn.M = Palette()
@@ -77,6 +104,9 @@ def export(dest):
         for ob in objects:
             for bevel in ob.modifiers:
                 bevel.segments = 2
+                if kind in ("nest", "foam_fortress", "window_nest") and ob.data.materials[0].name.startswith("felt_"):
+                    bevel.width = .018 if kind == "foam_fortress" else .009
+                    bevel.segments = 4
         graph.update()
         for ob in objects:
             mat = ob.data.materials[0]
@@ -86,6 +116,8 @@ def export(dest):
             tag = str(len(data))
             data[tag+"v"], data[tag+"i"] = v, i
             meshes.append((tag, mat.name.split(".")[0]))
+        if kind in ("nest", "foam_fortress"):
+            bake_contacts(data, meshes)
         if not meshes:
             raise ValueError(f["id"])
         for ob in objects:

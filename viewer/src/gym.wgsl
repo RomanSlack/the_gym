@@ -1008,9 +1008,20 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let nap=mineral_band(p*96.,footprint,.004,.026);
         let fibre=mineral_band(p*420.,footprint,.001,.006);
         let pile=select(.42,1.,rough>.72);
+        // Loose wool fibres scatter toward grazing views. Filter the
+        // millimetre-scale pile separately from broad brushed patches.
+        let wool=rough>.9 && p.x>12. && p.x<30.55 && p.y>16. && p.y<33.3;
+        if wool {
+            let brushed=mineral_band(p*vec3f(9.,19.,14.),footprint,.012,.10);
+            let fuzz=pow(1.-saturate(dot(n,v)),3.);
+            base*=1.+.15*brushed.x+.15*fibre.y;
+            base+=sqrt(base)*(.28+.13*brushed.z)*fuzz;
+            specular=.42;
+            n=normalize(n+.055*brushed.yzw);
+        }
         base*=1.+pile*(.27*nap.x+.46*fibre.x);
         n=normalize(n+pile*(.19*nap.yzw+.33*fibre.yzw));
-        rough+=.06*nap.x;
+        rough=clamp(rough+.06*nap.x,.065,1.);
     } else if k==1u {
         let beam=base.r>.57;
         let grain=uv*select(vec2f(8.,1.25),vec2f(1.2,8.),axis.z>.65 || beam);

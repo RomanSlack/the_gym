@@ -202,7 +202,16 @@ def build(root, emit):
             continue
         if e.get("kind") == "lining" and any(n.startswith(key+"_") for n in names):
             continue
-        if kind == "slab":
+        if key == "S-E2-east":
+            # The slab and the four daycare finishes share their top Z.
+            # Recess concrete below the finishes, keeping the garage datum.
+            floors = [f for f in model["elements"] if f["id"].startswith("IN-E2-dc") and f.get("kind") == "floor_finish"]
+            x0,y0,x1,y1 = e["rect"]
+            start = min(f["rect"][1] for f in floors)
+            mesh.slab(dict(e, rect=[x0,y0,x1,start]))
+            for f in floors:
+                mesh.slab(dict(e, rect=f["rect"], z=[e["z"][0],f["z"][0]]))
+        elif kind == "slab":
             mesh.slab(e)
         elif kind == "column":
             x, y = e["at"]
@@ -504,6 +513,13 @@ def rooms(root, model, names, emit):
                     vertices = np.empty((len(v),12), np.float32)
                     vertices[:,:6] = v
                     vertices[:,6:] = values
+                    if proto["kind"] == "foam_fortress" and name == "pad":
+                        # Keep the receiver visible but out of the support depth map.
+                        vertices[:,6:] = (.48,.43,.345,.95,0,33)
+                        emit(vertices, ix, transforms, batch_kind=33)
+                        continue
+                    if tag+"ao" in data:
+                        vertices[:,6:9] *= data[tag+"ao"][:,None]
                     if name == "painting":
                         canvas = f
                         row = canvases.index(canvas)
