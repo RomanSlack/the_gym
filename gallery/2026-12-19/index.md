@@ -969,3 +969,33 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa415-1440x810-trail_run.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
 - qa415-1440x810-run_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
 - qa415-1440x810-review.jpg Live viewer evaluation at 1440x810, start of trail run and sauna crossing.
+- v416-opening0.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v416-opening1.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v416-opening2.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v417-lap-0.mp4 Live viewer, full trail lap section 1 of 4, 05:30 UTC, 1080p60.
+- v417-lap-1.mp4 Live viewer, full trail lap section 2 of 4, 05:30 UTC, 1080p60.
+- v417-review0.jpg Live lap section 1 evaluation, one frame per 2.5 seconds.
+- v417-lap-2.mp4 Live viewer, full trail lap section 3 of 4, 05:30 UTC, 1080p60.
+- v417-lap-3.mp4 Live viewer, full trail lap section 4 of 4, 05:30 UTC, 1080p60.
+- v417-trail-lap.mp4 Full 3.35 km live trail lap from the waterfall bridge, 05:30 UTC, 1080p60, 120 seconds. Capture and join took 139.92 s.
+- v417-trail-lap-X.mp4 Live trail lap for X, H.264 at 1080p60.
+- v417-review.jpg X copy evaluation, one frame every 2.5 seconds.
+- v417-bank.jpg Evaluation, north trail bank at 40 seconds.
+- qa418-360x780-trail_run.png Live Gym viewer, waterfall bridge opening at 05:30 UTC at 360x780.
+- qa418-360x780-run_west.png Live Gym viewer, mid-lap trail at 05:30 UTC at 360x780.
+- qa418-360x780-review.jpg Live viewer evaluation at 360x780, bridge opening and mid-lap.
+- qa418-390x844-trail_run.png Live Gym viewer, waterfall bridge opening at 05:30 UTC at 390x844.
+- qa418-390x844-run_west.png Live Gym viewer, mid-lap trail at 05:30 UTC at 390x844.
+- qa418-390x844-review.jpg Live viewer evaluation at 390x844, bridge opening and mid-lap.
+- qa418-430x932-trail_run.png Live Gym viewer, waterfall bridge opening at 05:30 UTC at 430x932.
+- qa418-430x932-run_west.png Live Gym viewer, mid-lap trail at 05:30 UTC at 430x932.
+- qa418-430x932-review.jpg Live viewer evaluation at 430x932, bridge opening and mid-lap.
+- qa418-768x1024-trail_run.png Live Gym viewer, waterfall bridge opening at 05:30 UTC at 768x1024.
+- qa418-768x1024-run_west.png Live Gym viewer, mid-lap trail at 05:30 UTC at 768x1024.
+- qa418-768x1024-review.jpg Live viewer evaluation at 768x1024, bridge opening and mid-lap.
+- qa418-1024x768-trail_run.png Live Gym viewer, waterfall bridge opening at 05:30 UTC at 1024x768.
+- qa418-1024x768-run_west.png Live Gym viewer, mid-lap trail at 05:30 UTC at 1024x768.
+- qa418-1024x768-review.jpg Live viewer evaluation at 1024x768, bridge opening and mid-lap.
+- qa418-1440x810-trail_run.png Live Gym viewer, waterfall bridge opening at 05:30 UTC at 1440x810.
+- qa418-1440x810-run_west.png Live Gym viewer, mid-lap trail at 05:30 UTC at 1440x810.
+- qa418-1440x810-review.jpg Live viewer evaluation at 1440x810, bridge opening and mid-lap.

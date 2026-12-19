@@ -605,3 +605,31 @@ with a fresh output filename. The camera follows the timber crossing and
 west trail for 200 m at 5 min/km. It uses distance along the actual deck
 and gravel centreline, a 1.63 m eye height and a level horizon. The gaze
 leads by about 7.3 m. The clip is silent and uses a steady running view.
+
+### Full trail lap
+
+With the live scene prepared and the release viewer built, run from the
+gym root. Use a fresh output directory. The four sections follow one
+continuous camera track at 60 Hz, beginning and ending above the falls.
+The camera moves faster on straights and eases into sharp bends.
+Animation advances at normal speed with the sun fixed at 05:30 UTC.
+
+```sh
+terrain/.venv/bin/python -m viewer.trail_lap
+mkdir lap-output
+for i in 0 1 2 3; do
+    ../simulate_the_world/engine/tools/gpu-lock nice -n 19 viewer/target/release/gym-live \
+        --camera trail_run --track construction/out/live/lap-$i.json \
+        --time $((30*i)) --utc 05:30 --size 1920x1080 --nvenc \
+        --clip lap-output/part-$i.mp4 || exit 1
+    echo "file 'part-$i.mp4'" >> lap-output/list.txt
+done
+ffmpeg -n -f concat -i lap-output/list.txt -c copy -movflags +faststart lap-output/lap.mp4
+```
+
+Each track file is a JSON array of [eye XYZ, target XYZ, lens mm] poses.
+A still uses the first pose. NVENC needs an NVIDIA GPU and FFmpeg with
+h264_nvenc. Omit that flag for the existing software encoder.
+For export timing, time each viewer invocation inside the GPU lock, then
+add the final stream copy. This includes scene startup, warmup, rendering,
+readback and encoding. It excludes compilation, track generation and queues.

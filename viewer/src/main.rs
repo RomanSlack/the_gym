@@ -41,6 +41,8 @@ struct Config {
     camera: String,
     shot: Option<PathBuf>,
     clip: Option<PathBuf>,
+    track: Option<PathBuf>,
+    nvenc: bool,
     frames: usize,
     minute: u32,
     time: f32,
@@ -55,6 +57,8 @@ fn parse() -> Config {
         camera: VIEWS[0].into(),
         shot: None,
         clip: None,
+        track: None,
+        nvenc: false,
         frames: 0,
         minute: 870,
         time: 0.,
@@ -69,6 +73,8 @@ fn parse() -> Config {
         };
         match arg.as_str() {
             "--camera" => c.camera = val(),
+            "--track" => c.track = Some(val().into()),
+            "--nvenc" => c.nvenc = true,
             "--clip" => c.clip = Some(val().into()),
             "--shot" => c.shot = Some(val().into()),
             "--bench" => c.frames = val().parse().unwrap(),
@@ -90,7 +96,7 @@ fn parse() -> Config {
                 assert!(c.size.iter().all(|d| (1..=8192).contains(d)));
             }
             _ => panic!(
-                "Usage: gym-live [--camera name] [--size 1920x1080] [--utc HH:MM] [--exposure factor] [--time seconds] [--shot file.png] [--clip file.mp4] [--bench frames]"
+                "Usage: gym-live [--camera name] [--size 1920x1080] [--utc HH:MM] [--exposure factor] [--time seconds] [--shot file.png] [--clip file.mp4] [--track poses.json] [--nvenc] [--bench frames]"
             ),
         }
     }
@@ -175,7 +181,17 @@ fn headless(c: Config, data: &Value) {
         format,
         wgpu::TextureUsages::COPY_SRC,
     );
-    let camera = Camera::from_shot(data, &c.camera);
+    let track: Option<Vec<Value>> = c.track.as_ref().map(|path| {
+        serde_json::from_slice(&fs::read(path).expect("Read camera track"))
+            .expect("Parse camera track")
+    });
+    let run = track.as_deref().or_else(|| {
+        (c.camera == "trail_run").then(|| data["trail_run"].as_array().unwrap().as_slice())
+    });
+    let camera = run.map_or_else(
+        || Camera::from_shot(data, &c.camera),
+        |poses| Camera::from_pose(poses.first().expect("Camera track is empty")),
+    );
     let mut renderer = Renderer::new(
         &gpu,
         scene,
@@ -222,16 +238,44 @@ fn headless(c: Config, data: &Value) {
                     "-i",
                     "-",
                     "-an",
-                    "-c:v",
-                    "libx264",
-                    "-preset",
-                    "veryfast",
-                    // Keep one group of pictures for this five-second take.
+                ])
+                .args(if c.nvenc {
+                    &[
+                        "-c:v",
+                        "h264_nvenc",
+                        "-preset",
+                        "p5",
+                        "-tune",
+                        "hq",
+                        "-rc",
+                        "vbr",
+                        "-cq",
+                        "17",
+                        "-b:v",
+                        "24M",
+                        "-maxrate",
+                        "36M",
+                        "-bufsize",
+                        "48M",
+                        "-g",
+                        "120",
+                        "-vf",
+                        "scale=out_color_matrix=bt709",
+                        "-colorspace",
+                        "bt709",
+                        "-color_primaries",
+                        "bt709",
+                        "-color_trc",
+                        "bt709",
+                    ][..]
+                } else {
+                    // Keep one group of pictures for a five-second take.
                     // A compulsory keyframe at 250 made fine needles flash.
-                    "-g",
-                    "300",
-                    "-crf",
-                    "16",
+                    &[
+                        "-c:v", "libx264", "-preset", "veryfast", "-g", "300", "-crf", "16",
+                    ][..]
+                })
+                .args([
                     "-pix_fmt",
                     "yuv420p",
                     "-threads",
@@ -249,8 +293,7 @@ fn headless(c: Config, data: &Value) {
             let fork = c.camera == "parking_fork";
             let tunnel = (fork || c.camera == "parking_ramp")
                 .then(|| Camera::from_shot(data, "parking_tunnel"));
-            let run = (c.camera == "trail_run").then(|| data["trail_run"].as_array().unwrap());
-            let frames = run.map_or(if fork { 600 } else { 300 }, Vec::len);
+            let frames = run.map_or(if fork { 600 } else { 300 }, <[Value]>::len);
             for i in 0..frames {
                 let mut pose = camera;
                 let u = i as f32 / (frames - 1) as f32;
