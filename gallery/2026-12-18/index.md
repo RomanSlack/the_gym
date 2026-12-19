@@ -1447,3 +1447,89 @@
 - v274-cafe_bar.png Live Gym viewer, interior check, 05:30 UTC at 1920x1080.
 - v274-gym_f1_hall.png Live Gym viewer, interior check, 05:30 UTC at 1920x1080.
 - v274-gym_f2_machines.png Live Gym viewer, interior check, 05:30 UTC at 1920x1080.
+- v275-rec_entry.png Live Gym viewer, furnishings at 1600x900.
+- v275-cafe_bar.png Live Gym viewer, furnishings at 1600x900.
+- v275-entry_door.png Live Gym viewer, furnishings at 1600x900.
+- v275-gym_f1_hall.png Live Gym viewer, furnishings at 1600x900.
+- v275-rec_art.png Live Gym viewer, furnishings at 1600x900.
+- v275-rec_lift.png Live Gym viewer, furnishings at 1600x900.
+- v275-cafe_bridge.png Live Gym viewer, furnishings at 1600x900.
+- v275-rec_nook.png Live Gym viewer, furnishings at 1600x900.
+- v275-cafe_tables.png Live Gym viewer, furnishings at 1600x900.
+- v276-rec_entry.png Live Gym viewer, furnishings at 1600x900.
+- v276-cafe_bar.png Live Gym viewer, furnishings at 1600x900.
+- v276-entry_door.png Live Gym viewer, furnishings at 1600x900.
+- v276-gym_f1_hall.png Live Gym viewer, furnishings at 1600x900.
+- v276-cafe_tables.png Live Gym viewer, furnishings at 1600x900.
+- v276-rec_nook.png Live Gym viewer, furnishings at 1600x900.
+- v276-gym_impact.png Live Gym viewer, furnishings at 1600x900.
+- v276-gym_tiles.png Live Gym viewer, furnishings at 1600x900.
+- v276-gym_f2_machines.png Live Gym viewer, furnishings at 1600x900.
+- v277-cafe_tables.png Live Gym viewer, furnishings at 1600x900.
+- v277-rec_nook.png Live Gym viewer, furnishings at 1600x900.
+- v277-cafe_bar.png Live Gym viewer, furnishings at 1600x900.
+- v277-rec_entry.png Live Gym viewer, furnishings at 1600x900.
+- v277-entry_door.png Live Gym viewer, furnishings at 1600x900.
+- v277-gym_impact.png Live Gym viewer, furnishings at 1600x900.
+- v277-gym_tiles.png Live Gym viewer, furnishings at 1600x900.
+- v277-gym_f1_hall.png Live Gym viewer, furnishings at 1600x900.
+- v277-gorge_falls.png Live Gym viewer, furnishings at 1600x900.
+- v277day-rec_entry.png Live Gym viewer, furnishings at 1600x900.
+- v277day-cafe_tables.png Live Gym viewer, furnishings at 1600x900.
+- v277day-cafe_bar.png Live Gym viewer, furnishings at 1600x900.
+- v277day-gym_f1_hall.png Live Gym viewer, furnishings at 1600x900.
+- v277day-gym_tiles.png Live Gym viewer, furnishings at 1600x900.
+- v278-cafe_tables.png Live Gym viewer, furnishings at 05:30 UTC at 1600x900.
+- v278-cafe_bar.png Live Gym viewer, furnishings at 05:30 UTC at 1600x900.
+- v278-rec_entry.png Live Gym viewer, furnishings at 05:30 UTC at 1600x900.
+- v278-rec_nook.png Live Gym viewer, furnishings at 05:30 UTC at 1600x900.
+- v278-gym_impact.png Live Gym viewer, furnishings at 05:30 UTC at 1600x900.
+- v278-gym_tiles.png Live Gym viewer, furnishings at 05:30 UTC at 1600x900.
+- v278-entry_door.png Live Gym viewer, furnishings at 05:30 UTC at 1600x900.
+- v278-gym_f1_hall.png Live Gym viewer, furnishings at 05:30 UTC at 1600x900.
+- v278day-cafe_tables.png Live Gym viewer, furnishings at 14:30 UTC at 1600x900.
+- v278day-rec_entry.png Live Gym viewer, furnishings at 14:30 UTC at 1600x900.
+- v278day-cafe_bar.png Live Gym viewer, furnishings at 14:30 UTC at 1600x900.
+- v279-rec_entry.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-cafe_tables.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-cafe_bar.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-entry_door.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-gym_f1_hall.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-gym_tiles.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-rec_lift.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-rec_art.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-cafe_bridge.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-rec_nook.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-gym_f2_machines.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279-gorge_falls.png Live Gym viewer, furnishings at 05:30 UTC at 1920x1080.
+- v279day-cafe_tables.png Live Gym viewer, furnishings at 14:30 UTC at 1920x1080.
+- v279day-cafe_bar.png Live Gym viewer, furnishings at 14:30 UTC at 1920x1080.
+- v279day-rec_entry.png Live Gym viewer, furnishings at 14:30 UTC at 1920x1080.
+- v279day-gym_impact.png Live Gym viewer, furnishings at 14:30 UTC at 1920x1080.
+- v279-interior-comparison.png Evaluation only. Interior at 05:30 UTC, v274 left and v279 right. Reception, cafe and entrance.
+- qa279-360x780-rec_entry.png Live Gym viewer, furnishings at 05:30 UTC at 360x780.
+- qa279-360x780-cafe_bar.png Live Gym viewer, furnishings at 05:30 UTC at 360x780.
+- qa279-360x780-entry_door.png Live Gym viewer, furnishings at 05:30 UTC at 360x780.
+- qa279-360x780-gym_f1_hall.png Live Gym viewer, furnishings at 05:30 UTC at 360x780.
+- qa279-360x780-gym_tiles.png Live Gym viewer, furnishings at 05:30 UTC at 360x780.
+- qa279-390x844-rec_entry.png Live Gym viewer, furnishings at 05:30 UTC at 390x844.
+- qa279-390x844-cafe_bar.png Live Gym viewer, furnishings at 05:30 UTC at 390x844.
+- v279-shadow-comparison.png Evaluation only. Interior at 05:30 UTC, v275 left and v279 right. Reception, café and chair contacts.
+- qa279-390x844-entry_door.png Live Gym viewer, furnishings at 05:30 UTC at 390x844.
+- qa279-390x844-gym_f1_hall.png Live Gym viewer, furnishings at 05:30 UTC at 390x844.
+- qa279-390x844-gym_tiles.png Live Gym viewer, furnishings at 05:30 UTC at 390x844.
+- qa279-430x932-rec_entry.png Live Gym viewer, furnishings at 05:30 UTC at 430x932.
+- qa279-430x932-cafe_bar.png Live Gym viewer, furnishings at 05:30 UTC at 430x932.
+- qa279-430x932-entry_door.png Live Gym viewer, furnishings at 05:30 UTC at 430x932.
+- qa279-430x932-gym_f1_hall.png Live Gym viewer, furnishings at 05:30 UTC at 430x932.
+- qa279-430x932-gym_tiles.png Live Gym viewer, furnishings at 05:30 UTC at 430x932.
+- qa279-768x1024-rec_entry.png Live Gym viewer, furnishings at 05:30 UTC at 768x1024.
+- qa279-768x1024-cafe_bar.png Live Gym viewer, furnishings at 05:30 UTC at 768x1024.
+- qa279-768x1024-entry_door.png Live Gym viewer, furnishings at 05:30 UTC at 768x1024.
+- qa279-768x1024-gym_f1_hall.png Live Gym viewer, furnishings at 05:30 UTC at 768x1024.
+- qa279-768x1024-gym_tiles.png Live Gym viewer, furnishings at 05:30 UTC at 768x1024.
+- qa279-1024x768-rec_entry.png Live Gym viewer, furnishings at 05:30 UTC at 1024x768.
+- qa279-1024x768-cafe_bar.png Live Gym viewer, furnishings at 05:30 UTC at 1024x768.
+- qa279-1024x768-entry_door.png Live Gym viewer, furnishings at 05:30 UTC at 1024x768.
+- qa279-1024x768-gym_f1_hall.png Live Gym viewer, furnishings at 05:30 UTC at 1024x768.
+- qa279-1024x768-gym_tiles.png Live Gym viewer, furnishings at 05:30 UTC at 1024x768.

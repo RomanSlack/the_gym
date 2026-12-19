@@ -1006,6 +1006,7 @@ pub struct Scene {
     pub plane: Vec4,
     pub ambient: Vec4,
     pub downlights: Vec<Vec3>,
+    pub painting: wgpu::TextureView,
     pub needles: wgpu::TextureView,
     pub lights: wgpu::Buffer,
     pub cells: wgpu::Buffer,
@@ -1486,31 +1487,35 @@ impl Scene {
         };
         let vertices = upload(&verts, wgpu::BufferUsages::VERTEX);
         let indices = upload(&indices, wgpu::BufferUsages::INDEX);
-        let needles = gpu.device.create_texture_with_data(
-            &gpu.queue,
-            &wgpu::TextureDescriptor {
-                label: Some("gym.spruce"),
-                size: wgpu::Extent3d {
-                    width: 512,
-                    height: 1024,
-                    depth_or_array_layers: 1,
-                },
-                mip_level_count: 11,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::R8Unorm,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            },
-            wgpu::util::TextureDataOrder::LayerMajor,
-            &fs::read(root.join(if data["studio"] == true {
-                "../needles.bin"
-            } else {
-                "needles.bin"
-            }))
-            .unwrap(),
-        );
+        let assets = if data["studio"] == true {
+            root.join("..")
+        } else {
+            root.to_owned()
+        };
+        let texture = |file: &str, width, height, format| {
+            gpu.device
+                .create_texture_with_data(
+                    &gpu.queue,
+                    &wgpu::TextureDescriptor {
+                        label: Some(file),
+                        size: wgpu::Extent3d {
+                            width,
+                            height,
+                            depth_or_array_layers: 1,
+                        },
+                        mip_level_count: 11,
+                        sample_count: 1,
+                        dimension: wgpu::TextureDimension::D2,
+                        format,
+                        usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                        view_formats: &[],
+                        texture_binding_view_dimension: None,
+                    },
+                    wgpu::util::TextureDataOrder::LayerMajor,
+                    &fs::read(assets.join(file)).unwrap(),
+                )
+                .create_view(&Default::default())
+        };
         let lights = fs::read(root.join("lights.bin")).unwrap();
         let downlights = lights
             .chunks_exact(64)
@@ -1558,7 +1563,13 @@ impl Scene {
             } else {
                 Vec4::new(0.085, 0.077, 0.081, 0.)
             },
-            needles: needles.create_view(&Default::default()),
+            needles: texture("needles.bin", 512, 1024, wgpu::TextureFormat::R8Unorm),
+            painting: texture(
+                "reception.rgba",
+                1024,
+                512,
+                wgpu::TextureFormat::Rgba8UnormSrgb,
+            ),
             lights: upload(&lights, wgpu::BufferUsages::STORAGE),
             cells: upload(
                 &fs::read(root.join("cells.bin")).unwrap(),

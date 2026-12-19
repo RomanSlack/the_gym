@@ -5,6 +5,7 @@ import numpy as np
 
 def write(model, out, limit=256):
     fixtures = []
+    east = []
     for f in model["furnishings"]:
         light = f.get("light")
         if not light:
@@ -20,6 +21,7 @@ def write(model, out, limit=256):
         half = .5*light.get("size", .1) if area else 0.
         cone = math.cos(math.radians(light.get("spot_deg", 45)/2)) if light["type"] == "SPOT" else (-2 if light["type"]=="POINT" else -1)
         rgb = light.get("color", [1.,1.,1.])
+        east.append(f.get("zone") in ("reception", "cafe") and f.get("kind") == "downlight")
         fixtures.append([*pos,half, *direction,cone, *rgb,light["energy"], c,s,light.get("size_y",.1),light.get("blend",.6)])
 
     lights = np.array(fixtures, dtype="<f4")
@@ -27,7 +29,10 @@ def write(model, out, limit=256):
     # the minor dimension marks entries outside the atlas while preserving scale.
     down = ((lights[:,0] < -6.) & (lights[:,0] > -35.) & (lights[:,1] < 16.) &
             (lights[:,2] > -9.76) & (lights[:,6] < -.75))
-    lights = np.concatenate((lights[down], lights[~down]))
+    # Preserve the west gym slots. Use remaining tiles for east hall downlights.
+    east = np.asarray(east) & ~down
+    lights = np.concatenate((lights[down], lights[east], lights[~(down | east)]))
+    down |= east
     lights[min(limit, int(down.sum())):,14] = -1.
     # 2 m squares, four floors. Cull lamps in the rooms above and below.
     y,x = np.mgrid[-43:36:2,-39:40:2]

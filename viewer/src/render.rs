@@ -287,8 +287,11 @@ impl Pass for Draw {
             return;
         }
         let u = self.uniform.get();
-        if self.stage == Stage::Mirror && !self.scene.studio && u.eye.z > 65. {
-            // From altitude, blend fully to the sky term before dropping the pass.
+        if self.stage == Stage::Mirror
+            && !self.scene.studio
+            && (u.eye.z > 65. || (u.eye.x.abs() >= 21. && u.eye.y.abs() <= 35. && u.eye.z >= 0.))
+        {
+            // Match the sky and distant bank fades in fs_water.
             return;
         }
         let wing = !self.scene.studio
@@ -358,6 +361,8 @@ impl Pass for Draw {
             _ => u.view,
         };
         let frustum = planes(matrix);
+        // In the sun pass the right tile spans 36 m at the east hall.
+        let hall = u.light.transform_point3(Vec3::new(21., 4., 2.5));
         let reflected_eye =
             u.eye.truncate() - 2. * u.plane.truncate() * u.plane.dot(u.eye.truncate().extend(1.));
         // Only east-facing mirrors with a view past the partitions can see
@@ -377,7 +382,7 @@ impl Pass for Draw {
             }
             let use_batch = match self.stage {
                 Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds => unreachable!(),
-                Stage::Contact => b.equipment,
+                Stage::Contact => b.equipment || b.kind == 32,
                 Stage::Canopy => matches!(b.kind, 11 | 16),
                 Stage::Solid => {
                     !(matches!(b.kind, 4 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
@@ -387,7 +392,7 @@ impl Pass for Draw {
                     if b.landscape {
                         matches!(b.kind, 2 | 6 | 11 | 15)
                     } else {
-                        !b.equipment && !matches!(b.kind, 4 | 7 | 16)
+                        !b.equipment && !matches!(b.kind, 4 | 7 | 16 | 32 | 33)
                     }
                 }
                 Stage::Panel => (gorge || !b.landscape) && !matches!(b.kind, 4 | 7 | 15 | 16),
@@ -398,7 +403,7 @@ impl Pass for Draw {
                 Stage::Mirror => {
                     !matches!(b.kind, 4 | 7 | 16) && (self.scene.studio || !b.equipment)
                 }
-                Stage::Fixtures => b.equipment,
+                Stage::Fixtures => b.equipment || b.kind == 32,
                 Stage::Banks => !self.scene.studio && b.landscape && blocks_sky(b),
                 Stage::Horizon => !self.scene.studio && blocks_sky(b),
                 Stage::Sun => !matches!(b.kind, 4 | 7 | 8 | 15),
@@ -538,7 +543,8 @@ impl Pass for Draw {
                     for (id, lamp) in self.scene.downlights.iter().enumerate() {
                         let d = (center - *lamp).abs() - extent;
                         let h = lamp.z - m.w_axis.z;
-                        if d.x.max(d.y) < 5.6 && (0.12..4.82).contains(&h) {
+                        let reach = if b.kind == 32 { 5.1 } else { 4.82 };
+                        if d.x.max(d.y) < 5.6 && (0.12..reach).contains(&h) {
                             let mut caster = m;
                             caster.w_axis.w = id as f32;
                             self.visible.push(caster);
@@ -547,13 +553,22 @@ impl Pass for Draw {
                 } else if self.stage == Stage::Contact {
                     self.visible.push(m);
                     // Extra atlas tile for objects standing on F2 lifting decks.
-                    if (-5.0..-4.7).contains(&m.w_axis.z) && !b.platform {
+                    if b.equipment && (-5.0..-4.7).contains(&m.w_axis.z) && !b.platform {
                         let mut raised = m;
                         raised.w_axis.w = 2.;
                         self.visible.push(raised);
                     }
                 } else if visible(&frustum, center, extent) {
                     self.visible.push(m);
+                    if self.stage == Stage::Sun && !self.scene.studio && !b.landscape {
+                        let delta = (u.light.transform_point3(center) - hall).abs();
+                        let radius = extent.length();
+                        if delta.x.max(delta.y) * 93. <= 18. + radius {
+                            let mut caster = m;
+                            caster.w_axis.w = 2.;
+                            self.visible.push(caster);
+                        }
+                    }
                 }
             }
             let end = self.visible.len() as u32;
@@ -802,10 +817,10 @@ impl Renderer {
         let lamps_view = lamps.create_view(&Default::default());
         shadows.import_texture(LAMPS, lamps.clone());
         graph.import_texture(LAMPS, lamps);
-        let support = texture(gpu, 4096, 2048, DEPTH, Usage::TEXTURE_BINDING);
+        let support = texture(gpu, 5120, 2048, DEPTH, Usage::TEXTURE_BINDING);
         let support_view = support.create_view(&Default::default());
         shadows.import_texture(SUPPORT, support);
-        let contact = texture(gpu, 4096, 2048, Format::R8Unorm, Usage::TEXTURE_BINDING);
+        let contact = texture(gpu, 5120, 2048, Format::R8Unorm, Usage::TEXTURE_BINDING);
         let contact_view = contact.create_view(&Default::default());
         shadows.import_texture(CONTACT, contact.clone());
         graph.import_texture(CONTACT, contact);
@@ -827,7 +842,7 @@ impl Renderer {
         let clouds = texture(gpu, side, side, Format::R8Unorm, Usage::TEXTURE_BINDING);
         let cloud_view = clouds.create_view(&Default::default());
         graph.import_texture(CLOUDS, clouds);
-        let sun_map = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
+        let sun_map = texture(gpu, 8192, 4096, DEPTH, Usage::TEXTURE_BINDING);
         let history = std::array::from_fn(|_| texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING));
         let color = texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING);
         let depth = texture(gpu, w, h, DEPTH, Usage::TEXTURE_BINDING);
@@ -1057,6 +1072,10 @@ impl Renderer {
                 Stage::Solid | Stage::Mirror | Stage::Canopy | Stage::Floor | Stage::Panel
             ) {
                 entries.push(Entry {
+                    binding: 28,
+                    resource: Res::TextureView(&scene.painting),
+                });
+                entries.push(Entry {
                     binding: 22,
                     resource: Res::TextureView(&mineral),
                 });
@@ -1241,7 +1260,7 @@ impl Renderer {
                 scene
                     .batches
                     .iter()
-                    .filter(|b| b.equipment)
+                    .filter(|b| b.equipment || b.kind == 32)
                     .map(|b| b.instances.borrow().len())
                     .sum::<usize>()
                     * scene.downlights.len()
@@ -1253,7 +1272,7 @@ impl Renderer {
                         .filter(|b| blocks_sky(b))
                         .map(|b| b.instances.borrow().len())
                         .sum::<usize>()
-            } else if stage == Stage::Contact {
+            } else if matches!(stage, Stage::Contact | Stage::Sun) {
                 2 * scene.count
             } else {
                 scene.count
@@ -1431,7 +1450,7 @@ pub fn check(gpu: &GpuContext) {
 }
 
 fn blocks_sky(b: &crate::scene::Batch) -> bool {
-    !b.equipment && !matches!(b.kind, 4 | 7 | 8 | 10 | 16 | 23 | 24 | 26)
+    !b.equipment && !matches!(b.kind, 4 | 7 | 8 | 10 | 16 | 23 | 24 | 26 | 32 | 33)
 }
 
 fn sky_matrix(i: usize) -> Mat4 {

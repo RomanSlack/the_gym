@@ -6,7 +6,10 @@ viewer_export.py clipped individual objects, sometimes halfway along a facade.
 import ast
 import json
 import math
+from pathlib import Path
 import struct
+import subprocess
+import tempfile
 
 import numpy as np
 import shapely as sh
@@ -211,10 +214,11 @@ def build(root, emit):
                 ri, ro = e["r"]
                 mesh.prism("oak", [(x+r*math.cos(t),y+r*math.sin(t)) for r,t in
                                    ((ri,a),(ro,a),(ro,(a+b)/2),(ro,b),(ri,b))], z-.06, z)
+    rooms(root, model, names, emit)
     for f in model["furnishings"]:
         if f["kind"] == "den_stream" and f["id"] not in names:
             den_stream(mesh, root, f["z"], emit)
-        if f["id"] not in names and f.get("zone") in ("bridge", "deck", "reception", "cafe"):
+        if f["id"] not in names and f.get("zone") in ("bridge", "deck"):
             furnish(mesh, f)
     mesh.flush(emit)
 
@@ -281,14 +285,14 @@ def furnish(mesh, f):
             for v in (-.204,.204):
                 box(steel, u, v, 0, .012, .012, .39)
         box("canvas", length/2-.55, 0, .45, .6, .44, .025)
-    elif kind in ("standing_table", "deck_table", "cafe_table", "coffee_table", "side_table"):
-        h = f.get("h", {"standing_table":1.08, "cafe_table":.74}.get(kind,.38))
+    elif kind in ("standing_table", "deck_table"):
+        h = f.get("h", 1.08 if kind == "standing_table" else .38)
         d = f.get("d", .7)
         disc("stone" if kind == "deck_table" else "oak", d/2, h-.04, .04)
         disc(steel, .038, .025, h-.065)
         disc(steel, .24, 0, .025)
-    elif kind in ("deck_sofa", "deck_chair", "sofa", "lounge_chair", "dining_chair", "bar_stool"):
-        w = length or (.48 if kind in ("dining_chair","bar_stool") else .82)
+    elif kind in ("deck_sofa", "deck_chair"):
+        w = length or .82
         d = min(.78,w)
         h = f.get("height", .45)
         for side in (-1,1):
@@ -301,31 +305,10 @@ def furnish(mesh, f):
         for i in range(count):
             u = (w-.14)*((i+.5)/count-.5)
             box("canvas", u, 0, h-.10, (w-.14)/count-.01, d, .10)
-            if kind != "bar_stool":
-                box("canvas", u, -d/2+.05, h, (w-.14)/count-.01, .10, .37)
+            box("canvas", u, -d/2+.05, h, (w-.14)/count-.01, .10, .37)
     elif kind == "downlight":
         disc(steel, .065, f["z_ceiling"]-z-.015, .015)
         disc("light", .055, f["z_ceiling"]-z-.017, .002)
-    elif kind == "reception_desk":
-        box("oak", 0, 0, 0, length, .68, .98)
-        box("stone_light", 0, 0, .98, length+.08, .75, .04)
-        for u in np.arange(-length/2+.03,length/2,.055):
-            box("oak", u, .35, .035, .043, .02, .93)
-    elif kind in ("ring_pendant", "cafe_island"):
-        pendant = kind == "ring_pendant"
-        for k in range(96):
-            if not pendant and abs(360*k/96-f["gap_deg"]) < 10:
-                continue
-            def arc(mat, radius, width, h, top):
-                points = [xy(r*math.cos(t),r*math.sin(t)) for r,t in
-                          ((radius-width,a),(radius,a),(radius,b),(radius-width,b))]
-                mesh.prism(mat, points, z+h, z+top)
-            a, b = k*math.tau/96, (k+1)*math.tau/96
-            if pendant:
-                arc("light", f["r"], .085, f["hang"], f["hang"]+.1)
-            else:
-                arc("oak", f["r_out"]-.10, .45, 0, 1.04)
-                arc("stone_light", f["r_out"], .66, 1.04, 1.08)
 
 
 def rod(mesh, mat, origin, a, b, radius):
@@ -422,3 +405,91 @@ def den_stream(mesh, root, z, emit):
         transforms[:,2,2] = r[mask]
         transforms[:,:3,3] = pos[mask]
         emit(vertices.astype(np.float32), np.array(idx,np.uint32), transforms)
+
+
+# Linear albedo, roughness, metalness and viewer material family.
+ROOM_MATERIALS = {
+    "oak": "oak", "walnut": "walnut", "glass": "glass", "stone": "stone_light",
+    "bronze": "steel_dark", "steel": "steel_dark", "frame": "steel_dark",
+    "rubber": "impact_mat", "felt": "felt_black", "granite_raw": "granite_split",
+    "granite_tiled": "stone", "granite_split_dark": "stone_split",
+    "granite_honed_dark": (.062,.058,.051,.28,0,2),
+    "brass": (.55,.31,.1,.26,.88,0), "brushed": (.43,.44,.42,.28,.9,0),
+    "polished_steel": (.77,.8,.81,.11,.97,0),
+    "ceramic": (.76,.73,.64,.18,0,0), "pad": "canvas",
+    "boucle": (.55,.47,.36,.89,0,33), "sheepskin": (.68,.59,.45,.94,0,33),
+    "leather": (.29,.092,.034,.44,0,33), "rug": (.32,.27,.21,.97,0,33),
+    "linen": (1.9,1.37,.72,.6,0,8), "opal": (4.,3.4,2.5,.4,0,8),
+    "tealight": (7.,3.5,.96,.6,0,8), "burnt_text": (.024,.012,.007,.82,0,0),
+    "exit_green": (.02,.7,.27,.5,0,8), "exit_white": (3.,3.,3.,.5,0,8),
+    "lift_cab_opal": "light", "lift_shaft_line": "light", "lift_display": "light",
+    "sign_green": (.04,.4,.18,.5,0,0), "sign_red": (.55,.05,.04,.5,0,0),
+    "sign_white": "canvas", "lacquer_glacier": (.33,.52,.55,.22,0,0),
+    "lacquer_fjord": (.07,.15,.26,.22,0,0), "lacquer_mist": (.62,.72,.72,.25,0,0),
+    "painting": (1.,1.,1.,.58,0,32),
+}
+
+
+def rooms(root, model, names, emit):
+    """Reuse the original construction recipes once per architecture cache rebuild."""
+    from PIL import Image
+    items = {f["id"]: f for f in model["furnishings"]
+             if f["zone"] in ("reception", "cafe") and f["kind"] != "light_only"
+             and f["id"] not in names}
+    if not items:
+        return
+    canvas = next(f for f in items.values() if f["kind"] == "canvas_art")
+    image = Image.open(root / "docs/art" / Path(canvas["image"]).name).convert("RGBA")
+    # Same +Y-facing local frame as construction.furniture.canvas_art.
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "rooms.npz"
+        subprocess.run(["blender", "--background", "--factory-startup", "-t", "2",
+                        "--python-exit-code", "1", "--python", str(root / "viewer/interiors.py"),
+                        "--", str(archive)], check=True)
+        with np.load(archive) as data:
+            for proto in json.loads(str(data["manifest"])):
+                transforms = []
+                for key in proto["ids"]:
+                    if key in names:
+                        continue
+                    f = items.pop(key)
+                    a = math.radians(f["rot_deg"])
+                    c, s = math.cos(a), math.sin(a)
+                    x, y = f["at"]
+                    transforms.append([[c,-s,0,x],[s,c,0,y],[0,0,1,f["z"]],[0,0,0,1]])
+                if not transforms:
+                    continue
+                groups = {}
+                for tag, name in proto["meshes"]:
+                    v, ix = data[tag+"v"], data[tag+"i"]
+                    if name.startswith(("felt_", "lino_")) and name != "felt_black":
+                        rgb = json.loads(str(data["palette"]))[name.split("_")[1]]
+                        values = (*rgb,.8,0,33 if name.startswith("felt_") else 0)
+                    else:
+                        values = material(ROOM_MATERIALS[name])
+                    vertices = np.empty((len(v),12), np.float32)
+                    vertices[:,:6] = v
+                    vertices[:,6:] = values
+                    if name == "painting":
+                        vertices[:,9] = .5-v[:,0]/canvas["width"]
+                        vertices[:,10] = 1-(v[:,2]-canvas.get("z0",1.45))/canvas["height"]
+                    groups.setdefault(values[-1] == 7, []).append((vertices, ix))
+                # Rugs receive contact shadows. Lights must not occlude their own emitters.
+                support = proto["kind"] not in ("rug", "rug_round", "glass_lift", "downlight",
+                                                "ring_pendant", "gallery_spot", "wall_light", "floor_lamp")
+                for glass, parts in groups.items():
+                    first = 0
+                    for v, ix in parts:
+                        ix += first
+                        first += len(v)
+                    emit(np.concatenate([v for v,_ in parts]), np.concatenate([i for _,i in parts]),
+                         transforms, batch_kind=7 if glass else (32 if support else 33))
+    if items:
+        raise ValueError(f"Unbuilt room fixtures: {list(items)}")
+    art = root / "construction/out/live/reception.rgba"
+    temp = art.with_suffix(".tmp")
+    with temp.open("wb") as out:
+        for level in range(11):
+            size = (1024 >> level, max(1,512 >> level))
+            out.write(image.resize(size, Image.Resampling.LANCZOS).tobytes())
+    temp.replace(art)

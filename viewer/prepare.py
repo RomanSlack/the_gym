@@ -1,4 +1,4 @@
-"""Prepare the Gym's generated geometry for the STW viewer, without opening Blender."""
+"""Prepare the Gym's generated geometry for the STW viewer, with cached procedural furnishings."""
 import ast
 from collections import defaultdict
 import json
@@ -161,7 +161,7 @@ def prototype(path, emit, move_bars=False, finish=None):
 
 def bake(filename, inputs, generate):
     path = OUT / filename
-    if path.exists() and path.stat().st_mtime_ns > max(i.stat().st_mtime_ns for i in [*inputs, Path(__file__)]):
+    if (filename != "architecture.bin" or (OUT/"reception.rgba").exists()) and path.exists() and path.stat().st_mtime_ns > max(i.stat().st_mtime_ns for i in [*inputs, Path(__file__)]):
         return
     temp = path.with_suffix(".tmp")
     with temp.open("wb") as f:
@@ -262,7 +262,7 @@ def prepare():
         bake(name,[src],lambda emit: prototype(src, emit, move))
         info["models"][name] = [i["m"] for i in entry["instances"]]
     building = ROOT/"model/building.json"
-    bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",Path(shell.__file__)],lambda emit:shell.build(ROOT,emit))
+    bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",ROOT/"viewer/interiors.py",ROOT/"docs/art/artvalleyoil_0.png",Path(shell.__file__)],lambda emit:shell.build(ROOT,emit))
     bake("landscape.bin",[building,ROOT/"model/forest_sr16.npz",Path(site.__file__),*(ROOT/"terrain/out/ravine").glob("*.npy"),
            *(ROOT/"construction/out").glob("*1m.npy"),ROOT/"construction/out/forest_points.npz",
            ROOT/"construction/out/voids.json"],lambda emit:site.build(ROOT,emit))

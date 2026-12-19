@@ -29,8 +29,17 @@ Use viewer/live --prepare for a cache refresh without a window. The original
 generated shell and equipment in construction/out/viewer must already exist.
 A fresh project lacking them needs construction/viewer_export.py on stage 5.
 The site needs the finished terrain, voids, forest points, ravine data and SR16.
-Generated viewer buffers stay under construction/out/live. No Blender process
-is needed to render, move machines, change lights or edit the viewer.
+Generated viewer buffers stay under construction/out/live. Rebuilding the
+architecture cache needs Blender on PATH (tested with 5.3.1). A background
+process evaluates the original reception and café construction recipes once
+per unique design. The viewer renders the resulting indexed instances directly.
+Moving machines or changing solar time does not require Blender.
+
+Inspect `rec_entry`, `rec_art`, `cafe_bar` and `cafe_tables` at 05:30 and 14:30 UTC.
+Run `terrain/.venv/bin/python viewer/test_interiors.py` after preparation to
+check every physical placement and the ten ceiling light shadow slots.
+The native shaders approximate the original offline materials. The canvas
+uses the existing valley painting with mipmaps.
 
 The site uses EPSG 25833, origin 303729 E / 6763432 N, rotation 59 degrees,
 F1 at 496.30 m. The sun uses 21 June 2026 at 14:30 UTC by default, with
@@ -109,6 +118,15 @@ It lets the rack and bench feet shade the raised surface independently of
 the platform shadow on the floor. Each shadow cache refresh filters 144 taps
 per texel into R8 at 32 texels per metre. The main view and reflections then
 read the same filtered contact value with one bilinear sample.
+
+A fifth tile receives the east hall at 0.12 m. Opaque batch 32 casts contact
+and fixture shadows. Batch 33 excludes rugs, luminaires and the lift from
+those passes. The 240 west downlights keep their slots. Ten east downlights
+share the remaining space. The sun atlas pairs the original 186 m site with
+a 36 m building-only projection over reception and the café. Each has 4096
+samples across. Distant tree shadows use the wider site filter. From the
+wings the river reflection fades to the cached banks between 15 and 21 m
+from the centreline. The water simulation keeps running.
 
 ## Sod roofs and river cut
 

@@ -135,16 +135,22 @@ fn local(v:Vertex, view:mat4x4f)->Varying{
 fn storey(z:f32)->u32 {return u32(z< -2.)+u32(z< -7.);}
 fn elevation(level:u32)->f32 {return array<f32,3>(0.,-4.91,-9.77)[level];}
 fn contact_uv(p:vec2f,level:u32)->vec2f {
-    return (p+vec2f(35.+32.*f32(level),44.))/vec2f(128.,64.);
+    // Tile four covers the east hall, from x=8 to 40, at 32 samples/m.
+    let offset=select(35.+32.*f32(level),120.,level==4u);
+    return (p+vec2f(offset,44.))/vec2f(160.,64.);
 }
 @vertex fn vs_contact(v:Vertex)->@builtin(position) vec4f{
     let p=mat4x4f(v.x,v.y,v.z,v.origin)*vec4f(v.p,1.);
     let level=storey(v.origin.z);
-    let uv=contact_uv(p.xy,select(level,3u,v.origin.w>1.5));
-    return vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),.99-(p.z-elevation(level))*.32,1.);
+    let east=v.origin.x>8.;
+    let uv=contact_uv(p.xy,select(select(level,3u,v.origin.w>1.5),4u,east));
+    return vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),.99-(p.z-select(elevation(level),.12,east))*.32,1.);
 }
 fn grounding(p:vec3f,n:vec3f,deck:bool)->f32 {
     let level=storey(p.z);
+    if p.x>9. && p.x<39. && p.y> -43. && p.y<19. && abs(p.z-.12)<.034 && n.z>.88 {
+        return textureSampleLevel(contacts,linear_sampler,contact_uv(p.xy,4u),0.).r;
+    }
     let height=abs(p.z-elevation(level));
     if height>select(.035,.075,deck) || n.z<.88 || p.x< -34. || p.x> -4. || p.y< -43. || p.y>19. {return 1.;}
     let uv=contact_uv(p.xy,select(level,3u,deck));
@@ -152,23 +158,45 @@ fn grounding(p:vec3f,n:vec3f,deck:bool)->f32 {
 }
 // Filter the cached support heights once per layout instead of once per view.
 @fragment fn fs_occlusion(@builtin(position) px:vec4f)->@location(0) f32 {
-    let deck=px.x>=3072.;
+    let deck=px.x>=3072. && px.x<4096.;
     let height=select(0.,.044,deck);
     var occlusion=0.;
     for(var j=0;j<144;j++){
         let u=(f32(j)+.5)/144.;
         let angle=f32(j)*2.399963;
-        let r=.024+.76*u*u;
+        let r=.004+.78*u*u;
         let tap=vec2i(px.xy+vec2f(cos(angle),sin(angle))*32.*r);
         if tap.x/1024!=i32(px.x)/1024 {continue;}
         let z=textureLoad(support,tap,0);
         let h=max(0.,(.99-z)/.32-height);
         occlusion+=exp(-h/(.055+1.2*r))*smoothstep(.05,.32,z);
     }
-    return exp(-occlusion*(2.52/144.));
+    // Give the foot itself a narrow core even if it spans just one texel.
+    var core=0.;
+    for(var y=-1;y<=1;y++){
+        for(var x=-1;x<=1;x++){
+            let foot=textureLoad(support,vec2i(px.xy)+vec2i(x,y),0);
+            core+=smoothstep(.945,.987,foot+.32*height)/(1.+f32(x*x+y*y));
+        }
+    }
+    return exp(-occlusion*(2.52/144.)-.48*min(2.,core));
 }
-@vertex fn vs_sun(v:Vertex)->Varying{return local(v,cam.light);}
-@fragment fn fs_sun(i:Varying){cutout(i);}
+fn hall_clip(q:vec2f)->vec2f {
+    let center=(cam.light*vec4f(21.,4.,2.5,1.)).xy;
+    return (q-center)*(93./18.);
+}
+@vertex fn vs_sun(v:Vertex)->Varying{
+    var i=local(v,cam.light);
+    let hall=v.origin.w>1.5;
+    let q=select(i.clip.xy,hall_clip(i.clip.xy),hall);
+    i.clip=vec4f(q.x*.5+select(-.5,.5,hall),q.y,i.clip.z,1.);
+    i.model_xy.x=select(0.,1.,hall);
+    return i;
+}
+@fragment fn fs_sun(i:Varying){
+    cutout(i);
+    if (i.clip.x>=4096.)!=(i.model_xy.x>.5) {discard;}
+}
 
 @group(0) @binding(12) var fixture_map:texture_depth_2d;
 fn tiles()->u32 {return select(16u,8u,cam.plane.z==0.);}
@@ -329,6 +357,7 @@ fn openness(p:vec3f,n:vec3f)->f32 {
     return mix(sky_access(p,n,false),light,east);
 }
 
+fn site_uv(uv:vec2f)->vec2f {return uv*vec2f(.5,1.);}
 fn visibility(p:vec3f,n:vec3f)->f32{
     let q=(cam.light*vec4f(p+n*.043,1)).xyz;
     let uv=q.xy*vec2f(.5,-.5)+.5;
@@ -336,10 +365,38 @@ fn visibility(p:vec3f,n:vec3f)->f32{
     let o=vec2f(.69,.32)/4096.;
     let t=vec2f(-o.y,o.x);
     let z=q.z+.000051;
-    return .25*(textureSampleCompareLevel(shadow,compare_sun,uv+o,z)
-              + textureSampleCompareLevel(shadow,compare_sun,uv-o,z)
-              + textureSampleCompareLevel(shadow,compare_sun,uv+t,z)
-              + textureSampleCompareLevel(shadow,compare_sun,uv-t,z));
+    return .25*(textureSampleCompareLevel(shadow,compare_sun,site_uv(uv+o),z)
+              + textureSampleCompareLevel(shadow,compare_sun,site_uv(uv-o),z)
+              + textureSampleCompareLevel(shadow,compare_sun,site_uv(uv+t),z)
+              + textureSampleCompareLevel(shadow,compare_sun,site_uv(uv-t),z));
+}
+// 8.8 mm texels resolve legs and mullions. Spread the kernel with
+// blocker distance and correct the receiver depth at each tap.
+fn hall_sun(p:vec3f,n:vec3f)->f32 {
+    let cosine=dot(n,cam.sun.xyz);
+    if cosine<=0. {return 0.;}
+    let q=(cam.light*vec4f(p+n*.009,1.)).xyz;
+    let uv=hall_clip(q.xy)*vec2f(.25,-.5)+vec2f(.75,.5);
+    let slope=(cam.light*vec4f(n,0.)).xy*vec2f(93.,-93.)/max(.12,cosine);
+    // Only building geometry casts in the fine tile. Distant crowns
+    // contribute through the wider site filter, without a per-pixel LOD switch.
+    let gap=(textureLoad(shadow,vec2i(uv*vec2f(8192.,4096.)),0)-q.z)*350.;
+    let radius=clamp(.00465*gap,.011,.042);
+    let site=site_uv(q.xy*vec2f(.5,-.5)+.5);
+    var sky=0.;
+    var sum=0.;
+    for(var j=0;j<8;j++){
+        let a=2.4*f32(j);
+        let d=radius*sqrt((f32(j)+.5)/8.)*vec2f(cos(a),sin(a));
+        sum+=textureSampleCompareLevel(shadow,compare_sun,uv+d/vec2f(72.,36.),q.z+(.003-dot(d,slope))/350.);
+    }
+    if sum<.001 {return 0.;}
+    for(var j=0;j<8;j++){
+        let a=2.4*f32(j);
+        let d=.095*sqrt((f32(j)+.5)/8.)*vec2f(cos(a),sin(a));
+        sky+=textureSampleCompareLevel(shadow,compare_sun,site+d/vec2f(372.,186.),q.z+6./350.);
+    }
+    return min(sky,sum)*.125;
 }
 // The apparent solar radius is about 0.00465 radians. Estimate blocker
 // separation in metres so needles cast softer shadows than touching ledges.
@@ -372,7 +429,7 @@ fn sun_disk(p:vec3f,n:vec3f)->f32{
         let a=f32(j)*2.4;
         let d=radius*sqrt((f32(j)+.5)/12.)*vec2f(cos(a),sin(a));
         let z=q.z+(.012-dot(d,slope))/350.;
-        sum+=textureSampleCompareLevel(shadow,compare_sun,uv+d/186.,z);
+        sum+=textureSampleCompareLevel(shadow,compare_sun,site_uv(uv+d/186.),z);
     }
     return sum/12.;
 }
@@ -435,6 +492,7 @@ fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->ve
     }
     return sum;
 }
+@group(0) @binding(28) var painting:texture_2d<f32>;
 @group(0) @binding(22) var mineral:texture_3d<f32>;
 @group(0) @binding(23) var rock_sampler:sampler;
 fn stone(p:vec3f)->vec4f {
@@ -518,7 +576,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     // Exposed north face of the garage ramp beside the drop-off.
     let retaining=k==2u && p.x>=59.99 && p.x<75.1 && abs(p.y-2.2)<.18 && p.z<=1.91;
     if retaining { k=22u; }
-    let metal=select(i.surface.y,0.,k==6u || k==29u || k==10u);
+    let metal=select(i.surface.y,0.,k==6u || k==29u || k==10u || k==32u);
     var rough=select(max(.065,i.surface.x),.88,k==9u);
     var base=i.albedo;
     var specular=1.;
@@ -656,6 +714,17 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
                     +grain*(.7*(fleck.gba-.5)+.53*(dust.gba-.5)+.78*(fibre.gba-.5))));
             rough+=close*(.07-.17*chips.w);
         }
+    } else if k==32u {
+        base=textureSampleGrad(painting,rock_sampler,clamp(i.surface.xy,vec2f(.001),vec2f(.999)),stx,sty).rgb;
+        rough=.58;
+        specular=.42;
+    } else if k==33u {
+        let nap=mineral_band(p*96.,footprint,.004,.026);
+        let fibre=mineral_band(p*420.,footprint,.001,.006);
+        let pile=select(.42,1.,rough>.72);
+        base*=1.+pile*(.27*nap.x+.46*fibre.x);
+        n=normalize(n+pile*(.19*nap.yzw+.33*fibre.yzw));
+        rough+=.06*nap.x;
     } else if k==1u {
         let beam=base.r>.57;
         let grain=uv*select(vec2f(8.,1.25),vec2f(1.2,8.),axis.z>.65 || beam);
@@ -1089,7 +1158,9 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     }
     var sun_visibility=0.;
     if cam.plane.z>0. {
-        if k==12u || k==6u || k==22u {
+        if all(abs(p-vec3f(21.,4.,2.5))<vec3f(10.,14.,3.)) && k!=3u && k!=10u && k!=11u && k!=29u {
+            sun_visibility=hall_sun(p,receiver);
+        } else if k==12u || k==6u || k==22u {
             sun_visibility=sun_disk(p,select(n,receiver,k==12u || k==27u));
         } else {
             sun_visibility=visibility(p,select(n,receiver,k==27u));
@@ -1131,6 +1202,13 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     var ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
+    // Diffuse return from the oak floor under the east glazing.
+    if cam.plane.z>0. && p.x>11. && p.x<31. && p.y> -10. && p.y<18. && p.z>=.08 && p.z<5.2 {
+        let window=max(exp(-.19*abs(p.x-30.5)),exp(-.19*abs(p.y+9.5)));
+        let edge=min(p-vec3f(11.,-10.,.08),vec3f(31.,18.,5.2)-p);
+        let weight=smoothstep(0.,1.,min(min(edge.x,edge.y),min(edge.z*30.,5.2-p.z)));
+        ambient+=vec3f(.23,.185,.135)*daylight()*(.46+window)*(.68+.32*up)*weight;
+    }
     if k==12u && cam.plane.z>0. {
         // Diffuse return off the opposite mineral wall.
         ambient+=vec3f(0.17079,0.16054,0.0815)*daylight()*daylight_gain()*
@@ -1188,7 +1266,8 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     if p.z<cam.sun.w && p.x>=-6.44 && p.x<9. && abs(p.y+12.)<30. {
         result=mix(result,vec3f(.012,.062,.046)*(.08+daylight()),1.-exp((p.z-cam.sun.w)*.29));
     }
-    result*=pow(grounding(p,n,k>=19u && k<=21u),select(1.,.69,cam.plane.z==0.));
+    let support=grounding(p,receiver,k>=19u && k<=21u);
+    result*=mix(pow(support,select(1.,.69,cam.plane.z==0.)),1.,.85*sunlit*diffuse);
     // The exterior is exposed for daylight, with electric fixtures several
     // stops below skylight. Ease the exposure transition through the glazing.
     result*=1.-.93*wing*smoothstep(-6.5,-3.5,cam.eye.x)*daylight();
@@ -1878,7 +1957,13 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     // When the mirror follows the upper ledge the lower river still
     // sees the gorge. Use the existing horizon capture for that reach.
     let below=smoothstep(.3,2.8,-cam.plane.w-cam.sun.w)*(1.-smoothstep(.3,3.,p.z-cam.sun.w));
-    if below>0. {reflected=mix(reflected,bank_light(p,dir),below*horizon);}
+    // From the wings, transition to the cached gorge before retiring the planar pass.
+    let distant=smoothstep(15.,21.,abs(cam.eye.x))*(1.-smoothstep(35.,41.,abs(cam.eye.y)))*smoothstep(-2.,0.,cam.eye.z);
+    if max(below,distant)>0. {
+        let bank=bank_light(p,dir);
+        reflected=mix(reflected,bank,below*horizon);
+        reflected=mix(reflected,mix(sky_return,bank,horizon),distant);
+    }
     // Only the lower reach faces the falling volume.
     if base>.0 {reflected=cascade(reflected,p,dir,100.,id);}
     let sunlit=sun_disk(p,vec3f(0,0,1))*daylight()*transmission(p);
