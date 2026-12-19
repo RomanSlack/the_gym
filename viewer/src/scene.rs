@@ -42,6 +42,10 @@ impl Camera {
                 probe = serde_json::json!([from, [-7.53, 37.49, 0.87], 48]);
                 &probe
             }
+            "rim_pines" => {
+                probe = serde_json::json!([[0.3, 30.5, 1.7], [-9.3, 42., 6.5], 26]);
+                &probe
+            }
             "forest_edge" => {
                 probe = serde_json::json!([[-5.7, 36.3, 1.35], [-8.47, 39.28, 2.35], 32]);
                 &probe
@@ -332,12 +336,14 @@ fn shape_crown(verts: &mut [u8], indices: &[u8], height: f32, pine: bool) {
         let t = j as f32 / limbs as f32;
         let key = (j as u32).wrapping_mul(0x9e3779b9) ^ height.to_bits().rotate_left(13);
         let variation = ((key ^ (key >> 15)).wrapping_mul(0x85ebca6b) >> 24) as f32 / 255.;
-        let lower = (1. - t).powi(3);
+        let lower = (1. - t).powi(2);
         let (descent, span, sag) = if pine {
             (
-                height * lower * (0.006 + 0.115 * variation),
-                1. - lower * (0.41 + 0.39 * variation),
-                0.33 * lower,
+                // Separate the lower whorls without pruning them back to
+                // the trunk. Keep a mix of short and long lateral limbs.
+                height * lower * (0.095 + 0.18 * variation),
+                0.69 + 0.34 * variation - 0.08 * lower,
+                0.23 * lower,
             )
         } else {
             (
@@ -1228,6 +1234,15 @@ impl Scene {
                 for _ in 0..nm {
                     let mut local =
                         Mat4::from_cols_array(&bytemuck::pod_read_unaligned(take(&mut buf, 64)));
+                    // The uphill pine shares the exposed rim pine's mesh.
+                    // Give it a taller, narrower habit in both tree passes.
+                    if name == "landscape.bin"
+                        && matches!(kind, 15 | 16)
+                        && local.w_axis.x.floor() == -11.
+                        && local.w_axis.y.floor() == 47.
+                    {
+                        local *= Mat4::from_scale(Vec3::new(0.91, 0.91, 1.19));
+                    }
                     if talus {
                         // Loose blocks tend to rest on their broad faces.
                         // Retain their buried centres and avoid upright spires.

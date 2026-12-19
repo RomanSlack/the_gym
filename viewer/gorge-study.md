@@ -677,3 +677,23 @@ Each entry gives wall FPS and GPU p99 in milliseconds.
 The final pass removes 570,360 pre-cull triangles from v258. Close views
 lost wall throughput despite comparable GPU p99. Check CPU submission
 before increasing density. The wide view remains over the 10 ms target.
+
+## West rim pines, v260 to v262
+
+[Forestry England](https://www.forestryengland.uk/tree-species/scots-pine)
+describes an open crown and lower branch loss in mature Scots pine. The
+two adjacent trees in rim_pines shared the same variant and almost the
+same scale. Preserve clear lower trunks but spread out the live limbs.
+Vary the uphill silhouette in the main and mirror passes and give two
+existing spruce more height. The uphill instance adjustment uses its
+one-metre site cell. Recheck this if the forest points change.
+
+480 frames, 1920x1080 on the active RTX 4070 SUPER desktop. Same triangle
+count as v259. Wider crowns change coverage. Single runs do not isolate
+that cost from desktop load.
+
+| View | v259 GPU p99 ms | v262 GPU p99 ms | v262 wall FPS |
+| --- | --- | --- | --- |
+| rim_pines | unmeasured | 4.139 | 302.88 |
+| gorge_falls | 6.802 | 7.073 | 164.87 |
+| style_gorge | 10.136 | 10.206 | 108.88 |

@@ -431,3 +431,6 @@
 {"run":"gorge-v257","hypothesis":"Fix shader identifier and spread the blade tips.","verdict":"Soil transition improved. Fans still look alike."}
 {"run":"gorge-v258","hypothesis":"Vary tuft proportions and density and droop the fringe.","verdict":"10861 tufts, 58361072 triangles. Falls 163.57 FPS and 7.055 ms GPU p99. Reduce geometry."}
 {"run":"gorge-v259","hypothesis":"Use fewer segments on inner blades and thin overlapping clumps.","verdict":"8144 tufts, 57790712 triangles. Falls 168.78 FPS, GPU p99 6.802 ms. Wide 10.136 ms misses target. Keep for visual review."}
+{"run":"gorge-v260","hypothesis":"Frame the matching west rim pines together at 08:30 UTC.","verdict":"Both use variant 9 with initial crown base at 61.96 percent. Control has 57790712 triangles."}
+{"run":"gorge-v261","hypothesis":"Lower and extend live lateral limbs and grow two understory spruce.","verdict":"Fewer bare gaps but crowns overlap at matching heights. Iterate."}
+{"run":"gorge-v262","hypothesis":"Separate uphill pine proportions and reduce the tallest understory spruce.","verdict":"Keep for review. 57790712 triangles. 480-frame GPU p99 in ms, rim_pines 4.139, gorge_falls 7.073, style_gorge 10.206 over target."}

@@ -1295,3 +1295,37 @@
 - v254-bank_east.mp4 Live Gym viewer upper bank study, bank_east at 08:30 UTC, 300 frames at 1920x1080.
 - v254-bank_edge.mp4 Live Gym viewer upper bank study, bank_edge at 08:30 UTC, 300 frames at 1920x1080.
 - v259-bank-motion.mp4 Evaluation only. Matched morning views in the live viewer, old on left and v259 on right. East and west banks.
+- v260-rim_pines.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v260-forest_edge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v260-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v260-bank_look.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v261-rim_pines.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v261-forest_edge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v261-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v261-bank_look.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v262-rim_pines.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v262-forest_edge.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v262-gorge_falls.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v262-bank_look.png Live Gym viewer, GPU particle flow at 1920x1080.
+- v262-pine-comparison.png Evaluation only. Upper bank trees at 08:30 UTC, v260 left and v262 right. Rim, forest edge and native crop above falls.
+- qa262-360x780-rim_pines.png Live Gym viewer, GPU particle flow at 360x780.
+- qa262-360x780-forest_edge.png Live Gym viewer, GPU particle flow at 360x780.
+- qa262-360x780-gorge_falls.png Live Gym viewer, GPU particle flow at 360x780.
+- qa262-360x780-bank_look.png Live Gym viewer, GPU particle flow at 360x780.
+- qa262-390x844-rim_pines.png Live Gym viewer, GPU particle flow at 390x844.
+- qa262-390x844-forest_edge.png Live Gym viewer, GPU particle flow at 390x844.
+- qa262-390x844-gorge_falls.png Live Gym viewer, GPU particle flow at 390x844.
+- qa262-390x844-bank_look.png Live Gym viewer, GPU particle flow at 390x844.
+- qa262-430x932-rim_pines.png Live Gym viewer, GPU particle flow at 430x932.
+- qa262-430x932-forest_edge.png Live Gym viewer, GPU particle flow at 430x932.
+- qa262-430x932-gorge_falls.png Live Gym viewer, GPU particle flow at 430x932.
+- qa262-430x932-bank_look.png Live Gym viewer, GPU particle flow at 430x932.
+- qa262-768x1024-rim_pines.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa262-768x1024-forest_edge.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa262-768x1024-gorge_falls.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa262-768x1024-bank_look.png Live Gym viewer, GPU particle flow at 768x1024.
+- qa262-1024x768-rim_pines.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa262-1024x768-forest_edge.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa262-1024x768-gorge_falls.png Live Gym viewer, GPU particle flow at 1024x768.
+- qa262-1024x768-bank_look.png Live Gym viewer, GPU particle flow at 1024x768.
+- v262-rim_pines.mp4 Live Gym viewer crown study, rim_pines at 08:30 UTC, 300 frames at 1920x1080.

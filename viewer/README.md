@@ -309,3 +309,6 @@ Use `bank_east` and `bank_edge` for opposing close views of the upper
 waterfall banks, `bank_top` for the forest floor and `bank_look` for the
 crest silhouette. All four stay fixed for clips and benchmarks. The rim
 grasses grow on supported ground and upper rock shelves near the falls.
+
+Use `rim_pines` to see the paired west-bank pines against the skyline.
+Compare with `forest_edge` below the canopy and `gorge_falls` from the pool.
