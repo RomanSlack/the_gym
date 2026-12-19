@@ -1017,23 +1017,32 @@ def path_normals(p):
     return np.c_[-tangent[:,1],tangent[:,0]]/np.linalg.norm(tangent,axis=1)[:,None]
 
 
-def footbridge(emit,p):
+def footbridge(emit,p,*,gorge=False):
     """Kebony boards across two longitudinal beams with a continuous handrail."""
     normal = path_normals(p)
     rng = np.random.default_rng(16801)
     boards = []
-    def timber(i,j,offset,width,base,top,gap=0.,kind=1):
+    def timber(i,j,offset,width,base,top,gap=0.,kind=1,rise=0.):
         edge = p[[i,j]].copy()
         edge += np.array([[gap],[-gap]])*(edge[1]-edge[0])
         corners = edge[[0,1,1,0]]
         corners[:,:2] += normal[[i,j,j,i]]*(offset+width*np.array([-.5,-.5,.5,.5]))[:,None]
+        corners[1:3,2] += rise
+        if j<i:
+            corners = corners[[1,0,3,2]]
         box = np.vstack([corners+[0,0,base],corners+[0,0,top]])
         faces = [(4,5,6),(4,6,7),(0,2,1),(0,3,2)]
         for k in range(4):
             l = (k+1)%4
             faces.extend([(k,l,l+4),(k,l+4,k+4)])
         rgb = np.array([.125,.091,.059] if kind in (1,46) else [.068,.066,.06])*rng.uniform(.81,1.14)
+        if gorge and kind==1 and base<-.24:
+            rgb *= .27 if top<=-.48 else .45
+        if kind==0:
+            rgb *= .32
         boards.append(facets(box,faces,rgb,kind))
+        if kind==0:
+            boards[-1][:,9:11] = [.48,.68]
         if kind==46:
             boards[-1][:,9] = np.tile([0,.143,.143,0],2)[np.ravel(faces)]
             boards[-1][:,10] = .143
@@ -1047,6 +1056,34 @@ def footbridge(emit,p):
                 timber(i,i+1,side*.943,.098,-.24,1.,.15)
     for i in (0,len(p)-9):
         timber(i,i+8,0,2.28,-3.8,-.48,kind=41)
+    if gorge:
+        # Seats on the two rock shoulders, independent of the long approach decks.
+        seats = [int(np.argmin(np.linalg.norm(p[:,:2]-xy,axis=1)))
+                 for xy in ((6.65,33.),(-10.3,33.69))]
+        for i,d in zip(seats,(1,-1)):
+            for row in range(7):
+                top = -.48-.38*row
+                half = 4+row//3
+                width = 2.46+.065*row
+                count = 1 if row==0 else 2+row%2
+                for k in range(count):
+                    timber(i-half,i+half,width*((k+.5)/count-.5),width/count-.012,
+                           top-.375,top,kind=41)
+            # Raking shores carry a second pair of stringers under the main span.
+            j = i+d*32
+            for side in (-1,1):
+                timber(i+d*3,j,side*.76,.26,-2.42,-2.04,rise=1.62)
+                timber(j-1,j,side*.76,.29,-.79,-.075,.08,kind=0)
+                for z in (-.62,-.22):
+                    timber(j-1,j,side*.76,.33,z-.024,z+.024,.34,kind=0)
+            timber(j-1,j+1,0,2.18,-.94,-.73)
+        for i in range(seats[0]+30,seats[1]-30):
+            for side in (-1,1):
+                timber(i,i+1,side*.76,.18,-.78,-.48)
+        for i in range(0,len(p)-1,14):
+            timber(i,i+1,0,2.09,-.43,-.23)
+            for side in (-1,1):
+                timber(i,i+1,side*.943,.128,-.215,-.113,.18,kind=0)
     v = np.vstack(boards)
     emit(v,np.arange(len(v)),None,batch_kind=51)
 
@@ -1055,8 +1092,8 @@ def forest_paths(emit,routes,bridges,xs,ys,z,walk):
     """A crowned mineral tread, irregular shoulders and planted verges."""
     from scipy.spatial import cKDTree
     rng = np.random.default_rng(16802)
-    for bridge in bridges:
-        footbridge(emit,bridge)
+    for i,bridge in enumerate(bridges):
+        footbridge(emit,bridge,gorge=i==1)
     def height(q):
         col = np.interp(q[...,0],xs,np.arange(len(xs)))
         row = np.interp(q[...,1],ys,np.arange(len(ys)))

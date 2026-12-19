@@ -645,7 +645,11 @@ the surveyed site or construction drawings.
 * The east return follows the berm outside the sunken garden. The original
   deck at -0.15 m entered the finished bank. The viewer raises the crossing
   to meet that bank and the return approach. Inspect `run_deck` from eye
-  level and `run_crossing` from the gorge.
+  level and `run_crossing` from the gorge. The waterfall crossing has stone
+  seats on the two rock shoulders and four diagonal timber braces. If the
+  bank moves, check the seat coordinates in `footbridge` against the new
+  terrain. The v490 north deck view uses a 20 mm lens at [-2.2, 10.38, 1.666]
+  facing [-2.43, 37.9, -3.6] at 05:30 UTC.
 * The loop has steep pitches. The largest sampled rise over horizontal
   distance is 19.5%. The geometry tests check the joins, width, crown,
   route length and clear walk. They do not certify a buildable structure.

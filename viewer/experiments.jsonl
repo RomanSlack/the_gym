@@ -652,3 +652,7 @@
 {"run":"site-v484","hypothesis":"Fixed deck eye at three focal lengths from 37 to 62 mm.","verdict":"Falls visible but little deck context."}
 {"run":"site-v485","hypothesis":"Keep the footbridge and north railing in the wider view.","verdict":"Select deck0 with the 24 mm lens."}
 {"run":"site-v486","hypothesis":"Hold deck0 for 20 seconds with the river running.","verdict":"1200 frames verified H.264 1080p60. Stationary view at 05:30 UTC."}
+{"run":"site-v487","hypothesis":"Compare wider lenses at the original deck eye position.","verdict":"Use 20 mm between the 19 and 21 mm trials. Tilt up slightly for railing clearance."}
+{"run":"site-v488","hypothesis":"Seat a braced span on both gorge shoulders.","verdict":"Keep the braces. Flush main and lower beams read as one slab. West braces had reversed winding."}
+{"run":"site-v489","hypothesis":"Recess and darken lower beams, add joint straps and correct brace winding.","verdict":"Keep. Distinct beam courses at 60 mm. Crossing geometry test passes."}
+{"run":"site-v490","hypothesis":"Keep the 05:30 UTC light and standing position with a fixed 20 mm lens.","verdict":"Recorded 1200 H.264 frames at 1920x1080, 60 fps. Ten samples retain both banks and the deck rail."}

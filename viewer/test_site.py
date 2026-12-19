@@ -61,8 +61,20 @@ class SiteTests(unittest.TestCase):
                 self.assertFalse(np.any((centre[:,1]>=83.5)&(centre[:,1]<=110.5)&
                                         (centre[:,0]>-37.5)&(centre[:,0]<-7.5)))
         self.assertEqual(len(starts),2+len(features["paths"]))
-        decks = [v[v[:,11]==46] for k,v in landscape() if k==51 and np.any(v[:,11]==46)]
+        spans = [v for k,v in landscape() if k==51 and np.any(v[:,11]==46)]
+        decks = [v[v[:,11]==46] for v in spans]
         self.assertEqual(len(decks),2)
+        gorge = spans[1]
+        self.assertTrue(np.isfinite(gorge).all())
+        stones = gorge[gorge[:,11]==41,0]
+        self.assertTrue(np.any((stones>5)&(stones<8)))
+        self.assertTrue(np.any((stones>-12)&(stones<-9)))
+        self.assertFalse(np.any((stones>-8)&(stones<5)))
+        # Both banks' diagonal braces must have outward facing top surfaces.
+        tops = gorge[gorge[:,11]==1].reshape(-1,36,12)[:,:6]
+        braces = tops[np.ptp(tops[:,:,0],axis=1)>3]
+        self.assertEqual(len(braces),4)
+        self.assertTrue((braces[:,:,5]>0).all())
         for v,a,b in zip(decks,ends[:2],starts[1::-1]):
             boards = v.reshape(-1,36,12)[:,:6,:3]
             first = boards[:,[0,5]].mean(1)
