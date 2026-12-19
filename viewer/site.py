@@ -166,6 +166,9 @@ def forest(emit, points, features):
     gorge = np.hypot(pos[:,0]-3, pos[:,1]+88)
     distance = np.where(gorge < 60, np.minimum(distance, gorge*1.45), distance)
     distance = np.where(gorge<37.,gorge,distance)
+    # Give the pool the same near and middle crown meshes as the gorge.
+    pond = np.hypot(pos[:,0]+17,pos[:,1]-96)
+    distance = np.minimum(distance, pond*1.45)
     # Same crown exclusion around the mound as construction/sauna.keep_trees.
     distance[(pos[:,0]>-31)&(pos[:,0]<-12)&(pos[:,1]>89)&(pos[:,1]<105)] = -1.
     variants = points["index"]
@@ -663,6 +666,7 @@ def kulpen(emit, archive, grade, axis, half):
         "decking_kebony": (1,[.144,.119,.094]), "birch_endgrain": (1,[.38,.224,.108]),
         "birch_split": (1,[.28,.18,.089]), "birch_bark_real": (1,[.246,.217,.182]),
         "aspen_light": (1,[.374,.25,.147]), "aspen_thermo": (1,[.195,.095,.043]),
+        "soapstone": (41,[.037,.035,.033]), "sauna_stones": (41,[.029,.028,.027]),
         "granite_split": (41,[.098,.089,.077]), "concrete": (41,[.139,.129,.114]),
         "slate_floor": (41,[.049,.042,.034]), "pool_boulders": (41,[.093,.081,.066]),
         "terrain_finished": (6,[.05,.068,.022]), "sod_natural": (25,[.058,.089,.021]),
@@ -679,6 +683,29 @@ def kulpen(emit, archive, grade, axis, half):
         points, ix = archive[f"v{j}"],archive[f"i{j}"]
         k,rgb = finishes.get(material,(2,[.088,.067,.047]))
         v = vertices(points[:,:3],points[:,3:],rgb,k,.06 if k==7 else .81)
+        # Stage 6 exports the lining and deck as split-normal box faces.
+        # Measure each quad so the grain and edge profile follow the real cut.
+        if name.startswith("KU-inside_aspen") or material == "decking_kebony":
+            faces = ix.reshape(-1,6)
+            xyz = v[faces,:3]
+            lo,hi = xyz.min(1),xyz.max(1)
+            size = hi-lo
+            axes = size.argsort(axis=1)
+            across = axes[:,1]
+            rows = np.arange(len(size))
+            width = size[rows,across]
+            v[faces,9] = (xyz-lo[:,None,:])[rows[:,None],np.arange(6),across[:,None]]
+            v[faces,10] = width[:,None]
+            v[:,11] = 46 if material=="decking_kebony" else 45
+            tint = np.random.default_rng(j).uniform(.88,1.11,len(faces))*np.where(width<.04,.38,1.)
+            v[faces,6:9] *= tint[:,None,None]
+        if name == "KU-envelope_granite_split":
+            # Courses are split-normal prisms with coplanar triangle pairs.
+            faces = ix.reshape(-1,6)
+            v[faces,9:11] = np.array([[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])
+            tint = np.random.default_rng(j).uniform(.69,1.19,len(faces))
+            v[faces,6:9] *= tint[:,None,None]
+            v[:,11] = 47
         if name == "terrain_kulpen":
             x,y,z = v[:,:3].T
             u = y.clip(83.5,91.5)
@@ -700,7 +727,19 @@ def kulpen(emit, archive, grade, axis, half):
             if k==6:
                 x,y,z = p.T
                 walk = (y<92.1)&(np.abs(x-axis(y.clip(83.5,91.5)))<half+.24)
-                p = p[(z>-.55)&~walk&clear_of_deck(p)]
+                p = p[(z>-1.46)&~walk&clear_of_deck(p)]
+                # The bank continues to the submerged root line. Keep the
+                # planted edge clear of the flume and the stone swimming steps.
+                shore = p[(p[:,2]<.4)&(p[:,0]>-23.)]
+                shore = shore[(shore[:,1]<93.)|(shore[:,1]>95.4)]
+                grasses(emit,rng,shore-[0,0,.014],1.48)
+                # Patchy ferns and bilberry interrupt the continuous grass.
+                x,y,z = shore.T
+                cover = np.sin(3*x+np.sin(6*y))+np.cos(2*y-.7*x)
+                plants = shore[(z>-1.26)&(cover>-.35)][::3]
+                for fern,roots in [(True,plants[::2]),(False,plants[1::2])]:
+                    mats = transforms(roots,rng.uniform(0,6.28,len(roots)),rng.uniform(.86,1.8,(len(roots),1)))
+                    scatter(emit,fronds(rng,fern),mats)
             grasses(emit,rng,p-[0,0,.028],.8 if k==25 else 1.)
         # Keep original board materials out of the forest bark remap.
         emit(v,ix,None,batch_kind=k if k in (7,8) else 44)

@@ -368,7 +368,7 @@ impl Pass for Draw {
             u.eye.truncate() - 2. * u.plane.truncate() * u.plane.dot(u.eye.truncate().extend(1.));
         // Only east-facing mirrors with a view past the partitions can see
         // the gorge. Use the virtual eye when clipping against the sill.
-        let east_glass = u.panel.x > 0. && (u.panel.w + 30.52).abs() < 0.01;
+        let east_glass = u.panel.x > 0. && ((u.panel.w + 30.52).abs() < 0.01 || u.panel.w == 20.55);
         let gorge = wing && window.is_some() && u.panel.x > 0. && u.back.x == 0.;
         let eye_x = if self.stage == Stage::Panel {
             -2. * u.panel.w - u.eye.x
@@ -440,6 +440,13 @@ impl Pass for Draw {
                         let mut caster = m;
                         caster.w_axis.w = 5.;
                         self.visible.push(caster);
+                        // Cache the sauna's sky visibility in the last atlas tile.
+                        if b.kind == 44 {
+                            for direction in 0..16 {
+                                caster.w_axis.w = (6 + direction) as f32;
+                                self.visible.push(caster);
+                            }
+                        }
                     }
                 }
                 // Lower atlas row covers the forest outside the site shadow.
@@ -583,8 +590,11 @@ impl Pass for Draw {
                     let far = center.z + extent.z - level;
                     // An affine inequality at each side of the pool. Use the
                     // extremal height for that side, not a bound on all four.
-                    let min = Vec3::new(-9., -96., 0.);
-                    let max = Vec3::new(14., 60., 0.);
+                    let (min, max) = if u.eye.y > 65. {
+                        (Vec3::new(-26., 48., 0.), Vec3::new(22., 136., 0.))
+                    } else {
+                        (Vec3::new(-9., -96., 0.), Vec3::new(14., 60., 0.))
+                    };
                     let left = reflected_eye - min;
                     let right = max - reflected_eye;
                     let lower = (center + extent - min) * height + (left * near).max(left * far);
@@ -1353,6 +1363,12 @@ impl Renderer {
                         .sum::<usize>()
             } else if stage == Stage::Sun {
                 3 * scene.count
+                    + 16 * scene
+                        .batches
+                        .iter()
+                        .filter(|b| b.kind == 44)
+                        .map(|b| b.instances.borrow().len())
+                        .sum::<usize>()
                     + scene
                         .batches
                         .iter()
@@ -1472,6 +1488,13 @@ impl Renderer {
         u.inv = u.view.inverse();
         let old_panel = u.panel;
         u.panel = crate::scene::dominant_panel(&self.scene.panels, camera.eye, view.inverse());
+        let bath_window = !self.scene.studio
+            && camera.eye.x > -20.5
+            && camera.eye.distance(Vec3::new(-20.55, 96.7, 1.8)) < 32.
+            && camera.forward().x < 0.1;
+        if bath_window {
+            u.panel = Vec4::new(1., 0., 0., 20.55);
+        }
         if old_panel != u.panel {
             u.size.w = 0.;
         }
@@ -1497,6 +1520,10 @@ impl Renderer {
             u.plane.w =
                 drop - u.sun.w - upper * upstream * (6.5 + 0.0188 * (camera.eye.y - crest).max(0.));
         }
+        // The sheltered pond is a separate reach of the terrain water grid.
+        if !self.scene.studio && camera.eye.y > 65. {
+            u.plane.w += (1.418 - u.plane.w) * ((camera.eye.y - 65.) / 15.).min(1.);
+        }
         u.mirror = u.view * reflect(u.plane);
         u.panel_view = u.view * reflect(u.panel);
         // Reuse the second-bounce target in the garage, away from the gym mirrors.
@@ -1517,6 +1544,9 @@ impl Renderer {
             u.panel_view * reflect(u.back)
         };
         u.aperture = crate::scene::aperture(&self.scene.panels, u.panel, camera.eye.z);
+        if bath_window {
+            u.aperture = Vec4::new(94.36, 0.93, 99.1, 2.7);
+        }
         u.rear_aperture = crate::scene::aperture(&self.scene.panels, u.back, camera.eye.z);
         u.size.z = exposure;
         self.state.set(u);

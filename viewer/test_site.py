@@ -74,6 +74,17 @@ class SiteTests(unittest.TestCase):
                 width = 2 if name=="terrain_kulpen" else 3
                 np.testing.assert_array_equal(v[:,:width],archive[f"v{count}"][:,:width],err_msg=name)
                 np.testing.assert_array_equal(ix,archive[f"i{count}"].ravel(),err_msg=name)
+                if name.startswith("KU-inside_aspen") or name in ("KU-decks_decking_kebony","KU-envelope_granite_split"):
+                    # UVs are derived from the source quad triangulation.
+                    faces = ix.reshape(-1,6)
+                    np.testing.assert_array_equal(faces[:,[0,2]],faces[:,[3,4]])
+                    self.assertTrue(np.isfinite(v).all(),name)
+                    if name == "KU-envelope_granite_split":
+                        self.assertTrue(np.all(v[:,11]==47))
+                        self.assertTrue(np.all(abs(v[:,9:11])==1))
+                    else:
+                        self.assertTrue(np.all(v[:,11]==(46 if name.startswith("KU-decks") else 45)))
+                        self.assertTrue(np.all((v[:,9]>=0)&(v[:,9]<=v[:,10])))
                 count += 1
             self.assertEqual(count,len(archive["names"]))
 

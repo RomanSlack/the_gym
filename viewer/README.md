@@ -468,3 +468,14 @@ For direct comparison with construction/out/stage_6_ku_*.png use
 `ku_path`, `ku_pool`, `ku_north`, `ku_deck`, `ku_porch`, `ku_hot`,
 `ku_hot_view` and `ku_changing` from construction/scene.py.
 Run `terrain/.venv/bin/python viewer/test_site.py` after preparation.
+
+Kulpen lighting (v350) uses the last 2048 px square in the shadow
+atlas. Sixteen 512 px orthographic depth views of the Stage 6 opaque
+meshes approximate sky access around the porch and decks. The pond
+mirror follows the terrain grid at z = -1.418 m. Its visibility bounds
+must include the sauna and the banks. The east window and door share
+the panel capture near x = -20.55 m. The hot room uses an approximate
+line light at each bench lip. Materials 45 to 47 store face coordinates
+in the two surface channels. Run test_site.py after any re-export to
+check the split quads and the match with the original geometry.
+The generated phone study in the gallery is only a visual reference.

@@ -2603,3 +2603,94 @@
 - qa345-1024x768-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
 - qa345-1024x768-review.jpg Evaluation thumbnails of live viewer at 1024x768, in order air_river air_sauna air_lodge sauna_walk ku_path ku_pool ku_deck ku_porch ku_hot ku_changing.
 - qa345-1024x768-air_lodge.png Live viewer, Kulpen at 05:30 UTC, 1024x768.
+- v346-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v346-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v346-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v346-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v346-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v347-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v347-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v347-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v347-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v347-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v347-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v347-pond-target.png AI-generated evaluation reference based on v347-ku_pool.png. Never loaded in the viewer.
+- v348-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v348-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v348-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v348-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v348-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v348-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v349-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v349-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v349-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v349-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v349-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v349-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 960x540.
+- v350-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-ku_hot_view.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-ku_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v350-pond-study.jpg Evaluation only. Live before, AI reference and live after. Both viewer shots use the Stage 6 pond camera and the same sun.
+- v350-kulpen-comparison.jpg Evaluation only. Original Blender Stage 6 renders on left, live viewer using the same cameras at 05:30 UTC on right. Path, pool, deck, porch and hot room.
+- qa350-360x780-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-ku_hot_view.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-ku_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa350-360x780-review.jpg Evaluation thumbnails of live viewer at 360x780, in order ku_pool ku_path ku_deck ku_porch ku_hot ku_hot_view ku_changing ku_north sauna_walk air_sauna.
+- qa350-390x844-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-ku_hot_view.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-ku_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa350-390x844-review.jpg Evaluation thumbnails of live viewer at 390x844, in order ku_pool ku_path ku_deck ku_porch ku_hot ku_hot_view ku_changing ku_north sauna_walk air_sauna.
+- qa350-430x932-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-ku_hot_view.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-ku_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa350-430x932-review.jpg Evaluation thumbnails of live viewer at 430x932, in order ku_pool ku_path ku_deck ku_porch ku_hot ku_hot_view ku_changing ku_north sauna_walk air_sauna.
+- qa350-768x1024-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-ku_hot_view.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-ku_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa350-768x1024-review.jpg Evaluation thumbnails of live viewer at 768x1024, in order ku_pool ku_path ku_deck ku_porch ku_hot ku_hot_view ku_changing ku_north sauna_walk air_sauna.
+- qa350-1024x768-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-ku_hot_view.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-ku_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa350-1024x768-review.jpg Evaluation thumbnails of live viewer at 1024x768, in order ku_pool ku_path ku_deck ku_porch ku_hot ku_hot_view ku_changing ku_north sauna_walk air_sauna.
