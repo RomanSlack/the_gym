@@ -902,6 +902,16 @@ impl Renderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        // Ping-pong the eye response with the post-process history. A single
+        // fragment stores it, and the next frame meters it entirely on GPU.
+        let vision: [wgpu::Buffer; 2] = std::array::from_fn(|_| {
+            device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("gym.vision"),
+                size: 8,
+                usage: wgpu::BufferUsages::STORAGE,
+                mapped_at_creation: false,
+            })
+        });
         // Filter the same centimetre depths used by the current solver.
         // Store low and high bytes separately so linear sampling keeps
         // sub-metre ledges distinct in a channel that is metres deep.
@@ -1387,6 +1397,14 @@ impl Renderer {
                 }
                 let view = history[index].create_view(&Default::default());
                 if stage == Stage::Post {
+                    entries.push(Entry {
+                        binding: 29,
+                        resource: vision[index].as_entire_binding(),
+                    });
+                    entries.push(Entry {
+                        binding: 30,
+                        resource: vision[1 - index].as_entire_binding(),
+                    });
                     entries.push(Entry {
                         binding: 10,
                         resource: Res::TextureView(&view),

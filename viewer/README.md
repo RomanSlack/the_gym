@@ -643,10 +643,20 @@ The solar elevation at midnight here is about -4.2 degrees, so the
 sky retains twilight. Studio calibration scenes bypass the night response.
 
 The post pass samples the HDR view on a 16 by 16 grid before applying
-a luminance-dependent gain. Bright coverage reduces the lift. The meter
-has no exposure history, which makes seeking reproducible but permits
-quick changes as a bright window fills the frame. The sky and shaded
-ground shift cooler as the sun sets. The effect fades out completely at
+a luminance-dependent gain. Bright coverage reduces the lift. Two GPU buffers
+carry the response and simulation time across frames. The first frame,
+a backwards seek or a gap of at least 0.5 s initializes from the current
+image. A change of reflection plane does not invalidate the eye state.
+Exponential adaptation uses 1.72 s into darkness and 0.154 s into light
+as artistic time constants. These approximate short-term perception
+and do not model full biological dark adaptation.
+
+Dim surfaces pool detail over a nominal 0.0038 radian radius, limited
+to 0.65 to 6 pixels. Projected size controls the effect of distance.
+Dim colours approach a cooler grey, and near-threshold signals lose
+contrast. Grain varies at 24 Hz after temporal resolve, so it cannot
+accumulate in the history buffer. The sky and shaded ground shift
+cooler as the sun sets. The effect fades out completely at
 a solar elevation of about 6.9 degrees.
 
 Outdoor lights occupy 8 m tiles appended after the indoor light grid at

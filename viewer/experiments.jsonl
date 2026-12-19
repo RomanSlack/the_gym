@@ -595,3 +595,12 @@
 {"run":"site-v425","hypothesis":"Review the forest and bridge in six aspect ratios.","verdict":"Reviewed widths 360, 390, 430, 768, 1024 and 1440. Clippy, fmt, 34 Rust tests and 12 scene tests passed."}
 {"run":"site-v426","hypothesis":"Compare morning opening and mid-lap frames to v418.","verdict":"Both 1440x810 PNGs byte-identical at 05:30 UTC."}
 {"run":"site-v427","hypothesis":"Inspect lighting in motion along the full circuit.","verdict":"Keep. 136.53 s for capture and mux. All 7200 frames decoded. Largest brightness step 6.31/255 as a foreground bollard exits at 57 s."}
+{"run":"site-v428","hypothesis":"Record the original midnight return to compare adaptation in motion.","verdict":"Baseline 720 frames, last 12 seconds of the existing route."}
+{"run":"site-v429","hypothesis":"Use angular pooling and a low-light chroma response for dark details.","verdict":"Distant forest mean horizontal luma difference 2.513 to 1.702. Lamp-lit gravel 4.523 to 4.319. Keep the spatial response."}
+{"run":"site-v430","hypothesis":"Check the camera response as windows fill the frame.","verdict":"Rendered the return. Run a stronger light transition to isolate adaptation."}
+{"run":"site-v431","hypothesis":"Check the angular filter at 05:30.","verdict":"Both morning shots byte-identical to v418."}
+{"run":"site-v432","hypothesis":"Cut from eq2_racks to the fixed night8 pose for six seconds and back.","verdict":"Reject. TAA invalidation reset the response to 18.1 mean luma almost immediately."}
+{"run":"site-v433","hypothesis":"Inspect the dark forest and bridge response at varied projection scales.","verdict":"Reviewed widths 360, 390, 430, 768, 1024 and 1440."}
+{"run":"site-v434","hypothesis":"Keep exposure history valid when the mirror panel changes.","verdict":"Keep. Forest mean rose from 1.2 to 8.3 after a second, then 17.9 after six seconds. Return to the weight room settled from 166.0 to 103.4 in one second."}
+{"run":"site-v435","hypothesis":"Verify the final low-light response over the return to the bridge.","verdict":"Keep. 1080p60 clip. 400-frame midnight sweeps on the active desktop, GPU p99 4.441 ms forest and 6.776 ms walk."}
+{"run":"site-v436","hypothesis":"Verify daylight after isolating the eye state.","verdict":"Both morning shots byte-identical to v418. Format, Clippy, 34 Rust tests and 12 scene tests passed."}

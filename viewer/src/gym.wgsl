@@ -2733,6 +2733,8 @@ fn spray(col:vec3f,ray:vec3f,pool:vec3f)->vec3f {
     let tint=vec3f(0.424,0.472,0.54)*daylight()*(0.887+.49*billow);
     return mix(col,tint,opacity);
 }
+@group(0) @binding(29) var<storage,read> last_eye:vec2f;
+@group(0) @binding(30) var<storage,read_write> next_eye:vec2f;
 struct Meter {
     @builtin(position) pos:vec4f,
     @location(0) @interpolate(flat) adaptation:f32,
@@ -2750,6 +2752,16 @@ struct Meter {
             lit+=smoothstep(.008,.11,dot(rgb,vec3f(.2126,.7152,.0722)));
         }
         response*=1.-smoothstep(.03,.51,lit/256.);
+        // Simulation seconds, not frame counts. Recover more slowly after
+        // leaving the light. Initialize stills and discontinuous seeks locally.
+        let dt=cam.eye.w-last_eye.y;
+        // A zeroed buffer means no previous eye sample. Reflection plane
+        // changes invalidate TAA, but must never reset eye adaptation.
+        let prior=last_eye.x-1.;
+        if prior>=0. && dt>=0. && dt<.5 {
+            let rate=select(.58,6.5,response<prior);
+            response=mix(prior,response,1.-exp(-rate*dt));
+        }
     }
     return Meter(vec4f(p*2.-1.,0,1),response);
 }
@@ -2763,6 +2775,9 @@ fn film(col:vec3f,adaptation:f32)->vec3f {
 }
 @fragment fn fs_post(meter:Meter)->Resolve{
     let frag=meter.pos;
+    if all(frag.xy<vec2f(1.)) {
+        next_eye=vec2f(1.+meter.adaptation,cam.eye.w);
+    }
     let px=vec2i(frag.xy);
     let uv=frag.xy/cam.size.xy;
     let scene=textureLoad(color,px,0);
@@ -2808,6 +2823,33 @@ fn film(col:vec3f,adaptation:f32)->vec3f {
     }
     let lens=uv-.5;
     let exposure=cam.size.z*(1.-.38*dot(lens,lens));
+    // Resolve dim detail over a visual angle. A distant branch spans fewer
+    // samples than a nearby trunk, even at the same surface luminance.
+    let luma=vec3f(.2126,.7152,.0722);
+    let luminance=max(0.,dot(col,luma));
+    let dim=twilight()*(1.-smoothstep(.0008,.014,luminance));
+    if dim>0. && z<=5000. {
+        let projection=length(vec3f(cam.view[0].y,cam.view[1].y,cam.view[2].y));
+        let radius=clamp(.5*cam.size.y*projection*.0038,.65,6.);
+        var surround=col;
+        var weight=1.;
+        for(var j=0;j<8;j++){
+            let angle=f32(j)*2.4;
+            let offset=vec2f(cos(angle),sin(angle))*radius*sqrt((f32(j)+.5)/8.);
+            let tap=textureSampleLevel(color,linear_sampler,uv+offset/cam.size.xy,0.);
+            // Skip sky holes and downweight bright sources at silhouettes.
+            let w=select(1.,0.,all(tap==vec4f(0.)))/(1.+180.*abs(dot(tap.rgb,luma)-luminance));
+            surround+=w*tap.rgb;
+            weight+=w;
+        }
+        let pooled=mix(col,surround/weight,.68*dim);
+        let rod=dot(pooled,vec3f(.09,.68,.23));
+        let neutral=rod*vec3f(.78,.96,1.18);
+        col=mix(pooled,neutral,.64*dim);
+        // Near threshold, low contrast shapes merge with their background.
+        let threshold=1.-smoothstep(.00015,.003,rod);
+        col=mix(col,vec3f(.00038,.00046,.00056),.36*threshold*dim);
+    }
     var result=film(col*exposure,meter.adaptation);
     let prev=cam.reprojection*clip;
     let at=prev.xy/prev.w*vec2f(.5,-.5)+.5;
@@ -2847,7 +2889,14 @@ fn film(col:vec3f,adaptation:f32)->vec3f {
         let weight=mix(select(.81,.918,coverage),select(.68,.15,scene.a<0.),moving)*mix(1.,confidence,moving);
         result=mix(result,clamp(old.rgb,lo-.018,hi+.018),weight*(1.-.74*flow_change));
     }
-    return Resolve(vec4f(result,1.),vec4f(result,z));
+    // Keep threshold noise out of history and out of illuminated regions.
+    var display=result;
+    if dim>0. {
+        let phase=floor(cam.eye.w*24.);
+        let grain=hash(frag.xy+vec2f(17.,43.)*(phase%251.))-.5;
+        display=max(vec3f(0.),result+grain*.016*dim*sqrt(max(0.,dot(result,luma))));
+    }
+    return Resolve(vec4f(display,1.),vec4f(result,z));
 }
 
 // Same layout as the compute pass. Only droplets that have left the

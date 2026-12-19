@@ -1060,3 +1060,40 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - v427-midnight-X.mp4 Live midnight lap for X, H.264 at 1080p60.
 - v427-X-review.jpg X copy evaluation, one frame every 2.5 seconds.
 - v427-luma-check.jpg Evaluation of the largest frame-average brightness change, near 57 s.
+- v428-return.mp4 Live midnight return, final 12 seconds, original metering.
+- v429-night8.png Live midsummer midnight, low-light vision, lap 8s.
+- v429-night18.png Live midsummer midnight, low-light vision, lap 18s.
+- v429-night115.png Live midsummer midnight, low-light vision, lap 115s.
+- v429-night60.png Live midsummer midnight, low-light vision, lap 60s.
+- v429-night0.png Live midsummer midnight, low-light vision, lap 0s.
+- v430-return.mp4 Live midnight return, final 12 seconds, low-light adaptation.
+- v431-day0.png Live 05:30 UTC daylight regression, section 0.
+- v431-day2.png Live 05:30 UTC daylight regression, section 2.
+- v432-adapt.mp4 Evaluation cut from lit weight room to forest and back, midnight.
+- v432-adapt-review.jpg Evaluation of v432-adapt every half second.
+- v430-return-review.jpg Evaluation of v430-return every half second.
+- v428-return-review.jpg Evaluation of v428-return every half second.
+- qa433-360x780-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 360x780.
+- qa433-360x780-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 360x780.
+- qa433-360x780-review.jpg Live viewer evaluation at 360x780, lit trail and bridge.
+- qa433-390x844-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 390x844.
+- qa433-390x844-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 390x844.
+- qa433-390x844-review.jpg Live viewer evaluation at 390x844, lit trail and bridge.
+- qa433-430x932-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 430x932.
+- qa433-430x932-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 430x932.
+- qa433-430x932-review.jpg Live viewer evaluation at 430x932, lit trail and bridge.
+- qa433-768x1024-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 768x1024.
+- qa433-768x1024-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 768x1024.
+- qa433-768x1024-review.jpg Live viewer evaluation at 768x1024, lit trail and bridge.
+- qa433-1024x768-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 1024x768.
+- qa433-1024x768-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 1024x768.
+- qa433-1024x768-review.jpg Live viewer evaluation at 1024x768, lit trail and bridge.
+- qa433-1440x810-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 1440x810.
+- qa433-1440x810-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 1440x810.
+- qa433-1440x810-review.jpg Live viewer evaluation at 1440x810, lit trail and bridge.
+- v434-adapt.mp4 Evaluation cut from lit weight room to forest and back, midnight.
+- v435-return.mp4 Live midnight return, final 12 seconds, low-light adaptation.
+- v436-day0.png Live 05:30 UTC daylight regression, section 0.
+- v436-day2.png Live 05:30 UTC daylight regression, section 2.
+- v434-adapt-review.jpg Evaluation of v434-adapt every half second.
+- v435-return-review.jpg Evaluation of v435-return every half second.
