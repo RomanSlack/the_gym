@@ -1540,3 +1540,64 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa489-1440x810-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1440x810.
 - qa489-1440x810-deck1.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1440x810.
 - qa489-1440x810-review.jpg Live viewer evaluation at 1440x810, north deck and footbridge.
+- v491-deck0.png Live waterfall crossing, eased timber, deck0, 05:30 UTC, 1280x720.
+- v491-deck1.png Live waterfall crossing, eased timber, deck1, 05:30 UTC, 1280x720.
+- v491-deck2.png Live waterfall crossing, eased timber, deck2, 05:30 UTC, 1280x720.
+- v492-deck0.png Live waterfall crossing, softened edges, deck0, 05:30 UTC, 1280x720.
+- v492-deck1.png Live waterfall crossing, softened edges, deck1, 05:30 UTC, 1280x720.
+- v492-deck2.png Live waterfall crossing, softened edges, deck2, 05:30 UTC, 1280x720.
+- qa492-360x780-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 360x780.
+- qa492-360x780-deck1.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 360x780.
+- qa492-360x780-review.jpg Live viewer evaluation at 360x780, north deck and footbridge.
+- qa492-390x844-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 390x844.
+- qa492-390x844-deck1.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 390x844.
+- qa492-390x844-review.jpg Live viewer evaluation at 390x844, north deck and footbridge.
+- qa492-430x932-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 430x932.
+- qa492-430x932-deck1.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 430x932.
+- qa492-430x932-review.jpg Live viewer evaluation at 430x932, north deck and footbridge.
+- qa492-768x1024-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 768x1024.
+- qa492-768x1024-deck1.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 768x1024.
+- qa492-768x1024-review.jpg Live viewer evaluation at 768x1024, north deck and footbridge.
+- qa492-1024x768-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1024x768.
+- qa492-1024x768-deck1.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1024x768.
+- qa492-1024x768-review.jpg Live viewer evaluation at 1024x768, north deck and footbridge.
+- qa492-1440x810-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1440x810.
+- qa492-1440x810-deck1.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1440x810.
+- qa492-1440x810-review.jpg Live viewer evaluation at 1440x810, north deck and footbridge.
+- v493-timber-deck-waterfall.mp4 Live viewer, wide-deck-waterfall, 1080p60, 20 seconds at 05:30 UTC.
+- v493-timber-deck-review.jpg Evaluation sheet of the stationary live north deck clip, sampled every two seconds.
+- v494-deck0.png Live timber baseline close, deck0, 05:30 UTC, 1280x720.
+- v494-deck1.png Live timber baseline close, deck1, 05:30 UTC, 1280x720.
+- v494-deck2.png Live timber baseline close, deck2, 05:30 UTC, 1280x720.
+- v495-deck0.png Live waterfall timber study, deck0, 05:30 UTC, 1280x720.
+- v495-deck1.png Live waterfall timber study, deck1, 05:30 UTC, 1280x720.
+- v495-deck2.png Live waterfall timber study, deck2, 05:30 UTC, 1280x720.
+- v495-deck3.png Live waterfall timber study, deck3, 05:30 UTC, 1280x720.
+- v495-deck4.png Live waterfall timber study, deck4, 05:30 UTC, 1280x720.
+- v495-deck5.png Live waterfall timber study, deck5, 05:30 UTC, 1280x720.
+- v496-deck0.png Live waterfall timber study, deck0, 05:30 UTC, 1280x720.
+- v496-deck1.png Live waterfall timber study, deck1, 05:30 UTC, 1280x720.
+- v496-deck2.png Live waterfall timber study, deck2, 05:30 UTC, 1280x720.
+- v496-deck3.png Live waterfall timber study, deck3, 05:30 UTC, 1280x720.
+- v496-deck4.png Live waterfall timber study, deck4, 05:30 UTC, 1280x720.
+- v496-deck5.png Live waterfall timber study, deck5, 05:30 UTC, 1280x720.
+- qa496-360x780-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 360x780.
+- qa496-360x780-deck3.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 360x780.
+- qa496-360x780-review.jpg Live viewer evaluation at 360x780, north deck and footbridge.
+- qa496-390x844-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 390x844.
+- qa496-390x844-deck3.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 390x844.
+- qa496-390x844-review.jpg Live viewer evaluation at 390x844, north deck and footbridge.
+- qa496-430x932-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 430x932.
+- qa496-430x932-deck3.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 430x932.
+- qa496-430x932-review.jpg Live viewer evaluation at 430x932, north deck and footbridge.
+- qa496-768x1024-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 768x1024.
+- qa496-768x1024-deck3.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 768x1024.
+- qa496-768x1024-review.jpg Live viewer evaluation at 768x1024, north deck and footbridge.
+- qa496-1024x768-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1024x768.
+- qa496-1024x768-deck3.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1024x768.
+- qa496-1024x768-review.jpg Live viewer evaluation at 1024x768, north deck and footbridge.
+- qa496-1440x810-deck0.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1440x810.
+- qa496-1440x810-deck3.png Live Gym viewer, north deck and footbridge at 05:30 UTC at 1440x810.
+- qa496-1440x810-review.jpg Live viewer evaluation at 1440x810, north deck and footbridge.
+- v497-grain-deck-waterfall.mp4 Live viewer, wide-deck-waterfall, 1080p60, 20 seconds at 05:30 UTC.
+- v497-grain-deck-review.jpg Evaluation sheet of the stationary live north deck clip, sampled every two seconds.

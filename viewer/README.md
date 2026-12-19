@@ -649,7 +649,14 @@ the surveyed site or construction drawings.
   seats on the two rock shoulders and four diagonal timber braces. If the
   bank moves, check the seat coordinates in `footbridge` against the new
   terrain. The v490 north deck view uses a 20 mm lens at [-2.2, 10.38, 1.666]
-  facing [-2.43, 37.9, -3.6] at 05:30 UTC.
+  facing [-2.43, 37.9, -3.6] at 05:30 UTC. The v493 repeat uses the
+  same track. For the waterfall rails, posts and beams, material 63 reads
+  distances along and across each timber in metres from the two surface
+  channels. The top planks retain material 46 for the path light anchors.
+  Their first channel runs across the plank, the second along the grain.
+  Values above 1 m in the second channel select independent cuts for
+  the gorge. The northern deck still carries its 0.143 m plank width.
+  Check v496 views 3 to 5 for post grain, plank ends and walking boards.
 * The loop has steep pitches. The largest sampled rise over horizontal
   distance is 19.5%. The geometry tests check the joins, width, crown,
   route length and clear walk. They do not certify a buildable structure.

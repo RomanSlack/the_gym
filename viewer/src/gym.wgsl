@@ -886,6 +886,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let px=dpdx(p);
     let py=dpdy(p);
     let footprint=max(length(px),length(py));
+    let timberPlank=k==46u && i.surface.y>1.;
+    let stWood=select(i.surface.xy,i.surface.yx,timberPlank);
+    let wx=dpdx(stWood);
+    let wy=dpdy(stWood);
     let bx=dpdx(i.model_xy);
     let by=dpdy(i.model_xy);
     let stx=dpdx(i.surface.xy);
@@ -1216,6 +1220,58 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         base*=1.+pile*(.27*nap.x+.46*fibre.x);
         n=normalize(n+pile*(.19*nap.yzw+.33*fibre.yzw));
         rough=clamp(rough+.06*nap.x,.065,1.);
+    } else if k==63u || timberPlank {
+        // Saw cuts along a tapered log. Bend the fibres around branch collars.
+        let st=stWood;
+        let span=length(vec2f(wx.y,wy.y))+.045*footprint;
+        let wash=fbm(st*vec2f(.94,7.));
+        let drift=noise(st*vec2f(1.2,3.8))-.5;
+        let pitch=vec2f(.76,.187);
+        let cell=floor(st/pitch);
+        let seed=hash(cell);
+        let centre=(cell+.5+vec2f(seed-.5,hash(cell+7.)-.5)*vec2f(.53,.39))*pitch;
+        let d=st-centre;
+        let delta=vec2f(d.x*.55,d.y+.09*d.x);
+        let radius=.004+.013*hash(cell+17.);
+        let r=length(delta)/radius*(.87+.26*noise(st*46.));
+        let collar=(1.-smoothstep(1.,3.,r))*smoothstep(.46,.82,hash(cell-13.));
+        let core=collar*(1.-smoothstep(.55,1.05+span/radius,r));
+        let scuff=fbm(st*vec2f(19.,34.))-.5;
+        let t=st.y+.011*drift+.006*(wash-.5)+.0026*scuff-.64*collar*delta.y;
+        let cut=.071*sin(t*13.+.21*st.x+drift*.12);
+        let ring=length(vec2f(cut,.065+.009*drift+.013*sin(st.x*.71)));
+        let fine=1.-smoothstep(.001,.005,span);
+        let medium=1.-smoothstep(.006,.04,span);
+        let phase=ring*968.+3.*noise(vec2f(ring*96.,st.x*.64))+collar*3.;
+        let late=pow(.5+.5*cos(phase),4.)-.273;
+        let streak=noise(vec2f(st.x*2.3,t*59.))-.5;
+        let fibre=noise(vec2f(st.x*13.,t*455.))-.5;
+        let split=smoothstep(.70,.94,noise(vec2f(st.x*5.,t*321.)));
+        let wear=smoothstep(.31,.71,wash+.09*n.z+.17*streak*medium);
+        let stain=mix(vec3f(.84,.69,.54),vec3f(.98,1.06,1.19),wear);
+        let figure=(.27*streak-.42*core-.10*collar+.34*scuff)*medium;
+        base*=stain*max(.14,.93+.25*drift+figure+fine*(.33*fibre-.19*late-.49*split));
+        // Reconstruct the cross-grain direction even on sloping braces.
+        let crossGrain=wy.x*px-wx.x*py;
+        let dir=crossGrain*inverseSqrt(max(1e-22,dot(crossGrain,crossGrain)));
+        n=normalize(n+dir*sign(wx.y*wy.x-wy.y*wx.x)*
+            (.08*streak*medium+fine*(.16*fibre+.055*sin(phase)+.12*split)));
+        rough=.70+.14*wear+.10*streak*medium+.12*fibre*fine;
+        // On a cut end the length coordinate is constant. Expose growth
+        // rings in the cut plane rather than stretching fibres across it.
+        if abs(wx.x)+abs(wy.x)<.00001 {
+            let key=hash(vec2f(floor(st.x),2.));
+            let radial=length(vec2f(st.y-.04-.14*key,.155*sin(p.z*4.+key)));
+            let speck=mineral_band(p*206.,footprint,.001,.012);
+            let arcs=cos(735.*radial+2.*noise(uv*31.));
+            base=i.albedo*vec3f(.78,.73,.65)*(.85+.19*key+.16*arcs*fine+.46*speck.r);
+            rough=.89;
+        }
+        if timberPlank {
+            let edge=min(st.y,.143-st.y);
+            let bevel=(1.-smoothstep(.0005,.003+span*.47,edge))*medium;
+            base*=1.-.48*bevel;
+        }
     } else if k==1u {
         let beam=base.r>.57;
         let grain=uv*select(vec2f(8.,1.25),vec2f(1.2,8.),axis.z>.65 || beam);

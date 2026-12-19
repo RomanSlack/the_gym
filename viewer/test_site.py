@@ -64,6 +64,10 @@ class SiteTests(unittest.TestCase):
         spans = [v for k,v in landscape() if k==51 and np.any(v[:,11]==46)]
         decks = [v[v[:,11]==46] for v in spans]
         self.assertEqual(len(decks),2)
+        # Each two-metre plank samples a separate interval along the grain.
+        along = decks[1][:,10].reshape(-1,36)
+        np.testing.assert_allclose(np.ptp(along,axis=1),2.)
+        self.assertTrue((along.min(1)[1:]>along.max(1)[:-1]).all())
         gorge = spans[1]
         self.assertTrue(np.isfinite(gorge).all())
         stones = gorge[gorge[:,11]==41,0]
@@ -71,10 +75,16 @@ class SiteTests(unittest.TestCase):
         self.assertTrue(np.any((stones>-12)&(stones<-9)))
         self.assertFalse(np.any((stones>-8)&(stones<5)))
         # Both banks' diagonal braces must have outward facing top surfaces.
-        tops = gorge[gorge[:,11]==1].reshape(-1,36,12)[:,:6]
-        braces = tops[np.ptp(tops[:,:,0],axis=1)>3]
-        self.assertEqual(len(braces),4)
-        self.assertTrue((braces[:,:,5]>0).all())
+        wood = gorge[gorge[:,11]==63].reshape(-1,3,12)
+        long_faces = wood[np.ptp(wood[:,:,0],axis=1)>3]
+        # Each brace has two triangles on its broad top and two on its underside.
+        flat = long_faces[(np.abs(long_faces[:,:,5])>.85).all(axis=1)]
+        self.assertEqual(len(flat),16)
+        for brace in flat.reshape(4,4,3,12):
+            upper = brace[:,0,5]>0
+            self.assertEqual(upper.sum(),2)
+            self.assertGreater(brace[upper,:,2].mean(),brace[~upper,:,2].mean())
+        self.assertTrue((np.ptp(long_faces[:,:,9],axis=1)>3).all())
         for v,a,b in zip(decks,ends[:2],starts[1::-1]):
             boards = v.reshape(-1,36,12)[:,:6,:3]
             first = boards[:,[0,5]].mean(1)

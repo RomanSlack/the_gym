@@ -1022,6 +1022,50 @@ def footbridge(emit,p,*,gorge=False):
     normal = path_normals(p)
     rng = np.random.default_rng(16801)
     boards = []
+    distance = np.r_[0.,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
+    # Octagonal end sections. Adjacent rail segments share the same cut.
+    sides = [(k,(k+1)%8,(k+1)%8+8) for k in range(8)]
+    sides += [(a,c,a+8) for a,_,c in sides]
+    caps = [(0,k+1,k) for k in range(1,7)]+[(8,k+8,k+9) for k in range(1,7)]
+
+    def eased(box,i,j,offset,width,height,gap,rise,shade):
+        post = gap>0
+        crossbeam = width>2.
+        if post:
+            ends = box.reshape(2,4,3)
+            w,h = .7*(distance[j]-distance[i]),width
+            start,length = box[0,2],height
+        elif crossbeam:
+            ends = box[[0,4,5,1,3,7,6,2]].reshape(2,4,3)
+            w,h = height,distance[j]-distance[i]
+            start,length = distance[i],width
+        else:
+            ends = box[[0,3,7,4,1,2,6,5]].reshape(2,4,3)
+            w,h = width,height
+            start = distance[min(i,j)]
+            length = np.hypot(distance[j]-distance[i],rise)
+        radius = min(.012,.115*min(w,h))
+        u,v = radius/w,radius/h
+        a,b = np.array([(u,0),(1-u,0),(1,v),(1,1-v),(1-u,1),(u,1),(0,1-v),(0,v)]).T
+        ring = (ends[:,0:1]+a[:,None]*(ends[:,1:2]-ends[:,0:1])
+                +b[:,None]*(ends[:,3:4]-ends[:,0:1]))
+        faces = sides+caps if post or crossbeam or rise or i==0 or j==len(p)-1 else sides
+        # Keep end grain darker where it takes up moisture.
+        shade *= .73 if crossbeam else 1.
+        rgb = np.array([.119,.095,.073])*shade
+        vertices = facets(ring.reshape(-1,3),faces,rgb,63)
+        if len(faces)>len(sides):
+            vertices[3*len(sides):,6:9] *= .62
+        # Smooth only the bevel strips into the adjacent broad faces.
+        normals = vertices[:48,3:6].reshape(2,8,3,3)
+        for k in (1,3,5,7):
+            left,right = normals[0,k-1,0],normals[0,(k+1)%8,0]
+            normals[0,k] = [left,right,right]
+            normals[1,k] = [left,right,left]
+        uv = np.c_[np.repeat([start,start+length],8),np.tile(a*w+b*h,2)+offset+height*7]
+        vertices[:,9:11] = uv[np.ravel(faces)]
+        boards.append(vertices)
+
     def timber(i,j,offset,width,base,top,gap=0.,kind=1,rise=0.):
         edge = p[[i,j]].copy()
         edge += np.array([[gap],[-gap]])*(edge[1]-edge[0])
@@ -1036,8 +1080,10 @@ def footbridge(emit,p,*,gorge=False):
             l = (k+1)%4
             faces.extend([(k,l,l+4),(k,l+4,k+4)])
         rgb = np.array([.125,.091,.059] if kind in (1,46) else [.068,.066,.06])*rng.uniform(.81,1.14)
-        if gorge and kind==1 and base<-.24:
-            rgb *= .27 if top<=-.48 else .45
+        if gorge and kind==1:
+            shade = .31 if top<=-.48 else (.42 if base<-.24 else .69)
+            eased(box,i,j,offset,width,top-base,gap,rise,shade)
+            return
         if kind==0:
             rgb *= .32
         boards.append(facets(box,faces,rgb,kind))
@@ -1046,6 +1092,9 @@ def footbridge(emit,p,*,gorge=False):
         if kind==46:
             boards[-1][:,9] = np.tile([0,.143,.143,0],2)[np.ravel(faces)]
             boards[-1][:,10] = .143
+            if gorge:
+                # Store distance across the walk and offset each plank along the log.
+                boards[-1][:,10] = 2.+3*i+np.tile([0,0,2.,2.],2)[np.ravel(faces)]
     for i in range(len(p)-1):
         timber(i,i+1,0,2.,-.075,0,.023,46)
         for side in (-1,1):
