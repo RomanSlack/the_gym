@@ -698,7 +698,7 @@ pub(super) fn fern(v: &mut Vec<u8>, i: &mut Vec<u8>) {
     }
 }
 
-pub(super) fn build(v: &mut Vec<u8>, i: &mut Vec<u8>) {
+pub(super) fn build(v: &mut Vec<u8>, i: &mut Vec<u8>, lights: &mut super::path_lights::Lights) {
     let mut m = Mesh {
         base: v.len(),
         v,
@@ -716,8 +716,12 @@ pub(super) fn build(v: &mut Vec<u8>, i: &mut Vec<u8>) {
     median_bed(&mut m);
     // Shadow gap and a warm linear fitting above the recessed entry.
     for side in [-1., 1.] {
+        let strip = Vec3::new(31.98, 11.29 + side * 1.84, 2.848);
+        for offset in [-0.92, 0., 0.92] {
+            lights.add(strip + Vec3::X * offset, 4.);
+        }
         m.slab(
-            Vec3::new(31.98, 11.29 + side * 1.84, 2.848),
+            strip,
             Vec3::new(2.76, 0.028, 0.018),
             0.,
             Vec3::new(2.5, 1.44, 0.67),
@@ -912,8 +916,10 @@ pub(super) fn build(v: &mut Vec<u8>, i: &mut Vec<u8>) {
                 dark,
                 1.,
             );
+            let emitter = Vec3::new(x, y - side * 0.067, 0.636);
+            lights.add(emitter, side * 3.);
             m.slab(
-                Vec3::new(x, y - side * 0.067, 0.636),
+                emitter,
                 Vec3::new(0.119, 0.012, 0.082),
                 0.,
                 Vec3::new(2.4, 1.23, 0.43),
@@ -1066,8 +1072,8 @@ mod tests {
 
     #[test]
     fn entrance_batch_indices_are_local_and_normals_finite() {
+        check_mesh(|v, i| build(v, i, &mut Default::default()));
         for mesh in [
-            build,
             meadow::hairgrass,
             meadow::heath,
             meadow::hummocks,

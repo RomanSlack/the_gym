@@ -586,3 +586,12 @@
 {"run":"site-v416","hypothesis":"Test three bridge sightlines before turning onto the trail.","verdict":"Keep the middle view with the brink, plunge and rail."}
 {"run":"site-v417","hypothesis":"Fit the whole 3350.95 m circuit into 120 seconds with a turn-weighted camera clock and fixed 05:30 UTC sunlight.","verdict":"Keep. Peak yaw reduced from 184.4 to 129.0 deg/s. 7200 frames at 1080p60. Desktop capture plus mux 139.918 s. The X copy decoded in full. The north bank looks pale around 40 s."}
 {"run":"site-v418","hypothesis":"Check the full lap opening and halfway poses in the live viewer.","verdict":"Reviewed widths 360, 390, 430, 768, 1024 and 1440. Clippy, format, 33 Rust tests and 12 scene tests passed."}
+{"run":"site-v419","hypothesis":"Evaluate the normal exposure at local midnight.","verdict":"Reject for night. At 8 s, 98.67% of the forest frame was at or below 5/255 luma."}
+{"run":"site-v420","hypothesis":"Raise manual exposure to 20.","verdict":"Reject. Lifted the trail but 1.14% of pixels in the bridge return reached 250/255 or higher."}
+{"run":"site-v421","hypothesis":"Load path and bridge emitters with overlapping tile lists and adapt dark tones to sun height.","verdict":"Keep the lamp positions. Lit gravel and decking at all five poses."}
+{"run":"site-v422","hypothesis":"Check the same low-light gain on the approach and in the weight room.","verdict":"Reject uniform adaptation. The rack blacks turned grey."}
+{"run":"site-v423","hypothesis":"Meter HDR coverage, add entry lights and reduce gain on bright surfaces.","verdict":"Keep. Fixed the binding mismatch with explicit filtered LOD on the HDR meter. Restored gym contrast. RTX 4070 SUPER at 1080p 400 frames, run_forest p99 4.514 ms, sauna_walk p99 7.691 ms, desktop active."}
+{"run":"site-v424","hypothesis":"Compare midnight at normal exposure using the same lap poses.","verdict":"At 8 s, 15.08% at or below 5/255. At 115 s under 0.01% at or above 250/255. Keep."}
+{"run":"site-v425","hypothesis":"Review the forest and bridge in six aspect ratios.","verdict":"Reviewed widths 360, 390, 430, 768, 1024 and 1440. Clippy, fmt, 34 Rust tests and 12 scene tests passed."}
+{"run":"site-v426","hypothesis":"Compare morning opening and mid-lap frames to v418.","verdict":"Both 1440x810 PNGs byte-identical at 05:30 UTC."}
+{"run":"site-v427","hypothesis":"Inspect lighting in motion along the full circuit.","verdict":"Keep. 136.53 s for capture and mux. All 7200 frames decoded. Largest brightness step 6.31/255 as a foreground bollard exits at 57 s."}

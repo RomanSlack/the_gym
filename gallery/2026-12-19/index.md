@@ -999,3 +999,64 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa418-1440x810-trail_run.png Live Gym viewer, waterfall bridge opening at 05:30 UTC at 1440x810.
 - qa418-1440x810-run_west.png Live Gym viewer, mid-lap trail at 05:30 UTC at 1440x810.
 - qa418-1440x810-review.jpg Live viewer evaluation at 1440x810, bridge opening and mid-lap.
+- v419-night8.png Live trail at local midsummer midnight, lap time 8s.
+- v419-night18.png Live trail at local midsummer midnight, lap time 18s.
+- v419-night60.png Live trail at local midsummer midnight, lap time 60s.
+- v419-night115.png Live trail at local midsummer midnight, lap time 115s.
+- v419-night0.png Live trail at local midsummer midnight, lap time 0s.
+- v420-night8.png Live trail at local midsummer midnight, exposure 20, lap time 8s.
+- v420-night18.png Live trail at local midsummer midnight, exposure 20, lap time 18s.
+- v420-night60.png Live trail at local midsummer midnight, exposure 20, lap time 60s.
+- v420-night115.png Live trail at local midsummer midnight, exposure 20, lap time 115s.
+- v420-night0.png Live trail at local midsummer midnight, exposure 20, lap time 0s.
+- v421-night8.png Live midsummer midnight, lamp grid and twilight response, lap 8s.
+- v421-night18.png Live midsummer midnight, lamp grid and twilight response, lap 18s.
+- v421-night115.png Live midsummer midnight, lamp grid and twilight response, lap 115s.
+- v421-night60.png Live midsummer midnight, lamp grid and twilight response, lap 60s.
+- v421-night0.png Live midsummer midnight, lamp grid and twilight response, lap 0s.
+- v422-eq2_racks.png Live midsummer midnight, eq2_racks.
+- v422-sauna_walk.png Live midsummer midnight, sauna_walk.
+- v422-approach.png Live midsummer midnight, approach.
+- v422-gorge_falls.png Live midsummer midnight, gorge_falls.
+- v422-sauna_door.png Live midsummer midnight, sauna_door.
+- v422-run_forest.png Live midsummer midnight, run_forest.
+- v423-eq2_racks.png Live midsummer midnight, eq2_racks.
+- v423-sauna_walk.png Live midsummer midnight, sauna_walk.
+- v423-entry_walk.png Live midsummer midnight, entry_walk.
+- v423-approach.png Live midsummer midnight, approach.
+- v423-gorge_falls.png Live midsummer midnight, gorge_falls.
+- v423-sauna_door.png Live midsummer midnight, sauna_door.
+- v423-run_forest.png Live midsummer midnight, run_forest.
+- v424-night8.png Live midsummer midnight, lamp grid and twilight response, lap 8s.
+- v424-night18.png Live midsummer midnight, lamp grid and twilight response, lap 18s.
+- v424-night115.png Live midsummer midnight, lamp grid and twilight response, lap 115s.
+- v424-night60.png Live midsummer midnight, lamp grid and twilight response, lap 60s.
+- v424-night0.png Live midsummer midnight, lamp grid and twilight response, lap 0s.
+- v426-day0.png Live 05:30 UTC daylight regression, section 0.
+- v426-day2.png Live 05:30 UTC daylight regression, section 2.
+- qa425-360x780-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 360x780.
+- qa425-360x780-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 360x780.
+- qa425-360x780-review.jpg Live viewer evaluation at 360x780, lit trail and bridge.
+- qa425-390x844-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 390x844.
+- qa425-390x844-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 390x844.
+- qa425-390x844-review.jpg Live viewer evaluation at 390x844, lit trail and bridge.
+- qa425-430x932-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 430x932.
+- qa425-430x932-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 430x932.
+- qa425-430x932-review.jpg Live viewer evaluation at 430x932, lit trail and bridge.
+- qa425-768x1024-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 768x1024.
+- qa425-768x1024-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 768x1024.
+- qa425-768x1024-review.jpg Live viewer evaluation at 768x1024, lit trail and bridge.
+- qa425-1024x768-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 1024x768.
+- qa425-1024x768-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 1024x768.
+- qa425-1024x768-review.jpg Live viewer evaluation at 1024x768, lit trail and bridge.
+- qa425-1440x810-trail_run.png Live Gym viewer, trail and bridge at 22:00 UTC at 1440x810.
+- qa425-1440x810-run_west.png Live Gym viewer, trail and bridge at 22:00 UTC at 1440x810.
+- qa425-1440x810-review.jpg Live viewer evaluation at 1440x810, lit trail and bridge.
+- v427-lap-0.mp4 Live viewer, full trail lap section 1 of 4, 22:00 UTC, 1080p60.
+- v427-lap-1.mp4 Live viewer, full trail lap section 2 of 4, 22:00 UTC, 1080p60.
+- v427-lap-2.mp4 Live viewer, full trail lap section 3 of 4, 22:00 UTC, 1080p60.
+- v427-lap-3.mp4 Live viewer, full trail lap section 4 of 4, 22:00 UTC, 1080p60.
+- v427-midnight.mp4 Full 3.35 km live trail lap from the waterfall bridge, 22:00 UTC, 1080p60, 120 seconds. Capture and join took 136.53 s.
+- v427-midnight-X.mp4 Live midnight lap for X, H.264 at 1080p60.
+- v427-X-review.jpg X copy evaluation, one frame every 2.5 seconds.
+- v427-luma-check.jpg Evaluation of the largest frame-average brightness change, near 57 s.

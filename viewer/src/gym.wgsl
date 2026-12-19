@@ -291,6 +291,9 @@ fn lamp_shadow(id:u32,p:vec3f,n:vec3f,soft:bool)->f32 {
 }
 @vertex fn vs_mirror(v:Vertex)->Varying{return local(v,cam.mirror,false);}
 @vertex fn vs_scene(v:Vertex)->Varying{return local(v,cam.view,false);}
+fn twilight()->f32 {
+    return select(0.,1.-smoothstep(-.07,.12,cam.sun.z),cam.plane.z>0.);
+}
 fn daylight()->f32{return smoothstep(-.10,.25,cam.sun.z);}
 // Match diffuse daylight and electric light in the same linear space.
 fn daylight_gain()->f32 {
@@ -341,7 +344,11 @@ fn sky(d:vec3f)->vec3f{
     let above=fbm(q*2.7+cam.sun.xy*.19+warp*.5);
     let lighting=fbm(q*1.1+cam.sun.xy*.26+wisps*.25)+.42*(fray-.5)+.5*(.5-above);
     let cotton=mix(vec3f(.48,.58,0.80978),vec3f(1.52873,1.41,1.59),smoothstep(.35,.67,lighting+.21*(wisps-.5)));
-    return (.012+daylight())*(mix(clear*vec3f(.83,.93,1.23),cotton,cover)+beam*(1.-.939*cover));
+    let dusk=mix(vec3f(.066,.142,.32),vec3f(.59,.71,.88)+vec3f(.76,.23,.045)*pow(a,6.),horizon);
+    let clouds=dusk*(.34+.44*lighting)+vec3f(.046,.056,.08);
+    let night=mix(dusk,clouds,cover)*(.003+daylight());
+    let day=(.012+daylight())*(mix(clear*vec3f(.83,.93,1.23),cotton,cover)+beam*(1.-.939*cover));
+    return mix(day,night,twilight());
 }
 @group(0) @binding(16) var horizon:texture_depth_2d;
 @group(0) @binding(17) var skylight:texture_2d<f32>;
@@ -530,6 +537,34 @@ struct Fixture {
 }
 @group(0) @binding(7) var<storage,read> fixtures:array<Fixture>;
 @group(0) @binding(8) var<storage,read> grid:array<u32>;
+
+// Packed outdoor lists follow the indoor 4 x 40 x 40 x 16 light indices.
+fn path_light(p:vec3f,n:vec3f)->vec3f {
+    let start=102400u;
+    if twilight()<=0. || arrayLength(&grid)<=start {return vec3f(0.);}
+    let origin=bitcast<vec2i>(vec2u(grid[start],grid[start+1u]));
+    let size=vec2i(i32(grid[start+2u]),i32(grid[start+3u]));
+    let cell=vec2i(floor(p.xy/8.))-origin;
+    if any(cell<vec2i(0)) || any(cell>=size) {return vec3f(0.);}
+    let addr=start+4u+u32(cell.y*size.x+cell.x);
+    var sum=0.;
+    for(var j=grid[addr];j<grid[addr+1u];j+=4u){
+        let lamp=bitcast<vec4f>(vec4u(grid[j],grid[j+1u],grid[j+2u],grid[j+3u]));
+        let d=lamp.xyz-p;
+        let r2=dot(d,d);
+        if r2>=36. || d.z< -.06 {continue;}
+        let l=d*inverseSqrt(r2+.025);
+        // Recessed walk lights face east. Rail fittings only shine down.
+        var beam=smoothstep(-.035,.16,l.z);
+        if lamp.w==1. {beam*=smoothstep(.0,.48,-l.x);}
+        if abs(lamp.w)==3. {beam*=smoothstep(.0,.52,l.y*sign(lamp.w));}
+        if lamp.w==4. {beam*=1.6*smoothstep(.26,.82,l.z)*smoothstep(-.05,.3,p.z);}
+        if lamp.w==2. {beam*=.36*smoothstep(.42,.81,l.z)*(1.-smoothstep(1.08,1.35,d.z));}
+        let facing=max(0.,dot(n,l));
+        sum+=beam*(.055+.945*facing)*(1.-smoothstep(10.,36.,r2))/(.29+r2);
+    }
+    return vec3f(.88,.456,.19)*sum*twilight();
+}
 
 fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->vec3f{
     let cell=vec2i(floor((p.xy+vec2f(40.,44.))*.5));
@@ -754,7 +789,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let tint=mix(vec3f(.55,.59,.53),vec3f(1.08,.68,.89),straw);
         let sky=openness(p,vec3f(0.,0.,1.));
         let sun=visibility(p,vec3f(0.,0.,1.))*daylight()*transmission(p);
-        let light=vec3f(.35,.43,.52)*daylight()*(.23+.77*sky)
+        let light=path_light(p,normalize(n+vec3f(0.,0.,1.12)))+vec3f(.35,.43,.52)*daylight()*(.23+.77*sky)
             +light_color()*sun*(.21+.94*abs(dot(n,cam.sun.xyz)));
         if k==48u {
             let rib=1.-smoothstep(.015,.096+uv_span,abs(i.surface.x));
@@ -1628,7 +1663,9 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let cloud_fill=mix(vec3f(.89,.994,1.15),vec3f(.46,.67,1.),solar);
     let sky_fill=cloud_fill*up*access;
     let ground_fill=vec3f(.18,.175,.15)*(1.-up)*(.17+.83*access);
-    let outside=((sky_fill+ground_fill)*(.02+.71*daylight())+indirect)*daylight_gain();
+    let dusk_fill=mix(vec3f(1.),vec3f(.56,.72,1.),twilight());
+    let outside=((sky_fill+ground_fill)*(.02+.71*daylight())+indirect)*daylight_gain()*dusk_fill
+        +path_light(p,n);
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     var ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
@@ -2696,12 +2733,36 @@ fn spray(col:vec3f,ray:vec3f,pool:vec3f)->vec3f {
     let tint=vec3f(0.424,0.472,0.54)*daylight()*(0.887+.49*billow);
     return mix(col,tint,opacity);
 }
-fn film(col:vec3f)->vec3f {
-    let x=max(vec3f(0),col);
+struct Meter {
+    @builtin(position) pos:vec4f,
+    @location(0) @interpolate(flat) adaptation:f32,
+}
+// Meter the linear HDR image once per fullscreen triangle vertex. Count
+// bright coverage so a tiny filament cannot push the forest into black.
+@vertex fn vs_meter(@builtin(vertex_index) id:u32)->Meter {
+    let p=vec2f(f32((id<<1u)&2u),f32(id&2u));
+    var response=twilight();
+    if response>0. {
+        var lit=0.;
+        for(var j=0;j<256;j++){
+            let at=(vec2f(f32(j%16),f32(j/16))+.5)/16.;
+            let rgb=textureSampleLevel(color,linear_sampler,at,0.).rgb;
+            lit+=smoothstep(.008,.11,dot(rgb,vec3f(.2126,.7152,.0722)));
+        }
+        response*=1.-smoothstep(.03,.51,lit/256.);
+    }
+    return Meter(vec4f(p*2.-1.,0,1),response);
+}
+fn film(col:vec3f,adaptation:f32)->vec3f {
+    // Adapt to low skylight without multiplying bright electric sources.
+    let lum=max(0.,dot(col,vec3f(.2126,.7152,.0722)));
+    let gain=1.+adaptation*23./(1.+lum*88.);
+    let x=max(vec3f(0),col*gain);
     let y=saturate(x*(2.51*x+.06)/(x*(2.43*x+.59)+.14));
     return mix(y,vec3f(dot(y,vec3f(.2126,.7152,.0722))),.09);
 }
-@fragment fn fs_post(@builtin(position) frag:vec4f)->Resolve{
+@fragment fn fs_post(meter:Meter)->Resolve{
+    let frag=meter.pos;
     let px=vec2i(frag.xy);
     let uv=frag.xy/cam.size.xy;
     let scene=textureLoad(color,px,0);
@@ -2747,7 +2808,7 @@ fn film(col:vec3f)->vec3f {
     }
     let lens=uv-.5;
     let exposure=cam.size.z*(1.-.38*dot(lens,lens));
-    var result=film(col*exposure);
+    var result=film(col*exposure,meter.adaptation);
     let prev=cam.reprojection*clip;
     let at=prev.xy/prev.w*vec2f(.5,-.5)+.5;
     if cam.size.w>0. && prev.w>0. && all(abs(at-.5)<vec2f(.5)) {
@@ -2761,7 +2822,7 @@ fn film(col:vec3f)->vec3f {
         for(var j=0;j<9;j++){
             let offset=vec2i(j%3-1,j/3-1);
             let tap=textureLoad(color,px+offset,0);
-            let sample=film(tap.rgb*exposure);
+            let sample=film(tap.rgb*exposure,meter.adaptation);
             lo=min(lo,sample);
             hi=max(hi,sample);
             let kernel=select(1.,2.,offset.x==0)*select(1.,2.,offset.y==0);
@@ -2777,7 +2838,7 @@ fn film(col:vec3f)->vec3f {
         if coverage && gaps>0. && flow_change<.01 {
             var hole=result;
             if z<=5000. {
-                hole=film(sky(normalize(world.xyz-world.w*cam.eye.xyz))*exposure);
+                hole=film(sky(normalize(world.xyz-world.w*cam.eye.xyz))*exposure,meter.adaptation);
             }
             hi=max(hi,hole);
             let integrated=(shoots.rgb+gaps*hole)/(shoots.w+gaps);

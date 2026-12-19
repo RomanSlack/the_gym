@@ -633,3 +633,28 @@ h264_nvenc. Omit that flag for the existing software encoder.
 For export timing, time each viewer invocation inside the GPU lock, then
 add the final stream copy. This includes scene startup, warmup, rendering,
 readback and encoding. It excludes compilation, track generation and queues.
+
+### Night lighting
+
+Run the live scene at 22:00 UTC for local midnight on June 21. Keep the
+default exposure of 0.68. Use run_forest, sauna_walk, entry_walk,
+gorge_falls and eq2_racks to check mixed outdoor and indoor views.
+The solar elevation at midnight here is about -4.2 degrees, so the
+sky retains twilight. Studio calibration scenes bypass the night response.
+
+The post pass samples the HDR view on a 16 by 16 grid before applying
+a luminance-dependent gain. Bright coverage reduces the lift. The meter
+has no exposure history, which makes seeking reproducible but permits
+quick changes as a bright window fills the frame. The sky and shaded
+ground shift cooler as the sun sets. The effect fades out completely at
+a solar elevation of about 6.9 degrees.
+
+Outdoor lights occupy 8 m tiles appended after the indoor light grid at
+load time. The 6 m cutoff and one-tile overlap keep contributions
+continuous across boundaries. The cached loop bollards and sauna boxes
+supply emitter positions. Hidden deck lights follow alternating railing
+posts every 14 planks. The entrance strips and directional posts share
+coordinates with the generated fittings. Keep the vertex layout in
+site.py and scene/path_lights.rs in sync when changing the box or deck
+generators. These lamps have analytic shields, attenuation and surface
+response. They do not have individual occlusion maps or indirect bounce.

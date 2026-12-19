@@ -1,4 +1,5 @@
 mod arrival;
+mod path_lights;
 mod rim;
 use crate::falls::{HEIGHT, WIDTH};
 use glam::{DMat3, Mat4, Vec2, Vec3, Vec4, Vec4Swizzles};
@@ -1246,6 +1247,7 @@ impl Scene {
         let mut indices = Vec::new();
         let mut batches = Vec::new();
         let mut rim = Rim::default();
+        let mut path_lights = path_lights::Lights::default();
         let mut count = 0;
         let mut triangles = 0;
         for (name, placements) in data["models"].as_object().unwrap() {
@@ -1264,6 +1266,9 @@ impl Scene {
                 let base = (verts.len() / 48) as i32;
                 let start = (indices.len() / 4) as u32;
                 verts.extend_from_slice(take(&mut buf, nv as usize * 48));
+                if name == "landscape.bin" && matches!(kind, 41 | 51) {
+                    path_lights.collect(&verts[base as usize * 48..], kind);
+                }
                 if name == "landscape.bin" && kind == 4 {
                     for (lip, &origin) in lips.iter_mut().zip(&origins) {
                         for v in verts[base as usize * 48..].chunks_exact(48) {
@@ -1647,7 +1652,7 @@ impl Scene {
         if data["models"].get("landscape.bin").is_some() {
             let base = (verts.len() / 48) as i32;
             let start = (indices.len() / 4) as u32;
-            arrival::build(&mut verts, &mut indices);
+            arrival::build(&mut verts, &mut indices, &mut path_lights);
             let end = (indices.len() / 4) as u32;
             triangles += (end - start) as usize / 3;
             count += 1;
@@ -1744,6 +1749,8 @@ impl Scene {
                 )
                 .create_view(&Default::default())
         };
+        let mut cells = fs::read(root.join("cells.bin")).unwrap();
+        path_lights.append(&mut cells);
         let lights = fs::read(root.join("lights.bin")).unwrap();
         let downlights = lights
             .chunks_exact(64)
@@ -1815,10 +1822,7 @@ impl Scene {
                 wgpu::TextureFormat::Rgba8UnormSrgb,
             ),
             lights: upload(&lights, wgpu::BufferUsages::STORAGE),
-            cells: upload(
-                &fs::read(root.join("cells.bin")).unwrap(),
-                wgpu::BufferUsages::STORAGE,
-            ),
+            cells: upload(&cells, wgpu::BufferUsages::STORAGE),
             vertices,
             indices,
             batches,

@@ -1056,7 +1056,7 @@ impl Renderer {
             (Stage::Lip, "vs_river", Some("fs_water")),
             (Stage::Spray, "vs_spray", Some("fs_spray")),
             (Stage::Glass, "vs_scene", Some("fs_glass")),
-            (Stage::Post, "vs_screen", Some("fs_post")),
+            (Stage::Post, "vs_meter", Some("fs_post")),
         ] {
             if (stage == Stage::Spray && fluid.parcels.is_none())
                 || (stage == Stage::Panel && !capture)
