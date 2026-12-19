@@ -38,7 +38,107 @@ pub(super) fn crest(x: f32, z: f32, side: f32) -> f32 {
     z + 0.16 + (2.02 - z) * t * t * (3. - 2. * t)
 }
 
+// The backing remains visible deep inside the joints. Limit projection
+// to 29.5 mm so the continuous kerb light stays clear of the split faces.
+fn facing(m: &mut Mesh<'_>, side: f32) {
+    let head = side == 0.;
+    let normal = if head { Vec3::X } else { -side * Vec3::Y };
+    let mut key = if head {
+        371
+    } else if side > 0. {
+        905u32
+    } else {
+        124
+    };
+    let mut rand = || {
+        key = key.wrapping_mul(1664525).wrapping_add(1013904223);
+        (key >> 8) as f32 / 16777216.
+    };
+    let mut z = if head { -1.58 } else { FLOOR };
+    let end = if head {
+        3.75
+    } else if side > 0. {
+        123.
+    } else {
+        126.
+    };
+    while z < 1.96 {
+        let mut high = z + 0.105 + 0.185 * rand();
+        if high > 1.88 {
+            high = 1.98;
+        }
+        let mut a = if head { -5.75 } else { 60. };
+        while a < end {
+            let stop = if head {
+                end
+            } else if a < 75. {
+                75.
+            } else if a < 77. {
+                77.
+            } else if a < 100. {
+                100.
+            } else {
+                end
+            };
+            let mut b = a + 0.36 + rand() * 1.14;
+            if b > stop - 0.23 {
+                b = stop;
+            }
+            let point = |x: f32, h: f32| {
+                if head {
+                    return Vec3::new(78.75, x, h);
+                }
+                let (y, floor) = ramp(x);
+                Vec3::new(x, y + side * 2.97, h.min(crest(x, floor, side)))
+            };
+            let left = a;
+            a = b;
+            if !head && high < ramp(left).1 {
+                continue;
+            }
+            let back = [
+                point(left, z),
+                point(b, z),
+                point(b, high),
+                point(left, high),
+            ];
+            if back[2].z.min(back[3].z) < z + 0.045 {
+                continue;
+            }
+            let tint = STONE * (0.59 + 0.205 * rand());
+            let depth = 0.007 + 0.009 * rand();
+            let front: [Vec3; 4] = std::array::from_fn(|j| {
+                let dx = if j == 0 || j == 3 { 1. } else { -1. };
+                let dz = if j < 2 { 1. } else { -1. };
+                point(
+                    back[j][if head { 1 } else { 0 }] + dx * (0.003 + 0.011 * rand()),
+                    back[j].z + dz * (0.002 + 0.007 * rand()),
+                ) + normal * (depth + 0.007 * rand())
+            });
+            // A shallow fractured ridge breaks up long highlights along the bed.
+            let mid: [Vec3; 4] = std::array::from_fn(|j| {
+                let bend = if j % 2 == 0 { Vec3::Z } else { Vec3::ZERO };
+                front[j].lerp(front[(j + 1) % 4], 0.32 + 0.36 * rand())
+                    + normal * (0.009 * rand() - 0.004)
+                    + bend * (0.009 * rand() - 0.0045)
+            });
+            let centre = mid[0].lerp(mid[2], 0.28 + 0.44 * rand()) + normal * 0.002;
+            for j in 0..4 {
+                let k = (j + 1) % 4;
+                m.face([front[j], mid[j], centre, mid[(j + 3) % 4]], tint, 35.);
+                let root = (back[j] + back[k]) * 0.5;
+                m.face([back[j], root, mid[j], front[j]], tint * 0.81, 35.);
+                m.face([root, back[k], front[k], mid[j]], tint * 0.81, 35.);
+            }
+        }
+        z = high;
+    }
+}
+
 pub(super) fn build(m: &mut Mesh<'_>) {
+    for side in [-1., 0., 1.] {
+        facing(m, side);
+    }
     for j in 0..136 {
         let x = 60. + j as f32 * 0.5;
         let (a, h) = ramp(x);
@@ -61,7 +161,7 @@ pub(super) fn build(m: &mut Mesh<'_>) {
             let cap = e * 0.31;
             m.face(
                 [u - 0.13 * Vec3::Z, v - 0.13 * Vec3::Z, next, top],
-                STONE,
+                STONE * 0.23,
                 35.,
             );
             m.face([top, next, next + cap, top + cap], STONE * 0.58, 30.);
@@ -111,7 +211,7 @@ pub(super) fn build(m: &mut Mesh<'_>) {
         Vec3::new(78., -1., 1.98),
         Vec3::new(1.5, 9.5, 3.56),
         0.,
-        STONE,
+        STONE * 0.23,
         35.,
     );
     m.slab(
@@ -422,6 +522,35 @@ fn hall(m: &mut Mesh<'_>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn facing_clears_the_light_rail() {
+        let mut v = Vec::new();
+        let mut i = Vec::new();
+        for side in [-1., 0., 1.] {
+            v.clear();
+            i.clear();
+            facing(
+                &mut Mesh {
+                    v: &mut v,
+                    i: &mut i,
+                    base: 0,
+                },
+                side,
+            );
+            assert!(!i.is_empty());
+            for vertex in v.chunks_exact(48) {
+                let data: [f32; 12] = bytemuck::pod_read_unaligned(vertex);
+                assert!(data.iter().all(|x| x.is_finite()));
+                let depth = if side == 0. {
+                    data[0] - 78.75
+                } else {
+                    2.97 - side * (data[1] - ramp(data[0]).0)
+                };
+                assert!((-0.00001..0.03).contains(&depth));
+            }
+        }
+    }
 
     #[test]
     fn slab_and_ramp_meet_both_road_datums() {

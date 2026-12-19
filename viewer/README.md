@@ -378,3 +378,9 @@ bases and granite stops. The garage uses the existing second-bounce target
 for a filtered reflection at the E2 floor elevation. The reflection uses
 simplified shading and omits the outdoor landscape. The route has not been
 checked for vehicle swept paths, accessibility or construction compliance.
+
+The E2 ramp and portal have individual slate faces over a recessed backing.
+The mesh sets the course heights, edge breaks and joint depth. Material 35
+adds footprint-filtered mineral detail without drawing a second joint grid.
+The clearance test limits projection to under 30 mm at the light rail.
+The v289 mesh adds 70,920 pre-cull triangles and about 7 MiB to v286.

@@ -928,18 +928,18 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         n=normalize(n+.21*grit.gba+.14*stone.gba);
         rough=.78-.19*tyre;
     } else if k==35u {
-        let along=select(p.x,p.y,abs(n.x)>.6);
-        let row=floor(p.z/.37);
-        let st=vec2f(along+hash(vec2f(row,1.)),p.z)/vec2f(.84+.59*hash(vec2f(row,3.)),.37);
-        let joint=min(fract(st),1.-fract(st))*vec2f(1.08,.37);
-        let seam=smoothstep(.002,.014+footprint,min(joint.x,joint.y));
-        let split=stone(p*vec3f(4.,4.,13.));
-        let chip=mineral_band(p*70.,footprint,.004,.038);
-        base*=max(.23,.56+.32*hash(floor(st))+.57*split.r+.74*chip.r)*(.44+.56*seam);
-        n=normalize(n+.39*(split.gba-.5)+.45*chip.gba);
-        let stain=fbm(vec2f(along*2.1,p.z*.34));
-        base*=.69+.42*stain;
-        rough=.72+.21*stain;
+        // Split slate. Bedding follows the long edge, with shallow steps
+        // where the face breaks along a different mineral layer.
+        let bed=stone(p*vec3f(2.,2.,7.));
+        let q=p*vec3f(9.,9.,26.)+2.4*bed.rgb;
+        let rift=mineral_band(q,footprint,.01,.072);
+        let flake=mineral_band(p*vec3f(54.,54.,86.)+1.3*rift.rgb,footprint,.004,.031);
+        let grit=mineral_band(p*218.,footprint,.001,.012);
+        let layer=smoothstep(.06,.14,rift.r+.38*flake.r);
+        base*=max(.32,.97+.29*(bed.r-.5)+.09*layer+.24*rift.r+.6*flake.r+1.2*grit.r);
+        let slope=.26*rift.gba+.52*flake.gba+.59*grit.gba;
+        n=normalize(n+slope-n*dot(n,slope));
+        rough=.78-.14*layer+.13*flake.r;
     } else if k==31u {
         let fault=stone(p*vec3f(9.,9.,21.));
         let chip=mineral_band(p*70.,footprint,.004,.028);
