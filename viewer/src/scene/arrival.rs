@@ -180,7 +180,11 @@ pub(super) fn borders(
             Vec3::from_array(bytemuck::pod_read_unaligned(&ground[off..off + 12]))
         });
         let mid = (a + b + c) / 3.;
-        if !(31.0..148.).contains(&mid.x) || !(-9.0..26.).contains(&mid.y) {
+        let garden = (31.0..148.).contains(&mid.x) && (-9.0..26.).contains(&mid.y);
+        // The cached understory ends at x=125. Continue across its seam,
+        // using the terrain's woodland mask to exclude clearings and paths.
+        let forest = (118.0..169.).contains(&mid.x) && (-35.0..63.).contains(&mid.y);
+        if !garden && !forest {
             continue;
         }
         let mut key =
@@ -190,6 +194,65 @@ pub(super) fn borders(
             (key >> 8) as f32 / 16777216.
         };
         let area = (b - a).cross(c - a).z.abs() * 0.5;
+        if forest && (!garden || mid.y > 22. && mid.x > 123.) {
+            let wooded = ids.iter().all(|&id| {
+                let j = id as usize * 48;
+                bytemuck::pod_read_unaligned::<f32>(&ground[j + 40..j + 44]) > 0.45
+            });
+            if !wooded || area < 0.001 {
+                continue;
+            }
+            let normal = (b - a).cross(c - a).normalize();
+            if normal.z < 0.75 {
+                continue;
+            }
+            let tilt = Quat::from_rotation_arc(Vec3::Z, normal);
+            for _ in 0..(area * 5. + sample()) as usize {
+                let p = a.lerp(b, sample()).lerp(c, 1. - sample().sqrt());
+                if paved(p) {
+                    continue;
+                }
+                let patch = 0.5
+                    + 0.27 * (p.x * 1.7 + p.y * 0.6).sin()
+                    + 0.23 * (p.y * 2.8 - p.x * 0.4).cos();
+                let edge = ((p.x - 118.) / 7.).clamp(0., 1.)
+                    * ((169. - p.x) / 13.).min(1.)
+                    * ((63. - p.y) / 12.).min(1.)
+                    * ((p.y + 35.) / 10.).min(1.);
+                if sample() > edge * (0.24 + 1.38 * patch) {
+                    continue;
+                }
+                let angle = Quat::from_rotation_z(sample() * std::f32::consts::TAU);
+                let size = 0.57 + sample() * 0.92;
+                let species = sample();
+                if species < 0.48 {
+                    let m = Mat4::from_scale_rotation_translation(
+                        Vec3::new(size, 1.63 - size * 0.54, size),
+                        tilt * angle,
+                        p - normal * 0.004,
+                    );
+                    meadow
+                        .litter
+                        .push(instance(m, Vec3::ZERO, Vec3::splat(0.36)));
+                }
+                let (batch, scale, radius) = if species < 0.31 {
+                    (&mut meadow.hummocks, size * 1.17, 0.38)
+                } else if species < 0.41 {
+                    (&mut *ferns, size * 0.63, 0.56)
+                } else if species < 0.55 {
+                    (&mut meadow.cover, size * 1.33, 0.32)
+                } else {
+                    (&mut *grass, size * (0.86 + patch), 0.34)
+                };
+                let m = Mat4::from_scale_rotation_translation(
+                    Vec3::new(scale, scale * (0.67 + species * 0.53), scale),
+                    tilt * angle,
+                    p - normal * 0.012,
+                );
+                batch.push(instance(m, Vec3::ZERO, Vec3::splat(radius)));
+            }
+            continue;
+        }
         for _ in 0..(area * 18. + sample()) as usize {
             let p = a.lerp(b, sample()).lerp(c, 1. - sample().sqrt());
             if paved(p)
@@ -618,11 +681,17 @@ pub(super) fn fern(v: &mut Vec<u8>, i: &mut Vec<u8>) {
                 let leaf =
                     w * (side * s + dir * 0.43 + Vec3::Z * (0.13 * (k as f32 + a).sin() - 0.14));
                 let wide = dir * w * 0.105;
-                let mid = start + leaf * 0.38 + Vec3::Z * 0.009;
-                mesh.face(
-                    [start, mid - wide, start + leaf, mid + wide],
-                    tint * (0.54 + 0.62 * t + 0.09 * s),
-                    3.,
+                super::rim::blades::<2>(
+                    mesh.v,
+                    mesh.i,
+                    mesh.base,
+                    [super::rim::Blade {
+                        origin: start,
+                        axis: leaf,
+                        across: wide,
+                        colour: tint * (0.66 + 0.68 * t + 0.09 * s),
+                        phase: a + k as f32 + s,
+                    }],
                 );
             }
         }
@@ -962,8 +1031,49 @@ mod tests {
     }
 
     #[test]
+    fn woodland_continues_past_cached_grass_without_planting_clearings() {
+        // A sloping patch crossing the old export edge.
+        let mut patch = [[0f32; 12]; 4];
+        for (v, (x, y)) in
+            patch
+                .iter_mut()
+                .zip([(124., 29.), (130., 29.), (124., 32.), (130., 32.)])
+        {
+            v[..3].copy_from_slice(&[x, y, 2. + 0.2 * (x - 124.)]);
+        }
+        for mask in [0., 1.] {
+            for v in &mut patch {
+                v[10] = mask;
+            }
+            let mut grass = vec![];
+            let mut floor = Meadow::default();
+            borders(
+                bytemuck::cast_slice(&patch),
+                bytemuck::cast_slice(&[0u32, 1, 2, 2, 1, 3]),
+                &mut grass,
+                &mut vec![],
+                &mut vec![],
+                &mut floor,
+            );
+            assert_eq!(grass.is_empty(), mask == 0.);
+            assert_eq!(floor.hummocks.is_empty(), mask == 0.);
+            for (m, _, _) in grass.iter().chain(&floor.hummocks) {
+                let p = m.w_axis;
+                assert!((p.z - 2. - 0.2 * (p.x - 124.) + 0.012).abs() < 0.001);
+            }
+        }
+    }
+
+    #[test]
     fn entrance_batch_indices_are_local_and_normals_finite() {
-        for mesh in [build, meadow::hairgrass, meadow::heath, fern] {
+        for mesh in [
+            build,
+            meadow::hairgrass,
+            meadow::heath,
+            meadow::hummocks,
+            meadow::litter,
+            fern,
+        ] {
             check_mesh(mesh);
         }
     }

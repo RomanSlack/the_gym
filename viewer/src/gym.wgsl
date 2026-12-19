@@ -103,6 +103,9 @@ fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
             p+=near*(dir*flutter-axis*(slope*(dot(radial,dir)+bend/3.)-.58*flutter));
         }
     }
+    if !cached && (k==38u || k==39u) {
+        p=mix(p,v.origin.xyz,smoothstep(19.,32.,distance(cam.eye.xyz,v.origin.xyz)));
+    }
     if !cached && (k==3u || k==10u || k==29u) {
         let t=cam.eye.w;
         let wind=sin(p.x*.33+p.y*.2-t*1.6)+.46*sin(p.y*.86+p.z*2.-t*3.5);
@@ -544,11 +547,15 @@ fn leaf_fall(road:vec3f,p:vec2f,edge:f32,dx:vec2f,dy:vec2f)->vec3f {
     let span=.5*(abs(vec2f(dot(axis,dx),dot(crosswise,dx)))+abs(vec2f(dot(axis,dy),dot(crosswise,dy))));
     let size=reach*vec2f(1.,.58);
     let uv=q/max(size,span);
-    let d=length(uv*vec2f(1.,1.+.31*uv.x));
     let filter_width=clamp(length(span/size),.025,1.);
+    let fine=1.-smoothstep(.04,.36,filter_width);
+    let bite=.18*(noise(uv*6.+key)-.5)*fine;
+    let d=length(uv*vec2f(1.,1.+.31*uv.x+.35*uv.x*uv.x))+bite;
     let coverage=min(vec2f(1.),size/max(span,vec2f(.00001)));
     let mask=(1.-smoothstep(1.-filter_width,1.+filter_width,d))*coverage.x*coverage.y;
-    let colour=mix(vec3f(.115,.054,.021),vec3f(.46,.284,.097),hash(cell+5.1));
+    let rib=1.-smoothstep(.013,.063+span.y/size.y,abs(uv.y));
+    let colour=mix(vec3f(.078,.029,.01),vec3f(.37,.196,.061),hash(cell+5.1))
+        *(1.+fine*(.34*rib+.59*(noise(uv*4.+key)-.5)));
     return mix(road,colour*select(.69,1.,q.y>0.),mask);
 }
 
@@ -967,7 +974,18 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let stone=mineral_band(p*38.,footprint,.009,.065);
         let center=select(-1.+.16*max(0.,p.x-75.),3.+min(28.,p.x-100.)*5./28.,p.x>=100.);
         let tyre=exp(-4.*pow(abs(abs(p.y-center)-1.24),2.));
-        base*=max(.28,1.+.56*stone.r+1.67*grit.r-.17*tyre+.21*(fbm(p.xy*1.8)-.5));
+        // The drain at the portal separates the asphalt from the poured ramp.
+        if p.x<79.2 {
+            let pour=fbm(p.xy*1.37);
+            let broom=mineral_band(p*vec3f(195.,14.,32.),footprint,.002,.011);
+            let joint=abs(fract((p.x-60.)/4.8+.5)-.5)*4.8;
+            let seam=1.-smoothstep(.002,.004+footprint,joint);
+            let wear=1.-.17*tyre-.51*seam*(1.-smoothstep(.01,.065,footprint));
+            base=vec3f(.162,.161,.155)*wear*(1.-.68*exp(-3.2*max(0.,2.9-abs(p.y-center))))*(.87+.26*pour+.45*stone.r+.69*grit.r+.47*broom.r);
+            n=normalize(n+.29*broom.gba);
+        } else {
+            base*=max(.28,1.+.56*stone.r+1.67*grit.r-.17*tyre+.21*(fbm(p.xy*1.8)-.5));
+        }
         n=normalize(n+.21*grit.gba+.14*stone.gba);
         rough=.78-.19*tyre;
     } else if k==35u {
@@ -983,6 +1001,19 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let slope=.26*rift.gba+.52*flake.gba+.59*grit.gba;
         n=normalize(n+slope-n*dot(n,slope));
         rough=.78-.14*layer+.13*flake.r;
+    } else if k==39u {
+        let grain=mineral_band(p*338.,footprint,.001,.006);
+        base*=max(.32,.94+1.73*grain.r);
+        n=normalize(n+.64*grain.gba);
+        rough=.84+.21*grain.r;
+    } else if k==38u {
+        let leaf=mineral_band(p*264.,footprint,.001,.009);
+        let tuft=mineral_band(p*71.,footprint,.004,.031);
+        let tip=smoothstep(.12,.59,n.z+tuft.r-.38);
+        base*=max(.21,.57+.48*tip+.69*tuft.r+1.34*leaf.r);
+        n=normalize(n+.74*tuft.gba+leaf.gba);
+        rough=.92+.16*tuft.r;
+        specular=.24;
     } else if k==31u {
         let fault=stone(p*vec3f(9.,9.,21.));
         let chip=mineral_band(p*70.,footprint,.004,.028);
@@ -1012,32 +1043,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             let dry=smoothstep(.25,.88,fbm(p.xy*.26)+.39*(noise(p.xy*2.6)-.5));
             base=mix(vec3f(.033,.071,.022),vec3f(.105,.083,.036),smoothstep(.52,.99,dry))*(.84+.32*grit);
         }
-        if k==6u && i.surface.y>0. {
-            let clump=fbm(p.xy*5.7+cloud);
-            let litter=smoothstep(.48,.71,clump+.22*(grit-.5)+.32*(coarse-.5));
-            let mulch=vec3f(.076,.044,.019)*(.43+.83*grit);
-            base=mix(base,base*(.36+1.13*clump)+litter*(mulch-.65*base),i.surface.y);
-            // Resolve needles and crumbs of humus under the trees.
-            let humus=mineral_band(p*184.,footprint,.002,.008);
-            let mat=mineral_band(p*vec3f(19.,127.,37.),footprint,.003,.011);
-            let mat2=mineral_band(p*vec3f(134.,23.,41.),footprint,.003,.011);
-            let duff=(.84*humus+.68*mat+.49*mat2)*i.surface.y;
-            base*=max(.18,1.+1.05*duff.r);
-            n=normalize(n+.89*duff.gba);
-            if footprint<.006 {
-                let span=max(.001,.5*footprint);
-                let stems=pine_litter(p.xy*17.,span*17.)+
-                    pine_litter(p.xy*22.+.38,span*22.)+pine_litter(p.xy*26.-.88,span*26.);
-                let cover=saturate(stems.x*i.surface.y)*(1.-smoothstep(.002,.006,footprint));
-                let straw=mix(vec3f(.048,.022,.009),vec3f(.22,.113,.034),stems.y/max(.001,stems.x));
-                base=mix(base,straw,cover);
-            }
-            rough=.94;
-            specular=1.-.82*i.surface.y;
-        }
         if k==6u && n.z<.7 {
             base=mix(base,vec3f(.15,.147,.138)*(.36+cloud),1.-smoothstep(.25,.7,n.z));
         }
+        var forest_weight=i.surface.y;
         if k==6u && p.x>30. && p.x<154. && p.y> -1. && p.y<30. {
             let before=base;
             let radius=distance(p.xy,vec2f(62.,13.));
@@ -1047,6 +1056,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             let throat=max(max(126.-p.x,p.x-144.),max(branch-3.15-p.y,p.y-(13.-.101*(p.x-88.5)+6.55*fork*fork+3.16)));
             let shoulder=min(max(across-3.16,69.-p.x),throat);
             let rim=min(max(radius-10.5,4.45-radius),shoulder);
+            forest_weight*=smoothstep(.02,.24,rim);
             let grit_band=mineral_band(p*126.,footprint,.002,.019);
             let stone_band=mineral_band(p*38.,footprint,.009,.048);
             let dapple=fbm(p.xy*1.3);
@@ -1121,6 +1131,35 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             n=normalize(n+cover*(.21*(pockets.gba-.5)+.87*relief.gba));
             rough=mix(rough,.93,cover);
             specular=mix(specular,.21,cover);
+        }
+        // Layer forest litter last so the verge tint cannot erase it.
+        if k==6u && forest_weight>0. && footprint<.19 {
+            let span=max(footprint*.3,length(cross(px,py))/max(.00001,footprint));
+            let wood=forest_weight*smoothstep(.43,.84,abs(i.n.z))*(1.-smoothstep(.09,.19,footprint));
+            let roots=stone(p*3.3);
+            let mat=mineral_band(p*15.+2.6*roots.gba,span,.021,.11);
+            let clods=mineral_band(p*48.+1.9*mat.gba,span,.006,.035);
+            let fibre=mineral_band(p*vec3f(126.,189.,103.),span,.002,.011);
+            let speck=mineral_band(p*390.,span,.0007,.004);
+            let tuft=.39*mat.r+.43*clods.r+.61*fibre.r+.66*speck.r;
+            let growth=smoothstep(.34,.67,.67*roots.r+.33*coarse+.33*(cloud-.5)+.51*tuft);
+            let loam=mix(vec3f(.033,.017,.008),vec3f(.109,.069,.032),saturate(.4+.85*mat.r+.7*clods.r));
+            let cushion=mix(vec3f(.021,.034,.009),vec3f(.092,.108,.024),saturate(.34+1.8*tuft+.43*(coarse-.5)));
+            let soil=mix(loam,cushion,growth)*clamp(1.+1.63*tuft,.26,1.94);
+            base=mix(base,soil,wood*.88);
+            n=normalize(n+wood*(.32*mat.gba+.76*clods.gba+.96*fibre.gba+.8*speck.gba));
+            if span<.015 {
+                let width=max(.00032,.55*span);
+                let rot=mat2x2f(.8,.6,-.6,.8);
+                let needles=pine_litter(p.xy*13.,width*13.)+pine_litter(p.xy*31.+.49,width*31.)+pine_litter(rot*p.xy*22.,width*22.)
+                    +pine_litter(p.yx*29.+.18,width*29.);
+                let straw=mix(vec3f(.066,.029,.009),vec3f(.32,.158,.042),needles.y/max(.001,needles.x));
+                let weight=wood*(1.-smoothstep(.005,.015,span));
+                base=mix(base,straw,saturate(needles.x)*weight*(1.-.66*growth));
+                base=mix(base,leaf_fall(base,p.xy,0.,px.xy,py.xy),weight*.65);
+            }
+            rough=mix(rough,.91+.13*tuft,wood);
+            specular=mix(specular,.24,wood);
         }
     } else if k==29u {
         // Local across-blade and stem-to-tip coordinates travel with the
@@ -1246,7 +1285,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     if cam.plane.z>0. {
         if all(abs(p-vec3f(21.,4.,2.5))<vec3f(10.,14.,3.)) && k!=3u && k!=10u && k!=11u && k!=29u {
             sun_visibility=hall_sun(p,receiver);
-        } else if foliage {
+        } else if foliage || k==38u || k==39u {
             sun_visibility=visibility(p,sun);
         } else if k==12u || k==6u || k==22u {
             sun_visibility=sun_disk(p,select(n,receiver,k==12u || k==27u));
@@ -1269,7 +1308,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     var indirect=vec3f(0.);
     if cam.plane.z>0. && (wing<.1) {
         let probe=select(n,receiver,k==12u || k==27u);
-        access=openness(p,select(probe,vec3f(0.,0.,1.),foliage));
+        access=openness(p,select(probe,vec3f(0.,0.,1.),foliage || k==38u || k==39u));
         let pool=(1.-smoothstep(0.,6.,abs(p.z-cam.sun.w)))*(1.-up);
         let opposite=max(0.,-dot(n.xy,sun.xy));
         indirect=(vec3f(.117,.104,.086)*(.25+opposite*solar)+vec3f(.031,.082,.096)*pool)

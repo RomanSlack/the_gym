@@ -47,6 +47,30 @@ impl Camera {
                 probe = serde_json::json!([[66.92, 10.68, 1.28], [64.66, 11.97, 0.53], 31]);
                 &probe
             }
+            "woodland" => {
+                probe = serde_json::json!([[128.5, 26.4, 4.34], [126.4, 32.7, 2.88], 30]);
+                &probe
+            }
+            "woodland_close" => {
+                probe = serde_json::json!([[128.5, 28.4, 3.38], [128., 29.2, 2.79], 34]);
+                &probe
+            }
+            "forest_floor" => {
+                probe = serde_json::json!([[-6.3, 36.4, 1.62], [-8.42, 39., 0.16], 30]);
+                &probe
+            }
+            "forest_duff" => {
+                probe = serde_json::json!([[-7.54, 38.42, 0.7], [-8.17, 38.99, 0.04], 34]);
+                &probe
+            }
+            "forest_slope" => {
+                probe = serde_json::json!([[131.2, 12.8, 3.18], [128.5, 21., 2.3], 34]);
+                &probe
+            }
+            "forest_margin" => {
+                probe = serde_json::json!([[125.5, 17.83, 2.12], [125.7, 19.67, 1.44], 32]);
+                &probe
+            }
             "walk_bed" => {
                 probe = serde_json::json!([[48.9, 12.81, 1.22], [47.3, 14.42, 0.31], 31]);
                 &probe
@@ -1253,7 +1277,7 @@ impl Scene {
                     && kind == 6
                     && let Some(&origin) = origins.first()
                 {
-                    if a > 30. && x < 154. && y < 30. && b > -10. {
+                    if a > 30. && x < 169. && y < 63. && b > -35. {
                         arrival::grade(&mut verts[base as usize * 48..]);
                         rim.entrance.sample(&verts[base as usize * 48..]);
                         arrival::borders(
@@ -1478,6 +1502,8 @@ impl Scene {
             (10, meadow.hairgrass, arrival::meadow::hairgrass),
             (3, meadow.heath, arrival::meadow::heath),
             (3, meadow.cover, rim::groundcover),
+            (38, meadow.hummocks, arrival::meadow::hummocks),
+            (39, meadow.litter, arrival::meadow::litter),
             (3, ferns, arrival::fern),
             (3, scrub, scrub_mesh::<false, false>),
             (3, saplings, scrub_mesh::<true, false>),

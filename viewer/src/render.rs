@@ -452,10 +452,14 @@ impl Pass for Draw {
                 }
                 if matches!(self.stage, Stage::Solid | Stage::Mirror | Stage::Panel)
                     && b.landscape
-                    && matches!(b.kind, 3 | 10)
-                    && center.distance_squared(u.eye.truncate()) > 56. * 56.
+                    && matches!(b.kind, 3 | 10 | 38 | 39)
                 {
-                    continue;
+                    // The moss and twig batches use their root as the bounds
+                    // centre. Cull after the vertex fade completes at 32 m.
+                    let limit = if matches!(b.kind, 38 | 39) { 32. } else { 56. };
+                    if center.distance_squared(u.eye.truncate()) > limit * limit {
+                        continue;
+                    }
                 }
                 if (b.kind == 26 && center.distance_squared(u.eye.truncate()) > 39. * 39.)
                     || (b.kind == 24 && center.distance_squared(u.eye.truncate()) > 18. * 18.)
@@ -1514,7 +1518,11 @@ pub fn check(gpu: &GpuContext) {
 }
 
 fn blocks_sky(b: &crate::scene::Batch) -> bool {
-    !b.equipment && !matches!(b.kind, 4 | 7 | 8 | 10 | 16 | 23 | 24 | 26 | 32 | 33)
+    !b.equipment
+        && !matches!(
+            b.kind,
+            4 | 7 | 8 | 10 | 16 | 23 | 24 | 26 | 32 | 33 | 38 | 39
+        )
 }
 
 fn sky_matrix(i: usize) -> Mat4 {

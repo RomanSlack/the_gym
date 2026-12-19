@@ -417,3 +417,16 @@ The mesh sets the course heights, edge breaks and joint depth. Material 35
 adds footprint-filtered mineral detail without drawing a second joint grid.
 The clearance test limits projection to under 30 mm at the light rail.
 The v289 mesh adds 70,920 pre-cull triangles and about 7 MiB to v286.
+
+The tunnel slab starts at the E2 drain (x = 79.2 m). Use `parking_portal`
+to see the asphalt transition and `parking_tunnel` to check the concrete
+under cover. Keep `approach` as a separate check for daylight leaking
+into the back aisle.
+
+Use `woodland` and `woodland_close` for the east drive forest floor,
+`forest_slope` and `forest_margin` for the edges, and `forest_floor` and
+`forest_duff` for the gorge. The site cache stops placing understory
+near x = 125 m. The viewer fills woodland triangles around this boundary
+in the east drive area. Raised moss and woody litter fade from 19 to 32 m.
+Keep the draw cutoff in render.rs aligned with that fade in gym.wgsl.
+The terrain material filters finer soil, needles and leaves by pixel size.

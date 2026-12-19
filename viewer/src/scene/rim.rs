@@ -244,12 +244,12 @@ pub(super) fn scrub_mesh<const TREE: bool, const BIRCH: bool>(
     blades::<8>(verts, indices, start, shoots);
 }
 
-struct Blade {
-    origin: Vec3,
-    axis: Vec3,
-    across: Vec3,
-    colour: Vec3,
-    phase: f32,
+pub(super) struct Blade {
+    pub(super) origin: Vec3,
+    pub(super) axis: Vec3,
+    pub(super) across: Vec3,
+    pub(super) colour: Vec3,
+    pub(super) phase: f32,
 }
 
 // Each tussock has a common root. Short outer blades fall over the
@@ -376,7 +376,7 @@ pub(super) fn plant_mesh(verts: &mut Vec<u8>, indices: &mut Vec<u8>) {
     blades::<6>(verts, indices, verts.len(), leaves);
 }
 
-fn blades<const STEPS: u32>(
+pub(super) fn blades<const STEPS: u32>(
     verts: &mut Vec<u8>,
     indices: &mut Vec<u8>,
     start: usize,

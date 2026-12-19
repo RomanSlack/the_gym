@@ -4,6 +4,8 @@ use super::{Mat4, Mesh, Quat, Vec3, instance};
 #[derive(Default)]
 pub(crate) struct Meadow {
     pub(crate) hairgrass: Vec<(Mat4, Vec3, Vec3)>,
+    pub(crate) litter: Vec<(Mat4, Vec3, Vec3)>,
+    pub(crate) hummocks: Vec<(Mat4, Vec3, Vec3)>,
     pub(crate) cover: Vec<(Mat4, Vec3, Vec3)>,
     pub(crate) heath: Vec<(Mat4, Vec3, Vec3)>,
 }
@@ -142,6 +144,84 @@ pub(crate) fn heath(v: &mut Vec<u8>, i: &mut Vec<u8>) {
                 mesh.face([p - w * 0.32, p + w * 0.32, r + w, r - w], green * 1.4, 3.);
             }
             p = q;
+        }
+    }
+}
+
+// Overlapping lobes sink through the local tangent plane around the edges.
+pub(crate) fn hummocks(v: &mut Vec<u8>, i: &mut Vec<u8>) {
+    let start = v.len();
+    for j in 0..5 {
+        let a = j as f32 * 2.4;
+        let radius = 0.156 - 0.024 * j as f32;
+        let center = Vec3::new(a.cos(), a.sin(), 0.) * (0.05 * j as f32);
+        for ring in 0..4 {
+            let t = ring as f32 / 3.;
+            let base = ((v.len() - start) / 48) as u32;
+            for k in 0..8 {
+                let angle = k as f32 * std::f32::consts::FRAC_PI_4;
+                let ray = Vec3::new(angle.cos(), angle.sin(), 0.);
+                let width = 1. + 0.16 * (angle * 3. + a).cos();
+                let h = 0.32 - 0.51 * t * t + 0.057 * (k as f32 * 4.9 + a).sin() * t;
+                let p = center + radius * (ray * t * width + Vec3::Z * h);
+                let n = (Vec3::Z + 1.02 * ray * t).normalize();
+                v.extend_from_slice(bytemuck::bytes_of(&[
+                    p.x, p.y, p.z, n.x, n.y, n.z, 0.068, 0.083, 0.019, 0.93, 0., 38.,
+                ]));
+                if ring > 0 {
+                    let u = base + k;
+                    let w = base + (k + 1) % 8;
+                    i.extend_from_slice(bytemuck::bytes_of(&[u - 8, u, w]));
+                    if ring > 1 {
+                        i.extend_from_slice(bytemuck::bytes_of(&[u - 8, w, w - 8]));
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Split, tapering twigs and curled bark flakes laid on the forest tangent.
+pub(crate) fn litter(v: &mut Vec<u8>, i: &mut Vec<u8>) {
+    let mut m = Mesh {
+        base: v.len(),
+        v,
+        i,
+    };
+    let bark = Vec3::new(0.092, 0.046, 0.018);
+    for j in 0..12 {
+        let a = j as f32 * 2.4;
+        let dir = Vec3::new(a.cos(), a.sin(), 0.);
+        let side = Vec3::Z.cross(dir);
+        let root =
+            dir * (0.18 * (a * 1.7).sin()) + side * (0.19 * (a * 2.3).sin()) + Vec3::Z * 0.004;
+        let width = 0.003 + 0.006 * (a * 4.11).cos().abs();
+        let length = if j == 0 {
+            0.34
+        } else {
+            0.027 + 0.074 * (a * 1.39).sin().abs()
+        };
+        let point = |t: f32| {
+            root + dir * ((t - 0.5) * length)
+                + side * (width * (t * 5. + a).sin())
+                + Vec3::Z * (width * (3.4 * t + a).sin())
+        };
+        for k in 0..4 {
+            let t = k as f32 * 0.25;
+            let edge = |u: f32, sign: f32| point(u) + side * sign * width * (1. - 0.65 * u);
+            for sign in [-1., 1.] {
+                let ridge = |u: f32| point(u) + Vec3::Z * width * (1. - 0.56 * u);
+                m.face(
+                    [
+                        edge(t, sign),
+                        edge(t + 0.25, sign),
+                        ridge(t + 0.25),
+                        ridge(t),
+                    ],
+                    bark * (1.1 + 0.64 * (a * 1.6).cos()),
+                    39.,
+                );
+            }
         }
     }
 }
