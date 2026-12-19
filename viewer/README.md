@@ -350,3 +350,24 @@ capture of the surroundings with coarse terrain and canopy detail out
 to a viewing distance of 96 m. It omits small plants and gym equipment.
 The live and benchmark launchers default the NVIDIA shader cache to the
 viewer build directory unless the caller already selected a directory.
+
+### Forecourt and E2 parking
+
+From the Gym checkout, try `viewer/live --camera parking_fork --utc 05:30`.
+Follow with `parking_ramp`, `parking_portal`, `parking_tunnel`, `parking_hall`,
+`parking_aisle` and `parking_lift`. The last view faces the connection into
+the east wing. For the pedestrian approach use `entry_walk` and `forecourt`.
+
+This is a viewer design study. The building model and Blender construction
+drawings are unchanged. The approach bends north to separate the two roads.
+The viewer replaces the six constant-height construction walls with retaining
+faces following the ramp. The road follows the four points in
+`site.features.garage_ramp` and eases into the E2 slab at −6.01 m. The portal
+cut in `site.py` removes the terrain triangles across the tunnel mouth.
+Rebuild with `viewer/live --prepare` after a change to those inputs.
+
+The 28 proposed spaces use three rows of eight and four parallel bays along
+the south wall. The ochre path returns through the existing opening next
+to C-F12 toward core E. The rendering estimates light from the nearest
+ceiling strip and contact around the column bases. The route has not been
+checked for vehicle swept paths, accessibility or construction compliance.

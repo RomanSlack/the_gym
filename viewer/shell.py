@@ -194,6 +194,10 @@ def build(root, emit):
     mesh = Mesh()
     for e in model["elements"]:
         key, kind = e["id"], e["type"]
+        # The viewer follows the ramp grade through the fork. Flat wall
+        # segments from the construction stage would cross the surface drive.
+        if key.startswith("FDN-ramp-wall-"):
+            continue
         if e.get("temporary") or key in names or key+"_stringer_in" in names:
             continue
         if e.get("kind") == "lining" and any(n.startswith(key+"_") for n in names):

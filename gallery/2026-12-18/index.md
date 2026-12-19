@@ -1533,3 +1533,70 @@
 - qa279-1024x768-entry_door.png Live Gym viewer, furnishings at 05:30 UTC at 1024x768.
 - qa279-1024x768-gym_f1_hall.png Live Gym viewer, furnishings at 05:30 UTC at 1024x768.
 - qa279-1024x768-gym_tiles.png Live Gym viewer, furnishings at 05:30 UTC at 1024x768.
+- v280-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v280-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v280-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v280-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v280-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-parking_aisle.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v281-parking_lift.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x576.
+- v282-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-parking_aisle.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-parking_lift.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v282-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-parking_aisle.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-arrival_loop.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-forecourt.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-parking_lift.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-entry_door.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-driveway.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v283-forecourt-comparison.png Evaluation only. Entrance at 05:30 UTC, v274 left and v283 right. Walk, loop and entrance.
+- v283-parking-route.png Evaluation sheet of six v283 live viewer captures at 05:30 UTC, from the road fork into E2.
+- qa283-360x780-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa283-360x780-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa283-360x780-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa283-390x844-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa283-390x844-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa283-390x844-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa283-430x932-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa283-430x932-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa283-430x932-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa283-768x1024-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa283-768x1024-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa283-768x1024-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa283-1024x768-entry_walk.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa283-1024x768-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- qa283-1024x768-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.
+- v284-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v284-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v284-parking_portal.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v284-parking_tunnel.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v284-parking_hall.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v284-parking_aisle.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v284-parking-route.png Evaluation sheet of six v284 live viewer captures at 05:30 UTC, from the road fork into E2.
+- qa284-360x780-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 360x780.
+- qa284-390x844-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 390x844.
+- qa284-430x932-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 430x932.
+- qa284-768x1024-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 768x1024.
+- qa284-1024x768-parking_fork.png Live Gym viewer, arrival and parking at 05:30 UTC at 1024x768.

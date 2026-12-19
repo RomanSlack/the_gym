@@ -673,6 +673,11 @@ def build(root, emit):
     for (x0,y0,x1,y1), low, high in voids:
         remove = ((xs[:-1] >= x0) & (xs[1:] <= x1))[None,:] & ((ys[:-1] >= y0) & (ys[1:] <= y1))[:,None]
         keep &= ~(remove & (mid > low) & (mid < high))
+    # The trench meets a buried roof here. Never triangulate from the
+    # roof down across the portal. The headwall covers this one-cell break.
+    portal = site_plan["features"]["garage_ramp"]["tunnel_from_x"]
+    keep &= ~(((xs[:-1] < portal) & (xs[1:] >= portal))[None,:]
+              & ((ys[:-1] < 2.3) & (ys[1:] > -4.3))[:,None])
     for i in range(0,len(ys)-1,128):
         for j in range(0,len(xs)-1,128):
             s = np.s_[i:i+129,j:j+129]

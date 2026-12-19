@@ -919,6 +919,27 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             rough=clamp(rough+.19*(cut-.5)+.12*detail*(chip-.5),.32,.94);
             n=normalize(n+vec3f(cut-.5,cloud-.5,chip-.5)*(.14+.22*detail));
         }
+    } else if k==34u {
+        let grit=mineral_band(p*114.,footprint,.003,.025);
+        let stone=mineral_band(p*38.,footprint,.009,.065);
+        let center=select(-1.+.16*max(0.,p.x-75.),3.+min(28.,p.x-100.)*5./28.,p.x>=100.);
+        let tyre=exp(-4.*pow(abs(abs(p.y-center)-1.24),2.));
+        base*=max(.28,1.+.56*stone.r+1.67*grit.r-.17*tyre+.21*(fbm(p.xy*1.8)-.5));
+        n=normalize(n+.21*grit.gba+.14*stone.gba);
+        rough=.78-.19*tyre;
+    } else if k==35u {
+        let along=select(p.x,p.y,abs(n.x)>.6);
+        let row=floor(p.z/.37);
+        let st=vec2f(along+hash(vec2f(row,1.)),p.z)/vec2f(.84+.59*hash(vec2f(row,3.)),.37);
+        let joint=min(fract(st),1.-fract(st))*vec2f(1.08,.37);
+        let seam=smoothstep(.002,.014+footprint,min(joint.x,joint.y));
+        let split=stone(p*vec3f(4.,4.,13.));
+        let chip=mineral_band(p*70.,footprint,.004,.038);
+        base*=max(.23,.56+.32*hash(floor(st))+.57*split.r+.74*chip.r)*(.44+.56*seam);
+        n=normalize(n+.39*(split.gba-.5)+.45*chip.gba);
+        let stain=fbm(vec2f(along*2.1,p.z*.34));
+        base*=.69+.42*stain;
+        rough=.72+.21*stain;
     } else if k==31u {
         let fault=stone(p*vec3f(9.,9.,21.));
         let chip=mineral_band(p*70.,footprint,.004,.028);
@@ -974,11 +995,13 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         if k==6u && n.z<.7 {
             base=mix(base,vec3f(.15,.147,.138)*(.36+cloud),1.-smoothstep(.25,.7,n.z));
         }
-        if k==6u && p.x>30. && p.x<125. && p.y> -1. && p.y<30. {
+        if k==6u && p.x>30. && p.x<154. && p.y> -1. && p.y<30. {
             let before=base;
             let radius=distance(p.xy,vec2f(62.,13.));
-            let across=abs(p.y-13.+.101*max(0.,p.x-88.5));
-            let shoulder=max(across-3.16,69.-p.x);
+            let fork=sin(3.14159265*saturate((p.x-96.)/48.));
+            let across=abs(p.y-13.+.101*max(0.,p.x-88.5)-5.*fork*fork);
+            let throat=max(max(126.-p.x,p.x-144.),max(4.85-p.y,p.y-(13.-.101*(p.x-88.5)+5.*fork*fork+3.16)));
+            let shoulder=min(max(across-3.16,69.-p.x),throat);
             let rim=min(max(radius-10.5,4.45-radius),shoulder);
             let grit_band=mineral_band(p*126.,footprint,.002,.019);
             let stone_band=mineral_band(p*38.,footprint,.009,.048);
@@ -1016,7 +1039,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
                 rough=.86+.12*aggregate.r;
                 specular=.45;
             }
-            let inside=smoothstep(30.,32.,p.x)*(1.-smoothstep(118.,125.,p.x))
+            let inside=smoothstep(30.,32.,p.x)*(1.-smoothstep(145.,154.,p.x))
                 *smoothstep(-1.,2.,p.y)*(1.-smoothstep(26.,30.,p.y));
             base=mix(before,base,inside);
         }
@@ -1265,6 +1288,47 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     }
     if p.z<cam.sun.w && p.x>=-6.44 && p.x<9. && abs(p.y+12.)<30. {
         result=mix(result,vec3f(.012,.062,.046)*(.08+daylight()),1.-exp((p.z-cam.sun.w)*.29));
+    }
+    if cam.plane.z>0. && p.z< -1.35 && p.x>24.1 && p.x<88. && p.y> -10. && p.y<24.5 {
+        // Integrate the nearest light strip and its diffuse return off the slab.
+        let tunnel=p.x>60.;
+        let y=select(clamp(round((p.y+6.)/5.4),0.,5.)*5.4-6.,select(-3.,1.,p.y> -1.),tunnel);
+        let x=33.65+5.8*clamp(round((p.x-33.65)/5.8),0.,4.);
+        let source=select(vec3f(clamp(p.x,x-2.45,x+2.45),y,-1.96),vec3f(clamp(p.x,60.,78.95),y,-1.69),tunnel);
+        let delta=source-p;
+        let light=normalize(delta);
+        let beam=max(dot(n,light),0.)*saturate(light.z*2.);
+        let surface=vec3f(1.,.84,.67)*beam*12./(dot(delta,delta)+2.);
+        let reflection=pow(saturate(dot(reflect(-v,n),light)),28.)*.22;
+        let edge=min(min((p.x-24.1)*.06,(88.-p.x)*.035),-1.35-p.z);
+        let spill=vec3f(.22,.235,.25)*daylight()*smoothstep(66.,79.,p.x);
+        let wash=select(0.,exp(-2.7*abs(p.z-(-6.01+.111*(p.x-62.)+.5)))*.62,tunnel);
+        let lit=base*(vec3f(.22,.206,.183)+surface+spill+vec3f(1.,.64,.38)*wash)+reflection*vec3f(1.,.84,.7);
+        var finish=lit;
+        if !tunnel {
+            let pillar=vec2f(38.7+8.2*clamp(round((p.x-38.7)/8.2),0.,2.),select(-1.,11.,p.y>5.));
+            let gap=length(max(abs(p.xy-pillar)-.30,vec2f(0.)));
+            let perim=min(min(60.-p.x,p.x-30.5),min(p.y+9.5,24.-p.y));
+            let stall=clamp(round((p.x-32.56-1.28)/2.56),0.,7.);
+            let dx=abs(abs(p.x-33.84-stall*2.56)-.66);
+            let dy=min(abs(p.y-.30),min(abs(p.y-9.74),abs(p.y-12.32)));
+            let curb=length(max(vec2f(dx-.315,dy-.09),vec2f(0.)));
+            let wall=min(min(gap,abs(perim)),curb+abs(p.z+6.01));
+            let floor_d=abs(p.z+6.01);
+            let occ=select(floor_d,wall,abs(n.z)>.65);
+            finish*=1.-.7*exp(-5.2*occ);
+            if floor_d<.004 {
+                finish*=1.-.49*exp(-10.*curb)-.26*exp(-1.8*gap);
+            }
+            if floor_d<.004 && n.z>.7 {
+                let slab=abs(fract((p.xy-vec2f(38.7,-1.))/vec2f(4.1,6.)+.5)-.5)*vec2f(4.1,6.);
+                let seam=smoothstep(.001,.006+footprint,min(slab.x,slab.y));
+                let tyre=abs(abs(p.y-select(-3.72,7.5,p.y>1.))-1.01);
+                finish*=1.-.45*(1.-seam)*(1.-smoothstep(.01,.07,footprint))-.16*exp(-7.*tyre*tyre);
+                finish+=vec3f(.085,.068,.047)*pow(saturate(dot(reflect(-v,n),light)),8.);
+            }
+        }
+        result=mix(result,finish,smoothstep(.0,.35,edge));
     }
     let support=grounding(p,receiver,k>=19u && k<=21u);
     result*=mix(pow(support,select(1.,.69,cam.plane.z==0.)),1.,.85*sunlit*diffuse);

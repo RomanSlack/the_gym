@@ -43,8 +43,40 @@ impl Camera {
                 probe = serde_json::json!([from, [-7.53, 37.49, 0.87], 48]);
                 &probe
             }
+            "parking_fork" => {
+                probe = serde_json::json!([[143, 8.3, 2.88], [113, 8, 1.4], 28]);
+                &probe
+            }
+            "parking_ramp" => {
+                probe = serde_json::json!([[104, 3.58, 0.05], [78, -1, -2.32], 27]);
+                &probe
+            }
+            "parking_portal" => {
+                probe = serde_json::json!([[88, 1, -1.76], [75, -1, -2.9], 22]);
+                &probe
+            }
+            "parking_tunnel" => {
+                probe = serde_json::json!([[75, -1, -3.12], [54, -2, -4.12], 21]);
+                &probe
+            }
+            "parking_hall" => {
+                probe = serde_json::json!([[58, -3.7, -4.51], [39, 4, -4.22], 20]);
+                &probe
+            }
+            "parking_aisle" => {
+                probe = serde_json::json!([[54, 7.7, -4.45], [31, 7.8, -4.4], 22]);
+                &probe
+            }
+            "parking_lift" => {
+                probe = serde_json::json!([[34, -3.7, -4.4], [26.8, 0.1, -4.5], 20]);
+                &probe
+            }
+            "forecourt" => {
+                probe = serde_json::json!([[40, 14, 1.58], [31.2, 10, 1.63], 25]);
+                &probe
+            }
             "driveway" => {
-                probe = serde_json::json!([[104., 12.4, 2.27], [60., 12., 2.4], 30]);
+                probe = serde_json::json!([[104., 13., 2.27], [60., 12., 2.4], 30]);
                 &probe
             }
             "arrival_loop" => {
@@ -1055,6 +1087,7 @@ impl Scene {
         let mut bed = vec![0.; BED * origins.len()];
         let mut lips = vec![None; origins.len()];
         let mut plants = Vec::new();
+        let mut granite_index = 0;
         let mut grass = Vec::new();
         let mut ferns = Vec::new();
         let mut scrub = Vec::new();
@@ -1195,7 +1228,7 @@ impl Scene {
                     && kind == 6
                     && let Some(&origin) = origins.first()
                 {
-                    if a > 30. && x < 125. && y < 30. && b > -1. {
+                    if a > 30. && x < 154. && y < 30. && b > -10. {
                         arrival::grade(&mut verts[base as usize * 48..]);
                         rim.entrance.sample(&verts[base as usize * 48..]);
                         arrival::borders(
@@ -1318,6 +1351,11 @@ impl Scene {
                         &mut instances,
                     );
                 }
+                if talus && granite_index < 8 {
+                    instances
+                        .extend(arrival::outcrops(granite_index).map(|m| instance(m, mid, half)));
+                    granite_index += 1;
+                }
                 if name == "landscape.bin" && matches!(kind, 6 | 12) {
                     for (&origin, surface) in origins.iter().zip(bed.chunks_exact_mut(BED)) {
                         for &(m, center, extent) in &instances {
@@ -1370,10 +1408,18 @@ impl Scene {
         grass.retain(above_channel);
         plants.retain(above_channel);
         for batch in &mut batches {
-            if batch.landscape && matches!(batch.kind, 10 | 11) {
+            if batch.landscape && matches!(batch.kind, 10 | 11 | 26) {
                 let patch = batch.instances.get_mut();
                 let before = patch.len();
-                patch.retain(|it| above_channel(it) && !arrival::paved(it.0.w_axis.truncate()));
+                patch.retain(|it| {
+                    let p = it.0.w_axis.truncate();
+                    // The original meadow tufts keep their baked elevation.
+                    // On the graded approach, borders() supplies the new roots.
+                    if batch.kind == 26 {
+                        return !(p.x > 96. && arrival::paved(p));
+                    }
+                    above_channel(it) && !arrival::paved(p)
+                });
                 let removed = before - patch.len();
                 count -= removed;
                 triangles -= removed * batch.indices.len() / 3;
@@ -1385,10 +1431,14 @@ impl Scene {
                 .flatten()
                 .map(|m| instance(m, Vec3::ZERO, Vec3::splat(0.86))),
         );
+        if !data["studio"].as_bool().unwrap_or(false) {
+            arrival::verge(&mut ferns);
+        }
         let saplings = rim
             .saplings
             .into_iter()
             .flatten()
+            .chain(arrival::grove().filter(|_| !data["studio"].as_bool().unwrap_or(false)))
             .map(|m| instance(m, Vec3::Z * 1.9, Vec3::new(2.6, 2.6, 2.6)))
             .collect();
         for (kind, plants, mesh) in [
@@ -1434,8 +1484,8 @@ impl Scene {
                 equipment: false,
                 instances: vec![instance(
                     Mat4::IDENTITY,
-                    Vec3::new(77., 12., 1.5),
-                    Vec3::new(48., 10., 4.),
+                    Vec3::new(86., 7., -1.),
+                    Vec3::new(65., 18., 8.),
                 )]
                 .into(),
                 layout: None,
