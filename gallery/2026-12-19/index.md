@@ -1097,3 +1097,84 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - v436-day2.png Live 05:30 UTC daylight regression, section 2.
 - v434-adapt-review.jpg Evaluation of v434-adapt every half second.
 - v435-return-review.jpg Evaluation of v435-return every half second.
+- v437-dc_kids.png Live daycare and play garden, dc_kids, 05:30 UTC, 1280x720.
+- v437-dc_low_play.png Live daycare and play garden, dc_low_play, 05:30 UTC, 1280x720.
+- v437-garden_from_top.png Live daycare and play garden, garden_from_top, 05:30 UTC, 1280x720.
+- v437-garden_from_door.png Live daycare and play garden, garden_from_door, 05:30 UTC, 1280x720.
+- v437-dc_loft.png Live daycare and play garden, dc_loft, 05:30 UTC, 1280x720.
+- v437-dc_toddler.png Live daycare and play garden, dc_toddler, 05:30 UTC, 1280x720.
+- v437-dc_low_climb.png Live daycare and play garden, dc_low_climb, 05:30 UTC, 1280x720.
+- v437-garden_slide.png Live daycare and play garden, garden_slide, 05:30 UTC, 1280x720.
+- v438-dc_kids.png Live daycare and play garden, dc_kids, 05:30 UTC, 1280x720.
+- v438-dc_low_play.png Live daycare and play garden, dc_low_play, 05:30 UTC, 1280x720.
+- v438-garden_from_top.png Live daycare and play garden, garden_from_top, 05:30 UTC, 1280x720.
+- v438-garden_from_door.png Live daycare and play garden, garden_from_door, 05:30 UTC, 1280x720.
+- v438-dc_loft.png Live daycare and play garden, dc_loft, 05:30 UTC, 1280x720.
+- v438-dc_toddler.png Live daycare and play garden, dc_toddler, 05:30 UTC, 1280x720.
+- v438-dc_low_climb.png Live daycare and play garden, dc_low_climb, 05:30 UTC, 1280x720.
+- v438-garden_slide.png Live daycare and play garden, garden_slide, 05:30 UTC, 1280x720.
+- v439-dc_low_play.png Live daycare and play garden, dc_low_play, 05:30 UTC, 1280x720.
+- v439-garden_from_top.png Live daycare and play garden, garden_from_top, 05:30 UTC, 1280x720.
+- v439-dc_loft.png Live daycare and play garden, dc_loft, 05:30 UTC, 1280x720.
+- v439-garden_slide.png Live daycare and play garden, garden_slide, 05:30 UTC, 1280x720.
+- v439-garden_from_door.png Live daycare and play garden, garden_from_door, 05:30 UTC, 1280x720.
+- v439-dc_toddler.png Live daycare and play garden, dc_toddler, 05:30 UTC, 1280x720.
+- v439-dc_low_climb.png Live daycare and play garden, dc_low_climb, 05:30 UTC, 1280x720.
+- v439-dc_kids.png Live daycare and play garden, dc_kids, 05:30 UTC, 1280x720.
+- v440-dc_story.png Live daycare and play garden, dc_story, 12:30 UTC, 1152x648.
+- v440-dc_mirror.png Live daycare and play garden, dc_mirror, 12:30 UTC, 1152x648.
+- v440-dc_nest.png Live daycare and play garden, dc_nest, 12:30 UTC, 1152x648.
+- v440-dc_low_track.png Live daycare and play garden, dc_low_track, 12:30 UTC, 1152x648.
+- v440-dc_low_tube.png Live daycare and play garden, dc_low_tube, 12:30 UTC, 1152x648.
+- v440-dc_wardrobe.png Live daycare and play garden, dc_wardrobe, 12:30 UTC, 1152x648.
+- v440-garden_floor.png Live daycare and play garden, garden_floor, 12:30 UTC, 1152x648.
+- v440-garden_glass.png Live daycare and play garden, garden_glass, 12:30 UTC, 1152x648.
+- v441-dc_mirror.png Live daycare and play garden, dc_mirror, 12:30 UTC, 1152x648.
+- v441-dc_barre.png Live daycare and play garden, dc_barre, 12:30 UTC, 1152x648.
+- v441-dc_nest.png Live daycare and play garden, dc_nest, 12:30 UTC, 1152x648.
+- v441-dc_terrace.png Live daycare and play garden, dc_terrace, 12:30 UTC, 1152x648.
+- v441-dc_court.png Live daycare and play garden, dc_court, 12:30 UTC, 1152x648.
+- v441-dc_reading.png Live daycare and play garden, dc_reading, 12:30 UTC, 1152x648.
+- v441-dc_active.png Live daycare and play garden, dc_active, 12:30 UTC, 1152x648.
+- v441-dc_table.png Live daycare and play garden, dc_table, 12:30 UTC, 1152x648.
+- v441-dc_lawn.png Live daycare and play garden, dc_lawn, 12:30 UTC, 1152x648.
+- v442-dc_wheels.png Live daycare and play garden, dc_wheels, 12:30 UTC, 1920x1080.
+- v442-dc_fort.png Live daycare and play garden, dc_fort, 12:30 UTC, 1920x1080.
+- v442-dc_ramp.png Live daycare and play garden, dc_ramp, 12:30 UTC, 1920x1080.
+- v442-dc_prams.png Live daycare and play garden, dc_prams, 12:30 UTC, 1920x1080.
+- v442-dc_mirror.png Live daycare and play garden, dc_mirror, 12:30 UTC, 1920x1080.
+- v442-dc_nest.png Live daycare and play garden, dc_nest, 12:30 UTC, 1920x1080.
+- v442-dc_active.png Live daycare and play garden, dc_active, 12:30 UTC, 1920x1080.
+- v442-dc_court.png Live daycare and play garden, dc_court, 12:30 UTC, 1920x1080.
+- v442-dc_terrace.png Live daycare and play garden, dc_terrace, 12:30 UTC, 1920x1080.
+- v443-dc_wheels.png Live daycare and play garden, dc_wheels, 12:30 UTC, 1920x1080.
+- v443-dc_prams.png Live daycare and play garden, dc_prams, 12:30 UTC, 1920x1080.
+- v443-dc_fort.png Live daycare and play garden, dc_fort, 12:30 UTC, 1920x1080.
+- v443-dc_active.png Live daycare and play garden, dc_active, 12:30 UTC, 1920x1080.
+- v443-dc_court.png Live daycare and play garden, dc_court, 12:30 UTC, 1920x1080.
+- v443-dc_nest.png Live daycare and play garden, dc_nest, 12:30 UTC, 1920x1080.
+- v443-dc_lawn.png Live daycare and play garden, dc_lawn, 12:30 UTC, 1920x1080.
+- v443-dc_ramp.png Live daycare and play garden, dc_ramp, 12:30 UTC, 1920x1080.
+- v443-dc_story.png Live daycare and play garden, dc_story, 12:30 UTC, 1920x1080.
+- v445-dc_active.png Live daycare and play garden, dc_active, 12:30 UTC, 1920x1080.
+- v445-dc_fort.png Live daycare and play garden, dc_fort, 12:30 UTC, 1920x1080.
+- v445-dc_barre.png Live daycare and play garden, dc_barre, 12:30 UTC, 1920x1080.
+- v446-daycare.jpg Evaluation sheet of four daytime live viewer renders of the daycare and sunken garden.
+- qa444-360x780-dc_nest.png Live Gym viewer, daycare and play garden at 12:30 UTC at 360x780.
+- qa444-360x780-dc_court.png Live Gym viewer, daycare and play garden at 12:30 UTC at 360x780.
+- qa444-360x780-review.jpg Live viewer evaluation at 360x780, daycare nest and play garden.
+- qa444-390x844-dc_nest.png Live Gym viewer, daycare and play garden at 12:30 UTC at 390x844.
+- qa444-390x844-dc_court.png Live Gym viewer, daycare and play garden at 12:30 UTC at 390x844.
+- qa444-390x844-review.jpg Live viewer evaluation at 390x844, daycare nest and play garden.
+- qa444-430x932-dc_nest.png Live Gym viewer, daycare and play garden at 12:30 UTC at 430x932.
+- qa444-430x932-dc_court.png Live Gym viewer, daycare and play garden at 12:30 UTC at 430x932.
+- qa444-430x932-review.jpg Live viewer evaluation at 430x932, daycare nest and play garden.
+- qa444-768x1024-dc_nest.png Live Gym viewer, daycare and play garden at 12:30 UTC at 768x1024.
+- qa444-768x1024-dc_court.png Live Gym viewer, daycare and play garden at 12:30 UTC at 768x1024.
+- qa444-768x1024-review.jpg Live viewer evaluation at 768x1024, daycare nest and play garden.
+- qa444-1024x768-dc_nest.png Live Gym viewer, daycare and play garden at 12:30 UTC at 1024x768.
+- qa444-1024x768-dc_court.png Live Gym viewer, daycare and play garden at 12:30 UTC at 1024x768.
+- qa444-1024x768-review.jpg Live viewer evaluation at 1024x768, daycare nest and play garden.
+- qa444-1440x810-dc_nest.png Live Gym viewer, daycare and play garden at 12:30 UTC at 1440x810.
+- qa444-1440x810-dc_court.png Live Gym viewer, daycare and play garden at 12:30 UTC at 1440x810.
+- qa444-1440x810-review.jpg Live viewer evaluation at 1440x810, daycare nest and play garden.

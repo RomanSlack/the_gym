@@ -604,3 +604,11 @@
 {"run":"site-v434","hypothesis":"Keep exposure history valid when the mirror panel changes.","verdict":"Keep. Forest mean rose from 1.2 to 8.3 after a second, then 17.9 after six seconds. Return to the weight room settled from 166.0 to 103.4 in one second."}
 {"run":"site-v435","hypothesis":"Verify the final low-light response over the return to the bridge.","verdict":"Keep. 1080p60 clip. 400-frame midnight sweeps on the active desktop, GPU p99 4.441 ms forest and 6.776 ms walk."}
 {"run":"site-v436","hypothesis":"Verify daylight after isolating the eye state.","verdict":"Both morning shots byte-identical to v418. Format, Clippy, 34 Rust tests and 12 scene tests passed."}
+{"run":"site-v437","hypothesis":"Check original daytime daycare views before importing furniture","verdict":"Two empty playrooms, bare terraces and open stair well."}
+{"run":"site-v438","hypothesis":"Compile daycare and garden recipes as room meshes","verdict":"220 physical placements, missing E2 occlusion and vegetation crossing the play area."}
+{"run":"site-v439","hypothesis":"Add lower skylight volume, lower contact map and planted clearances","verdict":"Retained. Walkout now shaded and rubber loop clear."}
+{"run":"site-v440","hypothesis":"Inspect wall art and reflections from eye level","verdict":"Observed dark mirrors and a strip of daylight beneath the east glass."}
+{"run":"site-v441","hypothesis":"Register both mirrors and seat the ground against the sill","verdict":"Lower mirror and grade fixed. Upper mirror lost to glass."}
+{"run":"site-v442","hypothesis":"Weight low mirrors near the eye and test recipe intersections","verdict":"Upper reflection restored. Low camera caught a safety point in a doorway."}
+{"run":"site-v443","hypothesis":"Move first aid to solid wall and rebuild wheel details","verdict":"Door clear, prams on deck, both trikes on track. One foam block still intersected a balance board."}
+{"run":"site-v445","hypothesis":"Separate balance trail and foam scatter, verify mesh intersections and frame times","verdict":"220 placements passed paired checks. 1080p GPU p99 5.959/9.259/6.149 ms for nest/active/court, active submit p99 11.693 ms over target."}

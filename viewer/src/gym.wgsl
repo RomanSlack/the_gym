@@ -156,20 +156,25 @@ fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
 fn storey(z:f32)->u32 {return u32(z< -2.)+u32(z< -7.);}
 fn elevation(level:u32)->f32 {return array<f32,3>(0.,-4.91,-9.77)[level];}
 fn contact_uv(p:vec2f,level:u32)->vec2f {
-    // Tile four covers the east hall, from x=8 to 40, at 32 samples/m.
-    let offset=select(35.+32.*f32(level),120.,level==4u);
-    return (p+vec2f(offset,44.))/vec2f(160.,64.);
+    // East floors have their own elevations and independent support maps.
+    let offset=select(vec2f(35.+32.*f32(level),44.),select(vec2f(120.,27.),vec2f(152.,6.),level==5u),level>=4u);
+    return (p+offset)/vec2f(192.,64.);
 }
 @vertex fn vs_contact(v:Vertex)->@builtin(position) vec4f{
     let p=mat4x4f(v.x,v.y,v.z,v.origin)*vec4f(v.p,1.);
     let level=storey(v.origin.z);
     let east=v.origin.x>8.;
-    let uv=contact_uv(p.xy,select(select(level,3u,v.origin.w>1.5),4u,east));
-    return vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),.99-(p.z-select(elevation(level),.12,east))*.32,1.);
+    let lower=v.origin.z< -2.;
+    let east_floor=select(.12,select(-6.01,-6.15,v.origin.y>33.3),lower);
+    let uv=contact_uv(p.xy,select(select(level,3u,v.origin.w>1.5),select(4u,5u,lower),east));
+    return vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),.99-(p.z-select(elevation(level),east_floor,east))*.32,1.);
 }
 fn grounding(p:vec3f,n:vec3f,deck:bool)->f32 {
     let level=storey(p.z);
-    if p.x>9. && p.x<39. && p.y> -43. && p.y<19. && abs(p.z-.12)<.034 && n.z>.88 {
+    if p.x>9. && p.x<39. && p.y>16. && p.y<54. && abs(p.z-select(-6.01,-6.15,p.y>33.3))<.055 && n.z>.88 {
+        return textureSampleLevel(contacts,linear_sampler,contact_uv(p.xy,5u),0.).r;
+    }
+    if p.x>9. && p.x<39. && p.y> -26. && p.y<36. && abs(p.z-.12)<.034 && n.z>.88 {
         return textureSampleLevel(contacts,linear_sampler,contact_uv(p.xy,4u),0.).r;
     }
     let height=abs(p.z-elevation(level));
@@ -259,13 +264,14 @@ fn bath_uv(j:f32)->vec2f {
 
 @group(0) @binding(12) var fixture_map:texture_depth_2d;
 fn tiles()->u32 {return select(16u,8u,cam.plane.z==0.);}
+fn atlas_tiles()->vec2f {return select(vec2f(16.,19.),vec2f(8.),cam.plane.z==0.);}
 fn tile(id:u32)->vec2f {return vec2f(f32(id%tiles()),f32(id/tiles()))+.5;}
 @vertex fn vs_fixture(v:Vertex)->Varying{
     var i=local(v,cam.light,true);
     let id=u32(v.origin.w);
     let delta=i.p-fixtures[id].center.xyz;
     let w=-delta.z;
-    i.clip=vec4f(((tile(id)*w+delta.xy/3.)*(2./f32(tiles()))-w)*vec2f(1.,-1.),.08,w);
+    i.clip=vec4f(((tile(id)*w+delta.xy/3.)*(2./atlas_tiles())-w)*vec2f(1.,-1.),.08,w);
     i.surface=vec3f(f32(id),0.,0.);
     return i;
 }
@@ -277,7 +283,7 @@ fn lamp_shadow(id:u32,p:vec3f,n:vec3f,soft:bool)->f32 {
     let w=-delta.z;
     let edge=max(abs(delta.x),abs(delta.y))/max(w,.1);
     if w<.1 || edge>1.45 {return 1.;}
-    let uv=(tile(id)+delta.xy/(3.*w))/f32(tiles());
+    let uv=(tile(id)+delta.xy/(3.*w))/atlas_tiles();
     let z=.08/(w-.023);
     if !soft {return .06+.94*textureSampleCompareLevel(fixture_map,compare_sun,uv,z);}
     let a=hash(floor(p.xy*190.)+cam.size.w)*6.283;
@@ -374,6 +380,7 @@ fn sky_tile(id:u32)->vec2f {
 
 // Store the first directional moment and visible fraction of the sky in
 // 64 horizontal slices. Each voxel spans 37.5 cm in all three directions.
+const garden_origin=vec3f(4.,9.,-10.);
 const sky_origin=vec3f(-24.,-95.,-16.);
 @fragment fn fs_skylight(@builtin(position) px:vec4f)->@location(0) vec4f {
     // The east half runs lengthwise along the road. Transform to
@@ -382,7 +389,16 @@ const sky_origin=vec3f(-24.,-95.,-16.);
     let at=px.xy-vec2f(1024.*f32(east),0.);
     let tile=floor(at/vec2f(128,384));
     let q=.375*vec3f(at-tile*vec2f(128,384),tile.x+8.*tile.y+.5);
-    let p=select(sky_origin+q,vec3f(5.,-12.,-4.)+q.yxz-vec3f(77.,35.,0.),east);
+    var p=select(sky_origin+q,vec3f(5.,-12.,-4.)+q.yxz-vec3f(77.,35.,0.),east);
+    // The compact third volume extends below the east road grid, through
+    // the sunken play garden. Share the east hemisphere depth maps.
+    if px.x>=2048. {
+        if px.y>=2048. {return vec4f(0.);}
+        let xy=px.xy-vec2f(2048.,0.);
+        let cell=floor(xy/128.);
+        let local=vec3f(xy-128.*cell,cell.x+4.*cell.y+.5);
+        p=garden_origin+.375*local-vec3f(77.,35.,0.);
+    }
     var sum=vec4f(0.);
     for(var id=0u;id<16u;id++){
         let m=cam.hemisphere[id];
@@ -394,19 +410,24 @@ const sky_origin=vec3f(-24.,-95.,-16.);
     }
     return vec4f(.5+sum.xyz/32.,sum.w/16.);
 }
-fn sky_slice(xy:vec2f,z:f32,east:bool)->vec4f {
+fn sky_slice(xy:vec2f,z:f32,east:bool,garden:bool)->vec4f {
+    if garden {
+        let at=vec2f(2048.,0.)+128.*vec2f(z%4.,floor(z/4.))+xy;
+        return textureSampleLevel(skylight,linear_sampler,at/vec2f(2560.,3072.),0.);
+    }
     let tile=vec2f(z%8.,floor(z/8.));
     let uv=(xy/vec2f(128,384)+tile)*.125;
-    return textureSampleLevel(skylight,linear_sampler,vec2f((uv.x+f32(east))*.5,uv.y),0.);
+    return textureSampleLevel(skylight,linear_sampler,vec2f((uv.x+f32(east))*.4,uv.y),0.);
 }
-fn sky_access(p:vec3f,n:vec3f,east:bool)->f32 {
+fn sky_access(p:vec3f,n:vec3f,east:bool,garden:bool)->f32 {
     let pos=p+n*.34;
-    let q=select(pos-sky_origin,(pos-vec3f(5.,-12.,-4.)).yxz,east)/.375;
-    let edge=min(q,vec3f(128,384,64)-q);
+    var q=select(pos-sky_origin,(pos-vec3f(5.,-12.,-4.)).yxz,east)/.375;
+    if garden {q=(pos-garden_origin)/.375;}
+    let edge=min(q,vec3f(128.,select(384.,128.,garden),64.)-q);
     let fade=smoothstep(1.,12.,min(edge.x,min(edge.y,edge.z)));
     if fade<=0. {return 1.;}
     let z=floor(q.z-.5);
-    let m=mix(sky_slice(q.xy,z,east),sky_slice(q.xy,z+1.,east),q.z-.5-z);
+    let m=mix(sky_slice(q.xy,z,east,garden),sky_slice(q.xy,z+1.,east,garden),q.z-.5-z);
     // For a level receiver, 2 * mean(visible * cos(theta)) is
     // the irradiance fraction. Interpolate to a lateral lobe on walls.
     let moment=m.xyz*2.-1.;
@@ -415,14 +436,22 @@ fn sky_access(p:vec3f,n:vec3f,east:bool)->f32 {
     return mix(1.,saturate(light),fade);
 }
 
-fn openness(p:vec3f,n:vec3f)->f32 {
+fn site_access(p:vec3f,n:vec3f)->f32 {
     let east=smoothstep(13.,20.,p.x)*smoothstep(-11.,-6.,p.y)*(1.-smoothstep(30.,35.,p.y));
-    if east<=0. {return sky_access(p,n,false);}
-    let light=sky_access(p,n,true);
+    if east<=0. {return sky_access(p,n,false,false);}
+    let light=sky_access(p,n,true,false);
     if east>=1. {return light;}
-    return mix(sky_access(p,n,false),light,east);
+    return mix(sky_access(p,n,false,false),light,east);
 }
 
+fn openness(p:vec3f,n:vec3f)->f32 {
+    let margin=min(p-vec3f(9.,14.,-8.),vec3f(47.,52.,10.)-p);
+    let garden=smoothstep(0.,2.,min(margin.x,min(margin.y,margin.z)));
+    if garden<=0. {return site_access(p,n);}
+    let local=sky_access(p,n,true,true);
+    if garden>=1. {return local;}
+    return mix(site_access(p,n),local,garden);
+}
 fn site_uv(uv:vec2f)->vec2f {return uv*vec2f(.5,2./3.);}
 fn stand_sun(pos:vec3f,outer:bool)->f32 {
     let radius=select(300.,1200.,outer);
@@ -569,7 +598,8 @@ fn path_light(p:vec3f,n:vec3f)->vec3f {
 fn lamps(p:vec3f,n:vec3f,v:vec3f,rough:f32,albedo:vec3f,f0:vec3f,budget:u32)->vec3f{
     let cell=vec2i(floor((p.xy+vec2f(40.,44.))*.5));
     if any(cell<vec2i(0))||any(cell>=vec2i(40))||p.z>7.||p.z< -15.5 {return vec3f(0);}
-    let level=u32(p.z>=-9.79)+u32(p.z>=-4.93)+u32(p.z>=-.02);
+    let lower_play=p.x>=11. && p.y>=16. && p.z>=-6.04 && p.z< -.02;
+    let level=select(u32(p.z>=-9.79)+u32(p.z>=-4.93)+u32(p.z>=-.02),2u,lower_play);
     let first=16u*(level*1600u+u32(cell.y)*40u+u32(cell.x));
     var sum=vec3f(0.);
     let ray=reflect(-v,n);
@@ -934,6 +964,38 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
                     +grain*(.7*(fleck.gba-.5)+.53*(dust.gba-.5)+.78*(fibre.gba-.5))));
             rough+=close*(.07-.17*chips.w);
         }
+    } else if k==55u || k==56u || (k==1u && p.x>12. && p.x<30.55 && p.y>16. && p.y<33.31 && p.z<5.7) {
+        // Quarter-sawn oak and tarred cladding. Keep growth lines along
+        // the boards and fade the pores before they alias.
+        let board=k==56u;
+        let st=select(uv,uv.yx,axis.z<.62);
+        if k==1u && n.z>.9 {
+            let plank=vec2f(st.x/2.27+hash(vec2f(floor(st.y/.18),1.)),st.y/.18);
+            let edge=abs(fract(plank+.5)-.5)*vec2f(2.27,.18);
+            let gap=(1.-smoothstep(.0004,.001+footprint,min(edge.x,edge.y)))*min(1.,.0018/max(.0001,footprint));
+            base*=(.95+.1*hash(floor(plank)))*(1.-.32*gap);
+        }
+        let bend=noise(st*vec2f(1.4,5.7))-.5;
+        let grain=vec2f(st.x*3.,st.y*64.+bend*1.8);
+        let ring=fbm(grain)-.5;
+        let pores=mineral_band(p*131.,footprint,.001,.012);
+        let joint=abs(fract(st.y/.115)-.5)*.115;
+        let seam=select(0.,1.-smoothstep(.0006,.003+footprint,joint),board);
+        base*=1.+(.38*ring+.12*pores.x-.43*seam)*(1.-smoothstep(.008,.06,footprint));
+        rough=clamp(rough+.12*ring+.07*pores.y,.29,.92);
+        n=normalize(n+.063*pores.yzw);
+    } else if k==52u || k==53u || k==54u {
+        // Calendered linoleum, granular surfacing and fibrous pine.
+        let lino=k==52u;
+        let bark=k==54u;
+        let scale=select(vec3f(18.),vec3f(17.,17.,4.),bark);
+        let body=mineral_band(p*scale,footprint,.012,.12);
+        let tooth=mineral_band(p*173.,footprint,.0014,.019);
+        let relief=select(select(.24,.48,bark),.075,lino);
+        let fleck=body.x+.72*tooth.y;
+        base*=1.+relief*fleck;
+        rough=clamp(rough+relief*(tooth.x+.4*body.z),.25,.98);
+        n=normalize(n+relief*(body.yzw*.46+tooth.yzw));
     } else if k==32u {
         base=textureSampleGrad(painting,rock_sampler,clamp(i.surface.xy,vec2f(.001),vec2f(.999)),stx,sty).rgb;
         rough=.58;
@@ -1669,6 +1731,16 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     var ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
+    // Light returning from the oak floor and the garden aperture.
+    if cam.plane.z>0. && p.x>11. && p.x<30.6 && p.y>16. && p.y<33.3 && p.z>=-6.05 && p.z<5.15 {
+        let low=p.z<0.;
+        let window=exp(-.24*(33.3-p.y));
+        let edge=min(min(p.x-11.,30.6-p.x),min(p.y-16.,33.3-p.y));
+        let weight=smoothstep(0.,.45,edge);
+        let return_light=vec3f(.176,.131,.085)*(.65+.35*(1.-up))*(.55+.8*daylight());
+        let portal=vec3f(.17,.195,.24)*daylight()*window*(1.-up);
+        ambient+=weight*(return_light+select(vec3f(0.),portal,low));
+    }
     // Kulpen. The hot room has two tiers of L-shaped light strips.
     // Integrate the near field below each lip, with warm wall bounce above.
     if cam.plane.z>0. && all(abs(p-vec3f(-23.,96.,1.8))<vec3f(2.49,3.99,1.83)) {
@@ -1764,7 +1836,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     if p.z<cam.sun.w && p.x>=-6.44 && p.x<9. && abs(p.y+12.)<30. {
         result=mix(result,vec3f(.012,.062,.046)*(.08+daylight()),1.-exp((p.z-cam.sun.w)*.29));
     }
-    if cam.plane.z>0. && p.z< -1.35 && p.x>24.1 && p.x<88. && p.y> -10. && p.y<24.5 {
+    if cam.plane.z>0. && p.z< -1.35 && p.x>24.1 && p.x<88. && p.y> -10. && p.y<24.5 && (p.y<16.2 || p.x>30.5) {
         // Integrate the nearest light strip and its diffuse return off the slab.
         let tunnel=p.x>60.;
         let y=select(clamp(round((p.y+6.)/5.4),0.,5.)*5.4-6.,select(-3.,1.,p.y> -1.),tunnel);

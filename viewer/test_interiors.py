@@ -14,7 +14,8 @@ OUT = ROOT / "construction/out/live"
 class InteriorTests(unittest.TestCase):
     def setUp(self):
         model = json.loads((ROOT / "model/building.json").read_text())
-        self.items = [f for f in model["furnishings"] if f["zone"] in ("reception", "cafe")]
+        self.walls = {e["id"]:e for e in model["elements"] if e["type"] == "wall"}
+        self.items = [f for f in model["furnishings"] if f["zone"] in ("reception", "cafe", "daycare", "garden")]
 
     def test_placements(self):
         expected = []
@@ -35,10 +36,37 @@ class InteriorTests(unittest.TestCase):
                         actual.append([*m[3,:3], *m[0,:2]])
         np.testing.assert_allclose(sorted(actual), sorted(np.array(expected, np.float32).tolist()), atol=1e-5)
 
+    def test_daycare_safety_points_clear_doors(self):
+        walls = {"E1": "P-E1-11", "E2": "P-E2-29"}
+        points = [f for f in self.items if f["zone"] == "daycare" and f["kind"] == "safety_point"]
+        self.assertEqual(len(points), 2)
+        for f in points:
+            wall = self.walls[walls[f["level"]]]
+            x, y = f["at"]
+            self.assertAlmostEqual(abs(y-wall["from"][1]), wall["size"][0]/2)
+            along = abs(x-wall["from"][0])
+            for opening in wall["openings"]:
+                start, end = opening["s"]
+                self.assertTrue(along+.2 <= start or along-.2 >= end, f["id"])
+
+    def test_daycare_mirror_faces(self):
+        panels = json.loads((OUT/"scene.json").read_text())["panels"]
+        mirrors = [f for f in self.items if f["kind"] == "dance_mirror"]
+        self.assertEqual(len(mirrors), 2)
+        for f in mirrors:
+            x,y = f["at"]
+            candidates = [(a,b) for a,b,n in panels if n == [0,-1,0] and abs(a[1]-y+.029)<1e-5]
+            self.assertEqual(len(candidates),1)
+            a,b = candidates[0]
+            self.assertAlmostEqual((a[0]+b[0])/2,x)
+            self.assertAlmostEqual(abs(a[0]-b[0]),f["length"])
+            self.assertAlmostEqual(a[2],f["z"]+.15)
+            self.assertAlmostEqual(b[2]-a[2],f.get("h",1.3))
+
     def test_ceiling_shadow_slots(self):
         lights = np.fromfile(OUT / "lights.bin", "<f4").reshape(-1, 16)
         slots = lights[lights[:,14] >= 0]
-        self.assertLessEqual(len(slots), 256)
+        self.assertLessEqual(len(slots), 304)
         for f in self.items:
             if f["kind"] == "downlight":
                 position = [*f["at"], f["z"] + f["light"]["offset"][2]]

@@ -342,8 +342,9 @@ def communal_table(P, L=4.0):
     for sx in (-1, 1):
         x = sx * (L / 2 - 0.45)
         for sy in (-1, 1):
-            P.rod(oak, (x, sy * 0.42, 0), (x, sy * 0.18, 0.69), 0.03, 0.026)
+            P.rod(oak, (x, sy * 0.42, .01), (x, sy * 0.18, 0.69), 0.03, 0.026)
         P.box(oak, (x, 0, 0.66), (0.07, 0.62, 0.06))
+        P.box(oak, (x, 0, 0.3), (0.055, 0.64, 0.06))
     P.rod(oak, (-(L / 2 - 0.45), 0, 0.3), ((L / 2 - 0.45), 0, 0.3), 0.025)
 
 
@@ -1347,12 +1348,12 @@ def mat_shelf(P, L=1.6):
     for z in (0.03, 0.45, 0.8):
         P.box(M["oak"], (0, d / 2, z), (L, d, 0.025))
     for x in (-L / 2, 0, L / 2):
-        P.box(M["oak"], (x, d / 2, 0.41), (0.025, d, 0.8))
+        P.box(M["oak"], (x, d / 2, 0.405), (0.025, d, 0.81))
     for k, x in enumerate((-L / 4, L / 4)):
         for j in range(5):
-            P.box(M["pad"], (x, d / 2, 0.08 + j * 0.065), (0.6, 0.6, 0.06))
+            P.box(M["pad"], (x, d / 2, 0.0725 + j * 0.06), (0.6, 0.6, 0.06))
         for j in range(3):
-            P.box(M["felt_" + COLOURS[(k * 3 + j) % 5]], (x, d / 2, 0.5 + j * 0.06), (0.5, 0.45, 0.05))
+            P.box(M["felt_" + COLOURS[(k * 3 + j) % 5]], (x, d / 2, 0.4875 + j * 0.05), (0.5, 0.45, 0.05))
 
 
 def star_ceiling(P, size=(4.6, 4.7), hang=3.2):
@@ -1371,17 +1372,22 @@ def pram(P, colour="fjord"):
     its hood up, a wool blanket, a leather-wrapped handle. Front = +y."""
     for x in (-0.27, 0.27):
         for y in (-0.35, 0.33):
-            b = P.bm(M["rubber"])
-            g = bmesh.ops.create_cone(b, cap_ends=True, segments=32, radius1=0.18, radius2=0.18, depth=0.045)["verts"]
-            bmesh.ops.rotate(b, verts=g, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, "Y"))
-            bmesh.ops.translate(b, verts=g, vec=(x, y, 0.18))
-        P.rod(M["steel"], (x, -0.35, 0.18), (x * 0.6, 0.0, 0.48), 0.012, seg=8)
-        P.rod(M["steel"], (x, 0.33, 0.18), (x * 0.6, 0.0, 0.48), 0.012, seg=8)
-    P.box(M["felt_" + colour], (0, 0.0, 0.66), (0.42, 0.85, 0.34))
+            _wheel(P, (x, y, 0.18), 0.18, 0.045)
+        P.rod(M["steel"], (x, -0.35, 0.18), (x * 0.6, 0.0, 0.51), 0.012, seg=8)
+        P.rod(M["steel"], (x, 0.33, 0.18), (x * 0.6, 0.0, 0.51), 0.012, seg=8)
+    felt = M["felt_" + colour]
+    P.box(felt, (0, 0, .60), (.42, .85, .22))
+    for x in (-.195, .195):
+        P.box(felt, (x, 0, .77), (.03, .85, .12))
+        P.rod(M["leather"], (x, -.42, .83), (x, .42, .83), .014)
+    for y in (-.41, .41):
+        P.box(felt, (0, y, .77), (.36, .03, .12))
+        P.rod(M["leather"], (-.195, y, .83), (.195, y, .83), .014)
+    P.box(M["pad"], (0, 0, .765), (.36, .79, .11))
     P.box(M["felt_oat"], (0, 0.12, 0.835), (0.36, 0.5, 0.02))
-    for k in range(6):  # hood: arcs of felt over the head end
-        a = math.radians(15 * k)
-        P.box(M["felt_" + colour], (0, -0.42 + 0.22 * (1 - math.cos(a)), 0.83 + 0.22 * math.sin(a)), (0.42, 0.06, 0.04), rx=-a)
+    for k in range(16):  # hood: arcs of felt over the head end
+        a = math.radians(5 * k)
+        P.box(M["felt_" + colour], (0, -0.42 + 0.22 * (1 - math.cos(a)), 0.83 + 0.22 * math.sin(a)), (0.42, 0.024, 0.028), rx=math.pi/2-a)
     P.rod(M["steel"], (-0.18, -0.4, 0.75), (-0.18, -0.85, 1.05), 0.012, seg=8)
     P.rod(M["steel"], (0.18, -0.4, 0.75), (0.18, -0.85, 1.05), 0.012, seg=8)
     P.rod(M["leather"], (-0.2, -0.85, 1.05), (0.2, -0.85, 1.05), 0.016, seg=10)
@@ -1633,7 +1639,12 @@ def tube_slide(P, rt=1.08, rr=0.33, a_top=300.0, turns_deg=690.0, z_top=0.36, z_
     step = max(1, int(1.5 / (math.radians(2.5) * rt)))
     for k_ in range(0, N, step):  # flanges; a hanger from each up to the stair's inner stringer on the turn above
         c, tng, out = pts[k_]
-        P.rod(M["steel"], c - tng * 0.012, c + tng * 0.012, rr + 0.02, seg=32)
+        # Hollow clamp around the tube, with a clear bore.
+        steel = P.bm(M["steel"])
+        collar = bmesh.ops.create_cone(steel, cap_ends=False, segments=48, radius1=rr + .02,
+                                       radius2=rr + .02, depth=.035)["verts"]
+        bmesh.ops.rotate(steel, verts=collar, cent=(0, 0, 0), matrix=tng.to_track_quat("Z", "Y").to_matrix())
+        bmesh.ops.translate(steel, verts=collar, vec=c)
         ang = (a_top + turns_deg * k_ / N) % 360
         above = [-6.13 + (int((al - stair_a0) / 15) + 1) * 6.13 / 35 - 0.36 for al in (ang + 360 * j for j in range(-1, 4))
                  if stair_a0 <= al <= stair_a0 + 525]
@@ -1646,7 +1657,7 @@ def tube_slide(P, rt=1.08, rr=0.33, a_top=300.0, turns_deg=690.0, z_top=0.36, z_
         hc = c + out * (rr + 0.012)
         for dz, dt, sx, sz in ((0.21, 0, 0.5, 0.03), (-0.21, 0, 0.5, 0.03), (0, 0.24, 0.03, 0.45), (0, -0.24, 0.03, 0.45)):
             P.box(M["steel"], hc + Vector((0, 0, dz)) + tng * dt, (sx, 0.02, sz), rz=math.atan2(tng.y, tng.x))
-        P.cyl(M["steel"], hc + Vector((0, 0, 0.22)) - tng * 0.2, 0.012, 0.0, seg=8)
+        P.cyl(M["steel"], hc + Vector((0, 0, 0.22)) - tng * 0.2, 0.012, 0.025, seg=8)
         P.box(M["lino_lingon"], hc + Vector((0, 0, -0.14)) + out * 0.02, (0.12, 0.03, 0.04), rz=math.atan2(tng.y, tng.x))
     # the oak bridge from the floor guard to the entry hood, guards both sides, an oak hood with a grab bar over the start
     a = math.radians(a_top); ca, sa = math.cos(a), math.sin(a); tx, ty = -sa, ca
@@ -1659,8 +1670,8 @@ def tube_slide(P, rt=1.08, rr=0.33, a_top=300.0, turns_deg=690.0, z_top=0.36, z_
     c, tng, out = frame_at(0.0)
     for d in (-0.42, 0.42):
         P.box(M["oak"], (c.x + out.x * d, c.y + out.y * d, 0.55), (0.08, 0.08, 1.1), rz=a)
-    P.box(M["oak"], (c.x, c.y, 1.12), (0.08, 0.95, 0.08), rz=a)
-    P.rod(M["steel"], (c.x - out.x * 0.35, c.y - out.y * 0.35, 0.95), (c.x + out.x * 0.35, c.y + out.y * 0.35, 0.95), 0.016, seg=10)
+    P.box(M["oak"], (c.x, c.y, 1.12), (0.95, 0.08, 0.08), rz=a)
+    P.rod(M["steel"], (c.x - out.x * 0.42, c.y - out.y * 0.42, 0.95), (c.x + out.x * 0.42, c.y + out.y * 0.42, 0.95), 0.016, seg=10)
     # a soft landing mat at the exit
     ce = pts[-1][0]
     P.box(M["felt_oat"], (ce.x + t_flat.x * 0.7, ce.y + t_flat.y * 0.7, -6.13 + 0.05), (1.2, 1.2, 0.1), rz=math.atan2(t_flat.y, t_flat.x))
@@ -1673,25 +1684,28 @@ def foam_fortress(P):
     bx, by, bz = 0.6, 0.3, 0.3
     c_ = lambda k: M["felt_" + COLOURS[k % 5]]
     k = 0
+    pad = 0.02
     for course in range(2):
-        z = bz / 2 + course * bz
-        off = (bx / 2) * (course % 2)
-        j_ = lambda: (rng.uniform(-0.012, 0.012), rng.uniform(-0.03, 0.03))  # hand-stacked: a little off, a little turned
-        for x in np.arange(-1.2 + off, 1.21, bx):  # back wall
-            d, r_ = j_(); P.box(c_(k), (x + d, -1.0 + d, z), (bx - 0.015, by, bz - 0.005), rz=r_); k += 1
-        for y in np.arange(-0.7 + off, 0.95, bx):  # side walls
-            for sx in (-1.35, 1.35):
-                d, r_ = j_(); P.box(c_(k), (sx + d, y + d, z), (by, bx - 0.015, bz - 0.005), rz=r_); k += 1
-        for x in (-1.0, 1.0):  # front wall either side of the gate
-            d, r_ = j_(); P.box(c_(k), (x + d, 1.0 + d, z), (bx - 0.015, by, bz - 0.005), rz=r_); k += 1
-    for sx in (-1.35, 1.35):  # towers
-        P.cyl(c_(k), (sx, 1.0, 0), 0.3, 0.9, seg=32); k += 1
-        P.cyl(M["felt_oat"], (sx, 1.0, 0.9), 0.32, 0.08, seg=32)
-    P.ring(M["felt_cloud"], (0, 1.0), 0.32, 0.5, -0.15, 0.15, seg=48)  # on edge as the gateway arch
-    for j in range(9):  # thrown blocks
-        a, d = rng.uniform(0, 2 * math.pi), rng.uniform(2.0, 2.9)
-        P.box(c_(j + 3), (d * math.cos(a), d * math.sin(a) + 0.3, bz / 2), (bx, by, bz), rz=rng.uniform(0, math.pi),
-              rx=(math.pi / 2 if j % 3 == 0 else 0.0))
+        z = pad + bz / 2 + course * bz
+        for x in np.arange(-1.2, 1.21, bx):
+            P.box(c_(k), (x, -1.0, z), (bx - 0.01, by, bz)); k += 1
+        for sx in (-1.35, 1.35):
+            for y in (-0.54, 0.06):
+                P.box(c_(k), (sx, y, z), (by, bx - 0.01, bz)); k += 1
+    for sx in (-1.35, 1.35):
+        P.cyl(c_(k), (sx, 1.0, pad), 0.3, 0.9, seg=32); k += 1
+        P.cyl(M["felt_oat"], (sx, 1.0, pad + 0.9), 0.32, 0.08, seg=32)
+        P.box(c_(k), (sx, 0.53, pad + bz / 2), (by, by, bz)); k += 1
+        for course in range(2):
+            P.box(c_(k), (math.copysign(.74, sx), 1., pad + (course + .5) * bz), (.59, by, bz)); k += 1
+    # Stand the half ring on the two jambs. Part.ring lies flat in XY.
+    arch = [(r * math.cos(t), pad + 2 * bz + r * math.sin(t))
+            for r, end in ((.64, math.pi), (.45, 0.))
+            for t in np.linspace(math.pi - end, end, 33)]
+    P.prism(M["felt_cloud"], arch, .85, 1.15)
+    for j, a in enumerate(np.linspace(0, 2 * math.pi, 9, endpoint=False)):
+        d = rng.uniform(2.15, 2.19) if math.cos(a) < -.85 else rng.uniform(2.56, 2.85)
+        P.box(c_(j + 3), (d * math.cos(a), d * math.sin(a), bz / 2), (bx, by, bz), rz=rng.uniform(0, math.pi))
     P.box(M["felt_oat"], (0, 0, 0.01), (3.4, 2.8, 0.02))
 
 
@@ -1712,6 +1726,9 @@ def _wheel(P, c, r, w, mat=None):
     g = bmesh.ops.create_cone(b, cap_ends=True, segments=28, radius1=r, radius2=r, depth=w)["verts"]
     bmesh.ops.rotate(b, verts=g, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, "Y"))
     bmesh.ops.translate(b, verts=g, vec=c)
+    x, y, z = c
+    P.rod(M["steel"], (x-w*.53, y, z), (x+w*.53, y, z), r*.68, seg=28)
+    P.rod(M["oak"], (x-w*.68, y, z), (x+w*.68, y, z), r*.22, seg=16)
 
 
 def tricycle(P, colour="fjord"):
@@ -1722,14 +1739,17 @@ def tricycle(P, colour="fjord"):
     for x in (-0.22, 0.22):
         _wheel(P, (x, -0.22, 0.12), 0.12, 0.04)
     P.rod(M["steel"], (-0.22, -0.22, 0.12), (0.22, -0.22, 0.12), 0.01, seg=8)
-    P.rod(fr, (0, -0.2, 0.14), (0, 0.15, 0.36), 0.022, seg=12)
+    P.rod(fr, (0, -0.22, 0.12), (0, 0.15, 0.36), 0.022, seg=12)
     P.rod(fr, (0, 0.15, 0.36), (0, 0.38, 0.17), 0.018, seg=12)
-    P.rod(fr, (0, 0.33, 0.28), (0, 0.3, 0.6), 0.016, seg=12)
+    P.rod(fr, (0, 0.27, 0.26), (0, 0.3, 0.6), 0.016, seg=12)
     P.rod(M["steel"], (-0.2, 0.3, 0.6), (0.2, 0.3, 0.6), 0.012, seg=10)
     for x in (-0.2, 0.2):
         P.rod(M["rubber"], (x * 0.9, 0.3, 0.6), (x * 1.15, 0.3, 0.6), 0.016, seg=10)
+    P.rod(fr, (0, -0.02, 0.25), (0, -0.02, 0.42), 0.015, seg=12)
     P.box(M["oak"], (0, -0.02, 0.42), (0.16, 0.2, 0.03))
     for s_ in (-1, 1):
+        P.rod(M["steel"], (0, 0.38, 0.17), (s_ * 0.04, 0.38, 0.17), 0.009)
+        P.rod(M["steel"], (s_ * 0.04, 0.38, 0.17), (s_ * 0.04, 0.38, 0.17 + s_ * 0.08), 0.009)
         P.box(M["rubber"], (s_ * 0.07, 0.38, 0.17 + s_ * 0.08), (0.06, 0.03, 0.02))
 
 
@@ -1743,6 +1763,7 @@ def strider(P, colour="moss"):
     P.rod(fr, (0, 0.24, 0.42), (0, 0.32, 0.15), 0.015, seg=10)
     P.rod(fr, (0, 0.24, 0.42), (0, 0.22, 0.58), 0.014, seg=10)
     P.rod(M["steel"], (-0.18, 0.22, 0.58), (0.18, 0.22, 0.58), 0.011, seg=10)
+    P.rod(fr, (0, -0.08, 0.38), (0, -0.08, 0.42), 0.014, seg=10)
     P.box(M["oak"], (0, -0.1, 0.42), (0.1, 0.2, 0.025))
 
 
@@ -2079,16 +2100,18 @@ def pikler_arch(P):
     w, h = 1.0, 0.85
     for s_ in (-1, 1):
         for x in (-0.45, 0.45):
-            P.rod(M["oak"], (x, s_ * 0.55, 0.0), (x, s_ * 0.03, h), 0.022, seg=10)
+            P.rod(M["oak"], (x, s_ * 0.55, 0.012), (x, s_ * 0.012, h), 0.022, seg=10)
     for k in range(1, 6):
-        z = k * h / 6; yy = 0.55 * (1 - z / h)
+        z = k * h / 6; yy = .55 + (.012 - .55) * (z - .012) / (h - .012)
         for s_ in (-1, 1):
             P.rod(M["oak"], (-0.45, s_ * yy, z), (0.45, s_ * yy, z), 0.014, seg=10)
     P.rod(M["oak"], (-0.45, 0, h), (0.45, 0, h), 0.02, seg=10)
-    ang = math.atan2(h - 0.05, 1.2)
-    P.box(M["oak"], (0, 0.55 + 0.6, (h - 0.05) / 2), (0.55, math.hypot(1.2, h - 0.05), 0.03), rx=-ang)
+    # Rest the head on the fifth rung and the toe on the floor.
+    start, rise = yy, z
+    ang = math.atan2(rise, 1.2)
+    P.box(M["oak"], (0, start + 0.6, rise / 2 + .014), (0.55, math.hypot(1.2, rise), 0.03), rx=-ang)
     for t in np.linspace(0.1, 0.9, 6):
-        P.box(M["oak"], (0, 0.55 + 1.2 * t, (h - 0.05) * (1 - t) + 0.025), (0.5, 0.02, 0.012), rx=-ang)
+        P.box(M["oak"], (0, start + 1.2 * t, rise * (1 - t) + .037), (0.5, 0.02, 0.012), rx=-ang)
 
 
 def window_nest(P, L=7.0):

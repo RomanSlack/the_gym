@@ -31,15 +31,33 @@ A fresh project lacking them needs construction/viewer_export.py on stage 5.
 The site needs the finished terrain, voids, forest points, ravine data and SR16.
 Generated viewer buffers stay under construction/out/live. Rebuilding the
 architecture cache needs Blender on PATH (tested with 5.3.1). A background
-process evaluates the original reception and café construction recipes once
+process evaluates the reception, café, daycare and garden recipes once
 per unique design. The viewer renders the resulting indexed instances directly.
 Moving machines or changing solar time does not require Blender.
 
 Inspect `rec_entry`, `rec_art`, `cafe_bar` and `cafe_tables` at 05:30 and 14:30 UTC.
 Run `terrain/.venv/bin/python viewer/test_interiors.py` after preparation to
-check every physical placement and the ten ceiling light shadow slots.
-The native shaders approximate the original offline materials. The canvas
-uses the existing valley painting with mipmaps.
+check the physical placements, mirror faces and ceiling light shadow slots.
+The native shaders approximate the original offline materials. The three
+paintings share a mipmapped atlas.
+
+Inspect the daycare at 12:30 UTC with `dc_nest`, `dc_mirror`, `dc_active`
+and `dc_court`. For child-height details use `dc_wheels`, `dc_ramp`,
+`dc_fort` and `dc_prams`. Only one planar reflection is captured at once.
+After editing furniture, check the evaluated meshes before rendering.
+
+```sh
+tmp=$(mktemp -d)
+blender -b --factory-startup -t 1 --python-exit-code 1 -P viewer/interiors.py -- "$tmp/rooms.npz"
+blender -b --factory-startup -t 1 --python-exit-code 1 -P viewer/check_daycare.py -- "$tmp/rooms.npz"
+rm "$tmp/rooms.npz"
+rmdir "$tmp"
+```
+
+The check tests triangle intersections between different furnishings with
+at least 2 mm of bounding box overlap, except the joins listed in the script.
+It checks selected feet and wheels against their support elevations.
+Inspect internal joins, wall openings and sloped ground visually.
 
 The site uses EPSG 25833, origin 303729 E / 6763432 N, rotation 59 degrees,
 F1 at 496.30 m. The sun uses 21 June 2026 at 14:30 UTC by default, with

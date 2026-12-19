@@ -298,6 +298,17 @@ def scene_info():
     shots["gym_den_mirror"] = [[-24.5,-24,-8.16],[-20.66,-25,-8.58],19]
     shots["gym_west_mirror"] = [[-24.5,-23,-8.16],[-29.2,-20,-8.55],20]
     shots["gym_racks_mirror"] = [[-25.5,-23,-3.26],[-22.46,-20,-3.55],19]
+    shots["dc_wheels"] = [[27.15,24.25,-5.28],[27.3,21.7,-5.58],16]
+    shots["dc_prams"] = [[30.05,35.8,-4.85],[32.45,37.,-5.41],19]
+    shots["dc_ramp"] = [[27.3,25.45,.85],[28.95,24.4,.52],24]
+    shots["dc_fort"] = [[23.6,32.6,-4.85],[21.65,29.8,-5.58],21]
+    shots["dc_reading"] = [[16.2,30.3,1.32],[20.8,25.4,1.15],23]
+    shots["dc_table"] = [[20.,30.9,1.05],[15.,28.,.72],25]
+    shots["dc_active"] = [[27.6,31.9,-4.68],[20.5,25.5,-4.28],20]
+    shots["dc_barre"] = [[18.,30.2,-4.93],[16.95,33.,-5.11],28]
+    shots["dc_terrace"] = [[31.8,45.,-2.5],[26.4,39.,-5.1],20]
+    shots["dc_lawn"] = [[29.4,36.9,-4.98],[27.4,42.,-5.18],21]
+    shots["dc_court"] = [[24.,49.3,1.7],[28.4,38.4,-4.7],23]
     panels = []
     for wall in model["elements"]:
         if wall["type"] != "wall" or wall.get("material") not in ("glass","acrylic","mirror"):
@@ -307,6 +318,17 @@ def scene_info():
             continue
         normal = wall.get("face_normal", [0,0]) if wall["material"] == "mirror" else [0,0]
         panels.append([[*a,wall["z"][0]], [*b,wall["z"][1]], [*normal,0]])
+    # dance_mirror() sets the face 29 mm from the local back plane.
+    for f in model["furnishings"]:
+        if f["zone"] != "daycare" or f["kind"] != "dance_mirror":
+            continue
+        angle = np.radians(f["rot_deg"])
+        axis = np.round([np.cos(angle),np.sin(angle)],8)
+        normal = np.array([-axis[1],axis[0]])
+        center = f["at"]+.029*normal
+        half = .5*f["length"]*axis
+        bottom = f["z"]+.15
+        panels.append([[*(center-half),bottom],[*(center+half),bottom+f.get("h",1.3)],[*normal,0]])
     run = trail_run(model["site"]["features"])
     shots["trail_run"] = run[0]
     return dict(screens=list(solid_screens(model["elements"])),trail_run=run,
@@ -360,7 +382,7 @@ def prepare():
         bake(name,[src],lambda emit: prototype(src, emit, move))
         info["models"][name] = [i["m"] for i in entry["instances"]]
     building = ROOT/"model/building.json"
-    bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",ROOT/"viewer/interiors.py",ROOT/"docs/art/artvalleyoil_0.png",Path(shell.__file__)],lambda emit:shell.build(ROOT,emit))
+    bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",ROOT/"viewer/interiors.py",ROOT/"docs/art/artvalleyoil_0.png",ROOT/"docs/art/artdcforest_0.png",ROOT/"docs/art/artdclake_0.png",Path(shell.__file__)],lambda emit:shell.build(ROOT,emit))
     bake("landscape.bin",[building,prepare_kulpen(),ROOT/"model/layouts/sauna.json",ROOT/"model/forest_sr16.npz",Path(site.__file__),*(ROOT/"terrain/out/ravine").glob("*.npy"),
            *(ROOT/"construction/out").glob("*1m.npy"),ROOT/"construction/out/forest_points.npz",
            ROOT/"construction/out/voids.json"],lambda emit:site.build(ROOT,emit))

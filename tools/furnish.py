@@ -206,7 +206,7 @@ for y in (17.6, 19.8):
 put("kid_wc_cells", 18.9, 16.295, rot=0, zone="daycare", n=4, w=0.85, depth=1.2, note="children's WCs: low screens, coloured half doors")
 put("vanity", 17.095, 19.0, rot=-90, zone="daycare", length=2.4, n=3, top=0.55, note="children's trough basin at 0.55, low mirror")
 put("light_only", 17.16, 19.0, zone="daycare", light={"type": "AREA", "energy": 45, "size": 2.3, "size_y": 0.04, "offset": [0, 0, 1.9], "aim": [18.3, 19.0, 0.7], "color": WARM})
-put("changing_unit", 23.905, 19.95, rot=90, zone="daycare", length=1.8, note="changing unit with steps + hand shower")
+put("changing_unit", 23.905, 20.04, rot=90, zone="daycare", length=1.8, note="changing unit with steps + hand shower")
 put("wc_cells", 22.65, 16.345, rot=0, zone="daycare", n=1, w=2.5, depth=2.4, style="accessible", door_at=-0.6, pan_at=0.7, note="accessible adult WC")
 put("cell_light", 22.65, 17.55, zone="daycare", z_ceiling=2.6, light={"type": "POINT", "energy": 35, "radius": 0.05, "offset": [0, 0, 2.5], "color": WARM})
 for x in (18.6, 21.2):
@@ -229,7 +229,7 @@ dl(14.2, 17.4, 140)
 put("door_slatted", 26.905, 31.3, rot=90, zone="daycare", width=1.0, height=2.1, note="nursing room door")
 put("door_slatted", 14.5, 21.295, rot=0, zone="daycare", width=1.0, height=2.1, note="staff room door (1.9 m clear in front of it now)")
 # nursing room: a lounge chair, side table, a small bottle-prep basin, a soft wall light
-put("lounge_chair", 29.5, 32.3, rot=135, zone="daycare")
+put("lounge_chair", 29.5, 32.3, z=round(E1 + 0.012, 3), rot=135, zone="daycare")
 put("side_table", 28.7, 32.75, zone="daycare")
 put("vanity", 29.6, 29.395, rot=0, zone="daycare", length=1.2, n=1, note="bottle prep: small stone basin")
 put("rug_round", 29.0, 31.6, zone="daycare", d=1.8, colour="heather")
@@ -259,11 +259,11 @@ put2("hopscotch", 20.0, 22.35, note="hopscotch, numbered squares inlaid in the f
 # wheels corner (Roman): caster boards, balance bikes and tricycles, a rack on the store wall
 put2("wheel_rack", 25.45, 21.275, length=2.3, note="rack for balance bikes, caster boards, helmets")
 for k, x in enumerate((24.7, 25.4, 26.1)):
-    put2("strider", x, 21.95, rot=0, colour=COL[k + 1], note="balance bike")
+    put2("strider", x, 22.18, rot=0, colour=COL[k + 1], note="balance bike")
 for k, (x, y, r) in enumerate(((24.9, 23.0, 80), (25.4, 23.25, 95), (25.9, 22.95, 70))):
     put2("ripstick", x, y, rot=r, colour=COL[k * 2 % 5], note="caster board")
-for k, x in enumerate((28.1, 28.9, 29.6)):
-    put2("tricycle", x, 22.2, rot=-90 + 10 * k, colour=COL[(k + 3) % 5], note="tricycle")
+for k, x in enumerate((27.85, 28.69, 29.53)):
+    put2("tricycle", x, 22.2, rot=-15 + 10 * k, colour=COL[(k + 3) % 5], note="tricycle")
 # the north wall beside the climbing wall (Roman: a lame corner): a music wall + a low dance mirror with a barre; and a balance
 # trail in front of the mirror instead of a single beam
 NW = 33.3 - 0.2 - 0.015  # plaster face of the north wall
@@ -278,7 +278,7 @@ for k, (x, y, r, h) in enumerate(BAN):
     put2("felt_banner", x, y, rot=r, motif=MOTIFS[k % 5], colour=COL[(k * 2 + 1) % 5], h=h, note="felt wall banner with an appliqué motif")
 for y, z in ((27.6, 4.6), (31.2, 4.4)):  # bunting from the west wall to the east wall, high over the race track
     put("bunting", 12.25, y, zone="daycare", level="E2", z=round(E2 + z, 2), length=18.0, sag=0.7, note="felt pennant bunting")
-put2("balance_trail", 16.0, 31.1, note="balance trail: zig-zag beams, stepping pods, a wobble board")
+put2("balance_trail", 16.19, 31.1, note="balance trail: zig-zag beams, stepping pods, a wobble board")
 # mudroom by the garden door (grovgarderobe): boot-wash trough, cubbies, drying cabinets on the east wall
 put2("vanity", 30.285, 25.6, rot=90, length=1.6, n=2, top=0.5, note="boot + hand wash trough at child height")
 put2("cubbies", 30.285, 28.5, rot=90, length=3.4, n=8, note="outdoor-clothes cubbies by the garden door")
@@ -301,7 +301,7 @@ for y in (17.6, 19.8):
 put2("kid_wc_cells", 18.9, 16.275, n=4, w=0.85, depth=1.2)
 put2("vanity", 17.095, 19.0, rot=-90, length=2.4, n=3, top=0.55)
 put2("light_only", 17.16, 19.0, light={"type": "AREA", "energy": 45, "size": 2.3, "size_y": 0.04, "offset": [0, 0, 1.9], "aim": [18.3, 19.0, E2 + 0.7], "color": WARM})
-put2("changing_unit", 23.905, 19.95, rot=90, length=1.8)
+put2("changing_unit", 23.905, 20.04, rot=90, length=1.8)
 put2("wc_cells", 22.65, 16.345, n=1, w=2.5, depth=2.4, style="accessible", door_at=-0.6, pan_at=0.7)
 put2("cell_light", 22.65, 17.55, z_ceiling=2.6, light={"type": "POINT", "energy": 35, "radius": 0.05, "offset": [0, 0, 2.5], "color": WARM})
 for x in (18.6, 21.2):
@@ -324,12 +324,12 @@ def putg(kind, x, y, rot=0.0, z=GZ, **kw):
 putg("sandbox", 27.3, 35.6, note="sandbox with a sit-on oak edge, by the door (the youngest play close to the building)")
 putg("pram_shelter", 32.4, 37.0, rot=90, note="vognskur: the toddlers nap outdoors in their prams")
 for y in (36.2, 37.8):
-    putg("pram", 32.5, y, rot=90, colour="fjord" if y < 37 else "moss")
+    putg("pram", 32.4, y, z=round(GZ + 0.08, 3), rot=90, colour="fjord" if y < 37 else "moss")
 putg("mud_kitchen", 22.5, 36.3, rot=-90, note="gjørmekjøkken")
 putg("playhouse", 24.3, 40.2, rot=-90, note="lekehus: the building in miniature, tarred boards + sod roof")
 putg("trike_loop", 28.6, 41.0, rx=2.6, ry=2.3, note="tricycle loop, poured rubber")
 for (x, y, r, c) in ((31.2, 41.4, 0, "cloud"), (28.2, 38.7, 90, "lingon")):
-    putg("tricycle", x, y, rot=r, colour=c)
+    putg("tricycle", x, y, z=round(GZ + 0.03, 3), rot=r, colour=c)
 putg("communal_table", 28.6, 41.0, length=2.0, note="picnic table inside the loop: lunch outdoors")
 for y, r in ((40.32, 0), (41.68, 180)):
     putg("bench", 28.6, y, rot=r, length=1.8)
@@ -337,7 +337,7 @@ putg("swing_frame", 33.7, 41.5, rot=90, note="nest swing + seat swing on a bark 
 putg("gapahuk", 25.0, 45.7, rot=180, note="gapahuk facing the fire")
 putg("fire_pit", 25.2, 42.9, note="bålplass")
 putg("log_bench", 23.7, 43.0, rot=90, length=1.6)
-for (x, y) in ((26.3, 43.6), (26.0, 42.2)):
+for (x, y) in ((26.3, 43.6), (25.35, 41.95)):
     putg("stump", x, y, r=0.2, h=0.4)
 putg("terrace_slide", 29.6, 48.4, rot=180, z=-3.45, drop=2.7, note="freestanding slide off the terrace edge, stair beside it")
 for k, y in enumerate((36.5, 37.3, 38.2, 39.0, 40.0, 41.1, 42.0)):  # stepping stumps along the west terrace
@@ -368,8 +368,8 @@ put("floor_lamp", 29.95, 15.85, zone="reception", light={"type": "POINT", "energ
 putz("magazines", 29.45, 15.1, 0.525, zone="reception")
 # safety: AED + extinguisher + first aid on core E's cafe face; a second point in the daycare wardrobe, a third downstairs
 put("safety_point", 23.45, 6.61, rot=180, zone="cafe", note="hjertestarter (AED), 6 kg extinguisher, first-aid kit")
-put("safety_point", 24.095, 20.95, rot=-90, zone="daycare", aed=False, note="extinguisher + first aid at the daycare entrance")
-put2("safety_point", 30.285, 21.95, rot=90, aed=False, note="extinguisher + first aid on the lower floor")
+put("safety_point", 25.25, 21.125, rot=180, zone="daycare", aed=False, note="extinguisher + first aid at the daycare entrance")
+put2("safety_point", 28.24, 21.275, rot=0, aed=False, note="extinguisher + first aid on the lower floor")
 # exit signs over the exits
 put("exit_sign", 30.44, 11.29, rot=90, zone="entrance", mount=2.85, note="nødutgang over the main doors")
 put("exit_sign", 27.4, 16.13, rot=180, zone="reception", mount=2.5, note="over the daycare door")

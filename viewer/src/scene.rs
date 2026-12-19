@@ -1754,7 +1754,7 @@ impl Scene {
         let lights = fs::read(root.join("lights.bin")).unwrap();
         let downlights = lights
             .chunks_exact(64)
-            .take(256)
+            .take(304)
             .take_while(|raw| f32::from_le_bytes(raw[56..60].try_into().unwrap()) >= 0.)
             .map(|raw| Vec3::from_array(bytemuck::pod_read_unaligned(&raw[..12])))
             .collect();
@@ -1818,7 +1818,7 @@ impl Scene {
             painting: texture(
                 "reception.rgba",
                 1024,
-                512,
+                2048,
                 wgpu::TextureFormat::Rgba8UnormSrgb,
             ),
             lights: upload(&lights, wgpu::BufferUsages::STORAGE),
@@ -1886,7 +1886,14 @@ pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
             continue;
         }
         let plane = n.extend(-n.dot(a) - if glass { 0.02 } else { 0.006 });
-        let weight = if glass { 1. } else { 2. } / (1. + distance * 0.1);
+        // Keep low child-height mirrors legible beside full-height glazing.
+        let weight = if glass {
+            1.
+        } else if hi.z - lo.z < 1.5 && distance < 8. {
+            18.
+        } else {
+            2.
+        } / (1. + distance * 0.1);
         for (&ray, hit) in rays.iter().zip(&mut hits) {
             let denom = -ray.dot(n);
             if denom <= 0. {
@@ -2156,6 +2163,29 @@ mod tests {
             sizes.push(indices.len());
         }
         assert!(sizes[1] < sizes[0]);
+    }
+
+    #[test]
+    fn low_mirror_beside_full_height_glass() {
+        let camera = Camera::from_pose(&serde_json::json!([
+            [26.4, 25.6, 0.9],
+            [28.6, 29.2, 0.8],
+            20
+        ]));
+        let panels = [
+            [
+                Vec3::new(29.45, 29.196, 0.27),
+                Vec3::new(27.25, 29.196, 0.87),
+                Vec3::NEG_Y,
+            ],
+            [
+                Vec3::new(30.5, -9.5, 0.12),
+                Vec3::new(30.5, 29.3, 4.34),
+                Vec3::ZERO,
+            ],
+        ];
+        let plane = dominant_panel(&panels, camera.eye, camera.matrix(16. / 9.).inverse());
+        assert_eq!(plane.truncate(), Vec3::NEG_Y);
     }
 
     #[test]

@@ -410,8 +410,7 @@ impl Pass for Draw {
                 }
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
                 Stage::Panel if garden.is_some() => {
-                    !b.equipment
-                        && !matches!(b.kind, 4 | 7 | 16 | 32 | 33 | 37 | 40 | 49 | 48 | 38 | 39)
+                    !b.equipment && !matches!(b.kind, 4 | 7 | 16 | 37 | 40 | 49 | 48 | 38 | 39)
                 }
                 Stage::Panel if east_glass => {
                     if b.landscape {
@@ -430,7 +429,7 @@ impl Pass for Draw {
                 }
                 Stage::Fixtures => b.equipment || b.kind == 32,
                 Stage::Banks => !self.scene.studio && b.landscape && blocks_sky(b),
-                Stage::Horizon => !self.scene.studio && blocks_sky(b),
+                Stage::Horizon => !self.scene.studio && (blocks_sky(b) || b.kind == 32),
                 Stage::Sun => !matches!(b.kind, 4 | 7 | 8),
             };
             let live_birch = matches!(self.stage, Stage::Solid | Stage::Mirror | Stage::Panel);
@@ -489,6 +488,12 @@ impl Pass for Draw {
                     }
                 }
                 if matches!(self.stage, Stage::Horizon | Stage::Banks) {
+                    // Include the loft and garden shelters in diffuse cover.
+                    if b.kind == 32
+                        && (center.x < 10. || center.y < 16. || extent.max_element() < 0.8)
+                    {
+                        continue;
+                    }
                     // Keep low groundcover out of the coarse sky volume.
                     // Its individual shoots still cast direct shadows.
                     if b.kind == 3 && extent.max_element() < 0.6 {
@@ -976,14 +981,20 @@ impl Renderer {
             texture(gpu, bank_side * 4, bank_side, DEPTH, Usage::empty()),
         );
         graph.import_texture(BANKS, banks);
-        let lamps = texture(gpu, 4096, 4096, DEPTH, Usage::TEXTURE_BINDING);
+        let lamps = texture(
+            gpu,
+            4096,
+            if scene.studio { 4096 } else { 4864 },
+            DEPTH,
+            Usage::TEXTURE_BINDING,
+        );
         let lamps_view = lamps.create_view(&Default::default());
         shadows.import_texture(LAMPS, lamps.clone());
         graph.import_texture(LAMPS, lamps);
-        let support = texture(gpu, 5120, 2048, DEPTH, Usage::TEXTURE_BINDING);
+        let support = texture(gpu, 6144, 2048, DEPTH, Usage::TEXTURE_BINDING);
         let support_view = support.create_view(&Default::default());
         shadows.import_texture(SUPPORT, support);
-        let contact = texture(gpu, 5120, 2048, Format::R8Unorm, Usage::TEXTURE_BINDING);
+        let contact = texture(gpu, 6144, 2048, Format::R8Unorm, Usage::TEXTURE_BINDING);
         let contact_view = contact.create_view(&Default::default());
         shadows.import_texture(CONTACT, contact.clone());
         graph.import_texture(CONTACT, contact);
@@ -993,7 +1004,7 @@ impl Renderer {
         shadows.import_texture(HORIZON, horizon);
         let sky = texture(
             gpu,
-            (side * 2 / 3).max(1),
+            (side * 5 / 6).max(1),
             side,
             Format::Rgba8Unorm,
             Usage::TEXTURE_BINDING,

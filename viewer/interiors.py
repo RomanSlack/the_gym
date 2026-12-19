@@ -1,4 +1,4 @@
-"""Compile the original reception and cafe construction recipes without rendering."""
+"""Compile the original room and garden construction recipes without rendering."""
 import json
 from pathlib import Path
 import sys
@@ -59,7 +59,7 @@ def export(dest):
     data = {}
     prototypes = {}
     for f in model["furnishings"]:
-        if f["zone"] not in ("cafe", "reception") or f["kind"] == "light_only":
+        if f["zone"] not in ("cafe", "reception", "daycare", "garden") or f["kind"] == "light_only":
             continue
         kwargs, key = furn.proto_key(f)
         if key in prototypes:

@@ -152,11 +152,21 @@ class SiteTests(unittest.TestCase):
         self.assertGreater(below.sum(),200)
         np.testing.assert_allclose(z[below],-6.15,atol=.01)
 
+    def test_garden_equipment_clearance(self):
+        plants = np.vstack([m[:,12:15] for k,m in landscape() if k in (3,10,26,48)])
+        x,y,z = plants.T
+        garden = (z < -2.) & (y > 33.3) & (x > 18.)
+        self.assertTrue(garden.any())
+        r = np.hypot((x-28.6)/2.6,(y-41.)/2.3)
+        self.assertFalse(np.any(garden & (abs(r-1.) < .18)))
+        self.assertFalse(np.any(garden & (abs(x-33.7)<2.) & (abs(y-41.5)<2.1)))
+        self.assertFalse(np.any(garden & (x>28.1) & (x<30.2) & (y>44.) & (y<49.3)))
+
     def test_foundation_grades(self):
         # Measure the emitted heights and normals, including boundary
         # samples whose centres used to be at foundation depth.
         ground = np.vstack([v for k,v in landscape() if k==6])
-        for x,y,level in [(-29.5,7.5,0.),(30.5,-7.5,.088),(31.5,4.5,.12),
+        for x,y,level in [(-29.5,7.5,0.),(30.5,-7.5,.088),(31.5,4.5,.12),(31.5,26.5,.085),
                           (-33.5,-34.5,-.862),(-27.5,16.5,.006),(25.5,40.5,-6.15)]:
             sample = ground[(ground[:,0]==x)&(ground[:,1]==y)]
             self.assertGreater(len(sample),0)

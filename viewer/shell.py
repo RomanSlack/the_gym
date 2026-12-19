@@ -430,20 +430,46 @@ ROOM_MATERIALS = {
     "sign_green": (.04,.4,.18,.5,0,0), "sign_red": (.55,.05,.04,.5,0,0),
     "sign_white": "canvas", "lacquer_glacier": (.33,.52,.55,.22,0,0),
     "lacquer_fjord": (.07,.15,.26,.22,0,0), "lacquer_mist": (.62,.72,.72,.25,0,0),
+    "tar": (.052,.038,.029,.74,0,56), "sod": "sod", "log": (.21,.122,.061,.89,0,54),
+    "ash": (.08,.075,.07,.94,0,53), "granite": (.30,.29,.27,.82,0,22),
+    "sand": (.415,.31,.18,.94,0,53), "bark": (.16,.10,.06,.95,0,54),
+    "trike": (.30,.203,.113,.89,0,53), "rope": (.45,.36,.24,.88,0,33),
+    "polycarbonate": (.79,.89,.91,.13,0,7), "mirror": (.92,.92,.9,.02,1,18),
+    "line_white": (.78,.74,.64,.48,0,52), "led_free": (3.,2.45,1.75,.5,0,8),
+    "star": (9.,7.6,5.9,.5,0,8),
     "painting": (1.,1.,1.,.58,0,32),
 }
+
+
+def garden_sod(emit, v, ix, transforms):
+    """Seat short tussocks on the upward roof triangles of each garden hut."""
+    from viewer.site import grasses
+    rng = np.random.default_rng(3177)
+    a,b,c = v[ix,:3].transpose(1,0,2)
+    area = np.cross(b-a,c-a)[:,2]*.5
+    triangles = np.repeat(np.arange(len(area)),np.rint(np.maximum(0,area)*125).astype(int))
+    u,w = rng.random((2,len(triangles),1))
+    t = np.sqrt(u)
+    roots = (1-t)*a[triangles]+t*((1-w)*b[triangles]+w*c[triangles])
+    for m in np.asarray(transforms):
+        world = roots@m[:3,:3].T+m[:3,3]-[0,0,.009]
+        scale = rng.uniform(.15,.46,(len(world),1))
+        grasses(emit,rng,world,scale,[.115,.14,.041],.009)
 
 
 def rooms(root, model, names, emit):
     """Reuse the original construction recipes once per architecture cache rebuild."""
     from PIL import Image
     items = {f["id"]: f for f in model["furnishings"]
-             if f["zone"] in ("reception", "cafe") and f["kind"] != "light_only"
+             if f["zone"] in ("reception", "cafe", "daycare", "garden") and f["kind"] != "light_only"
              and f["id"] not in names}
     if not items:
         return
-    canvas = next(f for f in items.values() if f["kind"] == "canvas_art")
-    image = Image.open(root / "docs/art" / Path(canvas["image"]).name).convert("RGBA")
+    canvases = [f for f in items.values() if f["kind"] == "canvas_art"]
+    image = Image.new("RGBA", (1024,2048))
+    for row, canvas in enumerate(canvases):
+        with Image.open(root / "docs/art" / Path(canvas["image"]).name) as art:
+            image.paste(art.resize((1024,512),Image.Resampling.LANCZOS),(0,512*row))
     # Same +Y-facing local frame as construction.furniture.canvas_art.
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / "rooms.npz"
@@ -468,19 +494,26 @@ def rooms(root, model, names, emit):
                     v, ix = data[tag+"v"], data[tag+"i"]
                     if name.startswith(("felt_", "lino_")) and name != "felt_black":
                         rgb = json.loads(str(data["palette"]))[name.split("_")[1]]
-                        values = (*rgb,.8,0,33 if name.startswith("felt_") else 0)
+                        values = (*(c*.85 for c in rgb),.95,0,33) if name.startswith("felt_") else (*rgb,.45,0,52)
                     else:
                         values = material(ROOM_MATERIALS[name])
+                    if name == "sod":
+                        garden_sod(emit,v,ix,transforms)
+                    if name == "oak" and f["zone"] in ("daycare","garden"):
+                        values = (.39,.238,.122,.54,0,55)
                     vertices = np.empty((len(v),12), np.float32)
                     vertices[:,:6] = v
                     vertices[:,6:] = values
                     if name == "painting":
+                        canvas = f
+                        row = canvases.index(canvas)
                         vertices[:,9] = .5-v[:,0]/canvas["width"]
-                        vertices[:,10] = 1-(v[:,2]-canvas.get("z0",1.45))/canvas["height"]
+                        vertices[:,10] = (row+np.clip(1-(v[:,2]-canvas.get("z0",1.45))/canvas["height"],.002,.998))/4
                     groups.setdefault(values[-1] == 7, []).append((vertices, ix))
                 # Rugs receive contact shadows. Lights must not occlude their own emitters.
                 support = proto["kind"] not in ("rug", "rug_round", "glass_lift", "downlight",
-                                                "ring_pendant", "gallery_spot", "wall_light", "floor_lamp")
+                                                "ring_pendant", "gallery_spot", "wall_light", "floor_lamp",
+                                                "floor_track", "trike_loop", "swing_frame", "hopscotch", "star_ceiling", "cell_light")
                 for glass, parts in groups.items():
                     first = 0
                     for v, ix in parts:
@@ -494,6 +527,6 @@ def rooms(root, model, names, emit):
     temp = art.with_suffix(".tmp")
     with temp.open("wb") as out:
         for level in range(11):
-            size = (1024 >> level, max(1,512 >> level))
+            size = (1024 >> level, 2048 >> level)
             out.write(image.resize(size, Image.Resampling.LANCZOS).tobytes())
     temp.replace(art)

@@ -1338,9 +1338,15 @@ def wing_backfill(h,rv,pads,flags,water):
     # flag survives beneath the excavation. Carry its surface to the sill.
     rim = excavation&((x< -6.4)|(x>=12.))&((flags[region]&16)==0)&np.isnan(water[region])
     ground[rim] = ground[tuple(nearest)][rim]
+    # A child's eye at the window was below the backfill. Carry the sill
+    # out to the first full metre, then rise into the existing forest.
+    rise = np.clip((x-31.5)/4.,0,1)
+    bank = (x>=30.5)&(x<35.5)&(y>=21.5)&(y<=32.5)
+    grade = .085+(ground-.085)*rise*rise*(3.-2.*rise)
+    ground[bank] = np.minimum(ground,grade)[bank]
 
 
-def garden_terraces(emit, xs, ys, ground, keep, design):
+def garden_terraces(emit, xs, ys, ground, keep, design, furnishings):
     """Refine the three existing terrace rings and keep the play floor level."""
     import shapely as sh
     wall,front = design["west_wall_x"],design["building_edge_y"]
@@ -1386,6 +1392,17 @@ def garden_terraces(emit, xs, ys, ground, keep, design):
     sill = np.hypot(x-np.clip(x,18.,30.5),y-front)
     ease = np.clip((sill-.92)/2.12,0,1)
     z = floor+(z-floor)*ease**2*(3.-2.*ease)
+    # Seat the west stepping logs in one narrow shelf and leave a level
+    # landing at the head of the slide. Keep the surrounding forest grade.
+    play = [f for f in furnishings if f["zone"] == "garden"]
+    logs = [f for f in play if f["kind"] == "stump" and f["z"] > floor]
+    slide = next(f for f in play if f["kind"] == "terrace_slide")
+    sx,sy = slide["at"]
+    shelf = sh.LineString([f["at"] for f in logs])
+    landing = sh.box(sx-1.5,sy,sx+.6,sy+.95)
+    for edge,height in [(shelf.buffer(.36),logs[0]["z"]), (landing,slide["z"]-.1)]:
+        t = np.clip(sh.distance(sh.points(x,y),edge)/.86,0,1)
+        z = height+(z-height)*t*t*(3-2*t)
     slope = np.hypot(*np.gradient(z,.2))
     bank = np.clip((z-floor)/.42,0,1)
     rgb = [.064,.094,.027]+bank[...,None]*[-.028,-.045,-.016]
@@ -1401,6 +1418,27 @@ def garden_terraces(emit, xs, ys, ground, keep, design):
         face.append(facets(edge(a)+edge(b),[(0,3,1),(1,3,4),(1,4,2),(2,4,5)],
                            [.097,.088,.077],22,.92))
     scatter(emit,np.vstack(face),np.eye(4)[None])
+
+    # Keep the embedded track and play surfaces clear. Filter after
+    # scattering so distant planting retains its original sequence.
+    barriers = [shelf.buffer(.42),landing,sh.box(sx-1.55,sy-4.55,sx+.65,sy)]
+    for f in play:
+        a,b = f["at"]
+        if f["kind"] == "trike_loop":
+            angle = np.arange(96)*np.pi/48
+            ring = sh.LinearRing(np.c_[a+f["rx"]*np.cos(angle),b+f["ry"]*np.sin(angle)])
+            barriers.append(ring.buffer(f.get("w",.9)/2))
+        sizes = {"swing_frame":(2.,2.1),"sandbox":(1.63,1.33),"pram_shelter":(1.24,1.94),
+                 "playhouse":(.89,1.08),"gapahuk":(1.87,1.16)}
+        if f["kind"] in sizes:
+            w,h = sizes[f["kind"]]
+            barriers.append(sh.box(a-w,b-h,a+w,b+h))
+    clearance = sh.union_all(barriers).buffer(.22)
+    output = emit
+    def emit(v,ix,mats,batch_kind=None):
+        if mats is not None:
+            mats = mats[~sh.contains_xy(clearance,mats[:,0,3],mats[:,1,3])]
+        output(v,ix,mats,batch_kind=batch_kind)
 
     # On the slopes use short grass, leafy sprays and low flowers. The
     # middle stays as short turf and there are no tall stems at the doors.
@@ -1524,7 +1562,7 @@ def build(root, emit):
               & ((ys[:-1] < 2.3) & (ys[1:] > -4.3))[:,None])
     # The west lawn extends beyond the narrow gorge strip. Follow the
     # actual triangles, including the nonuniform grid at the annex cut.
-    beds = garden_terraces(emit,xs,ys,z,keep,site_plan["features"]["daycare_garden"])
+    beds = garden_terraces(emit,xs,ys,z,keep,site_plan["features"]["daycare_garden"],model["furnishings"])
     west = np.random.default_rng(16711)
     j,i = np.nonzero(keep&meadow[:-1,:-1]&(y[:-1,:-1]>-34)&(y[:-1,:-1]< -3))
     j,i = np.repeat(j,24),np.repeat(i,24)

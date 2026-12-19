@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 
-def write(model, out, limit=256):
+def write(model, out, limit=304):
     fixtures = []
     east = []
     for f in model["furnishings"]:
@@ -21,7 +21,7 @@ def write(model, out, limit=256):
         half = .5*light.get("size", .1) if area else 0.
         cone = math.cos(math.radians(light.get("spot_deg", 45)/2)) if light["type"] == "SPOT" else (-2 if light["type"]=="POINT" else -1)
         rgb = light.get("color", [1.,1.,1.])
-        east.append(f.get("zone") in ("reception", "cafe") and f.get("kind") == "downlight")
+        east.append(f.get("zone") in ("reception", "cafe", "daycare") and f.get("kind") == "downlight")
         fixtures.append([*pos,half, *direction,cone, *rgb,light["energy"], c,s,light.get("size_y",.1),light.get("blend",.6)])
 
     lights = np.array(fixtures, dtype="<f4")
