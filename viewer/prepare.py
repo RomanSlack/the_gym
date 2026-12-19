@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 import struct
+import subprocess
 
 
 import numpy as np
@@ -231,6 +232,20 @@ def scene_info():
                 falls=site.inlets(model["site"]["ravine"]["stations"]))
 
 
+def prepare_kulpen():
+    # Only link the stage 6 sauna, terrain patch and placed furnishings.
+    source = ROOT/"construction/out/stage_6.blend"
+    script = ROOT/"viewer/kulpen.py"
+    cache = OUT/"kulpen.npz"
+    inputs = [source,script,ROOT/"viewer/interiors.py",ROOT/"model/building.json"]
+    if not cache.exists() or any(i.stat().st_mtime_ns>cache.stat().st_mtime_ns for i in inputs):
+        tmp = cache.with_suffix(".tmp.npz")
+        subprocess.run(["blender","-b","--factory-startup","--disable-autoexec","-t","2",
+                        "--python-exit-code","1","-P",str(script),"--",str(tmp)],check=True)
+        tmp.replace(cache)
+    return cache
+
+
 def prepare():
     OUT.mkdir(exist_ok=True, parents=True)
     manifest, missing = viewer_manifest.layout()
@@ -263,7 +278,7 @@ def prepare():
         info["models"][name] = [i["m"] for i in entry["instances"]]
     building = ROOT/"model/building.json"
     bake("architecture.bin",[building,SOURCE/"shell.glb",ROOT/"construction/furniture.py",ROOT/"viewer/interiors.py",ROOT/"docs/art/artvalleyoil_0.png",Path(shell.__file__)],lambda emit:shell.build(ROOT,emit))
-    bake("landscape.bin",[building,ROOT/"model/forest_sr16.npz",Path(site.__file__),*(ROOT/"terrain/out/ravine").glob("*.npy"),
+    bake("landscape.bin",[building,prepare_kulpen(),ROOT/"model/layouts/sauna.json",ROOT/"model/forest_sr16.npz",Path(site.__file__),*(ROOT/"terrain/out/ravine").glob("*.npy"),
            *(ROOT/"construction/out").glob("*1m.npy"),ROOT/"construction/out/forest_points.npz",
            ROOT/"construction/out/voids.json"],lambda emit:site.build(ROOT,emit))
     spray = OUT/"needles.bin"

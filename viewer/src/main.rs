@@ -255,7 +255,15 @@ fn headless(c: Config, data: &Value) {
                 let u = i as f32 / (frames - 1) as f32;
                 let travel = if c.camera == "style_gorge" { 15. } else { 1.25 };
                 let ease = u * u * (3. - 2. * u);
-                if c.camera == "approach" {
+                if let Some(pass) = Camera::aerial(&c.camera, u) {
+                    pose = pass;
+                } else if c.camera == "sauna_walk" {
+                    pose.eye += Vec3::new(-0.3, 5., -0.02) * u;
+                    pose.yaw -= 0.098 * u;
+                } else if c.camera == "sauna_door" {
+                    pose.eye += Vec3::new(1.22, 5., 0.33) * u;
+                    pose.pitch -= 0.036 * u;
+                } else if c.camera == "approach" {
                     pose.eye.x -= 12.5 * u;
                     pose.eye.y += 3.6 * u * u;
                     pose.eye.z -= 0.30625 * u;
@@ -357,19 +365,23 @@ fn headless(c: Config, data: &Value) {
         for i in 0..c.frames {
             let mut pose = camera;
             let phase = i as f32 / c.frames as f32 * std::f32::consts::TAU;
-            match c.camera.as_str() {
-                "rim_walk" => pose.eye -= camera.forward() * (0.8 * (1. + phase.cos())),
-                "pine_walk" => pose.eye -= camera.forward() * (2. * (1. + phase.cos())),
-                // The generic forward sweep would pass through the trunk.
-                "driveway" | "arrival_loop" | "entry_walk" | "entry_door" | "rim_pines"
-                | "bank_edge" | "bank_top" | "bank_east" | "bank_look" | "river_sill"
-                | "river_inlet" | "rock_joint" | "river_shallows" | "river_break"
-                | "river_skimming" | "river_spur" | "river_eddy" | "river_wall" | "river_rocks"
-                | "river_bend" | "pine_bark" | "forest_edge" | "falls_low" | "rim_leaf"
-                | "rim_branch" => {}
-                _ => {
-                    pose.yaw += phase.sin() * 0.27;
-                    pose.eye += camera.forward() * (1. - phase.cos()) * 0.55;
+            if let Some(pass) = Camera::aerial(&c.camera, 0.5 - 0.5 * phase.cos()) {
+                pose = pass;
+            } else {
+                match c.camera.as_str() {
+                    "rim_walk" => pose.eye -= camera.forward() * (0.8 * (1. + phase.cos())),
+                    "pine_walk" => pose.eye -= camera.forward() * (2. * (1. + phase.cos())),
+                    // The generic forward sweep would pass through the trunk.
+                    "driveway" | "arrival_loop" | "entry_walk" | "entry_door" | "rim_pines"
+                    | "bank_edge" | "bank_top" | "bank_east" | "bank_look" | "river_sill"
+                    | "river_inlet" | "rock_joint" | "river_shallows" | "river_break"
+                    | "river_skimming" | "river_spur" | "river_eddy" | "river_wall"
+                    | "river_rocks" | "river_bend" | "pine_bark" | "forest_edge" | "falls_low"
+                    | "rim_leaf" | "rim_branch" => {}
+                    _ => {
+                        pose.yaw += phase.sin() * 0.27;
+                        pose.eye += camera.forward() * (1. - phase.cos()) * 0.55;
+                    }
                 }
             }
             renderer.draw(

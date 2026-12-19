@@ -361,6 +361,7 @@ impl Pass for Draw {
             _ => u.view,
         };
         let frustum = planes(matrix);
+        let pixel_angle = 2. * u.inv.x_axis.truncate().length() / u.size.x;
         // In the sun pass the right tile spans 36 m at the east hall.
         let hall = u.light.transform_point3(Vec3::new(21., 4., 2.5));
         let reflected_eye =
@@ -383,9 +384,9 @@ impl Pass for Draw {
             let use_batch = match self.stage {
                 Stage::Post | Stage::Occlusion | Stage::Skylight | Stage::Clouds => unreachable!(),
                 Stage::Contact => b.equipment || b.kind == 32,
-                Stage::Canopy => matches!(b.kind, 11 | 16),
+                Stage::Canopy => matches!(b.kind, 11 | 15 | 16 | 40),
                 Stage::Solid => {
-                    !(matches!(b.kind, 4 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
+                    !(matches!(b.kind, 4 | 7 | 11 | 15 | 16 | 40) || enclosed && b.landscape)
                 }
                 Stage::Floor if u.back.z > 0. && !self.scene.studio => {
                     b.kind == 36
@@ -394,7 +395,7 @@ impl Pass for Draw {
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
                 Stage::Panel if east_glass => {
                     if b.landscape {
-                        matches!(b.kind, 2 | 6 | 11 | 15 | 36 | 37)
+                        matches!(b.kind, 2 | 6 | 11 | 15 | 36 | 37 | 40)
                     } else {
                         !b.equipment && !matches!(b.kind, 4 | 7 | 16 | 32 | 33)
                     }
@@ -410,7 +411,7 @@ impl Pass for Draw {
                 Stage::Fixtures => b.equipment || b.kind == 32,
                 Stage::Banks => !self.scene.studio && b.landscape && blocks_sky(b),
                 Stage::Horizon => !self.scene.studio && blocks_sky(b),
-                Stage::Sun => !matches!(b.kind, 4 | 7 | 8 | 15),
+                Stage::Sun => !matches!(b.kind, 4 | 7 | 8),
             };
             // The roof deck hides its planting below the eaves. Fade the
             // short understory into the turf before culling it at 18 metres.
@@ -423,8 +424,38 @@ impl Pass for Draw {
             if !use_batch {
                 continue;
             }
+            if self.stage != Stage::Sun
+                && let Some((center, extent)) = b.stand
+                && !visible(&frustum, center, extent)
+            {
+                continue;
+            }
             let first = self.visible.len() as u32;
             for &(m, center, extent) in b.instances.borrow().iter() {
+                // Kulpen sits outside the gym crop. Use the free third
+                // forest tile for its porch, decks and nearby shade trees.
+                if self.stage == Stage::Sun && b.landscape && b.kind != 15 {
+                    let gap = (center - Vec3::new(-23., 96., 1.)).abs() - extent;
+                    if gap.x.max(gap.y) < 52. {
+                        let mut caster = m;
+                        caster.w_axis.w = 5.;
+                        self.visible.push(caster);
+                    }
+                }
+                // Lower atlas row covers the forest outside the site shadow.
+                // The middle crown mesh shares the detailed tree's transform.
+                if self.stage == Stage::Sun && matches!(b.kind, 6 | 11 | 15 | 37 | 40) {
+                    let mut caster = m;
+                    if center.truncate().length() < 480. {
+                        caster.w_axis.w = 3.;
+                        self.visible.push(caster);
+                    }
+                    caster.w_axis.w = 4.;
+                    self.visible.push(caster);
+                    if matches!(b.kind, 15 | 40) {
+                        continue;
+                    }
+                }
                 if matches!(self.stage, Stage::Horizon | Stage::Banks) {
                     // Keep low groundcover out of the coarse sky volume.
                     // Its individual shoots still cast direct shadows.
@@ -461,11 +492,16 @@ impl Pass for Draw {
                         continue;
                     }
                 }
+                if b.kind == 23
+                    && m.w_axis.truncate().distance(u.eye.truncate()) * pixel_angle >= 0.076
+                {
+                    continue;
+                }
                 if (b.kind == 26 && center.distance_squared(u.eye.truncate()) > 39. * 39.)
                     || (b.kind == 24 && center.distance_squared(u.eye.truncate()) > 18. * 18.)
                     // From the east drive the tall fringe projects above the fascia.
                     || (matches!(b.kind, 23 | 24) && center.z > u.eye.z + 1.
-                        && !(b.kind==23 && u.eye.x>33. && center.x>29.))
+                        && !(b.kind==23 && (u.eye.x>33. && center.x>29. || center.y>90.)))
                 {
                     continue;
                 }
@@ -582,6 +618,20 @@ impl Pass for Draw {
                     // Mark the birches in an unused affine component. They share
                     // leaf and branch materials with shrubs but keep their height.
                     let mut model = m;
+                    if self.stage == Stage::Canopy && matches!(b.kind, 15 | 16) {
+                        // Use the same point and scale for both versions. Sampling
+                        // the mesh bounds instead would open gaps between them.
+                        let axis = m.z_axis.truncate();
+                        let crown = m.w_axis.truncate() + axis * 8.;
+                        let pixel = crown.distance(u.eye.truncate()) * pixel_angle / axis.length();
+                        let fade = ((pixel - 0.046) / 0.026).clamp(0., 1.);
+                        if (b.kind == 15 && fade == 0.) || (b.kind == 16 && fade == 1.) {
+                            continue;
+                        }
+                        if fade > 0. && fade < 1. {
+                            model.y_axis.w = if b.kind == 15 { fade } else { -fade };
+                        }
+                    }
                     if b.kind == 37 {
                         model.x_axis.w = 1.;
                     }
@@ -871,7 +921,7 @@ impl Renderer {
         let clouds = texture(gpu, side, side, Format::R8Unorm, Usage::TEXTURE_BINDING);
         let cloud_view = clouds.create_view(&Default::default());
         graph.import_texture(CLOUDS, clouds);
-        let sun_map = texture(gpu, 8192, 4096, DEPTH, Usage::TEXTURE_BINDING);
+        let sun_map = texture(gpu, 8192, 6144, DEPTH, Usage::TEXTURE_BINDING);
         let history = std::array::from_fn(|_| texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING));
         let color = texture(gpu, w, h, HDR, Usage::TEXTURE_BINDING);
         let depth = texture(gpu, w, h, DEPTH, Usage::TEXTURE_BINDING);
@@ -1301,7 +1351,15 @@ impl Renderer {
                         .filter(|b| blocks_sky(b))
                         .map(|b| b.instances.borrow().len())
                         .sum::<usize>()
-            } else if matches!(stage, Stage::Contact | Stage::Sun) {
+            } else if stage == Stage::Sun {
+                3 * scene.count
+                    + scene
+                        .batches
+                        .iter()
+                        .filter(|b| matches!(b.kind, 6 | 11 | 37))
+                        .map(|b| b.instances.borrow().len())
+                        .sum::<usize>()
+            } else if stage == Stage::Contact {
                 2 * scene.count
             } else {
                 scene.count
@@ -1521,7 +1579,7 @@ fn blocks_sky(b: &crate::scene::Batch) -> bool {
     !b.equipment
         && !matches!(
             b.kind,
-            4 | 7 | 8 | 10 | 16 | 23 | 24 | 26 | 32 | 33 | 38 | 39
+            4 | 7 | 8 | 10 | 16 | 23 | 24 | 26 | 32 | 33 | 38 | 39 | 40
         )
 }
 

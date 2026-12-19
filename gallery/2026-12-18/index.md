@@ -2350,3 +2350,256 @@
 - v330-parking_ramp.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
 - v330-forest_duff.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
 - v330-forest_floor.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v331-site_aerial.png Live Gym viewer, arrival and parking at 05:30 UTC at 1440x810.
+- v332-air_valley.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v332-air_river.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v332-air_court.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v332-air_roof.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v332-air_falls.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v332-air_west.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v332-air_ridge.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v332-air_plan.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v333-air_valley.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v333-air_river.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v333-air_roof.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v333-air_plan.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v334-air_valley.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v334-air_river.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v334-air_roof.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v334-air_plan.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v334-air_ridge.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v334-approach.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v335-air_river.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v335-air_west.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v335-air_falls.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v335-air_court.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v335-air_roof.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v335-air_valley.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v336-air_sauna.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v336-sauna_start.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v336-sauna_walk.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v336-sauna_bend.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v336-sauna_door.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v337-air_sauna.png Live Gym viewer, aerial study at 15:35 UTC at 960x540. Superseded sauna study. See v345 for the original Kulpen.
+- v337-sauna_start.png Live Gym viewer, aerial study at 15:35 UTC at 960x540. Superseded sauna study. See v345 for the original Kulpen.
+- v337-sauna_walk.png Live Gym viewer, aerial study at 15:35 UTC at 960x540. Superseded sauna study. See v345 for the original Kulpen.
+- v337-sauna_bend.png Live Gym viewer, aerial study at 15:35 UTC at 960x540. Superseded sauna study. See v345 for the original Kulpen.
+- v337-sauna_door.png Live Gym viewer, aerial study at 15:35 UTC at 960x540. Superseded sauna study. See v345 for the original Kulpen.
+- v338-sauna_walk.png Live Gym viewer, aerial study at 15:35 UTC at 960x540. Superseded sauna study. See v345 for the original Kulpen.
+- v338-sauna_door.png Live Gym viewer, aerial study at 15:35 UTC at 960x540. Superseded sauna study. See v345 for the original Kulpen.
+- v338-air_sauna.png Live Gym viewer, aerial study at 15:35 UTC at 960x540. Superseded sauna study. See v345 for the original Kulpen.
+- v338-air_valley.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v338-air_river.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v338-air_roof.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v339-sauna_walk.png Live Gym viewer, aerial study at 15:35 UTC at 1280x720. Superseded sauna study. See v345 for the original Kulpen.
+- v339-sauna_door.png Live Gym viewer, aerial study at 15:35 UTC at 1280x720. Superseded sauna study. See v345 for the original Kulpen.
+- v339-air_sauna.png Live Gym viewer, aerial study at 15:35 UTC at 1280x720. Superseded sauna study. See v345 for the original Kulpen.
+- v339-air_lodge.png Live Gym viewer, aerial study at 15:35 UTC at 1280x720. Superseded sauna study. See v345 for the original Kulpen.
+- v339-air_river.png Live Gym viewer, aerial study at 15:35 UTC at 1280x720.
+- v339-air_valley.png Live Gym viewer, aerial study at 15:35 UTC at 1280x720.
+- v339-air_plan.png Live Gym viewer, aerial study at 15:35 UTC at 1280x720.
+- v340-sauna_deck.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v340-air_lodge.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v340-sauna_door.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v340-sauna_walk.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v340-air_river.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810.
+- v340-air_court.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810.
+- v340-air_roof.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810.
+- v341-sauna_deck.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v341-air_lodge.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v341-sauna_walk.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v341-sauna_door.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v341-air_valley.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810.
+- v341-air_river.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810.
+- v341-air_roof.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810.
+- v341-air_sauna.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810. Superseded sauna study. See v345 for the original Kulpen.
+- v341-air_plan.png Live Gym viewer, aerial study at 15:35 UTC at 1440x810.
+- v341-air_valley.mp4 Live Gym viewer, Elverum architectural pass at 15:35 UTC at 1280x720.
+- v341-before-after.jpg Evaluation sheet from live viewer frames at 15:35 UTC. River, valley, sauna aerial (reframed), walk and threshold. Earlier scouts left, v341 right. Superseded sauna study. See v345 for the original Kulpen.
+- v341-air_river.mp4 Live Gym viewer, Elverum architectural pass at 15:35 UTC at 1280x720.
+- v341-air_valley-review.png Evaluation frames at 59-frame intervals from v341-air_valley.mp4.
+- v341-air_roof.mp4 Live Gym viewer, Elverum architectural pass at 15:35 UTC at 1280x720.
+- v341-air_sauna.mp4 Live Gym viewer, Elverum architectural pass at 15:35 UTC at 1280x720. Superseded sauna study. See v345 for the original Kulpen.
+- v341-air_river-review.png Evaluation frames at 59-frame intervals from v341-air_river.mp4.
+- v341-air_roof-review.png Evaluation frames at 59-frame intervals from v341-air_roof.mp4.
+- v341-air_sauna-review.png Evaluation frames at 59-frame intervals from v341-air_sauna.mp4. Superseded sauna study. See v345 for the original Kulpen.
+- v341-sauna_walk.mp4 Live Gym viewer, Elverum architectural pass at 15:35 UTC at 1280x720. Superseded sauna study. See v345 for the original Kulpen.
+- v341-sauna_door.mp4 Live Gym viewer, Elverum architectural pass at 15:35 UTC at 1280x720. Superseded sauna study. See v345 for the original Kulpen.
+- v341-air_lodge.mp4 Live Gym viewer, Elverum architectural pass at 15:35 UTC at 1280x720. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-air_valley.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- v341-sauna_walk-review.png Evaluation frames at 59-frame intervals from v341-sauna_walk.mp4. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-air_river.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- v341-sauna_door-review.png Evaluation frames at 59-frame intervals from v341-sauna_door.mp4. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-air_roof.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- v341-air_lodge-review.png Evaluation frames at 59-frame intervals from v341-air_lodge.mp4. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-air_plan.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-air_sauna.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-sauna_walk.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-sauna_bend.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-sauna_door.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-sauna_deck.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-air_lodge.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 360x780. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-360x780-review.jpg Evaluation thumbnails of live viewer at 360x780, in order air_valley air_river air_roof air_plan air_sauna sauna_walk sauna_bend sauna_door sauna_deck air_lodge. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-air_valley.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-air_river.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- v341-walk-end.png End of the sauna walk clip, checking sightline under boughs. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-air_roof.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-air_plan.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-air_sauna.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-sauna_walk.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-sauna_bend.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-sauna_door.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-sauna_deck.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-air_lodge.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 390x844. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-390x844-review.jpg Evaluation thumbnails of live viewer at 390x844, in order air_valley air_river air_roof air_plan air_sauna sauna_walk sauna_bend sauna_door sauna_deck air_lodge. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-air_valley.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-air_river.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-air_roof.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-air_plan.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-air_sauna.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-sauna_walk.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-sauna_bend.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-sauna_door.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-sauna_deck.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-air_lodge.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 430x932. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-430x932-review.jpg Evaluation thumbnails of live viewer at 430x932, in order air_valley air_river air_roof air_plan air_sauna sauna_walk sauna_bend sauna_door sauna_deck air_lodge. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-air_valley.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-air_river.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-air_roof.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-air_plan.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-air_sauna.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-sauna_walk.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-sauna_bend.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-sauna_door.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-sauna_deck.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-air_lodge.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 768x1024. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-768x1024-review.jpg Evaluation thumbnails of live viewer at 768x1024, in order air_valley air_river air_roof air_plan air_sauna sauna_walk sauna_bend sauna_door sauna_deck air_lodge. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-air_valley.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-air_river.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-air_roof.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-air_plan.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-air_sauna.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-sauna_walk.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-sauna_bend.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-sauna_door.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-sauna_deck.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-air_lodge.png Live Gym viewer, Elverum aerial and sauna QA at 15:35 UTC at 1024x768. Superseded sauna study. See v345 for the original Kulpen.
+- qa341-1024x768-review.jpg Evaluation thumbnails of live viewer at 1024x768, in order air_valley air_river air_roof air_plan air_sauna sauna_walk sauna_bend sauna_door sauna_deck air_lodge. Superseded sauna study. See v345 for the original Kulpen.
+- v342-ku_path.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v342-ku_pool.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v342-ku_deck.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v342-ku_porch.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v342-ku_north.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v342-air_lodge.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v342-sauna_walk.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v342-sauna_door.png Live Gym viewer, aerial study at 15:35 UTC at 960x540.
+- v343-ku_path.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v343-ku_pool.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v343-ku_deck.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v343-ku_hot.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v343-ku_changing.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v343-ku_hot_view.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v343-air_lodge.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-ku_path.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-ku_pool.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-ku_deck.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-ku_hot.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-ku_changing.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-ku_porch.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-ku_hot_view.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-sauna_walk.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v344-air_lodge.png Live Gym viewer, aerial study at 05:30 UTC at 960x540.
+- v345-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-ku_north.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-ku_hot_view.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-sauna_door.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_lodge.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_river.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_roof.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_valley.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_plan.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_court.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_falls.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_ridge.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_west.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-sauna_bend.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-sauna_start.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-sauna_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1440x810.
+- v345-air_valley.mp4 Live Gym viewer, Elverum architectural pass at 05:30 UTC at 1280x720.
+- v345-kulpen-comparison.jpg Evaluation only. Original Blender Stage 6 renders on left, live viewer using the same cameras at 05:30 UTC on right. Path, pool, deck, porch and hot room.
+- v345-air_river.mp4 Live Gym viewer, Elverum architectural pass at 05:30 UTC at 1280x720.
+- v345-air_roof.mp4 Live Gym viewer, Elverum architectural pass at 05:30 UTC at 1280x720.
+- v345-air_sauna.mp4 Live Gym viewer, Elverum architectural pass at 05:30 UTC at 1280x720.
+- v345-air_valley-review.png Evaluation frames at 59-frame intervals from v345-air_valley.mp4.
+- v345-air_river-review.png Evaluation frames at 59-frame intervals from v345-air_river.mp4.
+- v345-air_roof-review.png Evaluation frames at 59-frame intervals from v345-air_roof.mp4.
+- v345-sauna_walk.mp4 Live Gym viewer, Elverum architectural pass at 05:30 UTC at 1280x720.
+- v345-sauna_door.mp4 Live Gym viewer, Elverum architectural pass at 05:30 UTC at 1280x720.
+- v345-air_sauna-review.png Evaluation frames at 59-frame intervals from v345-air_sauna.mp4.
+- v345-sauna_walk-review.png Evaluation frames at 59-frame intervals from v345-sauna_walk.mp4.
+- v345-air_lodge.mp4 Live Gym viewer, Elverum architectural pass at 05:30 UTC at 1280x720.
+- qa345-360x780-air_river.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- v345-sauna_door-review.png Evaluation frames at 59-frame intervals from v345-sauna_door.mp4.
+- qa345-360x780-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- v345-air_lodge-review.png Evaluation frames at 59-frame intervals from v345-air_lodge.mp4.
+- v345-elverum-flight.mp4 Silent 35 s live Gym viewer cut. Valley, river, roof, sauna route, walk, threshold and original Kulpen. 05:30 UTC, 1280x720 at 60 fps, no grading.
+- qa345-360x780-air_lodge.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa345-360x780-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa345-360x780-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa345-360x780-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa345-360x780-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa345-360x780-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa345-360x780-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa345-360x780-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 360x780.
+- qa345-360x780-review.jpg Evaluation thumbnails of live viewer at 360x780, in order air_river air_sauna air_lodge sauna_walk ku_path ku_pool ku_deck ku_porch ku_hot ku_changing.
+- qa345-390x844-air_river.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-air_lodge.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 390x844.
+- qa345-390x844-review.jpg Evaluation thumbnails of live viewer at 390x844, in order air_river air_sauna air_lodge sauna_walk ku_path ku_pool ku_deck ku_porch ku_hot ku_changing.
+- qa345-430x932-air_river.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-air_lodge.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 430x932.
+- qa345-430x932-review.jpg Evaluation thumbnails of live viewer at 430x932, in order air_river air_sauna air_lodge sauna_walk ku_path ku_pool ku_deck ku_porch ku_hot ku_changing.
+- qa345-768x1024-air_river.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-air_lodge.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 768x1024.
+- qa345-768x1024-review.jpg Evaluation thumbnails of live viewer at 768x1024, in order air_river air_sauna air_lodge sauna_walk ku_path ku_pool ku_deck ku_porch ku_hot ku_changing.
+- qa345-1024x768-air_river.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-air_sauna.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-sauna_walk.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-ku_path.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-ku_pool.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-ku_deck.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-ku_porch.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-ku_hot.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-ku_changing.png Live Gym viewer, Kulpen and site at 05:30 UTC at 1024x768.
+- qa345-1024x768-review.jpg Evaluation thumbnails of live viewer at 1024x768, in order air_river air_sauna air_lodge sauna_walk ku_path ku_pool ku_deck ku_porch ku_hot ku_changing.
+- qa345-1024x768-air_lodge.png Live viewer, Kulpen at 05:30 UTC, 1024x768.

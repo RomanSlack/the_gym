@@ -54,13 +54,14 @@ def scatter(emit, prototype, instances):
         emit(prototype, np.arange(len(prototype), dtype=np.uint32), instances)
 
 
-def crown(index, detail):
+def crown(index, detail, clearance=0.):
     """Spruce droops toward a deep skirt. Scots pine branches lift into a shorter crown."""
     rng = np.random.default_rng(index + 101)
     h = [16, 15, 17, 14, 18, 13, 14, 13, 15, 12, 3, 2.2, 3.8][index]
     pine = 6 <= index < 10
     radius = (.16 if pine else .12) * h + .6
     base = rng.uniform(.48, .63) if pine else rng.uniform(.08, .22)
+    base = max(base, clearance / h)
     tint = np.array([.074, .113, .042] if pine else [.067, .097, .038]) * rng.uniform(.74, 1.22)
     wood = np.array([.16, .073, .031] if pine else [.091, .061, .039])
     parts = []
@@ -152,21 +153,48 @@ def crown(index, detail):
     return np.vstack(parts)
 
 
-def forest(emit, points):
+def clear_of_deck(pos):
+    # Stage 6 porch, both landings and the pool steps (construction/sauna.py).
+    x,y = pos[:,:2].T
+    return ~((x>-25.6)&(x<-13.9)&(y>91.7)&(y<100.2))
+
+
+def forest(emit, points, features):
     pos = np.stack((points["x"], points["y"], points["z"]), -1)
     distance = np.linalg.norm(pos[:, :2], axis=1)
     # The downstream gorge has eye-level forest in the foreground as well.
     gorge = np.hypot(pos[:,0]-3, pos[:,1]+88)
     distance = np.where(gorge < 60, np.minimum(distance, gorge*1.45), distance)
     distance = np.where(gorge<37.,gorge,distance)
+    # Same crown exclusion around the mound as construction/sauna.keep_trees.
+    distance[(pos[:,0]>-31)&(pos[:,0]<-12)&(pos[:,1]>89)&(pos[:,1]<105)] = -1.
     variants = points["index"]
     matrices = transforms(pos, points["rot"], points["scale"][:, None])
-    # Static tiers relative to the site, so walking cannot switch silhouettes.
+    # Keep the survey beyond the near field. Tile it so a narrow view can
+    # reject whole stands before visiting the individual trees.
+    tile = np.floor((pos[:, :2] + 1000.) / 250.).astype(int)
+    cell = tile[:, 0] + 8 * tile[:, 1]
+    for index in np.unique(variants):
+        chosen = (variants == index) & (distance >= 485)
+        tree, remap = np.unique(crown(index, 0), axis=0, return_inverse=True)
+        for key in np.unique(cell[chosen]):
+            emit(tree, remap.ravel(), matrices[chosen & (cell == key)], batch_kind=40)
+
+    # Keep the stem and leader, but allow headroom for walkers under
+    # drooping spruce sprays. Use the same crown base for both meshes.
+    path = features["sauna_path"]
+    x,y = np.array(path["points"]).T
+    beside = (pos[:,1]>y[0]-1)&(pos[:,1]<y[-1]+1)&(variants<6)
+    beside &= np.abs(pos[:,0]-np.interp(pos[:,1],y,x)) < path["width"]/2+3.2
+    # Encode the trimmed variants separately without moving any tree.
+    groups = [(i, False) for i in np.unique(variants)] + [(i, True) for i in np.unique(variants[beside])]
+    # The cache defines the finest available mesh. The renderer blends the pair.
     for detail, (lo, hi) in enumerate([(180, 485), (95, 180), (37, 95), (0,37)]):
-        for index in np.unique(variants):
-            chosen = (variants == index) & (lo <= distance) & (distance < hi)
+        for index, trimmed in groups:
+            chosen = (variants == index) & (beside == trimmed) & (lo <= distance) & (distance < hi)
             if chosen.any():
-                tree = crown(index, detail)
+                clearance = 4.65 if trimmed else 0.
+                tree = crown(index, detail, clearance)
                 # Share spray corners within each indexed draw. Preserve first-use
                 # ordering for locality and the leading bark material in the header.
                 _, first, remap = np.unique(tree, axis=0, return_index=True, return_inverse=True)
@@ -182,7 +210,7 @@ def forest(emit, points):
                             # shadows. The rippled half-size mirror uses the same trees
                             # and transforms with the middle tier of shoots.
                             emit(tree,indices,group,batch_kind=16)
-                            mirror = crown(index,1)
+                            mirror = crown(index,1,clearance)
                             emit(mirror,np.arange(len(mirror),dtype=np.uint32),group,batch_kind=15)
                         else:
                             emit(tree,indices,group)
@@ -626,6 +654,148 @@ def falls(emit, stations):
         emit(v,(j*stride+i)[...,None]+[0,stride,1,1,stride,stride+1],None)
 
 
+def kulpen(emit, archive, grade, axis, half):
+    """Stage 6 surfaces in project coordinates, with live viewer materials."""
+    finishes = {
+        "tarred_timber": (43,[.022,.018,.015]), "stamp_wood": (43,[.105,.068,.046]),
+        "glulam_spruce": (1,[.38,.24,.136]), "clt_natural": (1,[.26,.16,.087]),
+        "oak_slat": (1,[.28,.162,.081]), "log_pine": (1,[.22,.135,.07]),
+        "decking_kebony": (1,[.144,.119,.094]), "birch_endgrain": (1,[.38,.224,.108]),
+        "birch_split": (1,[.28,.18,.089]), "birch_bark_real": (1,[.246,.217,.182]),
+        "aspen_light": (1,[.374,.25,.147]), "aspen_thermo": (1,[.195,.095,.043]),
+        "granite_split": (41,[.098,.089,.077]), "concrete": (41,[.139,.129,.114]),
+        "slate_floor": (41,[.049,.042,.034]), "pool_boulders": (41,[.093,.081,.066]),
+        "terrain_finished": (6,[.05,.068,.022]), "sod_natural": (25,[.058,.089,.021]),
+        "blackened_steel_d": (2,[.018,.017,.017]), "felt_black": (2,[.014,.012,.011]),
+        "membrane": (2,[.019,.018,.017]), "brass_accent": (2,[.32,.19,.076]),
+        "arch_glass": (7,[.85,.88,.89]), "glass_bronze": (7,[.63,.41,.25]),
+        "tub_water": (2,[.028,.06,.057]), "water_running": (2,[.12,.17,.175]),
+        "robe_terry": (2,[.52,.49,.45]), "towel_white": (2,[.57,.54,.49]),
+        "fire_glow": (8,[2.,.44,.045]), "opal_glass": (8,[1.1,.69,.33]),
+        "bench_line": (8,[.86,.46,.21]), "step_line": (8,[.8,.45,.19]),
+    }
+    rng = np.random.default_rng(16098)
+    for j,(name,material) in enumerate(archive["names"]):
+        points, ix = archive[f"v{j}"],archive[f"i{j}"]
+        k,rgb = finishes.get(material,(2,[.088,.067,.047]))
+        v = vertices(points[:,:3],points[:,3:],rgb,k,.06 if k==7 else .81)
+        if name == "terrain_kulpen":
+            x,y,z = v[:,:3].T
+            u = y.clip(83.5,91.5)
+            d = np.abs(x-axis(u))
+            # Bed only the approach. Preserve the original mound and deck cut.
+            weight = np.clip((half+.52-d)/.31,0,1)*(y<92.)
+            z[:] += weight*(grade(u)-.068-z)
+            v[:,10] = np.clip((d-half)/.47,0,1)
+        if k in (6,25):
+            # Sample the actual roof planes and berm, including the hip.
+            tri = v[ix,:3]
+            cross = np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+            area = np.maximum(0.,cross[:,2])*.5
+            ids = rng.choice(len(area),size=int(area.sum()*(62 if k==25 else 13)),p=area/area.sum())
+            a,b,c = tri[ids].transpose(1,0,2)
+            t = rng.random((len(a),2))
+            t[t.sum(1)>1] = 1-t[t.sum(1)>1]
+            p = a+(b-a)*t[:,:1]+(c-a)*t[:,1:]
+            if k==6:
+                x,y,z = p.T
+                walk = (y<92.1)&(np.abs(x-axis(y.clip(83.5,91.5)))<half+.24)
+                p = p[(z>-.55)&~walk&clear_of_deck(p)]
+            grasses(emit,rng,p-[0,0,.028],.8 if k==25 else 1.)
+        # Keep original board materials out of the forest bark remap.
+        emit(v,ix,None,batch_kind=k if k in (7,8) else 44)
+
+
+def sauna_walk(emit, project, features, h, x, y, z, colour, woodland):
+    """Grade the stone walk on the model alignment and meet both thresholds."""
+    from scipy.interpolate import PchipInterpolator
+
+    route = features["sauna_path"]
+    layout = json.loads((project/"model/layouts/sauna.json").read_text())
+    front = 92.
+    half = route["width"]/2
+    px, py = np.array(route["points"], float).T
+    height = ndimage.map_coordinates(h, [py+999.5,px+999.5], order=1)
+    height[0], height[-1] = .015, layout["levels"]["landing"]
+    axis = PchipInterpolator(py, px)
+    grade = PchipInterpolator(py, height)
+    u = np.clip(y,py[0],py[-1])
+    d = np.abs(x-axis(u))
+    active = (y>=py[0]) & (y<=front+.5) & (d<half+1.7)
+    # Leave the subgrade just under the stone, with a gravel drain on each side.
+    blend = np.clip((half+1.7-d)/.9,0,1)*active
+    z += (grade(u)-.068-z)*blend
+    toe = np.clip((d-half-.09)/.59,0,1)
+    colour[active] = np.array([.048,.043,.034])+toe[active,None]*[-.012,.009,-.016]
+    woodland[active] = toe[active,None]
+    rng = np.random.default_rng(16097)
+    pieces = []
+
+    def face(points, rgb, kind):
+        pieces.append(facets(points,[(0,1,2),(0,2,3)],rgb,kind))
+
+    def block(bottom, top, rgb, kind):
+        face(top,rgb,kind)
+        if kind == 42:
+            pieces[-1][:,9:11] = [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]
+        for j in range(4):
+            i = (j+1)%4
+            face([bottom[j],bottom[i],top[i],top[j]],rgb,41 if kind == 42 else kind)
+
+    def box(x0,y0,z0,x1,y1,z1,rgb,kind):
+        base = np.array([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]])
+        block(base,base+[0,0,z1-z0],rgb,kind)
+        face(base[::-1],rgb,kind)
+
+    def point(t, offset, lift=0.):
+        a = min(t,py[-1])
+        return np.array([axis(a)+offset,t,grade(a)+lift])
+
+    # Stagger the longitudinal joints. Each quarried slab has a small arris,
+    # a recessed bed and a different mineral grain.
+    stops = np.linspace(py[0],front,round((front-py[0])/.57)+1)
+    for j,(a,b) in enumerate(zip(stops, stops[1:])):
+        split = (-.31,.18,-.09,.36)[j%4]*half
+        for left,right in [(-half,split),(split,half)]:
+            rgb = np.array([.084,.079,.068])*rng.uniform(.72,1.24)
+            def corners(gap, lift):
+                return np.array([point(t,s,lift) for t,s in [
+                    (a+gap,left+gap),(a+gap,right-gap),(b-gap,right-gap),(b-gap,left+gap)]])
+            edge = corners(.004,-.005)
+            block(edge-[0,0,.13],edge,rgb*.66,41)
+            block(edge,corners(.009,0.),rgb,42)
+
+    # Recessed path lights and a rough margin of small split stones.
+    metal = [.025,.024,.021]
+    for t in np.arange(py[0]+3.,front-2.,8.6):
+        a,b,c = point(t,-half-.22)
+        box(a-.05,b-.075,c-.18,a+.05,b+.075,c+.39,metal,2)
+        box(a+.05,b-.05,c+.245,a+.053,b+.05,c+.282,[1.1,.62,.27],8)
+        box(a+.05,b-.075,c+.282,a+.082,b+.075,c+.303,metal,2)
+
+    roots = []
+    for side in [-1,1]:
+        for t in rng.uniform(py[0]+.4,py[-1]-1.,790):
+            root = point(t,side*(half+rng.uniform(.17,.81)),-.085)
+            if rng.random() < .58+.34*np.sin(t*1.31+side):
+                roots.append(root)
+        for t in rng.uniform(py[0],py[-1],1450):
+            root = point(t,side*(half+rng.uniform(.04,.27)),-.068)
+            scale = rng.uniform(.008,.046)
+            stone = np.array([[-1,0,0],[0,-.7,.12],[.8,0,.05],[0,.91,0],[.12,.18,.7]])
+            pieces.append(facets(root+stone*scale,[(j,(j+1)%4,4) for j in range(4)],
+                                  np.array([.076,.07,.059])*rng.uniform(.5,1.6),41))
+    for j in range(3):
+        pos = np.array(roots[j::3])
+        scatter(emit,fronds(rng, j==1),transforms(pos,rng.uniform(0,6.28,len(pos)),
+                                                   rng.uniform(.51,1.06,(len(pos),1))))
+
+    mesh = np.vstack(pieces)
+    emit(mesh, np.arange(len(mesh)), None, batch_kind=41)
+    with np.load(project/"construction/out/live/kulpen.npz") as archive:
+        kulpen(emit,archive,grade,axis,half)
+
+
 def build(root, emit):
     """Emit terrain, river, bank geometry and forest into the viewer's mesh writer."""
     rv = root / "terrain/out/ravine"
@@ -663,12 +833,19 @@ def build(root, emit):
         tint *= (1.+.13*np.sin(x*.81+y*.42)+.09*np.sin(y*2.39-x*.68))[...,None]
         woodland = ((feature==0)*(1.-stone))[...,None]
         colour += woodland*(tint-colour)
-        understory(emit,h,flags,water,rock,voids,site_plan,sr)
-    colour[(feature & (32|256|1024|2048)) != 0] = [.238,.20,.154]
+        # Filter after sampling so the planting elsewhere keeps its original seed sequence.
+        def plant(verts, indices, mats):
+            emit(verts, indices, mats[clear_of_deck(mats[:,:3,3])])
+        understory(plant,h,flags,water,rock,voids,site_plan,sr)
+    colour[(feature & (32|256)) != 0] = [.085,.064,.042]
+    colour[(feature & (1024|2048)) != 0] = [.138,.12,.094]
+    sauna_walk(emit,root,site_plan["features"],h,x,y,z,colour,woodland)
     colour[(feature & (1|8)) != 0] = [.062,.060,.056]
     colour[np.isfinite(water[ij])] = [.092,.084,.061]
     colour *= rng.uniform(.74,1.19,z.shape)[...,None]
-    keep = np.ones((len(ys)-1,len(xs)-1), bool)
+    # Original 25 cm stage 6 ground replaces this patch of the metre grid.
+    keep = ~(((xs[:-1]>=-37.5)&(xs[1:]<=-7.5))[None,:]
+             &((ys[:-1]>=83.5)&(ys[1:]<=110.5))[:,None])
     mid = (z[:-1,:-1] + z[1:,1:])*.5
     for (x0,y0,x1,y1), low, high in voids:
         remove = ((xs[:-1] >= x0) & (xs[1:] <= x1))[None,:] & ((ys[:-1] >= y0) & (ys[1:] <= y1))[:,None]
@@ -752,7 +929,7 @@ def build(root, emit):
     grasses(emit, rng, roots)
     garden(emit, rng, site_plan["features"]["surfaces"], h)
     with np.load(out / "forest_points.npz") as forest_points:
-        forest(emit, forest_points)
+        forest(emit, forest_points, site_plan["features"])
 
 
 def needles():

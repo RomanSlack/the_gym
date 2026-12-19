@@ -430,3 +430,41 @@ near x = 125 m. The viewer fills woodland triangles around this boundary
 in the east drive area. Raised moss and woody litter fade from 19 to 32 m.
 Keep the draw cutoff in render.rs aligned with that fade in gym.wgsl.
 The terrain material filters finer soil, needles and leaves by pixel size.
+
+## Flights and west walk
+
+Run `viewer/live --camera air_river --utc 15:35` for the opening frame.
+Add `--size 1280x720 --clip /tmp/river-pass.mp4` for the five-second
+moving take at 60 fps. Use a new filename for each recording. The
+aerial benchmark traverses the same path forward and back. Camera names
+below are direct viewer presets, separate from the exported camera list.
+
+* Establish the valley from `air_valley` or `air_ridge`.
+* Check both ends of the bridge from `air_river` and `air_falls`.
+* Use `air_court`, `air_roof`, `air_west` and `air_plan` for the building.
+* Trace the west path in `air_sauna`, then use `sauna_start`, `sauna_walk`,
+  `sauna_bend`, `sauna_door`, `air_lodge` and `sauna_deck`.
+
+The site cache includes the outer forest points in 250 m tiles. The two
+meshes for detailed trees share transforms. Across 46 to 72 mm per pixel
+at the crown, complementary masks blend the fine and middle meshes. Trees
+outside the detailed area still have a fixed maximum detail. The shadow
+atlas keeps the local and hall tiles and adds two 2048-square forest
+tiles covering 600 and 2400 m. The source terrain extends about 1 km
+in each cardinal direction. Test high views for the edge of the survey.
+
+Kulpen uses the original `construction/out/stage_6.blend`. Keep this
+generated file available when preparing the site. The generic pad in
+building.json predates the sauna. Its levels do not match the built
+landing at 0.58 m or lower deck at -0.25 m. Use model/layouts/sauna.json
+and construction/sauna.py for these. Never substitute a pad extrusion.
+
+viewer/kulpen.py reads just the KU meshes, placed furniture and the 25 cm
+terrain patch from the saved file. It disables Blender grass modifiers
+in memory and uses live blades on the original hip roof and mound. The
+viewer shades the source meshes procedurally and approximates lighting.
+Only the bed where the new stone walk meets the porch is regraded.
+For direct comparison with construction/out/stage_6_ku_*.png use
+`ku_path`, `ku_pool`, `ku_north`, `ku_deck`, `ku_porch`, `ku_hot`,
+`ku_hot_view` and `ku_changing` from construction/scene.py.
+Run `terrain/.venv/bin/python viewer/test_site.py` after preparation.

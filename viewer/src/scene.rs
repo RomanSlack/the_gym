@@ -23,9 +23,62 @@ fn point(v: &Value) -> Vec3 {
 }
 
 impl Camera {
+    // Straight drone passes with a fixed subject and focal length.
+    pub fn aerial(name: &str, u: f32) -> Option<Self> {
+        let (start, end, focus, lens) = match name {
+            "air_sauna" => ([-77., 55., 79.], [-71., 46., 74.], [-27., 49., 0.], 25.),
+            "air_lodge" => ([-29., 72., 19.], [-23., 79., 12.], [-22., 94., 1.8], 30.),
+            "air_valley" => ([160., -190., 85.], [133., -166., 76.], [0., 0., 2.], 36.),
+            "air_river" => ([-15., -123., 36.], [8., -96., 29.], [0., -8., 1.], 33.),
+            "air_court" => ([108., 40., 38.], [96., 20., 31.], [18., 4., 3.], 34.),
+            "air_roof" => ([47., -51., 37.], [26., -48., 31.], [5., -6., 6.], 30.),
+            "air_falls" => ([-19., 95., 45.], [5., 76., 36.], [0., 5., 1.], 30.),
+            "air_west" => ([-102., -55., 44.], [-92., -33., 36.], [-8., -7., 3.], 36.),
+            "air_ridge" => ([-120., 158., 75.], [-144., 136., 82.], [0., 0., 3.], 43.),
+            "air_plan" => ([0., -13., 196.], [0., -1., 179.], [0., 0., 0.], 30.),
+            _ => return None,
+        };
+        let eye = Vec3::from_array(start).lerp(end.into(), u);
+        let dir = (Vec3::from_array(focus) - eye).normalize();
+        let (yaw, pitch) = if name == "air_plan" {
+            (std::f32::consts::FRAC_PI_2, -1.569)
+        } else {
+            (dir.y.atan2(dir.x), dir.z.asin())
+        };
+        Some(Self {
+            eye,
+            yaw,
+            pitch,
+            lens,
+        })
+    }
+
     pub fn from_shot(scene: &Value, name: &str) -> Self {
+        if let Some(camera) = Self::aerial(name, 0.) {
+            return camera;
+        }
         let probe;
         let pose = match name {
+            "sauna_deck" => {
+                probe = serde_json::json!([[-8., 90., 3.6], [-21., 96., 1.], 33]);
+                &probe
+            }
+            "sauna_start" => {
+                probe = serde_json::json!([[-34.4, 15., 1.59], [-33.7, 5., 1.], 27]);
+                &probe
+            }
+            "sauna_walk" => {
+                probe = serde_json::json!([[-34.2, 15., 1.55], [-33.6, 24., 0.24], 29]);
+                &probe
+            }
+            "sauna_bend" => {
+                probe = serde_json::json!([[-29.5, 57., 1.25], [-28., 67., -0.25], 31]);
+                &probe
+            }
+            "sauna_door" => {
+                probe = serde_json::json!([[-26., 82., 1.63], [-23., 94., 1.4], 30]);
+                &probe
+            }
             "pine_bark" | "pine_walk" => {
                 probe = serde_json::json!([[-8.075, 38.97, 1.76], [-8.41, 39.315, 1.75], 45]);
                 &probe
@@ -1072,6 +1125,7 @@ pub struct Batch {
     pub platform: bool,
     pub landscape: bool,
     pub instances: std::cell::RefCell<Vec<(Mat4, Vec3, Vec3)>>,
+    pub stand: Option<(Vec3, Vec3)>,
     layout: Option<(String, Vec3, Vec3)>,
 }
 
@@ -1439,6 +1493,15 @@ impl Scene {
                     landscape: name == "landscape.bin",
                     platform: name.ends_with("platform.bin"),
                     equipment: name.trim_start_matches("../").starts_with("eq_"),
+                    stand: (kind == 40).then(|| {
+                        let mut lo = Vec3::splat(f32::INFINITY);
+                        let mut hi = -lo;
+                        for &(_, center, extent) in &instances {
+                            lo = lo.min(center - extent);
+                            hi = hi.max(center + extent);
+                        }
+                        ((lo + hi) * 0.5, (hi - lo) * 0.5)
+                    }),
                     instances: instances.into(),
                     layout: movable.then(|| (name.clone(), mid, half)),
                 });
@@ -1526,6 +1589,7 @@ impl Scene {
                 platform: false,
                 equipment: false,
                 instances: plants.into(),
+                stand: None,
                 layout: None,
             });
         }
@@ -1549,6 +1613,7 @@ impl Scene {
                     Vec3::new(65., 18., 8.),
                 )]
                 .into(),
+                stand: None,
                 layout: None,
             });
         }
@@ -1575,6 +1640,7 @@ impl Scene {
                     Vec3::new(6., 1., 1.6),
                 )]
                 .into(),
+                stand: None,
                 layout: None,
             });
         }
@@ -1839,6 +1905,34 @@ pub fn opposite_mirror(panels: &[[Vec3; 3]], eye: Vec3, plane: Vec4) -> Vec4 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn aerial_passes_keep_a_level_horizon_and_a_constant_lens() {
+        for name in [
+            "air_valley",
+            "air_ridge",
+            "air_west",
+            "air_court",
+            "air_river",
+            "air_falls",
+            "air_sauna",
+            "air_roof",
+            "air_plan",
+            "air_lodge",
+        ] {
+            let start = Camera::from_shot(&Value::Null, name);
+            let mut last = start;
+            for i in 1..300 {
+                let cam = Camera::aerial(name, i as f32 / 299.).unwrap();
+                assert_eq!(cam.lens, start.lens);
+                assert!(cam.matrix(16. / 9.).is_finite());
+                assert!(cam.forward().dot(last.forward()) > 0.9999);
+                assert!(cam.eye.distance(last.eye) < 0.15);
+                assert!(cam.forward().z < 0.);
+                last = cam;
+            }
+        }
+    }
+
     #[test]
     fn tuft_roots_follow_supported_bank_faces() {
         let a = Vec3::new(2., 3., 8.);

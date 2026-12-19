@@ -44,6 +44,7 @@ struct Varying {
     @location(2) albedo: vec3f,
     @location(3) surface: vec3f,
     @location(4) model_xy: vec2f,
+    @location(5) @interpolate(flat) crown_fade: f32,
 }
 fn hash(p:vec2f)->f32{
     var q = fract(p.xyx * vec3f(.1031,.103,.0973));
@@ -71,7 +72,10 @@ fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
         let t=cam.eye.w;
         let gust=sin(p.x*.83+p.y*.51-t*2.)+.54*sin(p.y*2.9+p.x*1.7-t*3.4);
         p+=vec3f(.12+.26*gust,.10*gust,0.)*h*h;
-        if k==26u {
+        if k==23u {
+            let pixel=2.*length(cam.inv[0].xyz)*distance(cam.eye.xyz,v.origin.xyz)/cam.size.x;
+            p.z-=h*v.z.z*smoothstep(.036,.076,pixel);
+        } else if k==26u {
             p.z-=h*v.z.z*smoothstep(25.,37.,distance(cam.eye.xyz,v.origin.xyz));
         } else if k==24u {
             p.z-=h*v.z.z*smoothstep(10.,17.,distance(cam.eye.xyz,v.origin.xyz));
@@ -135,7 +139,7 @@ fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
         coordinates=vec2f(surface.y,0.);
         surface.y=0.;
     }
-    return Varying(view*vec4f(p,1),p,n,v.albedo,surface,coordinates);
+    return Varying(view*vec4f(p,1),p,n,v.albedo,surface,coordinates,v.y.w);
 }
 // Project each storey from below. Reversed depth gives the closest support to the floor.
 @group(0) @binding(9) var contacts: texture_2d<f32>;
@@ -195,20 +199,33 @@ fn hall_clip(q:vec2f)->vec2f {
 }
 @vertex fn vs_sun(v:Vertex)->Varying{
     var i=local(v,cam.light,true);
-    let hall=v.origin.w>1.5;
-    let q=select(i.clip.xy,hall_clip(i.clip.xy),hall);
-    i.clip=vec4f(q.x*.5+select(-.5,.5,hall),q.y,i.clip.z,1.);
-    i.model_xy.x=select(0.,1.,hall);
+    let tile_id=v.origin.w;
+    if tile_id>4.5 {
+        let q=(cam.light*vec4f(i.p-vec3f(-23.,96.,1.),0.)).xyz;
+        i.clip=vec4f(q.x*93./96.+.25,q.y*93./72.-2./3.,.5+q.z,1.);
+    } else if tile_id>2.5 {
+        // Remove the local shadow crop so flying east never moves the forest.
+        let origin=(cam.light*vec4f(0.,-12.,-3.,1.)).xyz;
+        let radius=select(300.,1200.,tile_id>3.5);
+        let q=(i.clip.xyz-origin)*vec3f(93.,93.,175.)/radius;
+        i.clip=vec4f(q.x*.25-.75+.5*(tile_id-3.),q.y/3.-2./3.,.5+.5*q.z,1.);
+    } else {
+        let hall=tile_id>1.5;
+        let q=select(i.clip.xy,hall_clip(i.clip.xy),hall);
+        i.clip=vec4f(q.x*.5+select(-.5,.5,hall),(2.*q.y+1.)/3.,i.clip.z,1.);
+    }
+    i.model_xy.x=tile_id;
     return i;
 }
 @fragment fn fs_sun(i:Varying){
-    // Anchor the stochastic needle mask to the same world texel in
-    // both site crops. A shift in atlas pixels would reseed every tree.
-    let origin=(cam.light*vec4f(0.,-12.,-3.,1.)).xy;
+    let tile_id=select(1.+floor(i.clip.x/4096.),3.+floor(i.clip.x/2048.),i.clip.y>=4096.);
+    if abs(tile_id-i.model_xy.x)>.5 {discard;}
     var caster=i;
-    caster.clip=i.clip-vec4f(round(origin*vec2f(2048.,-2048.)),0.,0.);
+    if tile_id<2.5 {
+        let origin=(cam.light*vec4f(0.,-12.,-3.,1.)).xy;
+        caster.clip=i.clip-vec4f(round(origin*vec2f(2048.,-2048.)),0.,0.);
+    }
     cutout(caster);
-    if (i.clip.x>=4096.)!=(i.model_xy.x>.5) {discard;}
 }
 
 @group(0) @binding(12) var fixture_map:texture_depth_2d;
@@ -370,18 +387,37 @@ fn openness(p:vec3f,n:vec3f)->f32 {
     return mix(sky_access(p,n,false),light,east);
 }
 
-fn site_uv(uv:vec2f)->vec2f {return uv*vec2f(.5,1.);}
+fn site_uv(uv:vec2f)->vec2f {return uv*vec2f(.5,2./3.);}
+fn stand_sun(pos:vec3f,outer:bool)->f32 {
+    let radius=select(300.,1200.,outer);
+    let q=pos/radius;
+    let uv=vec2f(select(.125,.375,outer),5./6.)+q.xy*vec2f(.125,-1./6.);
+    return textureSampleCompareLevel(shadow,compare_sun,uv,.5+.5*q.z+.00013);
+}
+fn forest_sun(p:vec3f,n:vec3f)->f32 {
+    let pos=(cam.light*vec4f(p-vec3f(0.,-12.,-3.),0.)).xyz*vec3f(93.,93.,175.);
+    let r=max(max(abs(pos.x),abs(pos.y)),abs(pos.z));
+    let outer=stand_sun(pos+n*.72,true);
+    if r>=298. {return mix(outer,1.,smoothstep(1140.,1198.,r));}
+    return mix(stand_sun(pos+n*.18,false),outer,smoothstep(250.,298.,r));
+}
+fn edge_weight(q:vec3f)->f32 {
+    return smoothstep(.86,.99,max(max(abs(q.x),abs(q.y)),abs(2.*q.z-1.)));
+}
 fn visibility(p:vec3f,n:vec3f)->f32{
     let q=(cam.light*vec4f(p+n*.043,1)).xyz;
     let uv=q.xy*vec2f(.5,-.5)+.5;
-    if any(abs(q.xy)>vec2f(.999)) || q.z<0. || q.z>1. {return 1.;}
+    let edge=edge_weight(q);
+    if edge>=1. {return forest_sun(p,n);}
     let o=vec2f(.69,.32)/4096.;
     let t=vec2f(-o.y,o.x);
     let z=q.z+.000051;
-    return .25*(textureSampleCompareLevel(shadow,compare_sun,site_uv(uv+o),z)
+    let local_sun=.25*(textureSampleCompareLevel(shadow,compare_sun,site_uv(uv+o),z)
               + textureSampleCompareLevel(shadow,compare_sun,site_uv(uv-o),z)
               + textureSampleCompareLevel(shadow,compare_sun,site_uv(uv+t),z)
               + textureSampleCompareLevel(shadow,compare_sun,site_uv(uv-t),z));
+    if edge>0. {return mix(local_sun,forest_sun(p,n),edge);}
+    return local_sun;
 }
 // 8.8 mm texels resolve legs and mullions. Spread the kernel with
 // blocker distance and correct the receiver depth at each tap.
@@ -401,13 +437,13 @@ fn hall_sun(p:vec3f,n:vec3f)->f32 {
     for(var j=0;j<8;j++){
         let a=2.4*f32(j);
         let d=radius*sqrt((f32(j)+.5)/8.)*vec2f(cos(a),sin(a));
-        sum+=textureSampleCompareLevel(shadow,compare_sun,uv+d/vec2f(72.,36.),q.z+(.003-dot(d,slope))/350.);
+        sum+=textureSampleCompareLevel(shadow,compare_sun,(uv+d/vec2f(72.,36.))*vec2f(1.,2./3.),q.z+(.003-dot(d,slope))/350.);
     }
     if sum<.001 {return 0.;}
     for(var j=0;j<8;j++){
         let a=2.4*f32(j);
         let d=.095*sqrt((f32(j)+.5)/8.)*vec2f(cos(a),sin(a));
-        sky+=textureSampleCompareLevel(shadow,compare_sun,site+d/vec2f(372.,186.),q.z+6./350.);
+        sky+=textureSampleCompareLevel(shadow,compare_sun,site+d/vec2f(372.,279.),q.z+6./350.);
     }
     return min(sky,sum)*.125;
 }
@@ -420,7 +456,8 @@ fn sun_disk(p:vec3f,n:vec3f)->f32{
     let offset_n=.008+.033*sqrt(1.-cosine*cosine);
     let q=(cam.light*vec4f(p+n*offset_n,1.)).xyz;
     let uv=q.xy*vec2f(.5,-.5)+.5;
-    if any(abs(q.xy)>vec2f(.995)) || q.z<0. || q.z>1. {return 1.;}
+    let edge=edge_weight(q);
+    if edge>=1. {return forest_sun(p,n);}
     let slope=(cam.light*vec4f(n,0.)).xy*vec2f(93.,-93.)/max(.20,cosine);
     var separation=0.;
     var blockers=0.;
@@ -444,10 +481,13 @@ fn sun_disk(p:vec3f,n:vec3f)->f32{
         let z=q.z+(.012-dot(d,slope))/350.;
         sum+=textureSampleCompareLevel(shadow,compare_sun,site_uv(uv+d/186.),z);
     }
+    if edge>0. {return mix(sum/12.,forest_sun(p,n),edge);}
     return sum/12.;
 }
 fn haze(c:vec3f,d:vec3f,r:f32)->vec3f {
-    let fog=(1.-exp(-max(0.,r-9.)*.00061));
+    // Thin local mist below the canopy, then a clearer column of air.
+    let path=max(0.,r-9.);
+    let fog=1.-exp(-path*.00019-.00042*min(path,36.));
     return mix(c,vec3f(.62,.75,.84)*(.03+daylight())+vec3f(.25,.17,.085)*pow(max(0.,dot(d,cam.sun.xyz)),5.)*daylight(),fog);
 }
 fn light_color()->vec3f {
@@ -619,7 +659,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     // Exposed north face of the garage ramp beside the drop-off.
     let retaining=k==2u && p.x>=59.99 && p.x<75.1 && abs(p.y-2.2)<.18 && p.z<=1.91;
     if retaining { k=22u; }
-    let metal=select(i.surface.y,0.,k==6u || k==29u || k==10u || k==32u);
+    let metal=select(i.surface.y,0.,k==42u || k==6u || k==29u || k==10u || k==32u);
     var rough=select(max(.065,i.surface.x),.88,k==9u);
     var base=i.albedo;
     var specular=1.;
@@ -988,6 +1028,41 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         }
         n=normalize(n+.21*grit.gba+.14*stone.gba);
         rough=.78-.19*tyre;
+    } else if k==43u {
+        let q=vec2f(select(p.x,p.y,axis.x>.5),p.z);
+        let warp=noise(q*vec2f(6.,.93));
+        let rings=fbm(q*vec2f(27.,1.3)+.91*warp);
+        let grain=mineral_band(vec3f(q.x*514.+rings*8.,q.y*9.,4.),footprint,.001,.007);
+        let fibre=mineral_band(vec3f(q.x*164.,q.y*4.,1.),footprint,.003,.029);
+        let light=.54+.84*rings+.93*fibre.r+.91*grain.r;
+        let foot=smoothstep(.90,1.39,p.z);
+        base*=max(.22,light)*(.58+.42*foot);
+        n=normalize(n+vec3f(n.y,-n.x,0.)*(.31*fibre.g+.23*grain.g));
+        rough=.79+.12*fibre.r;
+    } else if k==41u || k==42u {
+        let bed=stone(p*vec3f(3.,6.,9.));
+        let layer=mineral_band(p*vec3f(8.,24.,14.)+bed.rgb,footprint,.012,.11);
+        let grain=mineral_band(p*92.,footprint,.003,.028);
+        let crystal=mineral_band(p*410.,footprint,.0007,.006);
+        let seam=smoothstep(.68,.91,bed.g+.36*layer.r);
+        base*=max(.32,.67+.60*bed.r+.47*layer.r+.91*grain.r+1.4*crystal.r+.42*seam);
+        let tilt=.135*layer.gba+.31*grain.gba+.46*crystal.gba;
+        n=normalize(n+tilt-n*dot(n,tilt));
+        rough=.76+.10*grain.r+.08*bed.g;
+        specular=.52;
+        if k==42u {
+            let uv_edge=min(i.surface.xy,1.-i.surface.xy);
+            let edge=min(uv_edge.x*.88,uv_edge.y*.55);
+            let bevel=(1.-smoothstep(.002,.019+footprint,edge))*(1.-smoothstep(.018,.12,footprint));
+            let rain=fbm(p.xy*.62+.43*bed.gb);
+            let wet=smoothstep(.48,.81,rain+.24*bevel);
+            base*=1.-.32*bevel-.27*wet;
+            rough-=.14*wet;
+            if footprint<.014 {
+                let litter=pine_litter(p.xy*16.,footprint*16.);
+                base=mix(base,vec3f(.146,.078,.026),litter.x*(.1+.7*wet)*(1.-smoothstep(.004,.014,footprint)));
+            }
+        }
     } else if k==35u {
         // Split slate. Bedding follows the long edge, with shallow steps
         // where the face breaks along a different mineral layer.
@@ -1041,7 +1116,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         n=normalize(n+relief*select(.19,.37,k==6u));
         if k==25u {
             let dry=smoothstep(.25,.88,fbm(p.xy*.26)+.39*(noise(p.xy*2.6)-.5));
-            base=mix(vec3f(.033,.071,.022),vec3f(.105,.083,.036),smoothstep(.52,.99,dry))*(.84+.32*grit);
+            let sward=fbm(.086*p.xy+.44*coarse);
+            let straw=smoothstep(.46,.98,.58*dry+.42*sward);
+            base=mix(vec3f(.034,.057,.018),vec3f(.118,.089,.037),straw)
+                *(.52+.46*sward+.42*cloud+.23*(grit-.5)*detail);
         }
         if k==6u && n.z<.7 {
             base=mix(base,vec3f(.15,.147,.138)*(.36+cloud),1.-smoothstep(.25,.7,n.z));
@@ -1287,10 +1365,32 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             sun_visibility=hall_sun(p,receiver);
         } else if foliage || k==38u || k==39u {
             sun_visibility=visibility(p,sun);
+        } else if k==6u && footprint>.085 {
+            let wide=visibility(p,receiver);
+            sun_visibility=wide;
+            if footprint<.14 {
+                sun_visibility=mix(sun_disk(p,n),wide,smoothstep(.085,.14,footprint));
+            }
         } else if k==12u || k==6u || k==22u {
             sun_visibility=sun_disk(p,select(n,receiver,k==12u || k==27u));
         } else {
             sun_visibility=visibility(p,select(n,receiver,k==27u));
+        }
+    }
+    if cam.plane.z>0. && abs(p.y-96.)<22. && abs(p.x+23.)<22. {
+        let rel=p-vec3f(-23.,96.,1.);
+        let weight=1.-smoothstep(14.,22.,length(rel));
+        if weight>0. {
+            let q=(cam.light*vec4f(rel+receiver*.024,0.)).xyz;
+            let uv=vec2f(.625,5./6.)+q.xy*vec2f(93./192.,-93./144.);
+            let d=vec2f(.81/8192.,.46/6144.);
+            let e=vec2f(-.46/8192.,.81/6144.);
+            let depth=.5+q.z+.000065;
+            let light=textureSampleCompareLevel(shadow,compare_sun,uv+d,depth)
+                     +textureSampleCompareLevel(shadow,compare_sun,uv-d,depth)
+                     +textureSampleCompareLevel(shadow,compare_sun,uv+e,depth)
+                     +textureSampleCompareLevel(shadow,compare_sun,uv-e,depth);
+            sun_visibility=mix(sun_visibility,.25*light,weight);
         }
     }
     if k==12u && sun_visibility>.01 && cam.plane.z>0. {
@@ -1330,6 +1430,25 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     var ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
+    // Kulpen. The hot room has two tiers of L-shaped light strips.
+    // Integrate the near field below each lip, with warm wall bounce above.
+    if cam.plane.z>0. && all(abs(p-vec3f(-23.,96.,1.8))<vec3f(2.49,3.99,1.83)) {
+        let inside=smoothstep(93.4,93.65,p.y)*(1.-smoothstep(-20.76,-20.51,p.x))
+            *smoothstep(-25.5,-25.25,p.x)*(1.-smoothstep(99.75,100.,p.y));
+        let hot=smoothstep(96.05,96.2,p.y);
+        var strip=0.;
+        for(var j=0;j<2;j++){
+            let edge=vec2f(-24.23,98.72)+vec2f(-.50,.50)*f32(j);
+            let delta=vec2f(max(edge.x-p.x,p.y-edge.y),p.z-1.05-.45*f32(j));
+            strip+=exp(-8.*abs(delta.x)-4.*abs(delta.y))*(1.-smoothstep(-.04,.035,delta.y));
+        }
+        let fire=distance(p,vec3f(-23.35,95.90,1.13));
+        let hearth=1./(.31+fire*fire);
+        let lamps=vec3f(1.,.57,.30)*mix(.63+.43*up,.42+.27*up+4.4*strip,hot)
+            +vec3f(.45,.16,.042)*hearth;
+        let portal=exp(-1.2*abs(p.x+20.54))*daylight();
+        ambient=mix(ambient*.72,lamps+vec3f(.34,.41,.5)*portal,inside);
+    }
     // Diffuse return from the oak floor under the east glazing.
     if cam.plane.z>0. && p.x>11. && p.x<31. && p.y> -10. && p.y<18. && p.z>=.08 && p.z<5.2 {
         let window=max(exp(-.19*abs(p.x-30.5)),exp(-.19*abs(p.y+9.5)));
@@ -1525,6 +1644,11 @@ fn cutout(i:Varying) {
     }
 }
 @fragment fn fs_canopy(i:Varying)->@location(0) vec4f{
+    // Complementary coverage through the transition, including the stem.
+    if i.crown_fade!=0. {
+        let coarse=fract(hash(floor(i.clip.xy))+cam.size.w*.375)<abs(i.crown_fade);
+        if coarse!=(i.crown_fade>0.) {discard;}
+    }
     cutout(i);
     let lit=shade(i,cam.eye.xyz);
     // Reserve a separate interval for coverage-tested foliage in the
