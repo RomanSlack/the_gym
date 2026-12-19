@@ -264,9 +264,12 @@ fn sky_tile(id:u32)->vec2f {
 }
 @vertex fn vs_horizon(v:Vertex)->Varying {
     let id=u32(v.origin.w);
-    var i=local(v,cam.hemisphere[id]);
-    let tile=sky_tile(id);
-    i.clip=vec4f(i.clip.xy*.25+(tile-1.5)*vec2f(.5,-.5),i.clip.z,1.);
+    let east=f32(id/16u);
+    let m=cam.hemisphere[id%16u];
+    var i=local(v,m);
+    i.clip-=m*vec4f(77.,35.,0.,0.)*east;
+    let tile=sky_tile(id%16u)+vec2f(4.*east,0.);
+    i.clip=vec4f(i.clip.xy*vec2f(.125,.25)+(tile-vec2f(3.5,1.5))*vec2f(.25,-.5),i.clip.z,1.);
     i.model_xy=tile;
     return i;
 }
@@ -279,37 +282,51 @@ fn sky_tile(id:u32)->vec2f {
 // 64 horizontal slices. Each voxel spans 37.5 cm in all three directions.
 const sky_origin=vec3f(-24.,-95.,-16.);
 @fragment fn fs_skylight(@builtin(position) px:vec4f)->@location(0) vec4f {
-    let tile=floor(px.xy/vec2f(128,384));
-    let p=sky_origin+.375*vec3f(px.xy-tile*vec2f(128,384),tile.x+8.*tile.y+.5);
+    // The east half runs lengthwise along the road. Transform to
+    // the same centred light space used for its 16 depth maps.
+    let east=px.x>=1024.;
+    let at=px.xy-vec2f(1024.*f32(east),0.);
+    let tile=floor(at/vec2f(128,384));
+    let q=.375*vec3f(at-tile*vec2f(128,384),tile.x+8.*tile.y+.5);
+    let p=select(sky_origin+q,vec3f(5.,-12.,-4.)+q.yxz-vec3f(77.,35.,0.),east);
     var sum=vec4f(0.);
     for(var id=0u;id<16u;id++){
         let m=cam.hemisphere[id];
         let dir=vec3f(m[0].z,m[1].z,m[2].z)*320.;
         let q=(m*vec4f(p,1.)).xyz;
         let uv=(q.xy*vec2f(.5,-.5)+.5+sky_tile(id))*.25;
-        let access=textureSampleCompareLevel(horizon,compare_sun,uv,q.z+.00032);
+        let access=textureSampleCompareLevel(horizon,compare_sun,vec2f((uv.x+f32(east))*.5,uv.y),q.z+.00032);
         sum+=vec4f(dir,1.)*access;
     }
     return vec4f(.5+sum.xyz/32.,sum.w/16.);
 }
-fn sky_slice(xy:vec2f,z:f32)->vec4f {
+fn sky_slice(xy:vec2f,z:f32,east:bool)->vec4f {
     let tile=vec2f(z%8.,floor(z/8.));
     let uv=(xy/vec2f(128,384)+tile)*.125;
-    return textureSampleLevel(skylight,linear_sampler,uv,0.);
+    return textureSampleLevel(skylight,linear_sampler,vec2f((uv.x+f32(east))*.5,uv.y),0.);
 }
-fn openness(p:vec3f,n:vec3f)->f32 {
-    let q=(p+n*.34-sky_origin)/.375;
+fn sky_access(p:vec3f,n:vec3f,east:bool)->f32 {
+    let pos=p+n*.34;
+    let q=select(pos-sky_origin,(pos-vec3f(5.,-12.,-4.)).yxz,east)/.375;
     let edge=min(q,vec3f(128,384,64)-q);
     let fade=smoothstep(1.,12.,min(edge.x,min(edge.y,edge.z)));
     if fade<=0. {return 1.;}
     let z=floor(q.z-.5);
-    let m=mix(sky_slice(q.xy,z),sky_slice(q.xy,z+1.),q.z-.5-z);
+    let m=mix(sky_slice(q.xy,z,east),sky_slice(q.xy,z+1.,east),q.z-.5-z);
     // For a level receiver, 2 * mean(visible * cos(theta)) is
     // the irradiance fraction. Interpolate to a lateral lobe on walls.
     let moment=m.xyz*2.-1.;
     let wall=m.w+1.6*dot(n.xy,moment.xy);
     let light=mix(wall,2.*moment.z,max(0.,n.z));
     return mix(1.,saturate(light),fade);
+}
+
+fn openness(p:vec3f,n:vec3f)->f32 {
+    let east=smoothstep(13.,20.,p.x)*smoothstep(-11.,-6.,p.y)*(1.-smoothstep(30.,35.,p.y));
+    if east<=0. {return sky_access(p,n,false);}
+    let light=sky_access(p,n,true);
+    if east>=1. {return light;}
+    return mix(sky_access(p,n,false),light,east);
 }
 
 fn visibility(p:vec3f,n:vec3f)->f32{
@@ -904,13 +921,23 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             specular=.29;
             base=mix(base,moss*(.29+.63*cloud+.62*cushion.r+.85*grit_band.r),max(1.-smoothstep(3.,6.,rim),smoothstep(31.,34.,p.x)*(1.-smoothstep(17.,21.,abs(p.y-11.)))));
             if rim<.18 {
-                let grime=smoothstep(-.41,-.15,rim+.35*(cloud-.5));
-                let aggregate=.54*stone_band+.73*grit_band;
+                let grime=smoothstep(-.59,-.2,rim+.57*(cloud-.5)+.18*stone_band.r);
+                // The foreshortened axis can span many stones while the cross
+                // axis still resolves grit. Integrate four taps along the long axis.
+                let major=select(py,px,dot(px,px)>dot(py,py));
+                let minor=max(length(cross(px,py))/max(.00001,footprint),footprint*.25);
+                var gravel=vec4f(0.);
+                if minor<.022 {
+                    for(var j=0;j<4;j++){
+                        gravel+=.25*mineral_band((p+major*(.25*f32(j)-.375))*112.,minor,.003,.022);
+                    }
+                }
+                let aggregate=.48*stone_band+1.97*gravel;
                 let filler=mineral_band(p*16.,footprint,.02,.11);
                 let rut=exp(-3.*pow(abs(across-1.01),2.))*smoothstep(72.,78.,p.x);
-                let binder=vec3f(.028,.028,.029)*(.85+.22*dapple+.18*(coarse-.5)-.062*rut);
-                var road=binder*max(.34,1.+.28*filler.r+.62*aggregate.r+1.42*max(0.,aggregate.r-.1));
-                road=mix(road,vec3f(.044,.029,.015)*(.47+1.2*grit),grime*.72);
+                let binder=vec3f(.032,.029,.026)*(.85+.22*dapple+.18*(coarse-.5)-.062*rut);
+                var road=binder*max(.34,1.+.18*filler.r+.86*aggregate.r+1.85*max(0.,aggregate.r-.15));
+                road=mix(road,vec3f(.062,.041,.023)*(.23+1.65*grit),grime*.85);
                 if grime>.03 && footprint<.022 {
                     let litter=pine_litter(p.xy*13.,footprint*13.);
                     road=mix(road,vec3f(.18,.092,.033),grime*litter.x);
@@ -1088,22 +1115,12 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         indirect=(vec3f(.117,.104,.086)*(.25+opposite*solar)+vec3f(.031,.082,.096)*pool)
             *daylight()*smoothstep(.0,.54,access);
     }
-    // The baked sky volume ends at x=24. Approximate the east eave
-    // as a half-plane and the smaller entry hood as a finite overhang.
-    if cam.plane.z>0. && p.x>23. && p.x<48. && p.z<5.64 && p.z> -0.3 {
-        let edge=1.-smoothstep(18.,22.,abs(p.y-9.9));
-        let h=max(.15,5.64-p.z);
-        let d=p.x-33.;
-        let blocked=.5-.5*d*inverseSqrt(d*d+h*h);
-        access*=1.-.87*blocked*edge*smoothstep(23.,27.,p.x)*(1.-smoothstep(44.,48.,p.x));
+    // Contact falloff around supports below the 37.5 cm voxel spacing.
+    if k==30u {
         let dy=abs(p.y-11.29);
-        let hood=1.-smoothstep(1.8,3.36,dy);
-        access*=1.-.58*hood*(1.-smoothstep(32.,34.8,p.x))*(1.-smoothstep(2.93,3.2,p.z))*smoothstep(29.,30.5,p.x);
-        if k==30u {
-            let pier=length(max(abs(vec2f(p.x-31.98,dy-2.16))-vec2f(1.44,.16),vec2f(0.)));
-            let seat=length(max(abs(vec2f(p.x-37.,dy-4.76))-vec2f(1.34,.295),vec2f(0.)));
-            access*=1.-.87*exp(-7.*min(pier,seat));
-        }
+        let pier=length(max(abs(vec2f(p.x-31.98,dy-2.16))-vec2f(1.44,.16),vec2f(0.)));
+        let seat=length(max(abs(vec2f(p.x-37.,dy-4.76))-vec2f(1.34,.295),vec2f(0.)));
+        access*=1.-.72*exp(-8.*min(pier,seat));
     }
     // Diffuse light from the cloud deck replaces a portion of the
     // solar beam, with a more neutral spectrum than open blue sky.
@@ -1118,6 +1135,11 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         // Diffuse return off the opposite mineral wall.
         ambient+=vec3f(0.17079,0.16054,0.0815)*daylight()*daylight_gain()*
             (1.-abs(receiver.z))*smoothstep(.0,.24,access)*(.38+max(0.,-dot(receiver.xy,sun.xy)));
+    }
+    if p.x>31. && p.x<124. && p.y>0. && p.y<27. && (k==10u || k==3u || k==29u) {
+        let shade=fbm(p.xy*.73);
+        base*=mix(vec3f(.42,.34,.31),vec3f(1.04,.85,.56),smoothstep(.19,.81,shade));
+        specular*=.54;
     }
     let h=normalize(sun+v);
     let a2=pow(max(.08,rough),4.);
@@ -1267,6 +1289,14 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
         let reflected=textureLoad(floor_map,vec2i(i.clip.xy),0);
         if reflected.a>.5 {return vec4f(reflected.rgb*vec3f(.87,.91,.90),1.);}
     }
+    // The distant terrain contributes through two weak glass interfaces.
+    // Resolve its lighting without tracing the sub-centimetre aggregate.
+    if cam.panel.x>0. && abs(cam.panel.w+30.52)<.01 && u32(i.surface.z+.5)==6u {
+        let n=normalize(i.n);
+        let beam=transmission(i.p)*visibility(i.p,n)*max(0.,dot(n,cam.sun.xyz));
+        let ambient=vec3f(.4,.5,.66)*openness(i.p,n)*daylight();
+        return vec4f(i.albedo*(ambient+light_color()*1.66*beam)*daylight_gain(),1.);
+    }
     return vec4f(light_surface(i,eye,6u),1.);
 }
 fn on_panel(i:Varying)->bool{
@@ -1356,6 +1386,10 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
     }
     if on_panel(i) {
         let sample=textureLoad(panel_map,vec2i(i.clip.xy),0);
+        if cam.panel.x>0. && abs(cam.panel.w+30.52)<.01 {
+            let environment=mix(sky(reflect(dir,n)),sample.rgb,sample.a);
+            return vec4f(environment*vec3f(.79,.90,.86),.137+.58*grazing);
+        }
         // Both interfaces contribute. Slightly cool absorption along oblique paths.
         let path=1.-saturate(abs(dot(n,dir)));
         let env=mix(vec3f(.04,.06,.06),sample.rgb,sample.a);

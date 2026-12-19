@@ -325,5 +325,10 @@ the 4.5 m and 10.5 m radii in `model/building.json`. The spruce replaces
 the older pine in both tree passes to match the selected entrance study
 in `landscape/REALISM_RULES.md`. The timber surround, seats and path lights
 are procedural design studies specific to the viewer. Light strips are
-emissive surfaces. Sky occlusion at the east eave and portal uses a local
-approximation outside the gorge sky volume.
+emissive surfaces. The second sky volume follows
+the entrance road from x=5 to 149 m with the same 37.5 cm spacing as
+the gorge. The volumes overlap in the east wing. The glass uses a planar
+capture of the surroundings with coarse terrain and canopy detail out
+to a viewing distance of 96 m. It omits small plants and gym equipment.
+The live and benchmark launchers default the NVIDIA shader cache to the
+viewer build directory unless the caller already selected a directory.

@@ -1055,6 +1055,7 @@ impl Scene {
         let mut lips = vec![None; origins.len()];
         let mut plants = Vec::new();
         let mut grass = Vec::new();
+        let mut ferns = Vec::new();
         let mut scrub = Vec::new();
         let water_level = data["water"].as_f64().unwrap_or_default() as f32;
         let mut verts = Vec::new();
@@ -1200,7 +1201,7 @@ impl Scene {
                             &verts[base as usize * 48..],
                             &indices[start as usize * 4..],
                             &mut grass,
-                            &mut plants,
+                            &mut ferns,
                             &mut scrub,
                         );
                     }
@@ -1392,6 +1393,7 @@ impl Scene {
         for (kind, plants, mesh) in [
             (3, plants, plant_mesh as fn(&mut Vec<u8>, &mut Vec<u8>)),
             (10, grass, rim::tussock),
+            (3, ferns, arrival::fern),
             (3, scrub, scrub_mesh::<false>),
             (3, saplings, scrub_mesh::<true>),
         ] {
@@ -1596,7 +1598,10 @@ pub fn dominant_panel(panels: &[[Vec3; 3]], eye: Vec3, inv: Mat4) -> Vec4 {
         let lo = a.min(b);
         let hi = a.max(b);
         let distance = eye.distance(eye.clamp(lo, hi));
-        if distance > 20. || eye.z < lo.z - 0.6 || eye.z > hi.z + 0.6 {
+        // The east curtain wall spans the whole approach. Retain its
+        // reflection as the walk crosses the usual 20 m capture limit.
+        let drive = face == Vec3::ZERO && a.x == 30.5 && b.x == a.x && eye.x > a.x;
+        if distance > if drive { 96. } else { 20. } || eye.z < lo.z - 0.6 || eye.z > hi.z + 0.6 {
             continue;
         }
         let glass = face == Vec3::ZERO;
@@ -1866,6 +1871,22 @@ mod tests {
         );
         assert_eq!(opposite_mirror(&panels, -4. * Vec3::X, front), Vec4::ZERO);
         assert_eq!(opposite_mirror(&panels, Vec3::Z * 4., front), Vec4::ZERO);
+    }
+
+    #[test]
+    fn east_glass_survives_the_whole_approach() {
+        let glass = [
+            Vec3::new(30.5, -9.5, 0.12),
+            Vec3::new(30.5, 29.3, 4.34),
+            Vec3::ZERO,
+        ];
+        for name in ["driveway", "arrival_loop", "entry_walk", "entry_door"] {
+            let camera = Camera::from_shot(&Value::Null, name);
+            for aspect in [0.46, 1.78] {
+                let panel = dominant_panel(&[glass], camera.eye, camera.matrix(aspect).inverse());
+                assert_eq!(panel, Vec4::new(1., 0., 0., -30.52));
+            }
+        }
     }
 
     #[test]

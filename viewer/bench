@@ -12,5 +12,6 @@ mkdir -p "$out"
 nvidia-smi --query-gpu=timestamp,pstate,clocks.gr,utilization.gpu,memory.used --format=csv,noheader,nounits -lms 100 > "$out/clocks.csv" &
 monitor=$!
 trap 'kill "$monitor" 2>/dev/null || :; wait "$monitor" || :' EXIT
+export __GL_SHADER_DISK_CACHE_PATH="${__GL_SHADER_DISK_CACHE_PATH:-$PWD/viewer/target}"
 timeout 220 viewer/target/release/gym-live --camera "$camera" --size 1920x1080 --bench "$frames" 2>&1 | tee "$out/frames.log"
 echo "$out"

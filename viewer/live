@@ -12,4 +12,6 @@ if [[ ${1:-} == --list ]]; then
     exec "$root/terrain/.venv/bin/python" -c 'import json, sys; print(*sorted(json.load(open(sys.argv[1]))["cameras"]), sep="\n")' "$root/construction/out/live/scene.json"
 fi
 nice -n 19 cargo build --release --locked --manifest-path "$here/Cargo.toml"
+# Keep compiled NVIDIA shaders across launches of the live viewer.
+export __GL_SHADER_DISK_CACHE_PATH="${__GL_SHADER_DISK_CACHE_PATH:-$here/target}"
 exec "$root/../simulate_the_world/engine/tools/gpu-lock" --shared nice -n 19 "$here/target/release/gym-live" "$@"

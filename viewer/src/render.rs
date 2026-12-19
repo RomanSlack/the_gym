@@ -362,6 +362,7 @@ impl Pass for Draw {
             u.eye.truncate() - 2. * u.plane.truncate() * u.plane.dot(u.eye.truncate().extend(1.));
         // Only east-facing mirrors with a view past the partitions can see
         // the gorge. Use the virtual eye when clipping against the sill.
+        let east_glass = u.panel.x > 0. && (u.panel.w + 30.52).abs() < 0.01;
         let gorge = wing && window.is_some() && u.panel.x > 0. && u.back.x == 0.;
         let eye_x = if self.stage == Stage::Panel {
             -2. * u.panel.w - u.eye.x
@@ -382,6 +383,13 @@ impl Pass for Draw {
                     !(matches!(b.kind, 4 | 7 | 11 | 15 | 16) || enclosed && b.landscape)
                 }
                 Stage::Floor => !b.landscape && !matches!(b.kind, 4 | 7 | 16),
+                Stage::Panel if east_glass => {
+                    if b.landscape {
+                        matches!(b.kind, 2 | 6 | 11 | 15)
+                    } else {
+                        !b.equipment && !matches!(b.kind, 4 | 7 | 16)
+                    }
+                }
                 Stage::Panel => (gorge || !b.landscape) && !matches!(b.kind, 4 | 7 | 15 | 16),
                 Stage::Glass => b.kind == 7,
                 Stage::River => b.kind == 4,
@@ -410,13 +418,21 @@ impl Pass for Draw {
             for &(m, center, extent) in b.instances.borrow().iter() {
                 if matches!(self.stage, Stage::Horizon | Stage::Banks) {
                     // The low-detail canopy and opaque envelope block diffuse light.
+                    let banks = self.stage == Stage::Banks;
                     let gap = (center - Vec3::new(0., -23., 0.)).abs() - extent;
-                    if gap.x < 52. && gap.y < 103. {
-                        for id in 0..if self.stage == Stage::Banks { 4 } else { 16 } {
-                            let mut caster = m;
-                            caster.w_axis.w = id as f32;
-                            self.visible.push(caster);
-                        }
+                    let east = (center - Vec3::new(77., 12., 0.)).abs() - extent;
+                    let start = if gap.x < 52. && gap.y < 103. { 0 } else { 16 };
+                    let end = if banks {
+                        4
+                    } else if east.x < 76. && east.y < 51. {
+                        32
+                    } else {
+                        16
+                    };
+                    for id in start..end {
+                        let mut caster = m;
+                        caster.w_axis.w = id as f32;
+                        self.visible.push(caster);
                     }
                     continue;
                 }
@@ -461,6 +477,26 @@ impl Pass for Draw {
                         || u.panel.dot(center.extend(1.)) + r < 0.
                         || (center.z - u.eye.z).abs() > extent.z + 3.
                         || (b.equipment && (center - u.eye.truncate()).length() > 13.)
+                    {
+                        continue;
+                    }
+                }
+                if self.stage == Stage::Panel && east_glass && b.landscape {
+                    // Bound the reflected frustum by the curtain wall. The
+                    // virtual eye is inside the vertical and lateral spans.
+                    let distance = u.eye.x + u.panel.w;
+                    let reach = center.x + extent.x - eye_x;
+                    if reach <= 0.
+                        || (u.eye.y >= u.aperture.x
+                            && u.eye.y <= u.aperture.z
+                            && ((center.y - extent.y - u.eye.y) * distance
+                                > (u.aperture.z + 0.08 - u.eye.y) * reach
+                                || (center.y + extent.y - u.eye.y) * distance
+                                    < (u.aperture.x - 0.08 - u.eye.y) * reach))
+                        || (u.eye.z >= u.aperture.y
+                            && u.eye.z <= u.aperture.w
+                            && (center.z - extent.z - u.eye.z) * distance
+                                > (u.aperture.w + 0.08 - u.eye.z) * reach)
                     {
                         continue;
                     }
@@ -774,12 +810,12 @@ impl Renderer {
         shadows.import_texture(CONTACT, contact.clone());
         graph.import_texture(CONTACT, contact);
         let side = if scene.studio { 1 } else { 3072 };
-        let horizon = texture(gpu, side, side, DEPTH, Usage::TEXTURE_BINDING);
+        let horizon = texture(gpu, side * 2, side, DEPTH, Usage::TEXTURE_BINDING);
         let horizon_view = horizon.create_view(&Default::default());
         shadows.import_texture(HORIZON, horizon);
         let sky = texture(
             gpu,
-            (side / 3).max(1),
+            (side * 2 / 3).max(1),
             side,
             Format::Rgba8Unorm,
             Usage::TEXTURE_BINDING,
@@ -1210,7 +1246,7 @@ impl Renderer {
                     .sum::<usize>()
                     * scene.downlights.len()
             } else if matches!(stage, Stage::Horizon | Stage::Banks) {
-                (if stage == Stage::Horizon { 16 } else { 4 })
+                (if stage == Stage::Horizon { 32 } else { 4 })
                     * scene
                         .batches
                         .iter()
@@ -1421,6 +1457,21 @@ fn sky_atlas_covers_gorge_with_reversed_depth() {
                     let q = m.transform_point3(p);
                     assert!(q.x.abs() < 1. && q.y.abs() < 1. && (0.0..1.).contains(&q.z));
                     assert!(m.transform_point3(p + dir).z > q.z);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn east_sky_tiles_cover_the_drive_and_treetops() {
+    for i in 0..16 {
+        for x in [5., 149.] {
+            for y in [-12., 36.] {
+                for z in [-4., 20.] {
+                    let p = Vec3::new(x, y, z) - Vec3::new(77., 35., 0.);
+                    let q = sky_matrix(i).transform_point3(p);
+                    assert!(q.x.abs() < 1. && q.y.abs() < 1. && (0.0..1.).contains(&q.z));
                 }
             }
         }

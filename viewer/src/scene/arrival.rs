@@ -4,8 +4,12 @@ use glam::{Mat4, Quat, Vec2, Vec3};
 
 // Existing spruce prototypes in the two tree passes. Sample after grading
 // so a terrain change moves the roots and their reflections together.
-const SPRUCE: [(usize, f32, f32, f32); 6] = [
+const SPRUCE: [(usize, f32, f32, f32); 10] = [
     (14, 86.5, 6.5, 0.72),
+    (16, 89.5, 5.5, 0.34),
+    (15, 84.5, 5.5, 0.55),
+    (14, 93.5, 6.5, 0.61),
+    (16, 91.5, 19.5, 0.77),
     (15, 80.5, 20.5, 0.61),
     (16, 73.5, 5.5, 0.32),
     (14, 44.5, 17.5, 0.21),
@@ -18,7 +22,7 @@ impl Trees {
     pub(super) fn sample(&mut self, terrain: &[u8]) {
         for v in terrain.chunks_exact(48) {
             let [x, y, z]: [f32; 3] = bytemuck::pod_read_unaligned(&v[..12]);
-            if !(44.0..87.).contains(&x) || !(5.0..21.).contains(&y) {
+            if !(44.0..94.).contains(&x) || !(5.0..21.).contains(&y) {
                 continue;
             }
             for (slot, &(_, a, b, size)) in self.0.iter_mut().zip(&SPRUCE) {
@@ -100,7 +104,7 @@ pub(super) fn borders(
     ground: &[u8],
     faces: &[u8],
     grass: &mut Vec<(Mat4, Vec3, Vec3)>,
-    plants: &mut Vec<(Mat4, Vec3, Vec3)>,
+    ferns: &mut Vec<(Mat4, Vec3, Vec3)>,
     scrub: &mut Vec<(Mat4, Vec3, Vec3)>,
 ) {
     for face in faces.chunks_exact(12) {
@@ -120,7 +124,7 @@ pub(super) fn borders(
             (key >> 8) as f32 / 16777216.
         };
         let area = (b - a).cross(c - a).z.abs() * 0.5;
-        for _ in 0..(area * 15. + sample()) as usize {
+        for _ in 0..(area * 18. + sample()) as usize {
             let p = a.lerp(b, sample()).lerp(c, 1. - sample().sqrt());
             if paved(p) || p.z < 0. || p.x < 31. {
                 continue;
@@ -150,12 +154,12 @@ pub(super) fn borders(
             let mut scale = Vec3::splat(size);
             let species = sample();
             let pos = p - Vec3::Z * 0.018;
-            let (out, radius) = if species < 0.023 && !island && verge > 0.56 {
+            let (out, radius) = if species < 0.009 && !island && verge > 0.56 {
                 scale *= 0.51;
                 (&mut *scrub, 0.85)
-            } else if species < 0.29 {
-                scale *= 1.43;
-                (&mut *plants, 0.22)
+            } else if species < 0.105 && !island {
+                scale *= 0.69;
+                (&mut *ferns, 0.56)
             } else {
                 (&mut *grass, 0.34)
             };
@@ -243,6 +247,52 @@ impl Mesh<'_> {
         if c.z - size.z > 0.15 {
             let [a, b, c, d] = top;
             self.face([d - z, c - z, b - z, a - z], color * 0.82, kind);
+        }
+    }
+}
+
+// Each frond carries paired, tapered pinnae. Inner fronds stand upright,
+// while outer fronds arch down to the moss. Kind 3 keeps the base still.
+pub(super) fn fern(v: &mut Vec<u8>, i: &mut Vec<u8>) {
+    let mut mesh = Mesh {
+        base: v.len(),
+        v,
+        i,
+    };
+    for j in 0..10 {
+        let a = 2.4 * j as f32;
+        let radial = Vec3::new(a.cos(), a.sin(), 0.);
+        let side = Vec3::Z.cross(radial);
+        let spread = (j as f32 + 0.5) / 10.;
+        let size = 0.83 + 0.16 * (a * 1.73).cos();
+        let axis = |t: f32| {
+            size * (radial * (0.11 + 0.42 * spread) * t * t
+                + Vec3::Z * (0.74 * t - (0.21 + 0.43 * spread) * t * t))
+        };
+        let tint = Vec3::new(0.081, 0.115, 0.019) * (0.79 + 0.22 * a.sin());
+        for k in 0..15 {
+            let t = k as f32 / 15.;
+            let p = axis(t);
+            let q = axis(t + 1. / 15.);
+            let r = side * 0.002 * (1. - 0.75 * t);
+            mesh.face([p - r, q - r, q + r, p + r], tint * 1.25, 3.);
+            if k < 3 {
+                continue;
+            }
+            let dir = (q - p).normalize();
+            let w = 0.106 * size * ((1. - t) * (t - 0.15)).sqrt() * 2.4;
+            for s in [-1., 1.] {
+                let start = p.lerp(q, 0.29 + 0.16 * s);
+                let leaf =
+                    w * (side * s + dir * 0.43 + Vec3::Z * (0.13 * (k as f32 + a).sin() - 0.14));
+                let wide = dir * w * 0.105;
+                let mid = start + leaf * 0.38 + Vec3::Z * 0.009;
+                mesh.face(
+                    [start, mid - wide, start + leaf, mid + wide],
+                    tint * (0.54 + 0.62 * t + 0.09 * s),
+                    3.,
+                );
+            }
         }
     }
 }

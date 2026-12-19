@@ -1402,3 +1402,44 @@
 - v270-entry_walk.mp4 Live Gym viewer entrance study, entry_walk at 05:30 UTC, 300 frames at 1920x1080.
 - v270-entry_door.mp4 Live Gym viewer entrance study, entry_door at 05:30 UTC, 300 frames at 1920x1080.
 - v270-arrival.mp4 Live Gym viewer. Morning drive, walk and threshold at 05:30 UTC. Three 5 s shots, 1080p60.
+- v271-driveway.png Live Gym viewer, entrance lighting at 1600x900.
+- v271-arrival_loop.png Live Gym viewer, entrance lighting at 1600x900.
+- v271-entry_walk.png Live Gym viewer, entrance lighting at 1600x900.
+- v271-entry_door.png Live Gym viewer, entrance lighting at 1600x900.
+- v272-driveway.png Live Gym viewer, entrance lighting at 1600x900.
+- v272-arrival_loop.png Live Gym viewer, entrance lighting at 1600x900.
+- v272-entry_walk.png Live Gym viewer, entrance lighting at 1600x900.
+- v272-entry_door.png Live Gym viewer, entrance lighting at 1600x900.
+- v273-driveway.png Live Gym viewer, entrance lighting at 1600x900.
+- v273-arrival_loop.png Live Gym viewer, entrance lighting at 1600x900.
+- v273-entry_walk.png Live Gym viewer, entrance lighting at 1600x900.
+- v273-entry_door.png Live Gym viewer, entrance lighting at 1600x900.
+- v274-driveway.png Live Gym viewer, entrance lighting at 1920x1080.
+- v274-arrival_loop.png Live Gym viewer, entrance lighting at 1920x1080.
+- v274-entry_walk.png Live Gym viewer, entrance lighting at 1920x1080.
+- v274-entry_door.png Live Gym viewer, entrance lighting at 1920x1080.
+- v274-arrival-comparison.png Evaluation only. Entrance at 05:30 UTC, v270 left and v274 right. Drive, walk and entry.
+- qa274-360x780-driveway.png Live Gym viewer, entrance lighting at 360x780.
+- qa274-360x780-arrival_loop.png Live Gym viewer, entrance lighting at 360x780.
+- qa274-360x780-entry_walk.png Live Gym viewer, entrance lighting at 360x780.
+- qa274-360x780-entry_door.png Live Gym viewer, entrance lighting at 360x780.
+- qa274-390x844-driveway.png Live Gym viewer, entrance lighting at 390x844.
+- qa274-390x844-arrival_loop.png Live Gym viewer, entrance lighting at 390x844.
+- qa274-390x844-entry_walk.png Live Gym viewer, entrance lighting at 390x844.
+- qa274-390x844-entry_door.png Live Gym viewer, entrance lighting at 390x844.
+- qa274-430x932-driveway.png Live Gym viewer, entrance lighting at 430x932.
+- qa274-430x932-arrival_loop.png Live Gym viewer, entrance lighting at 430x932.
+- qa274-430x932-entry_walk.png Live Gym viewer, entrance lighting at 430x932.
+- qa274-430x932-entry_door.png Live Gym viewer, entrance lighting at 430x932.
+- qa274-768x1024-driveway.png Live Gym viewer, entrance lighting at 768x1024.
+- qa274-768x1024-arrival_loop.png Live Gym viewer, entrance lighting at 768x1024.
+- qa274-768x1024-entry_walk.png Live Gym viewer, entrance lighting at 768x1024.
+- qa274-768x1024-entry_door.png Live Gym viewer, entrance lighting at 768x1024.
+- qa274-1024x768-driveway.png Live Gym viewer, entrance lighting at 1024x768.
+- qa274-1024x768-arrival_loop.png Live Gym viewer, entrance lighting at 1024x768.
+- qa274-1024x768-entry_walk.png Live Gym viewer, entrance lighting at 1024x768.
+- qa274-1024x768-entry_door.png Live Gym viewer, entrance lighting at 1024x768.
+- v274-driveway.mp4 Live Gym viewer entrance study, driveway at 05:30 UTC, 300 frames at 1920x1080.
+- v274-entry_walk.mp4 Live Gym viewer entrance study, entry_walk at 05:30 UTC, 300 frames at 1920x1080.
+- v274-entry_door.mp4 Live Gym viewer entrance study, entry_door at 05:30 UTC, 300 frames at 1920x1080.
+- v274-arrival.mp4 Live Gym viewer. Morning drive, walk and threshold at 05:30 UTC. Three 5 s shots, 1080p60.

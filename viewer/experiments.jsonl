@@ -442,3 +442,7 @@
 {"run":"gorge-v268","hypothesis":"Expose tall roof grass on the east fascia and deepen moss tones.","verdict":"59,359,672 triangles. Keep. Bright concrete retaining wall competes with the loop."}
 {"run":"gorge-v269","hypothesis":"Match ramp stone to the plinth and add drive and footpath tracking.","verdict":"20 of 21 tests. Rework entrance spruce placement to use graded surface samples."}
 {"run":"gorge-v270","hypothesis":"Sample spruce roots after grading and reuse them in main and reflected passes.","verdict":"21 tests passed. 1080p GPU p99 8.369 ms drive, 7.629 loop, 7.948 walk and 7.235 door. Keep for review."}
+{"run":"gorge-v271","hypothesis":"Extend the 16-direction sky visibility cache over the arrival, loop and walk.","verdict":"Keep for iteration. Drive median 73 vs 82 originally and 71 in the reference at 1200x720."}
+{"run":"gorge-v272","hypothesis":"Integrate the asphalt along its projected long axis and replace rosettes with fern fronds.","verdict":"Road horizontal luma difference 4.93 vs 0.88 in v270 and 8.89 in reference. Trees still too bright."}
+{"run":"gorge-v273","hypothesis":"Keep real planar glass reflections beyond 20 m and thicken the forest edge.","verdict":"Too dark under trees. Entry walk GPU p99 9.398 ms at 117.24 FPS. Duplicate horizon submissions found."}
+{"run":"gorge-v274","hypothesis":"Reduce secondary spruce heights, remove duplicated horizon work and restrict the glass pass.","verdict":"Drive GPU p99 8.693 ms, loop 8.899, walk 9.419, door 8.406. Wide gorge misses at 10.046. 23 tests passed."}
