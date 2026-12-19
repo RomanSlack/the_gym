@@ -972,8 +972,12 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         if k==1u && n.z>.9 {
             let plank=vec2f(st.x/2.27+hash(vec2f(floor(st.y/.18),1.)),st.y/.18);
             let edge=abs(fract(plank+.5)-.5)*vec2f(2.27,.18);
-            let gap=(1.-smoothstep(.0004,.001+footprint,min(edge.x,edge.y)))*min(1.,.0018/max(.0001,footprint));
-            base*=(.95+.1*hash(floor(plank)))*(1.-.32*gap);
+            let gap=(1.-smoothstep(.0005,.002+footprint,min(edge.x,edge.y)))*min(1.,.003/max(.0001,footprint));
+            let wood=hash(floor(plank));
+            let knot=(fract(plank)-vec2f(.24+.52*wood,.48))*vec2f(17.,5.);
+            let radius=length(knot);
+            let burl=exp(-2.8*radius)*(1.+.35*sin(25.*radius)*detail);
+            base*=(.84+.27*wood)*(1.-.62*gap)*(1.-.65*burl*smoothstep(.61,.92,wood));
         }
         let bend=noise(st*vec2f(1.4,5.7))-.5;
         let grain=vec2f(st.x*3.,st.y*64.+bend*1.8);
@@ -1738,8 +1742,12 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let edge=min(min(p.x-11.,30.6-p.x),min(p.y-16.,33.3-p.y));
         let weight=smoothstep(0.,.45,edge);
         let return_light=vec3f(.176,.131,.085)*(.65+.35*(1.-up))*(.55+.8*daylight());
-        let portal=vec3f(.17,.195,.24)*daylight()*window*(1.-up);
-        ambient+=weight*(return_light+select(vec3f(0.),portal,low));
+        // The upper room has east and north glazing. The lower room
+        // receives only north light. Fade the contribution in the service rooms.
+        let east=select(exp(-.23*(30.5-p.x)),0.,low);
+        let aperture=window*(.32+.68*max(n.y,0.))+east*(.32+.68*max(n.x,0.));
+        let portal=vec3f(.33,.37,.44)*daylight()*aperture*smoothstep(20.,22.,p.y);
+        ambient+=weight*(return_light*(1.-.58*daylight())+portal);
     }
     // Kulpen. The hot room has two tiers of L-shaped light strips.
     // Integrate the near field below each lip, with warm wall bounce above.
@@ -1914,6 +1922,24 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
             let distance_outside=r*(eye.x-79.)/(eye.x-p.x);
             return haze(result,-v,distance_outside);
         }
+    }
+    // Project the reflected floor ray onto the two windows. The rough
+    // finish spreads the sill and frame edges with distance.
+    if cam.plane.z>0. && p.x>12. && p.x<30.5 && p.y>21.2 && p.y<33.3 && receiver.z>.95 && abs(p.z-.12)<.025 {
+        let ray=reflect(-v,normalize(mix(vec3f(0.,0.,1.),n,.38)));
+        let t=min((30.5-p.x)/max(.001,ray.x),(33.3-p.y)/max(.001,ray.y));
+        let hit=p+ray*t;
+        let blur=.11+.13*t;
+        let opening=smoothstep(-blur,blur,min(min(hit.x-12.,hit.y-21.2),5.12-hit.z));
+        let frame=abs(fract((hit.x+hit.y-63.8)/2.445+.5)-.5)*2.445;
+        let pane=1.-.48*exp(-frame/blur)*min(1.,.28/blur);
+        let finish=noise(p.xy*vec2f(9.,32.));
+        // The nursing room occupies the corner between the two apertures.
+        let corner=max((27.-p.x)/max(.001,ray.x),(29.3-p.y)/max(.001,ray.y));
+        let clear=smoothstep(-blur,blur,corner-t);
+        let sheen=(.006+.56*pow(1.-nv,4.))*(.82+.36*finish)*clear;
+        result*=mix(vec3f(1.),vec3f(.79,.65,.56),daylight()*(1.-sunlit));
+        result+=vec3f(.81,.94,1.12)*daylight()*opening*pane*sheen*(.52+.48*access);
     }
     let support=grounding(p,receiver,k>=19u && k<=21u);
     result*=mix(pow(support,select(1.,.69,cam.plane.z==0.)),1.,.85*sunlit*diffuse);
@@ -2177,6 +2203,12 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
         return vec4f(env*vec3f(.93,1.,.99)+film,.068+.12*path*path+.69*grazing);
     }
     if cam.plane.z>0. {
+        // Non-dominant panes viewed from inside reflect the room,
+        // not the outdoor riverbank probe.
+        if cam.eye.x>12. && cam.eye.x<30.5 && cam.eye.y>16. && cam.eye.y<33.3 && i.p.y>16. && i.p.x>12. {
+            let room=mix(vec3f(.044,.035,.028),vec3f(.15,.11,.075),saturate(.5-dir.z));
+            return vec4f(room*(.2+daylight()),.073+.45*grazing);
+        }
         let env=bank_light(i.p,reflect(dir,n));
         return vec4f(env*vec3f(.93,1.,.99),.077+.38*grazing);
     }
@@ -2894,7 +2926,17 @@ fn film(col:vec3f,adaptation:f32)->vec3f {
         }
     }
     let lens=uv-.5;
-    let exposure=cam.size.z*(1.-.38*dot(lens,lens));
+    // Meter for the playrooms as the eye crosses the facade. Preserve
+    // the exterior exposure on the garden side and under electric light.
+    let edge=min(cam.eye.xyz-vec3f(12.,16.2,-6.05),vec3f(30.5,33.3,5.64)-cam.eye.xyz);
+    let indoor=daylight()*smoothstep(0.,1.25,min(min(edge.x,edge.y),edge.z))*select(0.,1.,cam.plane.z>0.);
+    // Window transmission compresses the contrast of backlit foliage.
+    // Use reconstructed depth so frames and furniture keep their blacks.
+    let beyond=max(world.x-30.5*world.w,world.y-33.3*world.w);
+    let exterior=indoor*smoothstep(0.,.9,beyond/max(world.w,.00001));
+    col+=exterior*(.38*col+vec3f(.016,.018,.021));
+    let exposure=cam.size.z*(1.-.38*dot(lens,lens))*(1.+1.24*indoor);
+    col*=mix(vec3f(1.),vec3f(.99,.95,.98),indoor);
     // Resolve dim detail over a visual angle. A distant branch spans fewer
     // samples than a nearby trunk, even at the same surface luminance.
     let luma=vec3f(.2126,.7152,.0722);

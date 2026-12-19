@@ -612,3 +612,12 @@
 {"run":"site-v442","hypothesis":"Weight low mirrors near the eye and test recipe intersections","verdict":"Upper reflection restored. Low camera caught a safety point in a doorway."}
 {"run":"site-v443","hypothesis":"Move first aid to solid wall and rebuild wheel details","verdict":"Door clear, prams on deck, both trikes on track. One foam block still intersected a balance board."}
 {"run":"site-v445","hypothesis":"Separate balance trail and foam scatter, verify mesh intersections and frame times","verdict":"220 placements passed paired checks. 1080p GPU p99 5.959/9.259/6.149 ms for nest/active/court, active submit p99 11.693 ms over target."}
+{"run":"site-v447","hypothesis":"Use a generated photographic reinterpretation of v443 as an evaluation target","verdict":"Exposure mismatch across six fixed regions. 44.79 mean absolute channel difference in 8-bit RGB. Not measured radiance."}
+{"run":"site-v448","hypothesis":"Add wardrobe-side and east glazing spill and project the window sheen onto the oak","verdict":"05:30 strong direct sun, softer room shadows, pale foreground."}
+{"run":"site-v449","hypothesis":"Check the same changes against the original 12:30 frame","verdict":"Blue band across the left glazing is still present."}
+{"run":"site-v450","hypothesis":"Check higher morning sun","verdict":"06:45 loses direct illumination at the nest."}
+{"run":"site-v451","hypothesis":"Replace outdoor probe for interior glass, rebalance floor and meter","verdict":"05:55 brings direct light through the east wall. Floor highlights too streaky."}
+{"run":"site-v452","hypothesis":"Measure daylight at the same time as v443","verdict":"12:30 mean absolute regional RGB error 15.92. Both views retained for evaluation."}
+{"run":"site-v453","hypothesis":"Check low sun","verdict":"04:45 beams largely screened by evergreen cover."}
+{"run":"site-v454","hypothesis":"Reduce floor streaks and use scene depth to soften exterior contrast through glazing","verdict":"05:40. Mean absolute channel difference over six regional means 8.49. Morning beam crosses the art."}
+{"run":"site-v455","hypothesis":"Compare at same camera and 12:30 UTC as v443","verdict":"Retain. Mean absolute channel difference across the same six regional means 7.52 vs 44.79 before. No direct light on mural."}
