@@ -67,6 +67,7 @@ struct Uniform {
     rear_aperture: Vec4,
     hemisphere: [Mat4; 16],
     falls: [Vec4; 2],
+    conditions: Vec4,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -904,6 +905,7 @@ impl Renderer {
         format: Format,
         sun: Vec3,
         water: f32,
+        conditions: Vec4,
     ) -> Self {
         let [w, h] = size;
         let device = &gpu.device;
@@ -930,6 +932,7 @@ impl Renderer {
             rear_aperture: Vec4::ZERO,
             hemisphere: std::array::from_fn(sky_matrix),
             falls: scene.falls,
+            conditions,
             plane: if scene.studio {
                 scene.plane
             } else {

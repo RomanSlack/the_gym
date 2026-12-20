@@ -18,6 +18,7 @@ struct Camera {
     rear_aperture: vec4f,
     hemisphere: array<mat4x4f,16>,
     falls: array<vec4f,2>,
+    conditions: vec4f, // cloudy night, lane zero scan time (negative disables), reserved
 }
 @group(0) @binding(0) var<uniform> cam: Camera;
 @group(0) @binding(1) var shadow: texture_depth_2d;
@@ -67,6 +68,27 @@ fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
     let mat=mat3x3f(v.x.xyz,v.y.xyz,v.z.xyz);
     var p=mat*v.p+v.origin.xyz;
     let k=u32(v.surface.z+.5);
+    var pivot=mat2x2f(1.,0.,0.,1.);
+    var tint=v.albedo;
+    if cam.conditions.y>=0. && abs(v.origin.x-12.)<.001 && abs(v.origin.y+.94)<.001 && v.p.x< -1.30 {
+        let age=cam.eye.w-cam.conditions.y;
+        let opened=smoothstep(.095,.87,age)*(1.-smoothstep(3.65,4.49,age));
+        if k==7u {
+            // Lane zero is modelled open. Swing both leaves back around
+            // the hinge, retaining the 16 mm meeting clearance.
+            let side=sign(p.y-.865);
+            let pin=vec2f(11.98,.865+side*.488);
+            let theta=side*1.57079633*(1.-opened);
+            let c=cos(theta);
+            let s=sin(theta);
+            pivot=mat2x2f(c,s,-s,c);
+            p=vec3f(pin+pivot*(p.xy-pin),p.z);
+        }
+        if k==8u && (v.albedo.g>v.albedo.r || v.p.y>.54) {
+            let read=smoothstep(-.02,.045,age)*(1.-smoothstep(3.6,4.4,age));
+            tint=mix(vec3f(.34,.31,.26),vec3f(.04,.86,.32),read);
+        }
+    }
     if k==23u || k==24u || k==26u || k==48u {
         let h=max(0.,v.p.z);
         let pixel=select(v.x.w,.042,cached);
@@ -148,7 +170,7 @@ fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
         coordinates=vec2f(surface.y,0.);
         surface.y=0.;
     }
-    return Varying(view*vec4f(p,1),p,n,v.albedo,surface,coordinates,v.y.w);
+    return Varying(view*vec4f(p,1),p,vec3f(pivot*n.xy,n.z),tint,surface,coordinates,v.y.w);
 }
 // Project each storey from below. Reversed depth gives the closest support to the floor.
 @group(0) @binding(9) var contacts: texture_2d<f32>;
@@ -318,7 +340,8 @@ fn lamp_shadow(id:u32,p:vec3f,n:vec3f,soft:bool)->f32 {
 fn twilight()->f32 {
     return select(0.,1.-smoothstep(-.07,.12,cam.sun.z),cam.plane.z>0.);
 }
-fn daylight()->f32{return smoothstep(-.10,.25,cam.sun.z);}
+fn overcast_night()->f32{return cam.conditions.x*twilight();}
+fn daylight()->f32{return smoothstep(-.10,.25,cam.sun.z)*(1.-.44*overcast_night());}
 // Match diffuse daylight and electric light in the same linear space.
 fn daylight_gain()->f32 {
     return 1.+2.6*smoothstep(-.02,.36,cam.sun.z);
@@ -349,6 +372,30 @@ fn transmission(p:vec3f)->f32 {
     let uv=.5+(p.xy-p.z*slope(cam.sun.xyz)-weather_center)/384.;
     return textureSampleLevel(clouds,linear_sampler,uv,0.).r;
 }
+// Low stratus drifts faster across the view than the high cloud behind it.
+// Integrate optical depth from the shadowed base toward the brighter top.
+fn night_clouds(d:vec3f,upper:vec3f)->vec3f {
+    let slope=d.xy/sqrt(d.z*d.z+.016);
+    var trans=1.;
+    var scattered=vec3f(0.);
+    for(var j=0;j<8;j++){
+        let h=(f32(j)+.5)/8.;
+        let xy=cam.eye.xy+(410.+h*118.-cam.eye.z)*slope;
+        let wind=cam.eye.w*vec2f(9.+3.*h,2.5-2.*h);
+        let q=(xy-wind)/480.;
+        let mass=noise(q+vec2f(.14*h,-.21*h));
+        let fray=fbm(q*3.2+vec2f(h*.39,mass*1.6+cam.eye.w*.012));
+        let density=smoothstep(.32,.71,.68*mass+.32*fray+.16*(h-.5));
+        let shadow=noise(q+vec2f(.19,.06));
+        let edge=mix(vec3f(.045,.063,.086),vec3f(.33,.39,.47),h)
+            *(.45+.82*(1.-shadow)+.48*(fray-.5));
+        let opacity=1.-exp(-density*.31/max(.33,d.z));
+        scattered+=trans*opacity*edge;
+        trans*=1.-opacity;
+    }
+    let haze=1.-smoothstep(.0,.19,d.z);
+    return mix(scattered+trans*upper,vec3f(.225,.261,.304),haze*.76);
+}
 fn sky(d:vec3f)->vec3f{
     let horizon=pow(1.-saturate(d.z),4.2);
     let evening=1.-smoothstep(-.02,.38,cam.sun.z);
@@ -370,7 +417,12 @@ fn sky(d:vec3f)->vec3f{
     let cotton=mix(vec3f(.48,.58,0.80978),vec3f(1.52873,1.41,1.59),smoothstep(.35,.67,lighting+.21*(wisps-.5)));
     let dusk=mix(vec3f(.066,.142,.32),vec3f(.59,.71,.88)+vec3f(.76,.23,.045)*pow(a,6.),horizon);
     let clouds=dusk*(.34+.44*lighting)+vec3f(.046,.056,.08);
-    let night=mix(dusk,clouds,cover)*(.003+daylight());
+    var night=mix(dusk,clouds,cover);
+    if overcast_night()>0. && d.z>0. {
+        let upper=vec3f(.43,.53,.65)*(.56+.64*lighting);
+        night=mix(night,night_clouds(d,upper),overcast_night());
+    }
+    night*=.003+daylight();
     let day=(.012+daylight())*(mix(clear*vec3f(.83,.93,1.23),cotton,cover)+beam*(1.-.939*cover));
     return mix(day,night,twilight());
 }
@@ -586,6 +638,28 @@ struct Fixture {
 @group(0) @binding(8) var<storage,read> grid:array<u32>;
 
 // Packed outdoor lists follow the indoor 4 x 40 x 40 x 16 light indices.
+// Shielded cross-light from two recessed heads on the upstream fascia.
+// Coordinates are relative to the plunge simulation, metres above the pool.
+fn falls_spots(p:vec3f,n:vec3f)->vec3f {
+    let q=p-cam.falls[0].xyz;
+    if twilight()<=0. || any(abs(q-vec3f(6.,4.,4.))>vec3f(10.,8.,7.)) {return vec3f(0.);}
+    var sum=0.;
+    for(var i=0;i<2;i++){
+        let lamp=select(vec3f(2.1,1.8,9.18),vec3f(10.2,1.67,9.92),i==1);
+        let aim=select(vec3f(6.85,4.5,3.9),vec3f(4.4,4.,1.8),i==1);
+        let delta=q-lamp;
+        let d2=max(.01,dot(delta,delta));
+        let ray=delta*inverseSqrt(d2);
+        let alignment=dot(ray,normalize(aim-lamp));
+        let cone=.78*smoothstep(.81,.99,alignment)+.22*smoothstep(.45,.95,alignment);
+        let incidence=select(max(0.,-dot(n,ray)),1.,all(n==vec3f(0.)));
+        sum+=cone*incidence*(1.-smoothstep(78.,170.,d2))/(1.+d2);
+    }
+    // The aerated pool is a broad secondary source for the wet banks.
+    let offset=q-vec3f(6.,3.6,2.3);
+    let bounce=.43*max(0.,dot(n,-normalize(offset)))/(4.+dot(offset,offset));
+    return vec3f(.83,.74,.61)*(sum+bounce)*twilight();
+}
 fn path_light(p:vec3f,n:vec3f)->vec3f {
     let start=102400u;
     if twilight()<=0. || arrayLength(&grid)<=start {return vec3f(0.);}
@@ -607,6 +681,10 @@ fn path_light(p:vec3f,n:vec3f)->vec3f {
         if abs(lamp.w)==3. {beam*=smoothstep(.0,.52,l.y*sign(lamp.w));}
         if lamp.w==4. {beam*=1.6*smoothstep(.26,.82,l.z)*smoothstep(-.05,.3,p.z);}
         if lamp.w==2. {beam*=.36*smoothstep(.42,.81,l.z)*(1.-smoothstep(1.08,1.35,d.z));}
+        if lamp.w==5. {
+            if r2>3. {continue;}
+            beam*=.162*smoothstep(.04,.47,l.z)*(1.-smoothstep(1.1,1.55,d.z));
+        }
         let facing=max(0.,dot(n,l));
         sum+=beam*(.055+.945*facing)*(1.-smoothstep(10.,36.,r2))/(.29+r2);
     }
@@ -1994,7 +2072,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let ground_fill=vec3f(.18,.175,.15)*(1.-up)*(.17+.83*access);
     let dusk_fill=mix(vec3f(1.),vec3f(.56,.72,1.),twilight());
     let outside=((sky_fill+ground_fill)*(.02+.71*daylight())+indirect)*daylight_gain()*dusk_fill
-        +path_light(p,n);
+        +path_light(p,n)+falls_spots(p,n);
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     var ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
@@ -2501,10 +2579,15 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
     if cam.back.z>0. && cam.back.w<0. && abs(dot(cam.back,vec4f(i.p,1.)))<.06 &&
         abs(n.z)>.92 && on_bridge(i.p.xy) {
         // Both faces of the laminated, anti-reflective walk-on panel.
-        let hit=textureLoad(floor_map,vec2i(i.clip.xy),0);
+        let uv=i.clip.xy/cam.size.xy;
+        var hit=vec4f(0.);
+        for(var j=0;j<4;j++){
+            let off=vec2f(f32(j%2)-.5,f32(j/2)-.5);
+            hit+=.25*textureSampleLevel(floor_map,linear_sampler,uv+off*1.3/cam.size.xy,0.);
+        }
         let env=mix(vec3f(.74,.84,.98)*daylight(),hit.rgb,hit.a);
         let path=1.-saturate(abs(dot(cam.back.xyz,dir)));
-        return vec4f(env*vec3f(.88,.98,.96),.021+.56*pow(path,4.));
+        return vec4f(env*vec3f(.88,.98,.96),.012+.20*pow(path,4.));
     }
     if i.surface.y>=.99 && i.surface.x>.05 && i.surface.x<.12 {
         // Gate laminate. Include the bright attic light along the
@@ -2554,6 +2637,24 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
         let flow=vec2f(i.p.y*47.,i.p.z*8.+cam.eye.w*6.);
         let streak=noise(flow)*.6+.4*noise(flow*2.31);
         return vec4f(mix(vec3f(.027,.065,.058),vec3f(.69,.82,.82),pow(streak,9.)),.19+.23*grazing);
+    }
+    if abs(i.p.y-11.25)<.05 && i.p.z<1.32 && on_bridge(i.p.xy) && abs(n.y)>.93 {
+        // Low-iron guard glass. Avoid the bright outdoor probe when the
+        // rail leaves the dominant slot, and retain a weak interior return.
+        var env=vec3f(.034,.031,.027)*(.1+daylight());
+        if on_panel(i) {
+            let uv=i.clip.xy/cam.size.xy;
+            var hit=vec4f(0.);
+            for(var j=0;j<4;j++){
+                let off=vec2f(f32(j%2)-.5,f32(j/2)-.5);
+                hit+=.25*textureSampleLevel(panel_map,linear_sampler,uv+off*1.4/cam.size.xy,0.);
+            }
+            env=mix(env,hit.rgb,hit.a);
+        }
+        // Both interfaces are drawn. Suppress the second image of the
+        // illuminated floor in the anti-reflective laminate.
+        let coating=mix(.023,.0075,twilight());
+        return vec4f(env*vec3f(.91,.98,.97),coating+.26*grazing);
     }
     if on_panel(i) {
         let sample=textureLoad(panel_map,vec2i(i.clip.xy),0);
@@ -2735,7 +2836,8 @@ fn cascade(bg:vec3f,eye:vec3f,ray:vec3f,far:f32,id:u32)->vec3f {
     let up=vec3f(0.,0.,1.);
     let sky_access=openness(position,up);
     let beam=transmission(position)*sun_disk(position,up)*water_light(p,id);
-    let lighting=.02+daylight()*(0.394+1.551*sky_access+.86*beam);
+    let lighting=vec3f(daylight()*(.21+1.551*sky_access+.86*beam)+.02*(1.-twilight()))
+        +.54*falls_spots(position,vec3f(0.));
     let radiance=lighting*light/opacity*max(.12,1.+1.216*modulation);
     return mix(bg,radiance,cover);
 }
@@ -3135,9 +3237,13 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     liquid=mix(liquid,vec3f(.038,.031,.019)*daylight(),pond);
     let clear=mix(liquid,reflected*mix(vec3f(1.),vec3f(0.53942,0.45942,0.40442),near_pool),.95*fresnel)
         +light_color()*sparkle*4.;
-    let bubbles=vec3f(.84,.88,.89)*daylight_gain()*daylight()*(0.2535+.52*access+.35*sunlit);
+    let spots=falls_spots(p,n);
+    let bubbles=vec3f(.84,.88,.89)*(daylight_gain()*daylight()*(0.2535+.52*access+.35*sunlit)+.48*spots);
     let scatter=clamp(.44+.38*(folds-.5)+detail*.66*(fizz-.5),.055,1.3);
-    let c=mix(clear,bubbles*scatter,foam*mix(1.,.49+.51*foam,weight*(1.-plunge)));
+    // Interior spill through the walk-on panels catches moving facets below.
+    let under_panels=exp(-.085*(p.y-4.085)*(p.y-4.085))*(1.-smoothstep(4.,8.,abs(p.x-1.175)));
+    let spill=vec3f(.044,.057,.056)*twilight()*under_panels*(.14+1.8*abs(n.x)+1.3*abs(n.y));
+    let c=mix(clear+.04*spots+spill,bubbles*scatter,foam*mix(1.,.49+.51*foam,weight*(1.-plunge)));
     if sheet {
         if run>1.49 {discard;}
         let local=p-cam.falls[id].xyz;
@@ -3218,7 +3324,7 @@ fn spray(col:vec3f,ray:vec3f,pool:vec3f)->vec3f {
         vec3f(clamp((p.x+6.)/12.,.01,.99),.37,(volume_z+.35)/18.),0.).x;
     let density=pow(1.-d2,1.916)*(.024+0.12*billow+0.178*impact);
     let opacity=1.-exp(-density*(hi-lo)*length(ray));
-    let tint=vec3f(0.424,0.472,0.54)*daylight()*(0.887+.49*billow);
+    let tint=(vec3f(0.424,0.472,0.54)*daylight()+.16*falls_spots(pool+p,vec3f(0.)))*(.887+.49*billow);
     return mix(col,tint,opacity);
 }
 @group(0) @binding(29) var<storage,read> last_eye:vec2f;
@@ -3297,6 +3403,24 @@ fn film(col:vec3f,adaptation:f32)->vec3f {
     }
     let clip=vec4f(uv*vec2f(2,-2)+vec2f(-1,1),textureLoad(depth,px,0),1.);
     let world=cam.inv*clip;
+    // Filter the small projected gaps between the 65 mm oak battens
+    // across their width, preserving the vertical edges of the lining.
+    let point=world.xyz/max(world.w,.00001);
+    if abs(point.x+11.492)<.09 && point.y> -9.3 && point.y<12.1 &&
+       point.z>0. && point.z<4.34 && cam.plane.z>0. {
+        let prev_clip=cam.reprojection*clip;
+        let drift=(prev_clip.x/prev_clip.w-clip.x)*.5*cam.size.x;
+        // Bound the integration interval to one slat pitch. At rest only
+        // the pixel footprint matters, during a pan the felt gaps strobe.
+        let width=max(.001,z*length(cam.inv[0].xyz)*2./cam.size.x);
+        let radius=clamp(abs(drift)*.44,.85,max(.9,.033/width));
+        var sides=vec3f(0.);
+        for(var j=0;j<6;j++){
+            let step=(f32(j)-2.5)/3.;
+            sides+=textureSampleLevel(color,linear_sampler,uv+vec2f(step*radius/cam.size.x,0.),0.).rgb;
+        }
+        col=mix(col,sides/6.,smoothstep(.002,.008,width+.002*abs(drift)));
+    }
     var flow_change=saturate(-scene.a-2.);
     if cam.plane.z>0. {
         let delta=world.xyz-world.w*cam.eye.xyz;

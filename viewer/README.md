@@ -746,3 +746,56 @@ coordinates with the generated fittings. Keep the vertex layout in
 site.py and scene/path_lights.rs in sync when changing the box or deck
 generators. These lamps have analytic shields, attenuation and surface
 response. They do not have individual occlusion maps or indirect bounce.
+
+### Scanner to waterfall walk
+
+From the Gym root, use the prepared site and a release build of the
+viewer. This shot uses a single 20 mm, 60 Hz camera track. It crosses
+the reader lane after the glass wings open, looks through the panel at (1.175, 4.085), passes
+the west end of the bench and holds the north deck view from 19 to 39 s.
+The two movies use 05:30 UTC and 22:00 UTC. The optional
+`--overcast-night` flag closes the cloud gaps at twilight and reduces
+skylight. It does not change the time of day. Low cloud integrates eight
+layers with wind shear against a slower upper deck. The optional
+`--gate-scan 2.55` cue uses simulation time. Lane zero waits closed until
+the reader acknowledges access, opens in 775 ms after a 95 ms delay, and
+begins closing 3.65 seconds after the scan. Omit the cue to preserve the
+model's parked open configuration. Keep the cue in sync with SCAN in
+waterfall_walk.py and the two motor envelopes in gorge_audio.py.
+
+```sh
+out=construction/out/live
+terrain/.venv/bin/python viewer/waterfall_walk.py
+for take in morning night; do
+    light=(--utc 05:30)
+    audio=()
+    if [ "$take" = night ]; then
+        light=(--utc 22:00 --overcast-night)
+        audio=(--night)
+    fi
+    ../simulate_the_world/engine/tools/gpu-lock --shared viewer/target/release/gym-live \
+        --camera br_gates --size 1920x1080 --gate-scan 2.55 --time 0 "${light[@]}" --nvenc \
+        --track "$out/waterfall-walk.json" --clip "$out/$take-silent.mp4"
+    terrain/.venv/bin/python viewer/gorge_audio.py "$out/$take.wav" "${audio[@]}"
+    ffmpeg -n -i "$out/$take-silent.mp4" -i "$out/$take.wav" \
+        -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -af volume=3dB \
+        -movflags +faststart "$out/$take-walk.mp4"
+done
+```
+
+The soundtrack is generated offline. It follows each eye and target vector
+with stereo delays, frequency-dependent head shadow, a glass guard and
+opening model, room and gorge tails. The waterfall uses the south jets and
+the two inlet surge frequencies in falls.wgsl. Flight time is estimated from
+jet height. Foam, forest sounds and footsteps are synthesised, with a
+separate night canopy and calls. No recorded samples or live audio device
+are required. The spatial model assumes this route and open wall.
+
+For flicker review use system Python with OpenCV and NumPy. Write to a new
+report for each run. For example, run
+`python3 viewer/check_flicker.py "$out/night-walk.mp4" /tmp/night-walk.csv --begin 9 --end 19`.
+It aligns both neighbours to each frame on a 480 by 270 grid. The score
+is the strongest local 16 by 16 mean luma reversal after erosion. Area
+counts pixels above 12 code values. Inspect the reported coordinates
+in the actual video, especially around rail occlusions and turbulent water.
+Fast motion and compression can also register as reversals.

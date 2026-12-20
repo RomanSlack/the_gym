@@ -25,13 +25,22 @@ impl Lights {
                     face.clear();
                 }
             } else if v[11] == 46. {
+                // Follow the actual curved handrails over the south gorge.
+                let strip = v[10] > 1. && (30.0..35.0).contains(&p.y) && p.x.abs() < 12.;
                 // Concealed downlights under alternating rails at the timber posts.
                 // The top two triangles are emitted first for each plank.
-                if plank.is_multiple_of(36 * 14) {
+                if plank.is_multiple_of(36 * if strip { 4 } else { 14 }) {
                     let corner = |i: usize| {
                         Vec3::from_array(bytemuck::pod_read_unaligned(&bytes[i * 48..i * 48 + 12]))
                     };
                     let right = corner(index + 5);
+                    if strip {
+                        for side in [0.04, 0.96] {
+                            self.add(p.lerp(right, side) + Vec3::Z * 0.985, 5.);
+                        }
+                        plank += 1;
+                        continue;
+                    }
                     let side = if plank.is_multiple_of(36 * 28) {
                         0.06
                     } else {

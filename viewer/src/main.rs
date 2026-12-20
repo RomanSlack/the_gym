@@ -43,11 +43,19 @@ struct Config {
     clip: Option<PathBuf>,
     track: Option<PathBuf>,
     nvenc: bool,
+    overcast_night: bool,
+    gate_scan: f32,
     frames: usize,
     minute: u32,
     time: f32,
     exposure: f32,
     smoke: usize,
+}
+
+impl Config {
+    fn conditions(&self) -> glam::Vec4 {
+        glam::vec4(f32::from(self.overcast_night), self.gate_scan, 0., 0.)
+    }
 }
 
 fn parse() -> Config {
@@ -59,6 +67,8 @@ fn parse() -> Config {
         clip: None,
         track: None,
         nvenc: false,
+        overcast_night: false,
+        gate_scan: -1.,
         frames: 0,
         minute: 870,
         time: 0.,
@@ -75,6 +85,8 @@ fn parse() -> Config {
             "--camera" => c.camera = val(),
             "--track" => c.track = Some(val().into()),
             "--nvenc" => c.nvenc = true,
+            "--overcast-night" => c.overcast_night = true,
+            "--gate-scan" => c.gate_scan = val().parse().unwrap(),
             "--clip" => c.clip = Some(val().into()),
             "--shot" => c.shot = Some(val().into()),
             "--bench" => c.frames = val().parse().unwrap(),
@@ -96,7 +108,7 @@ fn parse() -> Config {
                 assert!(c.size.iter().all(|d| (1..=8192).contains(d)));
             }
             _ => panic!(
-                "Usage: gym-live [--camera name] [--size 1920x1080] [--utc HH:MM] [--exposure factor] [--time seconds] [--shot file.png] [--clip file.mp4] [--track poses.json] [--nvenc] [--bench frames]"
+                "Usage: gym-live [--camera name] [--size 1920x1080] [--utc HH:MM] [--overcast-night] [--gate-scan seconds] [--exposure factor] [--time seconds] [--shot file.png] [--clip file.mp4] [--track poses.json] [--nvenc] [--bench frames]"
             ),
         }
     }
@@ -199,6 +211,7 @@ fn headless(c: Config, data: &Value) {
         format,
         sun,
         data["water"].as_f64().unwrap() as f32,
+        c.conditions(),
     );
     eprintln!(
         "{} {:?} {} sun {sun:.3}",
@@ -543,6 +556,7 @@ impl State {
                     self.surface.config.format,
                     sun,
                     new["water"].as_f64().unwrap() as f32,
+                    config.conditions(),
                 );
             }
             *data = new;
@@ -603,6 +617,7 @@ impl ApplicationHandler for App {
             surface.config.format,
             scene::sunlight(&self.data, self.c.minute),
             self.data["water"].as_f64().unwrap() as f32,
+            self.c.conditions(),
         );
         let camera = Camera::from_shot(&self.data, &self.c.camera);
         window.request_redraw();
@@ -652,6 +667,7 @@ impl ApplicationHandler for App {
                     s.surface.config.format,
                     scene::sunlight(&self.data, self.c.minute),
                     self.data["water"].as_f64().unwrap() as f32,
+                    self.c.conditions(),
                 );
             }
             WindowEvent::MouseInput {

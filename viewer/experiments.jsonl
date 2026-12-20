@@ -663,3 +663,31 @@
 {"run":"site-v495","hypothesis":"Give the planks individual cuts, warp grain around knots and modulate roughness.","verdict":"Reject the excessive knots and vertical streaks on cut ends. Compare v494 shots 0 to 2 with v495 shots 3 to 5."}
 {"run":"site-v496","hypothesis":"Reduce knot size and density, vary fibre drift and distinguish end grain.","verdict":"Keep. Reviewed six views. The v495 knot rows are less visible, with separate end grain on the 75 mm planks."}
 {"run":"site-v497","hypothesis":"Check the revised material on the fixed 20 mm north deck track.","verdict":"Verified 1200 frames at 1920x1080 over 20 seconds and inspected ten samples."}
+{"run":"site-v498","hypothesis":"Walk through lane zero and past the west end of the bench.","verdict":"Clear route. 17 seconds walking and 20 seconds at rest."}
+{"run":"site-v499","hypothesis":"Check the default sky late at night.","verdict":"22:45 UTC obscures most bank detail."}
+{"run":"site-v500","hypothesis":"Fill the night sky with a low layer of stratus.","verdict":"Keep 22:00 UTC. Cloud cover retains the treetop silhouettes."}
+{"run":"site-v501","hypothesis":"Delay by 15 minutes.","verdict":"Prefer the slightly brighter banks at local midnight."}
+{"run":"site-v502","hypothesis":"Inspect morning crossing and mix spatial audio.","verdict":"Original camera. Detector over seconds 7 to 11 measured mean flagged area 659.0 pixels at 480x270."}
+{"run":"site-v503","hypothesis":"Repeat the same track in darkness.","verdict":"Mean flagged area 872.9 pixels. The fall had an unconditional brightness term."}
+{"run":"site-v504","hypothesis":"Glance down through the floor panel.","verdict":"River visible at 9.4 through 10.22 seconds."}
+{"run":"site-v505","hypothesis":"Repeat the glance at night.","verdict":"Ceiling reflections dominated the dark water."}
+{"run":"site-v506","hypothesis":"Add concealed rail lighting and a pair of shielded spots.","verdict":"First pass. Reduce the bright guard reflections and soften the cone edge."}
+{"run":"site-v507","hypothesis":"Check the clear laminated panels and rail in daylight.","verdict":"River visible behind the rail."}
+{"run":"site-v508","hypothesis":"Try one pixel of spatial filtering across west wall slats.","verdict":"Matched old night angle. Mean flagged area 747.1, p95 score 20.80. Insufficient."}
+{"run":"site-v509","hypothesis":"Check spatial filtering by day.","verdict":"Matched old morning angle. Mean area 597.5, p95 17.46."}
+{"run":"site-v510","hypothesis":"Integrate moving slats up to one pitch and light the spray.","verdict":"Keep slat filtering. Back down the spray after reviewing the pool."}
+{"run":"site-v511","hypothesis":"Check matched night angle after motion filtering.","verdict":"Mean area 120.9 pixels, p95 score 7.68. 238 samples at 480x270."}
+{"run":"site-v512","hypothesis":"Check matched daylight angle after motion filtering.","verdict":"Mean area 165.1 pixels, p95 score 7.52. 238 samples at 480x270."}
+{"run":"site-v513","hypothesis":"Inspect both extremes of framing at six widths.","verdict":"Paired day floor and night hold views."}
+{"run":"site-v514","hypothesis":"Reduce mist scatter and foam response to the two shielded lamps.","verdict":"Keep. Less bright impact than v510."}
+{"run":"site-v515","hypothesis":"Night rerun with head turn and final lighting.","verdict":"2220 frames with weather and the two bridge spots."}
+{"run":"site-v516","hypothesis":"Repeat the new track in daylight.","verdict":"2220 frames. Same poses and times as v515."}
+{"run":"site-v517","hypothesis":"Match steps to the walk, with three inlet groups, local calls and an open-wall acoustic transition.","verdict":"37 s AAC stereo, -16.8 LUFS, -4.1 dBTP. Softer steps than the first mix."}
+{"run":"site-v518","hypothesis":"Repeat with night calls, a stronger breeze, and the same waterfall dynamics.","verdict":"37 s AAC stereo, -16.4 LUFS, -4.0 dBTP."}
+{"run":"site-v519","hypothesis":"Start lane zero closed and use physical hinge rotations timed to the scan.","verdict":"Cue at 2.55 s. Glass clear by 3.42 s. Slowed the opening steps after the first track exceeded the pace check."}
+{"run":"site-v520","hypothesis":"Integrate sheared low cloud between 410 and 528 m beneath a second layer.","verdict":"Visible displacement in the 19, 28 and 38 second stills."}
+{"run":"site-v521","hypothesis":"Keep the west window in the reflection slot through the turn.","verdict":"Matched-pose luma reversal score fell from 26.75 to 2.27, frames 471 and 591. Original blue flash absent in the adjacent frames."}
+{"run":"site-v522","hypothesis":"Repeat the 39 second access track with night cloud and spotlights.","verdict":"2340 frames, 1080p60."}
+{"run":"site-v523","hypothesis":"Verify the scan and night sky at portrait and landscape widths.","verdict":"Six pairs from 360 to 1440 pixels."}
+{"run":"site-v524","hypothesis":"Synchronize reader chime and two motor envelopes with the gate cue.","verdict":"Daylight, 39 seconds, -16.8 LUFS, -3.9 dBTP."}
+{"run":"site-v525","hypothesis":"Check the cloud motion and night mix on the delivered file.","verdict":"Night, 39 seconds, -16.5 LUFS, -3.9 dBTP. Central 160x210 sky patch changed 7.58 mean absolute luma codes from second 20 to 38."}

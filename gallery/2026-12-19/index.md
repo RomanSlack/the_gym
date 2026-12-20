@@ -1601,3 +1601,108 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa496-1440x810-review.jpg Live viewer evaluation at 1440x810, north deck and footbridge.
 - v497-grain-deck-waterfall.mp4 Live viewer, wide-deck-waterfall, 1080p60, 20 seconds at 05:30 UTC.
 - v497-grain-deck-review.jpg Evaluation sheet of the stationary live north deck clip, sampled every two seconds.
+- v498-walk0.png Live scanners to north deck, walk0, 05:30 UTC, 960x540.
+- v498-walk2.5.png Live scanners to north deck, walk2.5, 05:30 UTC, 960x540.
+- v498-walk3.4.png Live scanners to north deck, walk3.4, 05:30 UTC, 960x540.
+- v498-walk6.png Live scanners to north deck, walk6, 05:30 UTC, 960x540.
+- v498-walk8.png Live scanners to north deck, walk8, 05:30 UTC, 960x540.
+- v498-walk10.png Live scanners to north deck, walk10, 05:30 UTC, 960x540.
+- v498-walk11.5.png Live scanners to north deck, walk11.5, 05:30 UTC, 960x540.
+- v498-walk13.png Live scanners to north deck, walk13, 05:30 UTC, 960x540.
+- v498-walk14.5.png Live scanners to north deck, walk14.5, 05:30 UTC, 960x540.
+- v498-walk16.png Live scanners to north deck, walk16, 05:30 UTC, 960x540.
+- v498-walk17.png Live scanners to north deck, walk17, 05:30 UTC, 960x540.
+- v499-walk0.png Live scanners to north deck, walk0, 22:45 UTC, 960x540.
+- v499-walk9.png Live scanners to north deck, walk9, 22:45 UTC, 960x540.
+- v499-walk17.png Live scanners to north deck, walk17, 22:45 UTC, 960x540.
+- v500-walk0.png Live scanners to north deck, walk0, 22:00 UTC, 960x540.
+- v500-walk6.png Live scanners to north deck, walk6, 22:00 UTC, 960x540.
+- v500-walk10.png Live scanners to north deck, walk10, 22:00 UTC, 960x540.
+- v500-walk13.png Live scanners to north deck, walk13, 22:00 UTC, 960x540.
+- v500-walk17.png Live scanners to north deck, walk17, 22:00 UTC, 960x540.
+- v501-walk13.png Live scanners to north deck, walk13, 22:15 UTC, 960x540.
+- v501-walk17.png Live scanners to north deck, walk17, 22:15 UTC, 960x540.
+- v502-scanner-morning.mp4 Silent live viewer master, scanner-morning, 1080p60, 37 seconds at 05:30 UTC.
+- v503-scanner-midnight.mp4 Silent live viewer master, scanner-midnight, 1080p60, 37 seconds at 22:00 UTC.
+- v502-scanner-morning-review.jpg Live viewer review at 1.2 s intervals along the walk and at 36 s.
+- v503-scanner-midnight-review.jpg Live viewer review at 1.2 s intervals along the walk and at 36 s.
+- v504-walk8.5.png Live scanners to north deck, walk8.5, 05:30 UTC, 960x540.
+- v504-walk9.4.png Live scanners to north deck, walk9.4, 05:30 UTC, 960x540.
+- v504-walk9.85.png Live scanners to north deck, walk9.85, 05:30 UTC, 960x540.
+- v504-walk10.22.png Live scanners to north deck, walk10.22, 05:30 UTC, 960x540.
+- v504-walk10.75.png Live scanners to north deck, walk10.75, 05:30 UTC, 960x540.
+- v504-walk11.4.png Live scanners to north deck, walk11.4, 05:30 UTC, 960x540.
+- v505-walk9.85.png Live scanners to north deck, walk9.85, 22:00 UTC, 960x540.
+- v505-walk10.22.png Live scanners to north deck, walk10.22, 22:00 UTC, 960x540.
+- v506-walk17.png Live scanners to north deck, walk17, 22:00 UTC, 960x540.
+- v506-walk14.png Live scanners to north deck, walk14, 22:00 UTC, 960x540.
+- v506-walk10.22.png Live scanners to north deck, walk10.22, 22:00 UTC, 960x540.
+- v506-walk11.8.png Live scanners to north deck, walk11.8, 22:00 UTC, 960x540.
+- v507-walk9.85.png Live scanners to north deck, walk9.85, 05:30 UTC, 960x540.
+- v507-walk13.png Live scanners to north deck, walk13, 05:30 UTC, 960x540.
+- v507-walk14.5.png Live scanners to north deck, walk14.5, 05:30 UTC, 960x540.
+- v507-walk17.png Live scanners to north deck, walk17, 05:30 UTC, 960x540.
+- v508-old-angle.mp4 Live flicker evaluation at 7 to 11 s, old-angle, 1080p60, 4 seconds at 22:00 UTC.
+- v509-old-angle.mp4 Live flicker evaluation at 7 to 11 s, old-angle, 1080p60, 4 seconds at 05:30 UTC.
+- v510-walk17.png Live scanners to north deck, walk17, 22:00 UTC, 960x540.
+- v510-walk14.png Live scanners to north deck, walk14, 22:00 UTC, 960x540.
+- v510-walk10.22.png Live scanners to north deck, walk10.22, 22:00 UTC, 960x540.
+- v510-walk13.png Live scanners to north deck, walk13, 22:00 UTC, 960x540.
+- v511-old-angle.mp4 Live flicker evaluation at 7 to 11 s, old-angle, 1080p60, 4 seconds at 22:00 UTC.
+- v512-old-angle.mp4 Live flicker evaluation at 7 to 11 s, old-angle, 1080p60, 4 seconds at 05:30 UTC.
+- v514-walk17.png Live scanners to north deck, walk17, 22:00 UTC, 960x540.
+- v515-glass-night.mp4 Silent live viewer master, glass-night, 1080p60, 37 seconds at 22:00 UTC.
+- v516-glass-morning.mp4 Silent live viewer master, glass-morning, 1080p60, 37 seconds at 05:30 UTC.
+- v517-morning-waterfall-walk.mp4 Live Gym, morning-waterfall-walk, 37 seconds with a 20 second waterfall hold. 1080p60 with procedural stereo from the same camera track.
+- v518-cloudy-night-waterfall-walk.mp4 Live Gym, cloudy-night-waterfall-walk, 37 seconds with a 20 second waterfall hold. 1080p60 with procedural stereo from the same camera track.
+- qa513-360x780-walkday.png Live Gym viewer, glass and balcony at 360x780.
+- qa513-360x780-walknight.png Live Gym viewer, glass and balcony at 360x780.
+- qa513-360x780-review.jpg Live viewer evaluation at 360x780, floor glass by day and waterfall at night.
+- qa513-390x844-walkday.png Live Gym viewer, glass and balcony at 390x844.
+- qa513-390x844-walknight.png Live Gym viewer, glass and balcony at 390x844.
+- qa513-390x844-review.jpg Live viewer evaluation at 390x844, floor glass by day and waterfall at night.
+- qa513-430x932-walkday.png Live Gym viewer, glass and balcony at 430x932.
+- qa513-430x932-walknight.png Live Gym viewer, glass and balcony at 430x932.
+- qa513-430x932-review.jpg Live viewer evaluation at 430x932, floor glass by day and waterfall at night.
+- qa513-768x1024-walkday.png Live Gym viewer, glass and balcony at 768x1024.
+- qa513-768x1024-walknight.png Live Gym viewer, glass and balcony at 768x1024.
+- qa513-768x1024-review.jpg Live viewer evaluation at 768x1024, floor glass by day and waterfall at night.
+- qa513-1024x768-walkday.png Live Gym viewer, glass and balcony at 1024x768.
+- qa513-1024x768-walknight.png Live Gym viewer, glass and balcony at 1024x768.
+- qa513-1024x768-review.jpg Live viewer evaluation at 1024x768, floor glass by day and waterfall at night.
+- qa513-1440x810-walkday.png Live Gym viewer, glass and balcony at 1440x810.
+- qa513-1440x810-walknight.png Live Gym viewer, glass and balcony at 1440x810.
+- qa513-1440x810-review.jpg Live viewer evaluation at 1440x810, floor glass by day and waterfall at night.
+- v519-walk0.png Live scanners to north deck, walk0, 05:30 UTC, 960x540.
+- v519-walk2.45.png Live scanners to north deck, walk2.45, 05:30 UTC, 960x540.
+- v519-walk2.86.png Live scanners to north deck, walk2.86, 05:30 UTC, 960x540.
+- v519-walk3.05.png Live scanners to north deck, walk3.05, 05:30 UTC, 960x540.
+- v519-walk3.57.png Live scanners to north deck, walk3.57, 05:30 UTC, 960x540.
+- v519-walk4.45.png Live scanners to north deck, walk4.45, 05:30 UTC, 960x540.
+- v519-walk9.85.png Live scanners to north deck, walk9.85, 05:30 UTC, 960x540.
+- v520-walk2.7.png Live scanners to north deck, walk2.7, 22:00 UTC, 960x540.
+- v520-walk19.png Live scanners to north deck, walk19, 22:00 UTC, 960x540.
+- v520-walk28.png Live scanners to north deck, walk28, 22:00 UTC, 960x540.
+- v520-walk38.png Live scanners to north deck, walk38, 22:00 UTC, 960x540.
+- v521-scan-morning.mp4 Silent live viewer master, scan-morning, 1080p60, 39 seconds at 05:30 UTC.
+- v522-scan-night.mp4 Silent live viewer master, scan-night, 1080p60, 39 seconds at 22:00 UTC.
+- v524-day-scanner-to-falls.mp4 Live Gym, day-scanner-to-falls, 39 seconds with a 20 second waterfall hold. 1080p60 with procedural stereo from the same camera track.
+- v525-night-scanner-to-falls.mp4 Live Gym, night-scanner-to-falls, 39 seconds with a 20 second waterfall hold. 1080p60 with procedural stereo from the same camera track.
+- qa523-360x780-reader.png Live Gym viewer, gate and overcast sky at 360x780.
+- qa523-360x780-stratus.png Live Gym viewer, gate and overcast sky at 360x780.
+- qa523-360x780-review.jpg Live viewer evaluation at 360x780, gate opening and low clouds at night.
+- qa523-390x844-reader.png Live Gym viewer, gate and overcast sky at 390x844.
+- qa523-390x844-stratus.png Live Gym viewer, gate and overcast sky at 390x844.
+- qa523-390x844-review.jpg Live viewer evaluation at 390x844, gate opening and low clouds at night.
+- qa523-430x932-reader.png Live Gym viewer, gate and overcast sky at 430x932.
+- qa523-430x932-stratus.png Live Gym viewer, gate and overcast sky at 430x932.
+- qa523-430x932-review.jpg Live viewer evaluation at 430x932, gate opening and low clouds at night.
+- qa523-768x1024-reader.png Live Gym viewer, gate and overcast sky at 768x1024.
+- qa523-768x1024-stratus.png Live Gym viewer, gate and overcast sky at 768x1024.
+- qa523-768x1024-review.jpg Live viewer evaluation at 768x1024, gate opening and low clouds at night.
+- qa523-1024x768-reader.png Live Gym viewer, gate and overcast sky at 1024x768.
+- qa523-1024x768-stratus.png Live Gym viewer, gate and overcast sky at 1024x768.
+- qa523-1024x768-review.jpg Live viewer evaluation at 1024x768, gate opening and low clouds at night.
+- qa523-1440x810-reader.png Live Gym viewer, gate and overcast sky at 1440x810.
+- qa523-1440x810-stratus.png Live Gym viewer, gate and overcast sky at 1440x810.
+- qa523-1440x810-review.jpg Live viewer evaluation at 1440x810, gate opening and low clouds at night.

@@ -1898,6 +1898,9 @@ pub fn visible_panel(panels: &[[Vec3; 3]], screens: &[Screen], eye: Vec3, inv: M
         let drive = face == Vec3::ZERO && a.x == 30.5 && b.x == a.x && eye.x > a.x;
         // Both rows face the same terrace, including from above the sill.
         let garden = face == Vec3::ZERO && a.y == 33.3 && b.y == a.y && eye.y > a.y;
+        // A standing eye is above the 1.10 m rail. Head movement must not
+        // retire its reflection while looking down through the glass.
+        let rail = a.y == 11.25 && b.y == a.y && face == Vec3::ZERO;
         if distance
             > if drive {
                 96.
@@ -1906,7 +1909,7 @@ pub fn visible_panel(panels: &[[Vec3; 3]], screens: &[Screen], eye: Vec3, inv: M
             } else {
                 20.
             }
-            || (!garden && (eye.z < lo.z - 0.6 || eye.z > hi.z + 0.6))
+            || (!garden && !rail && (eye.z < lo.z - 0.6 || eye.z > hi.z + 0.6))
         {
             continue;
         }
@@ -1954,6 +1957,18 @@ pub fn visible_panel(panels: &[[Vec3; 3]], screens: &[Screen], eye: Vec3, inv: M
         // Small oblique door mirrors can fall between the 11 x 9 rays.
         // Include the projected centre to keep them stable during a walk.
         let mut score = 0.;
+        // Keep one capture while the tall west pane and the much lower
+        // guard trade a handful of ray hits during a turn on the crossing.
+        if glass
+            && a.x == -6.45
+            && b.x == a.x
+            && a.y == 6.8
+            && (-6.45..12.).contains(&eye.x)
+            && (0.0..11.25).contains(&eye.y)
+            && rays[49].normalize().x < -0.35
+        {
+            score = 99.;
+        }
         if !glass && face.x.abs().min(face.y.abs()) > 0.001 && distance < 6. {
             let q = inv.inverse() * ((a + b) * 0.5).extend(1.);
             if q.w > 0. && q.x.abs().max(q.y.abs()) < q.w {
@@ -2016,7 +2031,7 @@ pub fn aperture(panels: &[[Vec3; 3]], plane: Vec4, z: f32) -> Vec4 {
     for &[a, b, _] in panels {
         if plane.dot(a.extend(1.)).abs() > 0.05
             || plane.dot(b.extend(1.)).abs() > 0.05
-            || (!garden_glass(plane) && (z < a.z - 0.6 || z > b.z + 0.6))
+            || (!garden_glass(plane) && a.y != 11.25 && (z < a.z - 0.6 || z > b.z + 0.6))
         {
             continue;
         }
@@ -2249,6 +2264,52 @@ mod tests {
             sizes.push(indices.len());
         }
         assert!(sizes[1] < sizes[0]);
+    }
+
+    #[test]
+    fn crossing_turn_keeps_the_side_window() {
+        let panels = [
+            [
+                Vec3::new(-6.45, 6.8, 0.),
+                Vec3::new(-6.45, 12.1, 4.34),
+                Vec3::ZERO,
+            ],
+            [
+                Vec3::new(-6.45, 11.25, 0.),
+                Vec3::new(12., 11.25, 1.1),
+                Vec3::ZERO,
+            ],
+        ];
+        // The guard previously displaced the window for a single frame.
+        for i in -2..=2 {
+            let t = i as f32;
+            let camera = Camera::from_pose(&serde_json::json!([
+                [4.329 - 0.027 * t, 1.647 + 0.006 * t, 1.7 + 0.002 * t],
+                [-5.906, 7.912 + 0.054 * t, -2.768 - 0.10 * t],
+                20
+            ]));
+            let plane = visible_panel(&panels, &[], camera.eye, camera.matrix(1.78).inverse());
+            assert_eq!(plane.x, 1.);
+        }
+    }
+
+    #[test]
+    fn north_rail_survives_head_motion() {
+        let panels = [[
+            Vec3::new(-6.45, 11.25, 0.),
+            Vec3::new(12., 11.25, 1.1),
+            Vec3::ZERO,
+        ]];
+        for height in [1.68, 1.72] {
+            let camera = Camera::from_pose(&serde_json::json!([
+                [0., 8., height],
+                [-1., 11.25, 0.7],
+                20
+            ]));
+            let plane = visible_panel(&panels, &[], camera.eye, camera.matrix(1.78).inverse());
+            assert_eq!(plane.y, -1.);
+            assert_eq!(aperture(&panels, plane, height).w, 1.1);
+        }
     }
 
     #[test]
