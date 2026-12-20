@@ -697,3 +697,28 @@ that cost from desktop load.
 | rim_pines | unmeasured | 4.139 | 302.88 |
 | gorge_falls | 6.802 | 7.073 | 164.87 |
 | style_gorge | 10.136 | 10.206 | 108.88 |
+
+### Under the connector, 2026-12-19
+
+The bank probe lives at (0, -18, 1.5), above the slab. Its sky and
+treetops are visible in the capture even for a pane below the deck.
+Reflected rays on the two facing facades now check the deck, the far
+wing and the water before using the capture. These are broad returns.
+They do not resolve individual girders or mullions.
+
+The deck edges follow tools/layout_v1.py. The nine walk-on panels in
+each row are spaced 1.6 m about x=2.775 and centered between the outer
+girder pairs in tools/structure_stage.py. At river height, approximate
+each row as a continuous strip. The two low openings provide directional
+fill on rock, with a separate return from the illuminated west glazing
+after dusk. This is an irradiance approximation with fixed glazing
+output, not a measurement of the room luminaires.
+
+Run `python3 viewer/gorge_pass.py` to generate the tracks for gym-live
+under construction/out/live. Use camera gorge_falls with --track and
+--time 2. At 1280x720, 14:30 UTC, use gorge-cut.json to check the
+sheltered ledge (x 40 to 744, y 408 to 494) against the exposed control
+(x 1120 to 1249, y 252 to 455). At 22:00 compare the river below the
+panels (x 10 to 479, y 580 to 699). Compare gorge-cross.json in both
+directions and gorge-pass.json through the two deck edges. The anchors
+and camera samples are independent of light level and resolution.

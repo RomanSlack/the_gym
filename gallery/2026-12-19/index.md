@@ -1850,3 +1850,62 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - v548-den-stair-1920x1080.png Live viewer, F3 stream stair at 1920x1080, 14:30 UTC.
 - v548-den-bells-1920x1080.png Live viewer, F3 stream bells at 1920x1080, 14:30 UTC.
 - v548-den-pad-1920x1080.png Live viewer, F3 stream pad at 1920x1080, 14:30 UTC.
+- v550-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 14:30 UTC.
+- v550-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 14:30 UTC.
+- v550-gorge-mouth-1280x720.png Live viewer, gorge below connector mouth at 1280x720, 14:30 UTC.
+- v550-gorge-west-1280x720.png Live viewer, gorge below connector west at 1280x720, 14:30 UTC.
+- v550-gorge-near-1280x720.png Live viewer, gorge below connector near at 1280x720, 14:30 UTC.
+- v550-gorge-pass.mp4 Live viewer, Gorge connector pass at 960x540, 60 fps.
+- v550-gorge-cross.mp4 Live viewer, Gorge connector cross at 960x540, 60 fps.
+- v551-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 14:30 UTC.
+- v551-gorge-near-1280x720.png Live viewer, gorge below connector near at 1280x720, 14:30 UTC.
+- v551-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 14:30 UTC.
+- v551-gorge-mouth-1280x720.png Live viewer, gorge below connector mouth at 1280x720, 14:30 UTC.
+- v551-gorge-west-1280x720.png Live viewer, gorge below connector west at 1280x720, 14:30 UTC.
+- v551-gorge-window-1280x720.png Live viewer, gorge below connector window at 1280x720, 14:30 UTC.
+- v551-gorge-slit-1280x720.png Live viewer, gorge below connector slit at 1280x720, 14:30 UTC.
+- v551-gorge-north-1280x720.png Live viewer, gorge below connector north at 1280x720, 14:30 UTC.
+- v551-gorge-falls-1280x720.png Live viewer, gorge below connector falls at 1280x720, 14:30 UTC.
+- v552-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 22:00 UTC.
+- v552-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 22:00 UTC.
+- v553-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 14:30 UTC.
+- v553-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 14:30 UTC.
+- v553-gorge-near-1280x720.png Live viewer, gorge below connector near at 1280x720, 14:30 UTC.
+- v553-gorge-north-1280x720.png Live viewer, gorge below connector north at 1280x720, 14:30 UTC.
+- v553-gorge-mouth-1280x720.png Live viewer, gorge below connector mouth at 1280x720, 14:30 UTC.
+- v553-gorge-window-1280x720.png Live viewer, gorge below connector window at 1280x720, 14:30 UTC.
+- v553-gorge-falls-1280x720.png Live viewer, gorge below connector falls at 1280x720, 14:30 UTC.
+- v554-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 22:00 UTC.
+- v554-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 22:00 UTC.
+- v554-gorge-mouth-1280x720.png Live viewer, gorge below connector mouth at 1280x720, 22:00 UTC.
+- v555-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 22:00 UTC.
+- v555-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 22:00 UTC.
+- v555-gorge-mouth-1280x720.png Live viewer, gorge below connector mouth at 1280x720, 22:00 UTC.
+- v556-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 14:30 UTC.
+- v556-gorge-near-1280x720.png Live viewer, gorge below connector near at 1280x720, 14:30 UTC.
+- v556-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 14:30 UTC.
+- v556-gorge-mouth-1280x720.png Live viewer, gorge below connector mouth at 1280x720, 14:30 UTC.
+- v556-gorge-west-1280x720.png Live viewer, gorge below connector west at 1280x720, 14:30 UTC.
+- v556-gorge-window-1280x720.png Live viewer, gorge below connector window at 1280x720, 14:30 UTC.
+- v556-gorge-north-1280x720.png Live viewer, gorge below connector north at 1280x720, 14:30 UTC.
+- v556-gorge-falls-1280x720.png Live viewer, gorge below connector falls at 1280x720, 14:30 UTC.
+- v558-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 22:00 UTC.
+- v558-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 22:00 UTC.
+- v558-gorge-mouth-1280x720.png Live viewer, gorge below connector mouth at 1280x720, 22:00 UTC.
+- v559-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 14:30 UTC.
+- v559-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 14:30 UTC.
+- v559-gorge-near-1280x720.png Live viewer, gorge below connector near at 1280x720, 14:30 UTC.
+- v559-gorge-mouth-1280x720.png Live viewer, gorge below connector mouth at 1280x720, 14:30 UTC.
+- v559-gorge-pass.mp4 Live viewer, Gorge connector pass at 1920x1080, 60 fps.
+- v559-gorge-cross.mp4 Live viewer, Gorge connector cross at 960x540, 60 fps.
+- v559-gorge-near.mp4 Live viewer, Gorge connector near at 960x540, 60 fps.
+- v559-gorge-cut.mp4 Live viewer, Gorge connector cut at 960x540, 60 fps.
+- v558-gorge-pass.mp4 Live viewer, Gorge connector 22:00 UTC pass at 1280x720, 60 fps.
+- v559-gorge-beneath-360x780.png Live viewer, gorge below connector beneath at 360x780, 14:30 UTC.
+- v559-gorge-beneath-390x844.png Live viewer, gorge below connector beneath at 390x844, 14:30 UTC.
+- v559-gorge-beneath-430x932.png Live viewer, gorge below connector beneath at 430x932, 14:30 UTC.
+- v559-gorge-beneath-768x1024.png Live viewer, gorge below connector beneath at 768x1024, 14:30 UTC.
+- v559-gorge-beneath-1024x768.png Live viewer, gorge below connector beneath at 1024x768, 14:30 UTC.
+- v559-gorge-beneath-1440x810.png Live viewer, gorge below connector beneath at 1440x810, 14:30 UTC.
+- v557-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 05:30 UTC.
+- v557-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 05:30 UTC.

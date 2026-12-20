@@ -186,6 +186,26 @@ fn bridge_height(p:vec2f)->f32 {
     let z=.12*saturate((p.x+6.45)/18.45);
     return z-select(.015,0.,p.y>=-9.5 && p.y<=6.8);
 }
+// Signed distances inside the north and south deck edges.
+fn deck_ends(y:f32)->vec2f {
+    return vec2f(11.3-y,y+12.5);
+}
+fn deck_cover(p:vec3f)->f32 {
+    let ends=deck_ends(p.y);
+    return smoothstep(-3.,6.,min(ends.x,ends.y))*(1.-smoothstep(-2.,0.,p.z))
+        *(1.-smoothstep(9.,13.,abs(p.x-2.775)));
+}
+// The two walk-on glazing rows sit midway between the outer girder
+// pairs. At river level their individual cones overlap along the span.
+fn panel_spill(p:vec3f,n:vec3f)->vec3f {
+    let h=max(.1,-p.z);
+    let dx=clamp(p.x-2.775,-6.4,6.4)+2.775-p.x;
+    let dy=vec2f(4.083,-6.783)-p.y;
+    let r2=h*h+dx*dx+dy*dy;
+    let facing=saturate((n.z*h+n.x*dx+n.y*dy)*inverseSqrt(r2));
+    let energy=dot(facing*h/(r2*sqrt(r2)),exp(-2.*(r2-h*h)/(h*h)));
+    return vec3f(.39,.34,.265)*twilight()*energy*smoothstep(1.,4.,h);
+}
 fn on_bridge(p:vec2f)->bool {
     return p.x>=-6.45 && p.x<=12.25 && p.y>=-13. && p.y<=11.5;
 }
@@ -1433,7 +1453,10 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         // boundary into small lobes without turning each grain white.
         let close=1.-smoothstep(.002,.012,span);
         let colony=spores+.51*chip.r+.36*crystal.r+.19*sand.r;
-        let lichen=dry*mix(.1,smoothstep(0.62,.837,mix(spores+1.3*grain.r,colony,close)),
+        // The overhang shelters the ledge from rain. Keep mineral streaks
+        // and sparse crusts near the mouths, with bare stone deeper in.
+        let shelter=deck_cover(p);
+        let lichen=dry*(1.-.87*shelter)*mix(.1,smoothstep(0.62,.837,mix(spores+1.3*grain.r,colony,close)),
                            1.-smoothstep(.031,.15,span));
         let moss=dry*smoothstep(0.55474,.73,.53*block.r+.47*patina.r+0.35175*shelf
                        +.21*runoff+.35*(flake.r-.5)+.49*mix(grain.r,chip.r+.69*crystal.r+.34*sand.r,close))*smoothstep(-.22,.16,n.z);
@@ -1472,7 +1495,7 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         base=mix(base,vec3f(.25,.24,.212),.31*pale);
         base*=1.+(ridge-.05)*.55*close;
         base*=vec3f(1.045,.993,.947)*(.97+.29*(cleave.r-.5));
-        base=max(vec3f(.003),base*(1.-.86*wet)*(1.-.48*joint));
+        base=max(vec3f(.003),base*(1.-(.86-.18*shelter)*wet)*(1.-.48*joint));
         rough=clamp(.78-.49*wet+0.34329*grain.r-.08*quartz+.09*lichen+.15*moss,.23,.97);
         rough=mix(rough,clamp(.26+.26*chip.r+.13*(patina.r-.5),.145,.4),scoured);
         specular=.64+.12*wet-.31*moss+.16*scoured;
@@ -2195,7 +2218,39 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         let weight=smoothstep(0.,1.,min(min(edge.x,edge.y),min(edge.z*30.,5.2-p.z)));
         ambient+=vec3f(.23,.185,.135)*daylight()*(.46+window)*(.68+.32*up)*weight;
     }
+    let reflected=reflect(-v,n);
     if k==12u && cam.plane.z>0. {
+        // A vertical sky probe misses both low openings below the deck.
+        // Approximate each opening by a projected area at mid-height.
+        if p.z<0. && abs(p.y)<20. && abs(p.x-2.775)<13. {
+            let ends=deck_ends(p.y);
+            let inside=deck_cover(p);
+            let dx=2.775-p.x;
+            let dz=-4.45-p.z;
+            let inv=inverseSqrt(32.+dx*dx+dz*dz+ends*ends);
+            let facing=saturate(.16+inv*(n.x*dx+n.z*dz+n.y*ends*vec2f(1.,-1.)));
+            let sky=dot(32.*inv*inv,facing);
+            let river=(1.-up)*exp(-.36*max(0.,p.z-cam.sun.w));
+            let fill=vec3f(.64,.76,.89)*sky+vec3f(.12,.21,.23)*river;
+            let bounce=daylight()*daylight_gain()*fill*(.38+.62*access);
+            // Low grazing reflections of the two entrances in damp beds.
+            let view=inv*(reflected.x*dx+reflected.z*dz+reflected.y*ends*vec2f(1.,-1.));
+            let sheen=dot(smoothstep(vec2f(.58),vec2f(.96),view),facing);
+            let gloss=1.-smoothstep(.26,.68,rough);
+            ambient+=inside*bounce;
+            if twilight()>0. {
+                // The long west window lights the opposite ledge from
+                // across the channel, including the lower den ribbon.
+                let west=-6.45-p.x;
+                let heights=vec2f(-3.1,-7.98)-p.z;
+                let invDist=inverseSqrt(west*west+heights*heights+1.);
+                let aperture=vec2f(2.5,1.65)*invDist;
+                let incidence=saturate((west*n.x+heights*n.z)*invDist);
+                let spillLight=vec3f(.056,.046,.036)*dot(aperture,incidence)*(.48+.52*access);
+                ambient+=inside*(panel_spill(p,n)+spillLight*twilight()*smoothstep(1.,6.,p.x));
+            }
+            specular*=1.+inside*gloss*sheen*2.;
+        }
         // Diffuse return off the opposite mineral wall.
         ambient+=vec3f(0.17079,0.16054,0.0815)*daylight()*daylight_gain()*
             (1.-abs(receiver.z))*smoothstep(.0,.24,access)*(.38+max(0.,-dot(receiver.xy,sun.xy)));
@@ -2211,7 +2266,6 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let d=a2/max(.00001,3.14159*den*den);
     let f0=mix(vec3f(.04),base,metal);
     let f=(f0+(1.-f0)*pow(1.-nv,5.)*(1.-rough))*select(1.,.17,k==10u);
-    let reflected=reflect(-v,n);
     let ceiling_fill=.35*pow(saturate(reflected.z),3.);
     var env=select(vec3f(.036,.038,.048),mix(mix(vec3f(.075,.078,.066),vec3f(.55,.72,.91),smoothstep(-.1,.55,reflected.z))*(.01+daylight()),
                 vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*ceiling_fill+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing),cam.plane.z>0.);
@@ -2930,7 +2984,20 @@ fn den_stream(i:Varying,dir:vec3f,span:f32)->vec4f {
             let opening=saturate(ray.x)*daylight();
             return vec4f(vec3f(.062,.054,.045)+vec3f(.19,.25,.3)*opening,.06+.48*grazing);
         }
-        let env=bank_light(i.p,reflect(dir,n));
+        let ray=reflect(dir,n);
+        var env=bank_light(i.p,ray);
+        // The distant bank capture is above the deck. Stop reflected
+        // rays at the soffit or the facing wing before sampling open sky.
+        if i.p.z< -.35 && abs(n.x)>.98 && abs(abs(i.p.x-2.775)-9.225)<.45 && abs(i.p.y)<33. && ray.x*(2.775-i.p.x)>0. {
+            let soffit=(-.35-i.p.z)/max(.001,ray.z);
+            let wing=18.45/max(.001,abs(ray.x));
+            let hit=i.p+ray*min(soffit,wing);
+            let ends=deck_ends(hit.y);
+            let mask=smoothstep(-1.,1.,min(ends.x,ends.y))*smoothstep(.0,.3,-i.p.z-.35);
+            let shade=mix(vec3f(.045,.054,.061),vec3f(.112,.108,.096),smoothstep(-.6,.6,wing-soffit));
+            let surface=mix(vec3f(.024,.04,.042),shade,smoothstep(cam.sun.w-.4,cam.sun.w+.4,hit.z));
+            env=mix(env,surface*(.06+daylight()*daylight_gain()),mask);
+        }
         return vec4f(env*vec3f(.93,1.,.99),.077+.38*grazing);
     }
     let env=mix(vec3f(.033,.048,.051),sky(reflect(dir,n)),.16)*(.04+daylight());
@@ -3477,8 +3544,10 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     let bubbles=vec3f(.84,.88,.89)*(daylight_gain()*daylight()*(0.2535+.52*access+.35*sunlit)+.48*spots);
     let scatter=clamp(.44+.38*(folds-.5)+detail*.66*(fizz-.5),.055,1.3);
     // Interior spill through the walk-on panels catches moving facets below.
-    let under_panels=exp(-.085*(p.y-4.085)*(p.y-4.085))*(1.-smoothstep(4.,8.,abs(p.x-1.175)));
-    let spill=vec3f(.044,.057,.056)*twilight()*under_panels*(.14+1.8*abs(n.x)+1.3*abs(n.y));
+    var spill=vec3f(0.);
+    if abs(p.y)<26. && abs(p.x-2.775)<15. && twilight()>0. {
+        spill=panel_spill(p,n)*(.36+1.8*abs(n.x)+1.3*abs(n.y));
+    }
     let c=mix(clear+.04*spots+spill,bubbles*scatter,foam*mix(1.,.49+.51*foam,weight*(1.-plunge)));
     if sheet {
         if run>1.49 {discard;}
