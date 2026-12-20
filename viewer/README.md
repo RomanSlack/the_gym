@@ -799,3 +799,19 @@ is the strongest local 16 by 16 mean luma reversal after erosion. Area
 counts pixels above 12 code values. Inspect the reported coordinates
 in the actual video, especially around rail occlusions and turbulent water.
 Fast motion and compression can also register as reversals.
+
+### F3 stream
+
+Run `python3 viewer/den_walk.py` to recreate the four camera tracks.
+Use `--camera gym_den_river --utc 14:30 --track construction/out/live/den-walk.json --time 2`
+with the clip options. For the 240-frame speed check use den-near.json,
+den-far.json or den-cross.json with `--bench 240 --time .5` under the exclusive
+GPU lock. Bench mode loops an explicit track after warmup.
+
+The bottom of the eight courses in construction/furniture.py is submerged.
+The lip heights and positions travel in the glass vertex tint. The shader
+uses the six upstream riser heights for travel time. Keep them in sync
+with DEN if the section changes. This is an analytic film with a prescribed
+feed and a gravity-capillary pool. It does not exchange mass with the
+outdoor solver. The gorge probe approximates the reflected view above
+the sill, so close reflections lack exact parallax. See runs 529 to 536.

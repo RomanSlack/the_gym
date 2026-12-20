@@ -1728,3 +1728,55 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa528-1440x810-reader.png Live Gym viewer, scanner approach at 1440x810.
 - qa528-1440x810-midnight.png Live Gym viewer, scanner approach at 1440x810.
 - qa528-1440x810-review.jpg Live viewer evaluation at 1440x810, scanner approach by day and night.
+- v529-den-river-1280x720.png Live viewer, F3 stream river at 1280x720, 14:30 UTC.
+- v529-den-slit-1280x720.png Live viewer, F3 stream slit at 1280x720, 14:30 UTC.
+- v529-den-fall-1280x720.png Live viewer, F3 stream fall at 1280x720, 14:30 UTC.
+- v529-den-outfall-1280x720.png Live viewer, F3 stream outfall at 1280x720, 14:30 UTC.
+- v529-den-near.mp4 Live viewer, F3 water wall near at 960x540, 60 fps.
+- v529-den-far.mp4 Live viewer, F3 water wall far at 960x540, 60 fps.
+- v529-den-cross.mp4 Live viewer, F3 water wall cross at 960x540, 60 fps.
+- v530-den-slit-1280x720.png Live viewer, F3 stream slit at 1280x720, 14:30 UTC.
+- v530-den-river-1280x720.png Live viewer, F3 stream river at 1280x720, 14:30 UTC.
+- v530-den-fall-1280x720.png Live viewer, F3 stream fall at 1280x720, 14:30 UTC.
+- v530-den-outfall-1280x720.png Live viewer, F3 stream outfall at 1280x720, 14:30 UTC.
+- v530-den-near.mp4 Live viewer, F3 water wall near at 960x540, 60 fps.
+- v530-den-far.mp4 Live viewer, F3 water wall far at 960x540, 60 fps.
+- v531-den-slit-1280x720.png Live viewer, F3 stream slit at 1280x720, 14:30 UTC.
+- v531-den-river-1280x720.png Live viewer, F3 stream river at 1280x720, 14:30 UTC.
+- v531-den-fall-1280x720.png Live viewer, F3 stream fall at 1280x720, 14:30 UTC.
+- v531-den-near.mp4 Live viewer, F3 water wall near at 960x540, 60 fps.
+- v531-den-far.mp4 Live viewer, F3 water wall far at 960x540, 60 fps.
+- v531-den-cross.mp4 Live viewer, F3 water wall cross at 960x540, 60 fps.
+- v532-den-near.mp4 Live viewer, F3 water wall near at 1280x720, 60 fps.
+- v532-den-slit-1280x720.png Live viewer, F3 stream slit at 1280x720, 14:30 UTC.
+- v532-den-river-1280x720.png Live viewer, F3 stream river at 1280x720, 14:30 UTC.
+- v533-den-near.mp4 Live viewer, F3 water wall near at 1280x720, 60 fps.
+- v533-den-river-1280x720.png Live viewer, F3 stream river at 1280x720, 14:30 UTC.
+- v533-den-slit-1280x720.png Live viewer, F3 stream slit at 1280x720, 14:30 UTC.
+- v534-den-river-1280x720.png Live viewer, F3 stream river at 1280x720, 14:30 UTC.
+- v534-den-slit-1280x720.png Live viewer, F3 stream slit at 1280x720, 14:30 UTC.
+- v534-den-fall-1280x720.png Live viewer, F3 stream fall at 1280x720, 14:30 UTC.
+- v534-den-outfall-1280x720.png Live viewer, F3 stream outfall at 1280x720, 14:30 UTC.
+- v535-den-walk.mp4 Live viewer, F3 water wall walk at 1920x1080, 60 fps.
+- v535-den-near.mp4 Live viewer, F3 water wall near at 960x540, 60 fps.
+- v535-den-far.mp4 Live viewer, F3 water wall far at 960x540, 60 fps.
+- v535-den-cross.mp4 Live viewer, F3 water wall cross at 960x540, 60 fps.
+- v535-den-slit-360x780.png Live viewer, F3 stream slit at 360x780, 14:30 UTC.
+- v535-den-slit-390x844.png Live viewer, F3 stream slit at 390x844, 14:30 UTC.
+- v535-den-slit-430x932.png Live viewer, F3 stream slit at 430x932, 14:30 UTC.
+- v535-den-slit-768x1024.png Live viewer, F3 stream slit at 768x1024, 14:30 UTC.
+- v535-den-slit-1024x768.png Live viewer, F3 stream slit at 1024x768, 14:30 UTC.
+- v535-den-slit-1920x1080.png Live viewer, F3 stream slit at 1920x1080, 14:30 UTC.
+- v535-den-river-1920x1080.png Live viewer, F3 stream river at 1920x1080, 14:30 UTC.
+- v535-den-fall-1920x1080.png Live viewer, F3 stream fall at 1920x1080, 14:30 UTC.
+- v535-den-outfall-1920x1080.png Live viewer, F3 stream outfall at 1920x1080, 14:30 UTC.
+- v536-den-walk.mp4 Live viewer, F3 water wall walk at 1920x1080, 60 fps.
+- v536-den-slit-1920x1080.png Live viewer, F3 stream slit at 1920x1080, 14:30 UTC.
+- v536-den-river-1920x1080.png Live viewer, F3 stream river at 1920x1080, 14:30 UTC.
+- v536-den-fall-1920x1080.png Live viewer, F3 stream fall at 1920x1080, 14:30 UTC.
+- v536-den-outfall-1920x1080.png Live viewer, F3 stream outfall at 1920x1080, 14:30 UTC.
+- v536-den-fall-360x780.png Live viewer, F3 stream fall at 360x780, 14:30 UTC.
+- v536-den-fall-390x844.png Live viewer, F3 stream fall at 390x844, 14:30 UTC.
+- v536-den-fall-430x932.png Live viewer, F3 stream fall at 430x932, 14:30 UTC.
+- v536-den-fall-768x1024.png Live viewer, F3 stream fall at 768x1024, 14:30 UTC.
+- v536-den-fall-1024x768.png Live viewer, F3 stream fall at 1024x768, 14:30 UTC.

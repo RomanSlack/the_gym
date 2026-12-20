@@ -2568,7 +2568,122 @@ fn bank_light(p:vec3f,dir:vec3f)->vec3f {
     let env=sky(dir);
     return mix(land.rgb+env*(1.-land.a),env,smoothstep(.9,1.,abs(q.y)));
 }
+// Bekken i hulen. The ledges carry a thin flow, not an open river.
+// Same feed across all courses. A ripple crosses the shelf at the
+// spill speed and accelerates down each riser before losing head.
+fn den_stream(i:Varying,dir:vec3f,span:f32)->vec4f {
+    let p=i.p;
+    let t=cam.eye.w;
+    let lip=i.albedo.y;
+    let across=lip-p.x;
+    let fine=1.-smoothstep(.003,.023,span);
+    let day=daylight();
+    let lamp=vec3f(1.,.93,.81);
+    let cold=vec3f(.66,.82,.94);
+    let feed=noise(vec2f(p.y*4.1,1.7));
+    let lane=p.y+.006*noise(p.yz*vec2f(9.,5.));
+    let strand=noise(vec2f(lane*43.,1.3));
+    let supply=.39+.32*feed+.29*strand;
+    if i.albedo.z>0. {
+        let drop=max(0.,i.albedo.x-p.z);
+        let ledge=max(0.,-across);
+        let tier=round((-6.823-lip)*20.);
+        let speed=.32+.15*feed;
+        let g=9.81;
+        let fall=sqrt(speed*speed+2.*g*drop);
+        let elapsed=(fall-speed)/g-ledge/speed;
+        // Accumulate the upstream flight times, including each shelf.
+        // An incoming pulse leaves the next lip without a phase reset.
+        var phase=elapsed-t;
+        let rises=array<f32,6>(.17,.16,.11,.14,.18,.12);
+        for(var j=0;j<i32(tier);j++){
+            phase+=(sqrt(speed*speed+2.*g*rises[j])-speed)/g+.05/speed;
+        }
+        let waves=noise(vec2f(lane*21.,phase*6.));
+        let ripple=noise(vec2f(lane*64.,phase*12.+waves*1.5));
+        let crest=.62*waves+.38*ripple;
+        let film=mix(.5,noise(vec2f(lane*127.,phase*16.+strand)),fine);
+        let cap=noise(vec2f(lane*148.+1.8*ripple,phase*30.+strand*2.));
+        // Small standing folds form where the film strikes stone. Their
+        // locations stay tied to the face while flow pulses pass through.
+        let wet=vec2f(lane,drop-ledge);
+        let riffle=noise(wet*vec2f(76.,53.)+vec2f(.62*ripple,.83*waves));
+        let bead=fine*(cap+riffle-1.);
+        let breakup=noise(wet*vec2f(158.,170.)+vec2f(film,crest)*1.35);
+        let sheet=fine*(breakup-.5)+.65*(riffle-.5);
+        let n=normalize(i.n+vec3f(0.,.43*(film-strand)+.28*bead,0.)+
+            vec3f(i.n.z,0.,-i.n.x)*(.79*(crest-.5)+.42*(film-.5)+.61*bead+.52*sheet));
+        let ray=reflect(dir,n);
+        let fresnel=pow(1.-saturate(abs(dot(dir,n))),5.);
+        let glint=pow(saturate(.5+.5*ray.z),12.);
+        let lipLight=exp(-80.*(drop+ledge));
+        let scatter=smoothstep(.50,.93,crest+.16*(film-.5));
+        let toe=min(i.albedo.z,max(.01,i.albedo.x+9.815));
+        let strike=smoothstep(.63,.98,drop/toe);
+        let spray=smoothstep(.26,.81,breakup+.37*(waves-.5));
+        let whiten=(.16+.84*spray)*(.15+scatter)*strike;
+        let energy=(.16+.84*supply)*(.11+.89*day);
+        let skyReturn=cold*(.06+.28*glint+.11*fresnel);
+        // The strip grazer is long in Y. Break it into specular
+        // filaments as crests turn, then broaden at the landing.
+        let line=pow(saturate(1.-abs(ray.x-.16)),14.);
+        let fleck=pow(saturate(.5+.5*ray.z),34.);
+        let highlights=lamp*(.05+.50*scatter+1.2*glint)*(.18+.7*lipLight+.55*strike)
+            +(cold*.86*line+lamp*1.9*fleck)*(.18+.82*crest);
+        let trans=.33+.27*crest+.16*supply+.13*fresnel+.08*strike;
+        let rim=pow(saturate(ray.z*.8+.22),9.)*lamp;
+        let glints=pow(saturate(1.-abs(ray.z-.35)),24.)*cold;
+        return vec4f((skyReturn+highlights+rim+.39*glints+.75*cold*whiten)*energy,trans);
+    }
+
+    // Ripples leave the foot of the fall and return from the coping.
+    // The longitudinal drift accelerates as it draws into the south slot.
+    let end=max(0.,p.y+32.95);
+    let distanceToFall=max(0.,across);
+    let current=.084+.09*max(0.,1.-distanceToFall)+.33*exp(-end*3.);
+    let q=vec2f(across,p.y);
+    let v=vec2f(.086,-current);
+    let source=smoothstep(-32.2,-32.,p.y)*(1.-smoothstep(10.,10.2,p.y));
+    let wake=exp(-distanceToFall*5.)*source;
+    let chop=noise(q*vec2f(26.,14.)+vec2f(-5.1,1.65)*t);
+    let slopes=.032*wave_train(q,vec2f(32.,4.),t,span,v)
+        +.016*wave_train(q,vec2f(-48.,-11.),t,span,v)
+        +.024*wave_train(q,vec2f(76.,-9.),t,span,v)
+        +(.025+.085*wake)*wave_train(q,vec2f(125.,31.),t,span,v);
+    let n=normalize(vec3f(slopes+vec2f(chop-.5,feed-.5)*(.055+.19*wake),1.));
+    let ray=reflect(dir,n);
+    let fresnel=pow(1.-saturate(abs(dot(dir,n))),5.);
+    let frame=p+ray*((-6.665-p.x)/max(.001,ray.x));
+    let skyMask=smoothstep(-8.86,-8.7,frame.z)*smoothstep(.03,.13,ray.x)*
+        smoothstep(-33.8,-33.4,frame.y)*(1.-smoothstep(11.4,11.8,frame.y));
+    // Trace the stepped base in the reflection. Above the sill the
+    // same ray sees the gorge probe through the river window.
+    let height=p.z+ray.z*(across/max(.01,ray.x+ray.z*.32));
+    let row=min(abs(fract((height+9.83)*6.35)-.5),.5);
+    let returnLight=exp(-row*14.)*(.07+.29*chop);
+    var env=vec3f(.045,.057,.066)+cold*returnLight;
+    if skyMask>0. {
+        env=mix(env,bank_light(p,ray)*.75+cold*.12*day,skyMask);
+    }
+    let runout=smoothstep(.0,.28,end);
+    let bubbles=smoothstep(.44,.89,chop+.24*(strand-.5));
+    let contact=exp(-distanceToFall*11.)*source;
+    let drift=vec2f(across-.085*t,p.y+.16*t);
+    let air=noise(drift*vec2f(74.,112.)+2.*chop);
+    let foam=(contact+.38*(1.-runout))*(.21+.79*bubbles)*
+        max(0.,.58+fine*(air-.5)+bubble_film(drift,span));
+    let caustic=pow(chop,6.)*(.3+.7*day);
+    let tint=vec3f(.012,.036,.039)+cold*(1.1*foam+.16*caustic);
+    let lampEdge=exp(-max(0.,p.x+8.13)*17.)*(.15+.25*chop);
+    return vec4f(mix(tint,env,.32+.65*fresnel)+cold*.65*foam+lamp*lampEdge,
+                 .38+.4*fresnel+.21*foam);
+}
+
 @fragment fn fs_glass(i:Varying)->@location(0) vec4f{
+    let footprint=max(length(dpdx(i.p)),length(dpdy(i.p)));
+    if i.albedo.x< -8. && i.albedo.y< -6. {
+        return den_stream(i,normalize(i.p-cam.eye.xyz),footprint);
+    }
     if cam.plane.z==0. && i.surface.x<.05 {
         let reflected=textureLoad(reflection,vec2i(i.clip.xy),0);
         return vec4f(reflected.rgb*vec3f(.76,.79,.78),1.);

@@ -430,7 +430,9 @@ fn headless(c: Config, data: &Value) {
         for i in 0..c.frames {
             let mut pose = camera;
             let phase = i as f32 / c.frames as f32 * std::f32::consts::TAU;
-            if let Some(pass) = Camera::aerial(&c.camera, 0.5 - 0.5 * phase.cos()) {
+            if let Some(poses) = &track {
+                pose = Camera::from_pose(&poses[i as usize % poses.len()]);
+            } else if let Some(pass) = Camera::aerial(&c.camera, 0.5 - 0.5 * phase.cos()) {
                 pose = pass;
             } else {
                 match c.camera.as_str() {

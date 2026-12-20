@@ -21,6 +21,38 @@ class InteriorTests(unittest.TestCase):
         self.walls = {e["id"]:e for e in model["elements"] if e["type"] == "wall"}
         self.items = [f for f in model["furnishings"] if room_item(f)]
 
+    def test_den_access(self):
+        plan = json.loads((ROOT / "model/layouts/gym_f3.json").read_text())
+        from shapely.geometry import LineString, box
+        route = next(i for i in plan["items"] if i["id"] == "r-spine-n")
+        spine = LineString(route["pts"]).buffer(route["width"]/2)
+        river = next(i for i in plan["items"] if i["kind"] == "den_river")
+        edge = min(x for x,y in river["pts"])
+        benches, racks = [], []
+        for item in plan["items"]:
+            if item["room"] not in ("arms corner","upper by the river"):
+                continue
+            w,d = item["w"],item["d"]
+            if item["rot"] % 180:
+                w,d = d,w
+            left,right = item["x"]-w/2,item["x"]+w/2
+            self.assertGreaterEqual(edge-right,1.24,item["id"])
+            if item["y"] < -3.5:
+                continue
+            # Leave the 1.8 m north spine and a separate pickup aisle.
+            if item["rot"] == 0:
+                front,back,l,r = plan["kinds"][item["kind"]]["use"]
+                use = box(left-l,item["y"]-d/2-back,right+r,item["y"]+d/2+front)
+                self.assertTrue(spine.disjoint(use),item["id"])
+            if item["kind"].startswith("rogue-"):
+                benches.append((right,item["y"]-d/2,item["y"]+d/2))
+            else:
+                racks.append((left,item["y"]-d/2,item["y"]+d/2))
+        self.assertEqual((len(benches),len(racks)),(4,6))
+        for right,a,b in benches:
+            for left,c,d in racks:
+                self.assertGreaterEqual(math.hypot(max(0,left-right),max(0,a-d,c-b)),.90)
+
     def test_cached_roots(self):
         positions = shell_replacements(self.items)
         # Sloping glass panels have sub-millimetre translations. Numeric

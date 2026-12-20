@@ -3530,6 +3530,38 @@
     ],
     [
      -13.2,
+     -6.2
+    ],
+    [
+     -14.05,
+     -3.4
+    ],
+    [
+     -14.05,
+     -0.34
+    ],
+    [
+     -13.43,
+     0.57
+    ],
+    [
+     -13.43,
+     2.19
+    ],
+    [
+     -14.05,
+     3.12
+    ],
+    [
+     -14.05,
+     5.8
+    ],
+    [
+     -13.2,
+     7.4
+    ],
+    [
+     -13.2,
      10.5
     ]
    ],
@@ -5161,8 +5193,8 @@
    "room": "upper by the river",
    "kind": "life-fitness-barbell-rack",
    "label": "Life Fitness Barbell Rack",
-   "x": -8.89,
-   "y": -2.871,
+   "x": -10.15,
+   "y": -2.541,
    "w": 1.151,
    "d": 1.078,
    "rot": 90,
@@ -5174,8 +5206,8 @@
    "room": "upper by the river",
    "kind": "life-fitness-barbell-rack",
    "label": "Life Fitness Barbell Rack",
-   "x": -8.89,
-   "y": -1.471,
+   "x": -10.15,
+   "y": -0.761,
    "w": 1.151,
    "d": 1.078,
    "rot": 90,
@@ -5187,7 +5219,7 @@
    "room": "arms corner",
    "kind": "hammer-strength-three-tier-dumbbell-rack",
    "label": "Hammer Strength Three Tier Dumbbell Rack",
-   "x": -8.807,
+   "x": -10.057,
    "y": 1.161,
    "w": 2.064,
    "d": 0.915,
@@ -5200,7 +5232,7 @@
    "room": "arms corner",
    "kind": "hammer-strength-three-tier-dumbbell-rack",
    "label": "Hammer Strength Three Tier Dumbbell Rack",
-   "x": -8.807,
+   "x": -10.057,
    "y": 3.325,
    "w": 2.064,
    "d": 0.915,
@@ -5213,46 +5245,46 @@
    "room": "arms corner",
    "kind": "rogue-flat-utility-bench-2-0",
    "label": "Rogue Flat Utility Bench 2.0",
-   "x": -10.95,
-   "y": 0.829,
+   "x": -11.64,
+   "y": 1.36,
    "w": 0.356,
    "d": 1.198,
-   "rot": -90,
+   "rot": 0,
    "h": 0.458,
-   "note": "seated + incline curls, facing the dumbbells"
+   "note": "seated + incline curls, parallel to the river"
   },
   {
    "id": "rogue-adjustable-bench-3-0-7",
    "room": "arms corner",
    "kind": "rogue-adjustable-bench-3-0",
    "label": "Rogue Adjustable Bench 3.0",
-   "x": -10.95,
-   "y": 2.229,
+   "x": -11.94,
+   "y": -1.74,
    "w": 0.629,
    "d": 1.492,
-   "rot": -90,
+   "rot": 0,
    "h": 1.017,
-   "note": "seated + incline curls, facing the dumbbells"
+   "note": "seated + incline curls, parallel to the river"
   },
   {
    "id": "rogue-adjustable-bench-3-0-8",
    "room": "arms corner",
    "kind": "rogue-adjustable-bench-3-0",
    "label": "Rogue Adjustable Bench 3.0",
-   "x": -10.95,
-   "y": 3.629,
+   "x": -11.9,
+   "y": 4.49,
    "w": 0.629,
    "d": 1.492,
-   "rot": -90,
+   "rot": 0,
    "h": 1.017,
-   "note": "seated + incline curls, facing the dumbbells"
+   "note": "seated + incline curls, parallel to the river"
   },
   {
    "id": "atlantis-poliquin-seated-preacher-curl-b856-1",
    "room": "arms corner",
    "kind": "atlantis-poliquin-seated-preacher-curl-b856",
    "label": "Atlantis Poliquin seated preacher curl (B856)",
-   "x": -8.925,
+   "x": -10.08,
    "y": 5.571,
    "w": 1.227,
    "d": 1.151,
@@ -5265,7 +5297,7 @@
    "room": "arms corner",
    "kind": "atlantis-poliquin-seated-preacher-curl-b856",
    "label": "Atlantis Poliquin seated preacher curl (B856)",
-   "x": -8.925,
+   "x": -10.375,
    "y": 7.698,
    "w": 1.227,
    "d": 1.151,
@@ -5278,8 +5310,8 @@
    "room": "arms corner",
    "kind": "rogue-manta-ray-adjustable-bench",
    "label": "Rogue Manta Ray Adjustable Bench",
-   "x": -10.95,
-   "y": 9.011,
+   "x": -10.87,
+   "y": 9.62,
    "w": 0.63,
    "d": 1.776,
    "rot": -90,

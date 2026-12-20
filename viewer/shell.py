@@ -316,6 +316,12 @@ def den_stream(mesh, root, z, emit):
     def block(mat, x0, x1, y0, y1, z0, z1):
         mesh.prism(mat, [(x0,y0),(x1,y0),(x1,y1),(x0,y1)], z0, z1)
 
+    south, north = z+d["zw_s"], z+d["zw_n"]
+    def level(y):
+        return south + (north-south)*(y-ys)/(yn-ys)
+
+    # The glass pass reads course height and lip position from the otherwise
+    # unused tint. Keep the film continuous around each rounded arris.
     low = bottom
     for k, height in enumerate(heights):
         y = yw
@@ -324,18 +330,19 @@ def den_stream(mesh, root, z, emit):
             end = y + rng.uniform(1.4, 3.2)
             if yn-end < .6:
                 end = yn
-            x = front[k] + rng.uniform(-.014, .014)
+            x = front[k] + rng.uniform(-.005, .005)
             block("granite_split", x, xs, y+.0025, end-.0025, low+.002, high-.002)
             y = end
-        # One transparent skin over each ledge and down its lip, facing west.
         x = front[k]-.008
         back = xs if k == len(heights)-1 else front[k+1]-.008
         h = high+.005
-        if h > z+d["zw_s"]:
-            mesh.face("water_sheet", [(x,a,h),(back,a,h),(back,b,h),(x,b,h)])
-            base = max(low+.005, z+d["zw_s"])
-            mesh.face("water_sheet", [(x,b,base),(x,a,base),(x,a,h),(x,b,h)])
-            rod(mesh, "water_sheet", (0,0,0), (x,a,h), (x,b,h), .007)
+        if h > south:
+            mat = (h, x, height, .02, 0, 7)
+            profile = [(back,h),(x+.008,h),(x+.003,h-.0015),(x,h-.008)]
+            for (u,v),(r,t) in zip(profile,profile[1:]):
+                mesh.face(mat, [(r,a,t),(u,a,v),(u,b,v),(r,b,t)])
+            mesh.face(mat, [(x,b,max(low+.005,level(b))),(x,a,max(low+.005,level(a))),
+                            (x,a,h-.008),(x,b,h-.008)])
         low = high
     block("felt_black", xs, d["xg"], yw, yn, low-.12, low)
     ex = front[0]
@@ -345,11 +352,15 @@ def den_stream(mesh, root, z, emit):
     block("stone", xr, ex, yn-.02, yn, bottom,z)
     block("black_sand", xr, ex, ys, yn, bottom, bottom+.02)
     block("light", xr+.002, xr+.010, ys+.05, yn-.05, z-.08, z-.07)
-    south, north = z+d["zw_s"], z+d["zw_n"]
-    mesh.face("water_sheet", [(xr,ys,south),(ex,ys,south),(ex,yn,north),(xr,yn,north)])
-    block("felt_black", xr, ex, ys-.096, ys, bottom-.10, z)
+    # First course is submerged. Reach the next riser, not the toe,
+    # then turn down over the weir into the recessed return.
+    edge = front[1]-.008
+    pool = (south,edge,0.,.02,0,7)
+    mesh.face(pool, [(xr,ys,south),(edge,ys,south),(edge,yn,north),(xr,yn,north)])
+    block("felt_black", xr, ex, ys-.096, ys, bottom-.10, bottom)
     block("steel_dark", xr, ex, ys, ys+.016, bottom, south-.012)
-    rod(mesh, "water_sheet", (0,0,0), (xr,ys,south), (ex,ys,south), .009)
+    mesh.face(pool, [(xr,ys-.012,south-.012),(ex,ys-.012,south-.012),(ex,ys,south),(xr,ys,south)])
+    mesh.face(pool, [(xr,ys-.055,bottom),(ex,ys-.055,bottom),(ex,ys-.012,south-.012),(xr,ys-.012,south-.012)])
 
     # Match construction/furniture.py's 320 pebbles/m² using four instanced
     # ellipsoids. Bake the flattening into the normals as well as the vertices.
@@ -359,7 +370,7 @@ def den_stream(mesh, root, z, emit):
                            rng.uniform(ys+.02, yn-.02, count), bottom+.02+r*.3))
     yaw = rng.uniform(0, math.tau, count)
     which = rng.integers(0, 4, count)
-    for j, value in enumerate((.06,.10,.035,.15)):
+    for j, value in enumerate((.022,.042,.014,.060)):
         shape = np.array([1.02+j*.15,1,.42+j*.05])
         angles = np.arange(8)*math.tau/8
         ring = np.column_stack((np.cos(angles), np.sin(angles), np.zeros(8)))

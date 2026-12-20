@@ -355,6 +355,12 @@ impl Pass for Draw {
         {
             return;
         }
+        // The exterior river is above a low eye in the den. The stepped
+        // base occludes its surface up to the slit under the glazing.
+        let den = wing && (-9.77..-7.17).contains(&u.eye.z);
+        if den && u.eye.z < u.sun.w - 0.10 && self.stage == Stage::Mirror {
+            return;
+        }
         // The far edge of the river projects below the F2 sill from the west racks.
         if matches!(self.stage, Stage::Mirror | Stage::River | Stage::Lip)
             && wing
@@ -402,6 +408,13 @@ impl Pass for Draw {
         } else {
             None
         };
+        // The exported pane starts at slab level, but the granite and
+        // inlet mask the bottom metre. Cull behind it from the virtual eye.
+        let den_glass = den && u.panel.x == -1. && (u.panel.w + 6.47).abs() < 0.01;
+        let mut opening = u.aperture;
+        if den_glass {
+            opening.y = u.sun.w - 0.10;
+        }
         let east_glass = u.panel.x > 0. && ((u.panel.w + 30.52).abs() < 0.01 || u.panel.w == 20.55);
         let gorge = wing && window.is_some() && u.panel.x > 0. && u.back.x == 0.;
         let eye_x = if self.stage == Stage::Panel {
@@ -641,13 +654,14 @@ impl Pass for Draw {
                 if self.stage == Stage::Panel && !self.scene.studio {
                     let n = u.panel.truncate();
                     if n.dot(center) + u.panel.w + n.abs().dot(extent) < 0.
-                        || (u.eye.z > 0.
-                            && u.eye.z < 5.64
-                            && u.eye.x < 14.
-                            && u.eye.y.abs() < 14.
+                        || ((den_glass
+                            || (u.eye.z > 0.
+                                && u.eye.z < 5.64
+                                && u.eye.x < 14.
+                                && u.eye.y.abs() < 14.))
                             && crate::scene::misses_panel(
                                 u.panel,
-                                u.aperture,
+                                opening,
                                 u.eye.truncate(),
                                 center,
                                 extent,
@@ -673,7 +687,10 @@ impl Pass for Draw {
                     let (min, max) = if u.eye.y > 65. {
                         (Vec3::new(-26., 48., 0.), Vec3::new(22., 136., 0.))
                     } else {
-                        (Vec3::new(-9., -96., 0.), Vec3::new(14., 60., 0.))
+                        // At F3 the room and tank fill the space west of
+                        // the glazing. Only the open channel can reflect.
+                        let west = if den { -6.85 } else { -9. };
+                        (Vec3::new(west, -96., 0.), Vec3::new(14., 60., 0.))
                     };
                     let left = reflected_eye - min;
                     let right = max - reflected_eye;

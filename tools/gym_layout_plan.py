@@ -408,7 +408,10 @@ def plan_f3(G):
     # (the spiral + the sled lane split the floor: south of them the spine runs from the spiral's step-off to the grip wall, north of
     # them from the W1 walk to the north stair; the walkway down the mirror wall links the two)
     F.route("r-spine-s", [(-16.0, -20.3), (-16.0, -33.0)], "the spine south: the spiral's step-off to the grip wall + altitude", width=1.8)
-    F.route("r-spine-n", [(-13.2, -12.6), (-13.2, 10.5)], "the spine north: past the maze", width=1.8)
+    # Pass between the row station's pull and the staggered curl benches.
+    F.route("r-spine-n", [(-13.2, -12.6), (-13.2, -6.2), (-14.05, -3.4), (-14.05, -0.34),
+                          (-13.43, 0.57), (-13.43, 2.19), (-14.05, 3.12), (-14.05, 5.8),
+                          (-13.2, 7.4), (-13.2, 10.5)], "the spine north: past the maze", width=1.8)
     F.route("r-stair", [(-13.2, 7.4), (-20.3, 7.4), (-21.9, 5.6)], "the spine to the stair down to F4: between the maze and the stones", width=1.6)
     F.route("r-w1", [(-27.4, -12.4), (-21.8, -12.4), (-20.5, -10.2), (-13.2, -10.2)], "in from the W1 stairs + lift, past the spiral to the spine", width=1.6)
 
@@ -540,27 +543,23 @@ def plan_f3(G):
             F.put(p_, xf - d / 2, y + w / 2, -90, "upper by the river", "facing the water, a walk in front of it")
         y += w + 0.7
     F.notes.append(f"river row ends {y:.2f}")
-    for yb_, note in ((y + 0.2, "the Hammer Strength fixed straight barbells"), (y + 1.6, "the Life Fitness 12-sided fixed EZ bars")):
-        F.put("life-fitness-barbell-rack", -8.25 - 0.1 - 0.54, yb_, 90, "upper by the river", note + "; its back to the river")
-    # (third walk: "you have the racks for those bars you can do curls with ... but there's nowhere to use them ... add like some
-    # benches over there ... and another dumbbell rack"; then on the render: "still feels way too empty, so much unused room"): an
-    # arms corner the length of the strip past the curl bars. Along the river (backs to it, facing in): two dumbbell racks, the
-    # preacher curls (the stability balls didn't fit: the north door's landing); facing them across 1.3 m: three benches in front of the dumbbells (one flat, two
-    # adjustable for incline curls), a Manta Ray at the north end for decline sit-ups
+    # Keep the stream-side walk continuous past the arms corner. Load the
+    # racks from the dry side, with the benches parallel to the north spine.
+    for yb_, note in ((y + 0.53, "the Hammer Strength fixed straight barbells"), (y + 2.31, "the Life Fitness 12-sided fixed EZ bars")):
+        F.put("life-fitness-barbell-rack", -10.15, yb_, 90, "upper by the river", note + "; its back to the river")
     w, d = G.footprint("hammer-strength-three-tier-dumbbell-rack")
-    xr = lambda d_: -8.25 - 0.1 - d_ / 2
     y_db = y + 3.2 + w / 2
     for k_, note in enumerate(("Rogue rubber hex 2.5-25 kg", "Rogue rubber hex 27.5-50 kg")):
-        F.put("hammer-strength-three-tier-dumbbell-rack", xr(d), y_db + k_ * (w + 0.1), 90, "arms corner", note + ": curls, with the bars beside")
-    yb0 = y_db - w / 2
-    for k_, p_ in enumerate(("rogue-flat-utility-bench-2-0", "rogue-adjustable-bench-3-0", "rogue-adjustable-bench-3-0")):
-        F.put(p_, -10.95, yb0 + 0.7 + k_ * 1.4, -90, "arms corner", "seated + incline curls, facing the dumbbells")
+        F.put("hammer-strength-three-tier-dumbbell-rack", -10.057, y_db + k_ * (w + 0.1), 90, "arms corner", note + ": curls, with the bars beside")
+    for p_, x_, y_ in (("rogue-flat-utility-bench-2-0", -11.64, 1.36),
+                      ("rogue-adjustable-bench-3-0", -11.94, -1.74), ("rogue-adjustable-bench-3-0", -11.90, 4.49)):
+        F.put(p_, x_, y_, 0, "arms corner", "seated + incline curls, parallel to the river")
     yn = y_db + w * 1.5 + 0.1 + 0.6                           # past the dumbbells
-    for p_ in ([PREACHER] * 2 if PREACHER else []):
-        pw, pd = G.footprint(p_)
-        F.put(p_, xr(pd), yn + pw / 2, 90, "arms corner", "preacher curls: dumbbells or the EZ bars, seated or standing")
+    for x_ in ((-10.08, -10.375) if PREACHER else ()):
+        pw, _ = G.footprint(PREACHER)
+        F.put(PREACHER, x_, yn + pw / 2, 90, "arms corner", "preacher curls: dumbbells or the EZ bars, seated or standing")
         yn += pw + 0.9
-    F.put("rogue-manta-ray-adjustable-bench", -10.95, yn - 0.2, -90, "arms corner", "decline sit-ups, the core work after arms")
+    F.put("rogue-manta-ray-adjustable-bench", -10.87, 9.62, -90, "arms corner", "decline sit-ups, the core work after arms")
     y_db_ = y_db
     F.notes.append(f"arms corner: dumbbells at y {y_db_:.2f}, ends {yn:.2f}")
 
