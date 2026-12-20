@@ -684,7 +684,9 @@ impl Pass for Draw {
                     let far = center.z + extent.z - level;
                     // An affine inequality at each side of the pool. Use the
                     // extremal height for that side, not a bound on all four.
-                    let (min, max) = if u.eye.y > 65. {
+                    let (min, max) = if u.eye.x > 160. {
+                        (Vec3::new(284., 168., 0.), Vec3::new(318., 192., 0.))
+                    } else if u.eye.y > 65. {
                         (Vec3::new(-26., 48., 0.), Vec3::new(22., 136., 0.))
                     } else {
                         // At F3 the room and tank fill the space west of
@@ -1674,6 +1676,9 @@ impl Renderer {
         // The sheltered pond is a separate reach of the terrain water grid.
         if !self.scene.studio && camera.eye.y > 65. {
             u.plane.w += (1.418 - u.plane.w) * ((camera.eye.y - 65.) / 15.).min(1.);
+        }
+        if !self.scene.studio && camera.eye.x > 160. {
+            u.plane.w = 0.88; // East trail pond, in site.trail_pond.
         }
         u.mirror = u.view * reflection_matrix(u.plane);
         u.panel_view = u.view * reflection_matrix(u.panel);

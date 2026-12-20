@@ -15,7 +15,7 @@ def landscape():
         assert f.read(4) == b"GYM1"
         while header := f.read(40):
             nv, ni, nm, kind = struct.unpack_from("<4I", header)
-            if kind in (6,41,50,51):
+            if kind in (4,6,41,50,51):
                 yield kind, np.fromfile(f, "<f4", nv*12).reshape(-1, 12)
                 f.seek(ni*4+nm*64, 1)
             else:
@@ -112,6 +112,28 @@ class SiteTests(unittest.TestCase):
                 for x0,y0,x1,y1 in [(-25.5,92.,-20.5,100.),(-20.5,92.,-14.4,95.6),
                                     (-18.,95.6,-14.4,98.6),(-14.4,93.4,-12.05,95.)]:
                     self.assertFalse(np.any((x>=x0)&(x<=x1)&(y>=y0)&(y<=y1)&(z<3.)),k)
+
+    def test_east_trail_pond(self):
+        surface, = [v for k,v in landscape() if k==4 and v[:,0].min()>160]
+        np.testing.assert_allclose(surface[:,2],-.88)
+        wet = surface[:,6]>0
+        self.assertTrue(330 < wet.sum()*.2**2 < 390)
+        self.assertTrue(1 < surface[:,6].max() < 1.6)
+        from scipy.spatial import cKDTree
+        bank = cKDTree(surface[wet,:2])
+        for k,m in landscape():
+            if k in (11,15,16):
+                self.assertGreater(bank.query(m[:,12:14])[0].min(),.25)
+            elif k==6 and m[:,0].min()>280 and m[:,0].max()<322:
+                # Only the connected basin is wet. The path slopes
+                # below pool level on the other side of the rim.
+                from scipy.ndimage import label
+                rows = len(np.unique(m[:,1]))
+                labels,_ = label((m[:,2]<-.88).reshape(rows,-1))
+                group = labels.ravel()
+                submerged = m[group==group[m[:,2].argmin()]]
+                self.assertGreater(len(submerged),8000)
+                self.assertLess(bank.query(submerged[:,:2])[0].max(),.001)
 
     def test_pond_grass_coverage(self):
         roots = np.vstack([m[:,12:15] for k,m in landscape() if k==10])

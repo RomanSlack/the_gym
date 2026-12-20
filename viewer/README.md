@@ -826,3 +826,31 @@ back toward grazing angles. The reflected oak integrates the nearest
 west wall washer. The complete lighting path still runs on the directly
 visible equipment. When checking the glass compare both the reflected
 pools on the oak and the handles at the 22:00 UTC setting.
+
+### East trail pond and night water
+
+The running loop passes a forest pond near local (301, 180) on the way
+back to the gym. The basin is a viewer landscape intervention. The
+survey, original trail alignment and sauna pool remain independent.
+After preparing the scene, run `terrain/.venv/bin/python -m viewer.pond_walk`
+from the repository root. Use the following tracks with gym-live.
+
+| Track under construction/out/live | View |
+| --- | --- |
+| pond-walk.json | 12 seconds at 60 Hz, looking north from the moving trail |
+| pond-trail.json | Eye height at the bend |
+| pond-shore.json | Low bank among the sedges |
+| pond-high.json | Overhead check of trail clearance and terrain seams |
+
+The 20 cm bed grid also provides depth for absorption and suppression of
+wind waves near the shore. Wind drives a filtered gravity-capillary
+spectrum. The water level stays at -0.88 m. No inflow or seasonal level
+change is modelled. The terrain east of the rim drops below this height
+again. Keep the water mask local to the basin and test both tree buffers.
+The renderer shares one planar capture between reaches. It selects the
+east pool beyond x=160 m, so simultaneous distant views of multiple
+reaches do not get independent reflections.
+
+For the river, use the gorge pass at 22:00 UTC. Check the reflection
+beneath the link, especially the dark troughs beside the bright window
+returns. Compare v561 and v571 at 1280x720, x340:880 y388:591.

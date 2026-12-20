@@ -3152,6 +3152,7 @@ fn pool_uv(p:vec2f,id:u32)->vec2f {
 }
 @vertex fn vs_river(v:Vertex)->Varying {
     var i=local(v,cam.view,false);
+    if i.p.x>160. {return i;}
     let id=u32(i.p.y< -110.);
     if v.surface.z==28. {
         // Find the upper density contour in each column. Integrating
@@ -3336,12 +3337,42 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     return mix(deep,bed,visible);
 }
 
+// The forest pool has no through-current. Wind packets cross the
+// clearing, dying out where sedges shelter the shallow margins.
+fn trail_pool(p:vec3f,v:vec3f,depth:f32,span:f32)->vec4f {
+    let t=cam.eye.w;
+    let q=p.xy-vec2f(301.,180.);
+    let wind=noise(q*.28-vec2f(.24,.13)*t);
+    let gust=(.11+.37*wind*wind)*smoothstep(.0,.47,depth);
+    let fetch=q+.23*vec2f(noise(q*.77),noise(q*.58));
+    let slope=wave_slopes(fetch,t,span,vec2f(0.))
+        +.044*wave_train(fetch,vec2f(3.6,1.32),t,span,vec2f(0.));
+    let n=normalize(vec3f(slope*gust,1.));
+    let ray=reflect(-v,n);
+    let hit=cam.mirror*vec4f(p+ray*17.,1.);
+    let uv=hit.xy/max(.01,hit.w)*vec2f(.5,-.5)+.5;
+    // Keep the last valid tree silhouette when a short wave moves
+    // the reflected ray a few pixels past the capture edge.
+    let bank=textureSampleLevel(reflection,linear_sampler,clamp(uv,vec2f(.002),vec2f(.998)),0.);
+    let env=bank.rgb+sky(ray)*(1.-bank.a);
+    let f=.021+.979*pow(1.-saturate(dot(n,v)),5.);
+    let path=depth*inverseSqrt(.44+.56*v.z*v.z);
+    let grit=fbm((q-slope*depth*.15)*6.);
+    let bed=vec3f(.092,.066,.034)*(.4+grit);
+    let liquid=mix(vec3f(.007,.019,.016),bed,exp(-vec3f(3.7,2.6,2.8)*path));
+    let sun=sun_disk(p,vec3f(0.,0.,1.))*transmission(p)*daylight();
+    let glint=pow(saturate(dot(ray,cam.sun.xyz)),850.)*sun;
+    let water=mix(liquid*(.018+daylight()+.83*sun),env,f)+light_color()*glint*3.;
+    return vec4f(haze(water,-v,distance(p,cam.eye.xyz)),-2.08);
+}
+
 @fragment fn fs_water(i:Varying)->@location(0) vec4f{
     let p=i.p;
     let v=normalize(cam.eye.xyz-p);
     let t=cam.eye.w;
     let lower=p.y< -110.;
     let footprint=min(1.,max(length(dpdx(p.xy)),length(dpdy(p.xy))));
+    if p.x>160. {return trail_pool(p,v,i.albedo.x,footprint);}
     // The same surface grid drives displacement, aeration and wave slopes.
     let id=u32(lower);
     let pool=cam.falls[id].xyz+vec3f(6.,2.6,0.);
@@ -3487,6 +3518,14 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     let horizon=smoothstep(-.085,.084,dir.z);
     let sky_return=mix(vec3f(.047,.048,.035)*daylight(),sky_light,horizon);
     var reflected=mix(sky_return,s.rgb+sky_return*(1.-s.a),coverage);
+    // Grazing facets can point into the water. At night the contrast
+    // of the lit windows makes even single back-facing samples flash.
+    let night=twilight();
+    if night>0. {
+        let trough=vec3f(.0012,.0021,.0024);
+        let visible=smoothstep(-.012,.065,dir.z);
+        reflected=mix(reflected,mix(trough,reflected,visible),night);
+    }
     // When the mirror follows the upper ledge the lower river still
     // sees the gorge. Use the existing horizon capture for that reach.
     let below=smoothstep(.3,2.8,-cam.plane.w-cam.sun.w)*(1.-smoothstep(.3,3.,p.z-cam.sun.w));
@@ -3502,7 +3541,7 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     let sunlit=sun_disk(p,vec3f(0,0,1))*daylight()*transmission(p);
     let sparkle=pow(saturate(dot(dir,cam.sun.xyz)),520.)*sunlit;
     let access=openness(p,vec3f(0,0,1));
-    let body=i.albedo*vec3f(1.03,.303,.298)*(.29+.38*sunlit+.24*a)*(.09+daylight());
+    let body=i.albedo*vec3f(1.03,.303,.298)*(.29+.38*sunlit+.24*a)*(.025+.065*(1.-night)+daylight());
     var lace=moving_foam;
     var fizz=.5+membrane;
     var folds=moving_foam;
@@ -3546,7 +3585,8 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
     // Interior spill through the walk-on panels catches moving facets below.
     var spill=vec3f(0.);
     if abs(p.y)<26. && abs(p.x-2.775)<15. && twilight()>0. {
-        spill=panel_spill(p,n)*(.36+1.8*abs(n.x)+1.3*abs(n.y));
+        let diffusion=.19+.65*abs(n.x)+.52*abs(n.y);
+        spill=panel_spill(p,n)*diffusion*(1.-fresnel);
     }
     let c=mix(clear+.04*spots+spill,bubbles*scatter,foam*mix(1.,.49+.51*foam,weight*(1.-plunge)));
     if sheet {

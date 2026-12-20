@@ -1909,3 +1909,65 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - v559-gorge-beneath-1440x810.png Live viewer, gorge below connector beneath at 1440x810, 14:30 UTC.
 - v557-gorge-cut-1280x720.png Live viewer, gorge below connector cut at 1280x720, 05:30 UTC.
 - v557-gorge-beneath-1280x720.png Live viewer, gorge below connector beneath at 1280x720, 05:30 UTC.
+- v560-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 14:30 UTC.
+- v560-gorge-birch-1280x720.png Live viewer, trail pond and river study birch at 1280x720, 14:30 UTC.
+- v560-gorge-high-1280x720.png Live viewer, trail pond and river study high at 1280x720, 14:30 UTC.
+- v561-gorge-ripples-1280x720.png Live viewer, trail pond and river study ripples at 1280x720, 22:00 UTC.
+- v561-gorge-cascade-1280x720.png Live viewer, trail pond and river study cascade at 1280x720, 22:00 UTC.
+- v561-gorge-mouth-1280x720.png Live viewer, trail pond and river study mouth at 1280x720, 22:00 UTC.
+- v561-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 22:00 UTC.
+- v562-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 14:30 UTC.
+- v562-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 14:30 UTC.
+- v562-gorge-high-1280x720.png Live viewer, trail pond and river study high at 1280x720, 14:30 UTC.
+- v562-gorge-birch-1280x720.png Live viewer, trail pond and river study birch at 1280x720, 14:30 UTC.
+- v563-gorge-ripples-1280x720.png Live viewer, trail pond and river study ripples at 1280x720, 22:00 UTC.
+- v563-gorge-mouth-1280x720.png Live viewer, trail pond and river study mouth at 1280x720, 22:00 UTC.
+- v563-gorge-cascade-1280x720.png Live viewer, trail pond and river study cascade at 1280x720, 22:00 UTC.
+- v563-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 22:00 UTC.
+- v563-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 22:00 UTC.
+- v564-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 14:30 UTC.
+- v564-gorge-high-1280x720.png Live viewer, trail pond and river study high at 1280x720, 14:30 UTC.
+- v564-gorge-birch-1280x720.png Live viewer, trail pond and river study birch at 1280x720, 14:30 UTC.
+- v564-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 14:30 UTC.
+- v565-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 14:30 UTC.
+- v565-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 14:30 UTC.
+- v565-gorge-high-1280x720.png Live viewer, trail pond and river study high at 1280x720, 14:30 UTC.
+- v565-gorge-birch-1280x720.png Live viewer, trail pond and river study birch at 1280x720, 14:30 UTC.
+- v566-gorge-ripples-1280x720.png Live viewer, trail pond and river study ripples at 1280x720, 22:00 UTC.
+- v566-gorge-mouth-1280x720.png Live viewer, trail pond and river study mouth at 1280x720, 22:00 UTC.
+- v566-gorge-cascade-1280x720.png Live viewer, trail pond and river study cascade at 1280x720, 22:00 UTC.
+- v566-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 22:00 UTC.
+- v566-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 22:00 UTC.
+- v567-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 14:30 UTC.
+- v567-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 14:30 UTC.
+- v567-gorge-high-1280x720.png Live viewer, trail pond and river study high at 1280x720, 14:30 UTC.
+- v567-gorge-birch-1280x720.png Live viewer, trail pond and river study birch at 1280x720, 14:30 UTC.
+- v568-gorge-ripples-1280x720.png Live viewer, trail pond and river study ripples at 1280x720, 22:00 UTC.
+- v568-gorge-mouth-1280x720.png Live viewer, trail pond and river study mouth at 1280x720, 22:00 UTC.
+- v568-gorge-cascade-1280x720.png Live viewer, trail pond and river study cascade at 1280x720, 22:00 UTC.
+- v568-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 22:00 UTC.
+- v568-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 22:00 UTC.
+- v569-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 05:30 UTC.
+- v569-gorge-birch-1280x720.png Live viewer, trail pond and river study birch at 1280x720, 05:30 UTC.
+- v570-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 14:30 UTC.
+- v570-gorge-high-1280x720.png Live viewer, trail pond and river study high at 1280x720, 14:30 UTC.
+- v570-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 14:30 UTC.
+- v570-gorge-birch-1280x720.png Live viewer, trail pond and river study birch at 1280x720, 14:30 UTC.
+- v571-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 22:00 UTC.
+- v571-gorge-ripples-1280x720.png Live viewer, trail pond and river study ripples at 1280x720, 22:00 UTC.
+- v571-gorge-mouth-1280x720.png Live viewer, trail pond and river study mouth at 1280x720, 22:00 UTC.
+- v570-pond-walk.mp4 Live viewer, Trail pond 14:30 UTC walk at 1920x1080, 60 fps.
+- v571-pond-walk.mp4 Live viewer, Trail pond 22:00 UTC walk at 1280x720, 60 fps.
+- v571-gorge-pass.mp4 Live viewer, River 22:00 UTC pass at 1280x720, 60 fps.
+- v570-gorge-trail-360x780.png Live viewer, trail pond and river study trail at 360x780, 14:30 UTC.
+- v571-gorge-ripples-360x780.png Live viewer, trail pond and river study ripples at 360x780, 22:00 UTC.
+- v570-gorge-trail-390x844.png Live viewer, trail pond and river study trail at 390x844, 14:30 UTC.
+- v571-gorge-ripples-390x844.png Live viewer, trail pond and river study ripples at 390x844, 22:00 UTC.
+- v570-gorge-trail-430x932.png Live viewer, trail pond and river study trail at 430x932, 14:30 UTC.
+- v571-gorge-ripples-430x932.png Live viewer, trail pond and river study ripples at 430x932, 22:00 UTC.
+- v570-gorge-trail-768x1024.png Live viewer, trail pond and river study trail at 768x1024, 14:30 UTC.
+- v571-gorge-ripples-768x1024.png Live viewer, trail pond and river study ripples at 768x1024, 22:00 UTC.
+- v570-gorge-trail-1024x768.png Live viewer, trail pond and river study trail at 1024x768, 14:30 UTC.
+- v571-gorge-ripples-1024x768.png Live viewer, trail pond and river study ripples at 1024x768, 22:00 UTC.
+- v570-gorge-trail-1440x810.png Live viewer, trail pond and river study trail at 1440x810, 14:30 UTC.
+- v571-gorge-ripples-1440x810.png Live viewer, trail pond and river study ripples at 1440x810, 22:00 UTC.

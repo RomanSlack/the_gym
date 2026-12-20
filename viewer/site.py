@@ -173,6 +173,10 @@ def forest(emit, points, features, clearance):
     # Give the pool the same near and middle crown meshes as the gorge.
     pond = np.hypot(pos[:,0]+17,pos[:,1]-96)
     distance = np.minimum(distance, pond*1.45)
+    margin = pond_margin(*pos[:,:2].T)
+    nearby = margin<68.
+    distance[nearby] = np.minimum(distance[nearby], (margin[nearby]+14)*1.3)
+    distance[margin<3.2] = -1.
     # Same crown exclusion around the mound as construction/sauna.keep_trees.
     distance[(pos[:,0]>-31)&(pos[:,0]<-12)&(pos[:,1]>89)&(pos[:,1]<105)] = -1.
     # Only survey trees that obstruct the new alignments need moving.
@@ -1522,6 +1526,9 @@ def garden_terraces(emit, xs, ys, ground, keep, design, furnishings):
     clearance = sh.union_all(barriers).buffer(.22)
     output = emit
     def emit(v,ix,mats,batch_kind=None):
+        if mats is not None and batch_kind is None and v[0,11]==1:
+            pos = mats[:,:3,3]
+            mats = mats[pond_margin(*pos[:,:2].T)>3.2]
         if mats is not None:
             mats = mats[~sh.contains_xy(clearance,mats[:,0,3],mats[:,1,3])]
         output(v,ix,mats,batch_kind=batch_kind)
@@ -1558,6 +1565,75 @@ def garden_terraces(emit, xs, ys, ground, keep, design, furnishings):
     return garden_blocks
 
 
+def pond_margin(x,y):
+    """Approximate metres out from the two lobes of the east trail pond."""
+    u,v = x-301,y-180
+    a = np.hypot(.72*(u+3),v-.22*u)-8.4
+    b = np.hypot(.94*(u-7),v+1.7)-6.25
+    return np.minimum(a,b)+.58*np.sin(.64*u+.45*v)+.32*np.sin(1.42*v-.21*u)+.14*np.cos(3*u+v)
+
+
+def trail_pond(emit,xs,ys,z,keep,clearance,colour,woodland):
+    # Subdivide just the clearing. Retain the original triangles' heights
+    # on every boundary, including the crowned trail at the south edge.
+    i,l = np.searchsorted(xs,[282.,321.])
+    j,h = np.searchsorted(ys,[165.,195.])
+    keep[j:h,i:l] = False
+    x,y = np.meshgrid(np.linspace(xs[i],xs[l],(l-i)*15+1),np.linspace(ys[j],ys[h],(h-j)*15+1))
+    row = np.interp(y,ys,np.arange(len(ys)))
+    col = np.interp(x,xs,np.arange(len(xs)))
+    old = triangle_height(z,row,col)
+    d = pond_margin(x,y)
+    level = -.88
+    ripple = .052*np.sin(1.7*x+.4*y)*np.sin(2.2*y)+.024*np.cos(4.1*x-1.2*y)
+    edge = np.minimum.reduce([x-xs[i],xs[l]-x,y-ys[j],ys[h]-y])
+    fade = np.maximum(np.clip((d-.45)/2.6,0,1),np.clip(1.-edge/1.4,0,1))
+    bed = level+1.42*np.tanh(.18*d)+ripple
+    bed += (old-bed)*fade*fade*(3-2*fade)
+    hummock = np.sin(x*.77+.38*y)+.61*np.sin(y*1.37-.55*x)+.45*np.cos(.82*y)
+    bed += .19*hummock*np.clip((d-.3)/1.8,0,1)*np.clip(edge/2,0,1)*np.clip((y-170)/4,0,1)
+    mud = np.clip((d+.18)/1.32+.22*hummock,0,1)[...,None]
+    tint = [.04,.03,.019]+mud*[.013,.043,.005]
+    cells = np.ones_like(d[:-1,:-1],bool)
+    blend = np.clip(edge/2.7,0,1)
+    for channel in range(3):
+        tint[...,channel] += (1-blend)*(triangle_height(colour[...,channel],row,col)-tint[...,channel])
+    cover = mud[...,0]*.87*blend+(1-blend)*triangle_height(woodland[...,0],row,col)
+    grid(emit,x,y,bed,tint,6,cells,woodland=cover)
+    # The trail drops below the pool further east, beyond the enclosing rim.
+    depth = np.where(d<.65,np.maximum(0.,level-bed),0.)
+    # Transmit bed depth to the still-water shader. Extend one cell
+    # beneath dry ground so wet triangles always end inside the bank.
+    wet = ndimage.maximum_filter(depth,3)[:-1,:-1]>0
+    grid(emit,x,y,np.full_like(x,level),np.stack((depth,depth,depth),-1),4,wet,.072)
+
+    rng = np.random.default_rng(301180)
+    row,col = rng.random((2,25000))*np.array(cells.shape)[:,None]
+    roots = np.c_[xs[i]+col*.2,ys[j]+row*.2,triangle_height(bed,row,col)-.012]
+    u,v,w = roots.T
+    margin = pond_margin(u,v)
+    clump = np.sin(u*1.26+v*.51)+np.cos(v*1.91-u*.31)+.6*np.sin(u*4-v)
+    free = clearance.query(roots[:,:2])[0]>1.42
+    reed = free&(abs(margin)<1.35)&(w>level-.16)&(w<level+.22)&(clump>.15)
+    grasses(emit,rng,roots[reed],np.c_[np.ones((reed.sum(),2)),1.2+.66*clump[reed]],(.125,.151,.039),.008)
+    bank = free&(margin>.6)&(clump>-.65)&(w>level+.05)
+    grasses(emit,rng,roots[bank],np.c_[np.ones((bank.sum(),2)),.68+.2*clump[bank]],(.095,.13,.033))
+    stones = roots[free&(abs(margin)<1.15)&(clump<-.7)][::3]
+    radii = .035+.39*rng.random((len(stones),1))**4
+    granite(emit,rng,stones,radii*[1.3,.93,.67])
+    # Isolated young spruce groups at the back of the pool leave the
+    # south bank open to the running trail. Root them on the refined bed.
+    cover = np.sin(.47*u+.33*v)+np.cos(.56*v-.32*u)+.24*clump
+    copses = free&(margin>1.2)&(cover>.54)&(v>174)&(w>level+.12)
+    for kind, sites in [(10,roots[copses][::76]),(3,roots[copses&(margin>3)][::233])]:
+        scale = rng.uniform(.54,1.23 if kind==10 else .84,(len(sites),1))
+        scatter(emit,crown(kind,2),transforms(sites,rng.uniform(0,6.28,len(sites)),scale))
+    for fern in (False,True):
+        sites = roots[free&(cover>.06)&(margin>.6)&(v>169)][int(fern)::9]
+        scatter(emit,fronds(rng,fern),transforms(sites,rng.uniform(0,6.28,len(sites)),
+                                                 rng.uniform(.68,1.65,(len(sites),1))))
+
+
 def build(root, emit):
     """Emit terrain, river, bank geometry and forest into the viewer's mesh writer."""
     rv = root / "terrain/out/ravine"
@@ -1577,6 +1653,9 @@ def build(root, emit):
     # The forest and the Stage 6 meadow were planted before the bypass.
     output = emit
     def emit(v,ix,mats,batch_kind=None):
+        if mats is not None and batch_kind is None and v[0,11]==1:
+            pos = mats[:,:3,3]
+            mats = mats[pond_margin(*pos[:,:2].T)>3.2]
         if mats is not None and batch_kind is None and v[0,11] in (3,10,11,26,38,39):
             pos = mats[:,:3,3]
             near = (pos[:,1]>-10)&((pos[:,2]<4.)|(pos[:,1]>63))
@@ -1587,6 +1666,8 @@ def build(root, emit):
             x,y,z = pos.T
             beside = (y>4.3)&(y<92.)&(z<1.2)
             clear[beside] &= abs(x[beside]-walk(y[beside]))>radius+.11
+            local = (abs(x-301)<19)&(abs(y-180)<15)
+            clear[local] &= pond_margin(x[local],y[local])>3.2
             mats = mats[clear]
         output(v,ix,mats,batch_kind=batch_kind)
     wing_backfill(h,rv,site_plan["pads"],flags,water)
@@ -1637,6 +1718,7 @@ def build(root, emit):
     # Original 25 cm stage 6 ground replaces this patch of the metre grid.
     keep = ~(((xs[:-1]>=-37.5)&(xs[1:]<=-7.5))[None,:]
              &((ys[:-1]>=83.5)&(ys[1:]<=110.5))[:,None])
+    trail_pond(output,xs,ys,z,keep,clearance,colour,woodland)
     mid = (z[:-1,:-1] + z[1:,1:])*.5
     for (x0,y0,x1,y1), low, high in voids:
         remove = ((xs[:-1] >= x0) & (xs[1:] <= x1))[None,:] & ((ys[:-1] >= y0) & (ys[1:] <= y1))[:,None]
