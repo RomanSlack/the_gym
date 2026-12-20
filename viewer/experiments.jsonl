@@ -691,3 +691,5 @@
 {"run":"site-v523","hypothesis":"Verify the scan and night sky at portrait and landscape widths.","verdict":"Six pairs from 360 to 1440 pixels."}
 {"run":"site-v524","hypothesis":"Synchronize reader chime and two motor envelopes with the gate cue.","verdict":"Daylight, 39 seconds, -16.8 LUFS, -3.9 dBTP."}
 {"run":"site-v525","hypothesis":"Check the cloud motion and night mix on the delivered file.","verdict":"Night, 39 seconds, -16.5 LUFS, -3.9 dBTP. Central 160x210 sky patch changed 7.58 mean absolute luma codes from second 20 to 38."}
+{"run":"site-v526","hypothesis":"Keep the west pane and floor reflection active through the scanner queue.","verdict":"Morning. No panel switches until frame 675. Frames 105 and 195 left window flicker peaks fell from 18.21 and 16.76 to 4.38 and 3.99 (480x270, x < 60, y 43 through 79)."}
+{"run":"site-v527","hypothesis":"Check the same pane at night with the moving scanner gate.","verdict":"Midnight. Same region and frames fell from 7.08 and 7.73 to 1.61 and 1.94. Motion across the ceiling strips still scores high at 7.9 s."}

@@ -1706,3 +1706,25 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - qa523-1440x810-reader.png Live Gym viewer, gate and overcast sky at 1440x810.
 - qa523-1440x810-stratus.png Live Gym viewer, gate and overcast sky at 1440x810.
 - qa523-1440x810-review.jpg Live viewer evaluation at 1440x810, gate opening and low clouds at night.
+- posts/The Gym - Morning Walk to the Falls.mp4 v526-morning-steady.mp4 with original v524 stereo sound, 39 seconds at 1080p60.
+- posts/The Gym - Midnight Walk to the Falls.mp4 v527-night-steady.mp4 with original v525 stereo sound, 39 seconds at 1080p60.
+- v526-morning-steady.mp4 Silent live viewer master, morning-steady, 1080p60, 39 seconds at 05:30 UTC.
+- v527-night-steady.mp4 Silent live viewer master, night-steady, 1080p60, 39 seconds at 22:00 UTC.
+- qa528-360x780-reader.png Live Gym viewer, scanner approach at 360x780.
+- qa528-360x780-midnight.png Live Gym viewer, scanner approach at 360x780.
+- qa528-360x780-review.jpg Live viewer evaluation at 360x780, scanner approach by day and night.
+- qa528-390x844-reader.png Live Gym viewer, scanner approach at 390x844.
+- qa528-390x844-midnight.png Live Gym viewer, scanner approach at 390x844.
+- qa528-390x844-review.jpg Live viewer evaluation at 390x844, scanner approach by day and night.
+- qa528-430x932-reader.png Live Gym viewer, scanner approach at 430x932.
+- qa528-430x932-midnight.png Live Gym viewer, scanner approach at 430x932.
+- qa528-430x932-review.jpg Live viewer evaluation at 430x932, scanner approach by day and night.
+- qa528-768x1024-reader.png Live Gym viewer, scanner approach at 768x1024.
+- qa528-768x1024-midnight.png Live Gym viewer, scanner approach at 768x1024.
+- qa528-768x1024-review.jpg Live viewer evaluation at 768x1024, scanner approach by day and night.
+- qa528-1024x768-reader.png Live Gym viewer, scanner approach at 1024x768.
+- qa528-1024x768-midnight.png Live Gym viewer, scanner approach at 1024x768.
+- qa528-1024x768-review.jpg Live viewer evaluation at 1024x768, scanner approach by day and night.
+- qa528-1440x810-reader.png Live Gym viewer, scanner approach at 1440x810.
+- qa528-1440x810-midnight.png Live Gym viewer, scanner approach at 1440x810.
+- qa528-1440x810-review.jpg Live viewer evaluation at 1440x810, scanner approach by day and night.

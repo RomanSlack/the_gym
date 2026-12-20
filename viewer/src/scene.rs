@@ -1901,10 +1901,12 @@ pub fn visible_panel(panels: &[[Vec3; 3]], screens: &[Screen], eye: Vec3, inv: M
         // A standing eye is above the 1.10 m rail. Head movement must not
         // retire its reflection while looking down through the glass.
         let rail = a.y == 11.25 && b.y == a.y && face == Vec3::ZERO;
+        // The west pane is visible all the way back to the scanner queue.
+        let west = face == Vec3::ZERO && a.x == -6.45 && b.x == a.x && a.y == 6.8;
         if distance
             > if drive {
                 96.
-            } else if garden {
+            } else if garden || west {
                 32.
             } else {
                 20.
@@ -1959,11 +1961,8 @@ pub fn visible_panel(panels: &[[Vec3; 3]], screens: &[Screen], eye: Vec3, inv: M
         let mut score = 0.;
         // Keep one capture while the tall west pane and the much lower
         // guard trade a handful of ray hits during a turn on the crossing.
-        if glass
-            && a.x == -6.45
-            && b.x == a.x
-            && a.y == 6.8
-            && (-6.45..12.).contains(&eye.x)
+        if west
+            && (-6.45..18.).contains(&eye.x)
             && (0.0..11.25).contains(&eye.y)
             && rays[49].normalize().x < -0.35
         {
@@ -2280,6 +2279,17 @@ mod tests {
                 Vec3::ZERO,
             ],
         ];
+        // The scanner queue starts beyond the default capture distance.
+        // Looking down at the reader used to swap the plane twice.
+        for (eye, target) in [
+            ([16.45, 0.877, 1.748], [4.45, 0.877, 0.698]),
+            ([13.714, 0.866, 1.749], [1.817, 2.431, -2.506]),
+            ([13.023, 0.864, 1.758], [1.117, 2.365, -2.511]),
+        ] {
+            let camera = Camera::from_pose(&serde_json::json!([eye, target, 20]));
+            let plane = visible_panel(&panels, &[], camera.eye, camera.matrix(1.78).inverse());
+            assert_eq!(plane.x, 1.);
+        }
         // The guard previously displaced the window for a single frame.
         for i in -2..=2 {
             let t = i as f32;

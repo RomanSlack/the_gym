@@ -1668,7 +1668,7 @@ impl Renderer {
         // Outside the opposing mirrors, reuse the second capture for the
         // walk-on glazing and low sheen of the sloping bridge floor.
         let bridge = !self.scene.studio
-            && (-9.45..16.).contains(&camera.eye.x)
+            && (-9.45..18.).contains(&camera.eye.x)
             && (-10.5..7.8).contains(&camera.eye.y)
             && (0.19..5.65).contains(&camera.eye.z);
         u.back = if bridge {
