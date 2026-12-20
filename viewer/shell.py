@@ -14,13 +14,19 @@ import tempfile
 import numpy as np
 import shapely as sh
 
-from viewer.room_layout import connector, room_item
+from viewer.room_layout import DEN_SHELL, connector, room_item
 
 
 def material(name):
     if isinstance(name, tuple):
         return name
     # Linear reflectance, roughness, metalness and shader family.
+    if name == "wood_wool_charcoal":
+        return (.0435, .042, .0415, .95, 0, 1)
+    if name == "gym_rubber":
+        return (.069, .06567, .0595, .88, 0, 14)
+    if name == "turf_sled":
+        return (.0916, .0793, .0516, .91, 0, 0)
     if name == "water_sheet":
         return (.93, .94, .94, .02, 0, 7)
     if name in ("granite_split", "stone_split", "slate_riven"):
@@ -193,6 +199,7 @@ def build(root, emit):
         stream.seek(12)
         size, _ = struct.unpack("<II", stream.read(8))
         names = {n.get("name", "") for n in json.loads(stream.read(size))["nodes"]}
+    names.difference_update(DEN_SHELL)
     mesh = Mesh()
     for e in model["elements"]:
         key, kind = e["id"], e["type"]
@@ -416,6 +423,7 @@ ROOM_MATERIALS = {
     "sand": (.415,.31,.18,.94,0,53), "bark": (.16,.10,.06,.95,0,54),
     "trike": (.30,.203,.113,.89,0,53), "rope": (.45,.36,.24,.88,0,33),
     "polycarbonate": (.79,.89,.91,.13,0,7), "mirror": (.92,.92,.9,.02,1,18),
+    "rail_led": (3.,2.34,1.56,.5,0,8),
     "line_white": (.78,.74,.64,.48,0,52), "led_free": (3.,2.45,1.75,.5,0,8),
     "star": (9.,7.6,5.9,.5,0,8),
     "painting": (1.,1.,1.,.58,0,32),

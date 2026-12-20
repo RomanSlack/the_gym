@@ -40,11 +40,28 @@ def shell_replacements(items):
     return positions
 
 
+# The frozen N34 landing is under today's Atlas stones. Replace the cut
+# through all five floor layers together with the obsolete east stair.
+DEN_SHELL = {
+    "S-F3-west", "IN-F3-gym-impact", "IN-F3-gym-screed", "IN-F3-gym-pad",
+    "IN-F3-gym-floor", "IN-F3-carry-lane", "IN-N34-spine", "IN-F4-ceiling",
+    "IN-N34-landing-e", "IN-N34-landing-w", "ST3-landing-N34-F3-floor",
+    "ST3-stair-N34-F4-1",
+}
+
+
 def replaced(node, positions):
     kind, _, index = node.get("name","").rpartition("-")
     xyz = tuple(round(x,3) for x in node.get("translation",(0,0,0)))
+    if node.get("name") in DEN_SHELL:
+        return True
+    if kind == "glass_fence" and xyz[1] == -9.77 and -22 < xyz[0] < -15 and xyz[2] < -8:
+        return True
     return index.isdigit() and (kind, *xyz) in positions
 
 
 def room_item(f):
-    return f["kind"] != "light_only" and (connector(f) or f["zone"] in ("cafe", "reception", "daycare", "garden"))
+    stair = ((f["zone"] == "gym-f3" and f["kind"] in ("edge_guard", "floor_strip", "pictogram")
+              and f["at"][0] < -21 and f["at"][1] > 6) or
+             (f["zone"] == "stair" and f["level"] == "F4" and f["kind"] in ("stair_rail", "stair_finish")))
+    return f["kind"] != "light_only" and (stair or connector(f) or f["zone"] in ("cafe", "reception", "daycare", "garden"))

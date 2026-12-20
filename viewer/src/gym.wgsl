@@ -942,13 +942,14 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     var receiver=n;
     // The gallery wall has 45 mm oak faces on a 65 mm pitch. Once a
     // pixel covers the gap, filter oak and backing to the same mean.
-    if p.x> -11.526 && p.x< -11.459 && p.y> -9.31 && p.y<12.11 && p.z>0. && p.z<4.34 &&
+    let northOak=abs(p.y-11.817)<.036 && p.x> -29.45 && p.x< -6.45 && p.z> -9.77 && p.z< -5.295;
+    if (northOak || (p.x> -11.526 && p.x< -11.459 && p.y> -9.31 && p.y<12.11 && p.z>0. && p.z<4.34)) &&
        (k==1u || (k==0u && base.r<.02 && rough>.9)) {
         let pixel=2.*r*length(cam.inv[0].xyz)/cam.size.x;
         let blend=smoothstep(.014,.038,pixel);
         base=mix(base,vec3f(.367,.253,.157),blend);
         rough=mix(rough,.72,blend);
-        n=normalize(mix(n,vec3f(1.,0.,0.),blend)+vec3f(.0,.00001,.0));
+        n=normalize(mix(n,select(vec3f(1.,0.,0.),vec3f(0.,-1.,0.),northOak),blend)+vec3f(.0,.00001,.0));
         receiver=n;
     }
     if cam.plane.z==0. && base.r>.3 && base.g<.026 && k!=8u {
@@ -2006,6 +2007,32 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         base+=vec3f(.045,.038,.03)*step(.915,hash(floor(p.xy*125.)));
         n=normalize(n+.15*vec3f(chip-.5,hash(floor(p.xy*284.))-.5,0.));
     }
+    let inDen=cam.plane.z>0. && p.z>=-9.79 && p.z< -5.14 &&
+        p.x> -29.45 && p.x< -6.62 && p.y> -33.85 && p.y<11.91;
+    let apparatus=inDen && p.z> -9.765 && p.z< -7.35 && p.x< -8.25;
+    if apparatus && k==0u && metal>.92 && rough<.15 {
+        // Fine grip cut on the bright chrome bars. Fold subpixel
+        // grooves into roughness as soon as the pitch is unresolved.
+        let resolved=1.-smoothstep(.00042,.0012,footprint);
+        let teeth=cos(3200.*(uv.x+uv.y))*cos(3200.*(uv.x-uv.y));
+        rough=.24+.065*resolved*teeth;
+        base*=.92+.08*resolved*teeth;
+    }
+    if apparatus && k==0u && metal<.2 && base.r<.06 {
+        let fine=1.-smoothstep(.001,.006,footprint);
+        let grain=noise(uv*410.);
+        let worn=noise(uv*5.1);
+        base*=.96+.16*worn+.15*fine*(grain-.5);
+        rough=mix(rough,.53+.10*worn+.08*fine*(grain-.5),.46);
+    }
+    if apparatus && k==9u && i.albedo.r>.4 && i.albedo.g<.05 {
+        // Dyed upholstery has a smooth top coat over a fine embossed grain.
+        let grain=1.-smoothstep(.001,.005,footprint);
+        let pore=vec2f(noise(uv*470.),noise(uv*513.+3.))-.5;
+        base=i.albedo*vec3f(.61,.65,.69)*(.91+.18*noise(uv*6.)+.10*grain*pore.y);
+        rough=.54+.12*pore.x*grain;
+        n=normalize(n+.105*grain*select(vec3f(0.,pore),vec3f(pore,0.),axis.z>.7));
+    }
     let sun=cam.sun.xyz;
     if k==0u || k==9u {
         rough=sqrt(sqrt(min(1.,rough*rough*rough*rough+variance)));
@@ -2076,6 +2103,23 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let spill=exp(-abs(p.x+6.45)*.30)*daylight();
     let bounce=vec3f(.41,.36,.32)*(.76+.48*up)+vec3f(.68,.70,.71)*spill*(.43+max(n.x,0.));
     var ambient=select(cam.ambient.rgb,mix(outside,bounce,wing),cam.plane.z>0.);
+    if inDen {
+        // Integrate the visible river opening from sill to head. The
+        // apparent height contracts with distance from the glazing.
+        let depth=max(.32,-6.45-p.x);
+        let upper=normalize(vec2f(depth,-7.17-p.z));
+        let lower=normalize(vec2f(depth,-8.82-p.z));
+        let extent=max(.0,upper.y-lower.y);
+        let aperture=normalize(vec3f(upper.x+lower.x,0.,upper.y+lower.y));
+        let facing=max(0.,dot(n,aperture));
+        let oak=exp(-.39*max(0.,11.8-p.y))*saturate(n.y+.15);
+        let returnLight=vec3f(.32,.278,.236)*(.54+.68*up)
+            +vec3f(.29,.187,.099)*oak*(.5+.5*daylight());
+        let sky=vec3f(1.15,1.42,1.64)*daylight()*extent*(.21+1.45*facing);
+        let corner=1.-.42*exp(-max(0.,11.77-p.y)*4.)*(1.-axis.y);
+        let wall=smoothstep(-23.,-13.,p.x);
+        ambient=mix(ambient,(returnLight+sky)*corner,wall);
+    }
     if suite>0. {
         // Sample on the receiver side of the wall. Keep both lookups
         // inside their own half of the packed volume at floor and roof.
@@ -2169,8 +2213,30 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
     let f=(f0+(1.-f0)*pow(1.-nv,5.)*(1.-rough))*select(1.,.17,k==10u);
     let reflected=reflect(-v,n);
     let ceiling_fill=.35*pow(saturate(reflected.z),3.);
-    let env=select(vec3f(.036,.038,.048),mix(mix(vec3f(.075,.078,.066),vec3f(.55,.72,.91),smoothstep(-.1,.55,reflected.z))*(.01+daylight()),
+    var env=select(vec3f(.036,.038,.048),mix(mix(vec3f(.075,.078,.066),vec3f(.55,.72,.91),smoothstep(-.1,.55,reflected.z))*(.01+daylight()),
                 vec3f(.25,.22,.19)+vec3f(1.,.83,.67)*ceiling_fill+vec3f(1.1,1.17,1.2)*spill*max(0.,reflected.x),wing),cam.plane.z>0.);
+    if inDen {
+        // Reflect the opening and the black window posts in polished
+        // handles. Broaden both according to the finish and travel distance.
+        let t=(-6.45-p.x)/max(.001,reflected.x);
+        let hit=p+reflected*t;
+        let blur=.024+min(12.,t)*rough*rough*.67;
+        let pane=min(min(hit.z+8.82,-7.17-hit.z),min(hit.y+32.1,10.1-hit.y));
+        let post=abs(fract((hit.y-4.4)/7.7+.5)-.5)*7.7;
+        let window=smoothstep(-blur,blur,pane)*smoothstep(.0,.18,reflected.x)*
+            (1.-.86*(1.-smoothstep(.0,.42+blur,post))/(1.+blur));
+        let stripHeight=(-5.355-p.z)/max(.001,reflected.z);
+        let q=p+stripHeight*reflected;
+        // The last two strips step off the normal 7.7 m bay centres.
+        let regular=clamp(round((q.y+7.15)/7.7),-3.,0.)*7.7-7.15;
+        let bar=min(abs(q.y-regular),min(abs(q.y-.15),abs(q.y-8.85)));
+        let spread=.078+rough*rough*stripHeight*.35;
+        let line=saturate(reflected.z*5.)*exp(-bar*bar/(spread*spread))*
+            smoothstep(-14.5,-14.,q.x)*(1.-smoothstep(-7.3,-7.,q.x))*.08/spread;
+        let fill=vec3f(.126,.117,.108)+vec3f(.34,.29,.23)*ceiling_fill;
+        let portal=daylight()*vec3f(1.42,1.72,1.92)*window;
+        env=mix(env,fill+portal+vec3f(2.9,2.25,1.62)*line,smoothstep(-21.,-14.,p.x));
+    }
     let thin=k==29u || (k==3u && base.g>base.r);
     let leaf=select(select(0.,.11*abs(dot(n,sun)),k==3u||k==10u),
         .39*max(0.,-dot(n,sun))+.066,thin);
@@ -2178,6 +2244,13 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         ambient_share=ambient.g/max(.0001,ambient.g+direct.g*(diffuse+leaf));
     }
     var result=base*(1.-metal)*(ambient+direct*(diffuse+leaf)) + specular*f*(env*mix(daylight_gain(),1.,wing)*(.12+.88*access)*(1.-.68*rough)+direct*min(d,8.)*diffuse*.32);
+    if apparatus && (k==0u || k==9u) {
+        // At grazing incidence the satin coat catches the diffuse ceiling
+        // and window even on the unlit faces of the black rubber heads.
+        let rim=pow(1.-nv,3.)*(.29+.71*up);
+        let coat=(.006+.068*rim)*(1.-metal);
+        result+=vec3f(.87,.91,.96)*coat*(.55+.45*daylight());
+    }
     if suite>.01 && (metal>.1 || k==18u) {
         // The two long glazed walls form bright, wide softboxes on
         // blackened steel. Keep their projection fixed as the eye moves.
@@ -2321,6 +2394,15 @@ fn light_surface(i:Varying,eye:vec3f,budget:u32)->vec3f{
         result+=vec3f(.81,.94,1.12)*daylight()*opening*pane*sheen*(.52+.48*access);
     }
     let support=grounding(p,receiver,k>=19u && k<=21u);
+    if inDen && k==14u {
+        // Suppress the broad daylight lobe under low frames.
+        let uv=contact_uv(p.xy,2u);
+        let offset=vec2f(.19/224.,.051/64.);
+        let castShade=.44*textureSampleLevel(contacts,linear_sampler,uv+vec2f(offset.x,0.),0.).r
+                 +.28*textureSampleLevel(contacts,linear_sampler,uv+offset*1.9,0.).r
+                 +.28*textureSampleLevel(contacts,linear_sampler,uv+offset*vec2f(1.9,-1.9),0.).r;
+        result*=mix(.74,1.,support)*mix(1.,castShade,.62*daylight());
+    }
     result*=mix(pow(support,select(1.,.69,cam.plane.z==0.)),1.,.85*sunlit*diffuse);
     // The exterior is exposed for daylight, with electric fixtures several
     // stops below skylight. Ease the exposure transition through the glazing.
@@ -2454,6 +2536,38 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
         let reflected=textureLoad(floor_map,vec2i(i.clip.xy),0);
         if reflected.a>.5 {return vec4f(reflected.rgb*vec3f(.87,.91,.90),1.);}
     }
+    var filtered=vec4f(0.);
+    // In the den only the upper part of the glazing is exposed. Resolve
+    // full geometry but integrate the room light over the glass reflection
+    // lobe. Keep the full material pass for grazing angles and mirrors.
+    if cam.panel.x<0. && abs(cam.panel.w+6.47)<.01 && cam.eye.z> -9.77 && cam.eye.z< -7.17 {
+        let ray=normalize(i.p-eye);
+        let blur=smoothstep(.31,.51,abs(ray.x));
+        if blur>0. {
+            let n=normalize(i.n)*select(1.,-1.,dot(i.n,ray)>0.);
+            let window=exp(-.22*abs(i.p.x+6.45))*daylight();
+            let sky=vec3f(.48,.62,.78)*window*(.24+max(0.,n.x));
+            let fill=vec3f(.31,.26,.20)*(.84+.50*n.z);
+            let mat=u32(i.surface.z+.5);
+            let albedo=select(i.albedo,i.albedo*.61,mat==9u && i.albedo.r>.4);
+            if mat==8u {return vec4f(i.albedo*1.28,1.);}
+            let metal=select(0.,saturate(i.surface.y),mat==0u);
+            let gloss=vec3f(.135,.126,.118)+window*.32*max(0.,reflect(ray,n).x);
+            var response=albedo*mix(fill+sky,gloss,metal);
+            if i.p.x< -28.98 && i.p.z> -9.77 && i.p.z< -5.355 {
+                // Project the nearest 2700 K west wall washer onto the
+                // lining. The other five contribute to the diffuse fill.
+                let y=clamp(round((i.p.y-.55)/7.7),-4.,1.)*7.7+.55;
+                let delta=vec3f(-28.85,y,-5.355)-i.p;
+                let d2=dot(delta,delta)+.08;
+                let dir=delta*inverseSqrt(d2);
+                let cone=max(0.,dot(dir,vec3f(.183,0.,.983)));
+                response+=albedo*vec3f(1.,.8,.6)*(176.*.031*cone*(max(0.,dot(n,dir))+.075)/d2);
+            }
+            filtered=vec4f(response,blur);
+            if blur>=1. {return vec4f(filtered.rgb,1.);}
+        }
+    }
     // The distant terrain contributes through two weak glass interfaces.
     // Resolve its lighting without tracing the sub-centimetre aggregate.
     if cam.panel.x>0. && abs(cam.panel.w+30.52)<.01 && u32(i.surface.z+.5)==6u {
@@ -2462,7 +2576,7 @@ fn through(eye:vec3f,p:vec3f,plane:vec4f,bounds:vec4f)->bool {
         let ambient=vec3f(.4,.5,.66)*openness(i.p,n)*daylight();
         return vec4f(i.albedo*(ambient+light_color()*1.66*beam)*daylight_gain(),1.);
     }
-    return vec4f(light_surface(i,eye,6u),1.);
+    return vec4f(mix(light_surface(i,eye,6u),filtered.rgb,filtered.a),1.);
 }
 fn on_panel(i:Varying)->bool{
     return abs(dot(cam.panel.xyz,i.n))>.98 && abs(dot(cam.panel,vec4f(i.p,1.)))<select(.055,.42,i.surface.z>17.5);
@@ -2622,8 +2736,8 @@ fn den_stream(i:Varying,dir:vec3f,span:f32)->vec4f {
         let strike=smoothstep(.63,.98,drop/toe);
         let spray=smoothstep(.26,.81,breakup+.37*(waves-.5));
         let whiten=(.16+.84*spray)*(.15+scatter)*strike;
-        let energy=(.16+.84*supply)*(.11+.89*day);
-        let skyReturn=cold*(.06+.28*glint+.11*fresnel);
+        let energy=(.16+.84*supply)*(.23+.77*day);
+        let skyReturn=cold*(.06+.28*glint+.11*fresnel)*(.23+.77*day);
         // The strip grazer is long in Y. Break it into specular
         // filaments as crests turn, then broaden at the landing.
         let line=pow(saturate(1.-abs(ray.x-.16)),14.);
@@ -2633,7 +2747,9 @@ fn den_stream(i:Varying,dir:vec3f,span:f32)->vec4f {
         let trans=.33+.27*crest+.16*supply+.13*fresnel+.08*strike;
         let rim=pow(saturate(ray.z*.8+.22),9.)*lamp;
         let glints=pow(saturate(1.-abs(ray.z-.35)),24.)*cold;
-        return vec4f((skyReturn+highlights+rim+.39*glints+.75*cold*whiten)*energy,trans);
+        let waterLight=mix(lamp,cold,day);
+        let lit=skyReturn+highlights+rim+.39*glints+.75*waterLight*whiten;
+        return vec4f(lit*energy,trans);
     }
 
     // Ripples leave the foot of the fall and return from the coping.
@@ -2675,7 +2791,7 @@ fn den_stream(i:Varying,dir:vec3f,span:f32)->vec4f {
     let caustic=pow(chop,6.)*(.3+.7*day);
     let tint=vec3f(.012,.036,.039)+cold*(1.1*foam+.16*caustic);
     let lampEdge=exp(-max(0.,p.x+8.13)*17.)*(.15+.25*chop);
-    return vec4f(mix(tint,env,.32+.65*fresnel)+cold*.65*foam+lamp*lampEdge,
+    return vec4f((mix(tint,env,.32+.65*fresnel)+cold*.65*foam)*(.32+.68*day)+lamp*lampEdge,
                  .38+.4*fresnel+.21*foam);
 }
 
@@ -2808,6 +2924,11 @@ fn den_stream(i:Varying,dir:vec3f,span:f32)->vec4f {
             let warm=mix(vec3f(.085,.061,.046),vec3f(.38,.31,.24),saturate(.45+ray.z));
             let satin=smoothstep(.32,.57,i.surface.x);
             return vec4f(mix(warm,vec3f(.54,.50,.43),satin),.063+.43*grazing+.31*satin);
+        }
+        if i.p.x< -21. && i.p.x> -25. && i.p.z< -8.5 && i.p.z> -10. && i.p.y>6. && i.p.y<12. {
+            let ray=reflect(dir,n);
+            let opening=saturate(ray.x)*daylight();
+            return vec4f(vec3f(.062,.054,.045)+vec3f(.19,.25,.3)*opening,.06+.48*grazing);
         }
         let env=bank_light(i.p,reflect(dir,n));
         return vec4f(env*vec3f(.93,1.,.99),.077+.38*grazing);
@@ -3461,6 +3582,13 @@ struct Meter {
             lit+=smoothstep(.008,.11,dot(rgb,vec3f(.2126,.7152,.0722)));
         }
         response*=1.-smoothstep(.03,.51,lit/256.);
+        // In the den, dark equipment fills most of the image even under
+        // the ceiling strips. The surrounding electric light still enters
+        // the eye when the camera faces the river or a rack of weights.
+        let margin=min(cam.eye.xyz-vec3f(-29.45,-34.1,-9.77),
+                       vec3f(-6.45,12.1,-5.29)-cam.eye.xyz);
+        let den=smoothstep(0.,.65,min(margin.x,min(margin.y,margin.z)));
+        response*=1.-.96*den;
         // Simulation seconds, not frame counts. Recover more slowly after
         // leaving the light. Initialize stills and discontinuous seeks locally.
         let dt=cam.eye.w-last_eye.y;
@@ -3521,8 +3649,9 @@ fn film(col:vec3f,adaptation:f32)->vec3f {
     // Filter the small projected gaps between the 65 mm oak battens
     // across their width, preserving the vertical edges of the lining.
     let point=world.xyz/max(world.w,.00001);
-    if abs(point.x+11.492)<.09 && point.y> -9.3 && point.y<12.1 &&
-       point.z>0. && point.z<4.34 && cam.plane.z>0. {
+    let northOak=abs(point.y-11.817)<.04 && point.x> -29.45 && point.x< -6.45 && point.z> -9.77 && point.z< -5.295;
+    if (northOak || (abs(point.x+11.492)<.09 && point.y> -9.3 && point.y<12.1 &&
+       point.z>0. && point.z<4.34)) && cam.plane.z>0. {
         let prev_clip=cam.reprojection*clip;
         let drift=(prev_clip.x/prev_clip.w-clip.x)*.5*cam.size.x;
         // Bound the integration interval to one slat pitch. At rest only

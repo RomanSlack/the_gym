@@ -802,9 +802,11 @@ Fast motion and compression can also register as reversals.
 
 ### F3 stream
 
-Run `python3 viewer/den_walk.py` to recreate the four camera tracks.
+Run `python3 viewer/den_walk.py` to recreate the five camera tracks.
 Use `--camera gym_den_river --utc 14:30 --track construction/out/live/den-walk.json --time 2`
-with the clip options. For the 240-frame speed check use den-near.json,
+with the clip options. Use `den-pickup.json` for the 12 second view
+from the north aisle across the curl benches toward the waterfall.
+For the 240-frame speed check use den-near.json,
 den-far.json or den-cross.json with `--bench 240 --time .5` under the exclusive
 GPU lock. Bench mode loops an explicit track after warmup.
 
@@ -815,3 +817,12 @@ with DEN if the section changes. This is an analytic film with a prescribed
 feed and a gravity-capillary pool. It does not exchange mass with the
 outdoor solver. The gorge probe approximates the reflected view above
 the sill, so close reflections lack exact parallax. See runs 529 to 536.
+
+For the F3 pickup walk use `--track construction/out/live/den-pickup.json`
+at 14:30 UTC. Use 720 frames to time the complete route. In this part
+of the room the river pane uses the equipment triangles with a cheaper
+lighting model for near-normal reflections. The original shading blends
+back toward grazing angles. The reflected oak integrates the nearest
+west wall washer. The complete lighting path still runs on the directly
+visible equipment. When checking the glass compare both the reflected
+pools on the oak and the handles at the 22:00 UTC setting.

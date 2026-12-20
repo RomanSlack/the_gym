@@ -97,6 +97,30 @@ class InteriorTests(unittest.TestCase):
         self.assertEqual(mats, 1)
         np.testing.assert_allclose(sorted(actual), sorted(np.array(expected, np.float32).tolist()), atol=1e-5)
 
+    def test_den_floor_follows_north_stair(self):
+        # The old export left a landing and an open flight under the
+        # Atlas stones. Check the finished triangles, not just the plan.
+        from shapely.geometry import Point, Polygon
+        probes = [Point(-20.096,7.413), Point(-19.45,9.15), Point(-22.15,7.53)]
+        covers = [0,0,0]
+        with (OUT / "architecture.bin").open("rb") as stream:
+            self.assertEqual(stream.read(4), b"GYM1")
+            while header := stream.read(40):
+                nv,ni,nm,kind = struct.unpack("<4I24x",header)
+                if nm != 1 or kind in (7,32,33):
+                    stream.seek(nv*48+ni*4+nm*64,1)
+                    continue
+                vertices = np.fromfile(stream,"<f4",nv*12).reshape(-1,12)
+                indices = np.fromfile(stream,"<u4",ni).reshape(-1,3)
+                stream.seek(64,1)
+                floor = (vertices[:,11]==14) & np.isclose(vertices[:,2],-9.77)
+                for face in indices[floor[indices].all(axis=1)]:
+                    tile = Polygon(vertices[face,:2])
+                    for j,point in enumerate(probes):
+                        covers[j] += int(tile.covers(point))
+        self.assertEqual(covers,[1,1,0])
+        self.assertTrue(replaced(dict(name="glass_fence-939",translation=[-20.025,-9.77,-8.28]),set()))
+
     def test_playroom_has_one_floor_surface(self):
         # The under-slab must not compete with the oak at the finished level.
         area = 0.
