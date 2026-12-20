@@ -62,6 +62,9 @@ fn fbm(q:vec2f)->f32{
     let r=mat2x2f(1.64,1.26,-1.26,1.64);
     return .53*noise(q)+.27*noise(r*q)+.13*noise(r*r*q)+.07*noise(r*r*r*q);
 }
+fn forest_phase(xy:vec2f,t:f32)->f32 {
+    return dot(xy,vec2f(.33,.2))-t*1.6;
+}
 // Cached depth must be independent of the camera that populated it.
 // Project the resting pose for sun, sky and reflected bank geometry.
 fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
@@ -119,7 +122,7 @@ fn local(v:Vertex, view:mat4x4f,cached:bool)->Varying{
         let wind=vec3f(1.,.33,0.);
         let dir=normalize(wind-axis*dot(axis,wind));
         let h=max(0.,v.p.z*length(v.z.xyz)-2.);
-        let phase=dot(v.origin.xy,vec2f(.33,.2))-cam.eye.w*1.6;
+        let phase=forest_phase(v.origin.xy,cam.eye.w);
         let gust=sin(phase)+.29*sin(1.91*phase);
         let curve=.00036*gust;
         let bend=curve*h*h;
@@ -3342,12 +3345,18 @@ fn through_water(p:vec2f,v:vec3f,n:vec3f,span:f32,light:f32,ambient:f32,deep:vec
 fn trail_pool(p:vec3f,v:vec3f,depth:f32,span:f32)->vec4f {
     let t=cam.eye.w;
     let q=p.xy-vec2f(301.,180.);
-    let wind=noise(q*.28-vec2f(.24,.13)*t);
-    let gust=(.11+.37*wind*wind)*smoothstep(.0,.47,depth);
-    let fetch=q+.23*vec2f(noise(q*.77),noise(q*.58));
-    let slope=wave_slopes(fetch,t,span,vec2f(0.))
-        +.044*wave_train(fetch,vec2f(3.6,1.32),t,span,vec2f(0.));
-    let n=normalize(vec3f(slope*gust,1.));
+    // Only strong patches of the canopy breeze reach the surface.
+    // Let the wave phase run continuously even when a patch dies away.
+    let wind=noise(q*.29-vec2f(.37,.12)*t)+.31*sin(forest_phase(p.xy,t));
+    let gust=smoothstep(.95,1.21,wind)*smoothstep(.14,.62,depth);
+    var slope=vec2f(0.);
+    if gust>0. {
+        let fetch=q+.12*vec2f(noise(q*.77),noise(q*.58));
+        slope=gust*(.008*wave_train(fetch,vec2f(16.3,5.7),t,span,vec2f(0.))
+            +.005*wave_train(fetch,vec2f(28.7,-4.8),t,span,vec2f(0.))
+            +.003*wave_train(fetch,vec2f(42.1,24.5),t,span,vec2f(0.)));
+    }
+    let n=normalize(vec3f(slope,1.));
     let ray=reflect(-v,n);
     let hit=cam.mirror*vec4f(p+ray*17.,1.);
     let uv=hit.xy/max(.01,hit.w)*vec2f(.5,-.5)+.5;

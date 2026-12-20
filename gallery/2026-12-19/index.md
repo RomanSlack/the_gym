@@ -1971,3 +1971,20 @@ The following evaluation sheets pair earlier frames on the left with the final p
 - v571-gorge-ripples-1024x768.png Live viewer, trail pond and river study ripples at 1024x768, 22:00 UTC.
 - v570-gorge-trail-1440x810.png Live viewer, trail pond and river study trail at 1440x810, 14:30 UTC.
 - v571-gorge-ripples-1440x810.png Live viewer, trail pond and river study ripples at 1440x810, 22:00 UTC.
+- v572-pond-trail.mp4 Live viewer, Trail pond 14:30 UTC trail at 1280x720, 60 fps.
+- v572-pond-shore.mp4 Live viewer, Trail pond 14:30 UTC shore at 1280x720, 60 fps.
+- v573-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 14:30 UTC.
+- v573-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 14:30 UTC.
+- v573-gorge-high-1280x720.png Live viewer, trail pond and river study high at 1280x720, 14:30 UTC.
+- v573-gorge-birch-1280x720.png Live viewer, trail pond and river study birch at 1280x720, 14:30 UTC.
+- v574-gorge-trail-1280x720.png Live viewer, trail pond and river study trail at 1280x720, 22:00 UTC.
+- v574-gorge-shore-1280x720.png Live viewer, trail pond and river study shore at 1280x720, 22:00 UTC.
+- v573-pond-trail.mp4 Live viewer, Trail pond 14:30 UTC trail at 1280x720, 60 fps.
+- v573-pond-shore.mp4 Live viewer, Trail pond 14:30 UTC shore at 1280x720, 60 fps.
+- v573-pond-walk.mp4 Live viewer, Trail pond 14:30 UTC walk at 1920x1080, 60 fps.
+- v573-gorge-trail-360x780.png Live viewer, trail pond and river study trail at 360x780, 14:30 UTC.
+- v573-gorge-trail-390x844.png Live viewer, trail pond and river study trail at 390x844, 14:30 UTC.
+- v573-gorge-trail-430x932.png Live viewer, trail pond and river study trail at 430x932, 14:30 UTC.
+- v573-gorge-trail-768x1024.png Live viewer, trail pond and river study trail at 768x1024, 14:30 UTC.
+- v573-gorge-trail-1024x768.png Live viewer, trail pond and river study trail at 1024x768, 14:30 UTC.
+- v573-gorge-trail-1440x810.png Live viewer, trail pond and river study trail at 1440x810, 14:30 UTC.
